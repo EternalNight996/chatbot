@@ -76,20 +76,26 @@ fn spawn_ccp(preferred: Option<std::path::PathBuf>) -> Option<Child> {
     let data = data_dir();
     let candidate = preferred.filter(|p| p.exists()).or_else(find_ccp);
     if let Some(ccp_exe) = candidate {
-        return quiet(Command::new(ccp_exe)
-            .args(["--host", "127.0.0.1", "--port", "8787"])
+        let mut cmd = Command::new(ccp_exe);
+        cmd.args(["--host", "127.0.0.1", "--port", "8787"])
             .env("CCP_MOCK", "0")
             .env("CCP_PROVIDER", "embedded")
             .env("CCP_ONEBOT_URL", "http://127.0.0.1:3000")
             .env("CCP_GATEWAY_READY_URL", "http://127.0.0.1:3000/get_login_info")
             .env("CCP_GATEWAY_ADMIN_URL", "http://127.0.0.1:5099")
             .env("CCP_GATEWAY_ADMIN_USER", "admin")
-            .env("CCP_GATEWAY_ADMIN_PASSWORD", "DshBot-2026-QQ!x9")
-            .env("CCP_DATA_DIR", data.clone()))
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .ok();
+            .env("CCP_DATA_DIR", data.clone());
+        // 口令只来自运行环境，绝不内置默认值；空值同样不下发给子进程。
+        match std::env::var("CCP_GATEWAY_ADMIN_PASSWORD") {
+            Ok(password) if !password.is_empty() => {
+                cmd.env("CCP_GATEWAY_ADMIN_PASSWORD", password);
+            }
+            _ => {
+                cmd.env_remove("CCP_GATEWAY_ADMIN_PASSWORD");
+            }
+        }
+        cmd.stdout(Stdio::null()).stderr(Stdio::null());
+        return quiet(&mut cmd).spawn().ok();
     }
     for python in ["python.exe", "pythonw.exe", "python3.exe"] {
         if let Ok(child) = quiet(Command::new(python)
