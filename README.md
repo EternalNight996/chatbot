@@ -5,7 +5,8 @@
 <p align="center"><img src="docs/assets/shot-main.png" width="100%" alt="Chatbot 对话窗口：选择模型、策略与角色" /></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/release-v1.0.2-2563eb" alt="release" />
+  <a href="https://github.com/EternalNight996/chatbot/releases"><img src="https://img.shields.io/github/v/release/EternalNight996/chatbot?style=flat" alt="release" /></a>
+  <img src="https://img.shields.io/github/stars/EternalNight996/chatbot?style=flat" alt="stars" />
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0ea5e9" alt="platform" />
   <img src="https://img.shields.io/badge/MCP-81%20tools-8b5cf6" alt="mcp" />
   <img src="https://img.shields.io/badge/license-MIT-22c55e" alt="license" />
@@ -29,7 +30,7 @@ Chatbot 是一个 **Windows 桌面 + 本地服务** 的 QQ 机器人总控台：
 
 ## 🚀 快速开始
 
-1. 安装 Chatbot_1.0.2_x64-setup.exe
+1. 安装 [最新版安装包](https://github.com/EternalNight996/chatbot/releases/latest)（Chatbot_x.x.x_x64-setup.exe）
 2. 打开 Chatbot → **新建机器人** → 扫码登录 QQ
 3. 设置 → **AI 模型**：选 DeepSeek / Kimi / 千问 / 腾讯混元 / 本地 Ollama，填 Key（内置模型无需 Key）
 4. 设置 → **对话策略**：选「被动 @ 回复」或「主动答疑」
@@ -140,6 +141,10 @@ Chatbot 是一个 **Windows 桌面 + 本地服务** 的 QQ 机器人总控台：
 qq-bot · onebot · snowluma · mcp · ai-agent · deepseek · kimi · qwen · tauri · windows · fastapi · sqlite · chatbot · automation
 
 ---
+
+## 🧾 变更记录
+
+见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 📄 License
 
