@@ -78,7 +78,9 @@ async def sync_account(
             config={
                 "self_id": self_id,
                 "nickname": nickname,
-                "groups": group_ids,
+                # groups 是人工维护的回复白名单；自动同步只记录发现到的群，不写入白名单。
+                "groups": [],
+                "discovered_groups": group_ids,
                 "group_names": group_names,
                 "users": [],
                 "auto": True,
@@ -100,10 +102,12 @@ async def sync_account(
         {
             "self_id": self_id,
             "nickname": nickname,
-            "groups": group_ids,
+            # 只更新展示用的群名与发现列表；绝不覆盖人工白名单 config.groups。
+            "discovered_groups": group_ids,
             "group_names": group_names,
         }
     )
+    cfg.setdefault("groups", [])
     cfg["auto"] = auto
     patch: dict = {"config": cfg}
     # 自动建的员工：昵称以真实 QQ 昵称为准

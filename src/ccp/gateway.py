@@ -200,16 +200,7 @@ class GatewaySupervisor:
         self._log_file = open(self._log_path, "wb", buffering=0)
         if not self._task_name and self._cwd:
             # 单实例：先清掉同一目录下残留的 node，避免端口漂移到 5100/5101
-            try:
-                pattern = str(self._cwd).replace("\\", "\\")
-                await self._run_cmd(
-                    "powershell", "-NoProfile", "-Command",
-                    "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | "
-                    f"Where-Object {{ $_.CommandLine -like '*{pattern}*' }} | "
-                    "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }",
-                )
-            except Exception:
-                logger.debug("gateway: pre-start node cleanup failed", exc_info=True)
+            await self._kill_nodes_under_cwd()
         if self._task_name:
             # 计划任务模式：以中/高完整性启动，才能 hook 进 QQ 进程
             logger.info("gateway: starting scheduled task %s", self._task_name)
@@ -277,6 +268,26 @@ class GatewaySupervisor:
         except FileNotFoundError:
             logger.warning("gateway: command not found: %s", args[0])
 
+    async def _kill_nodes_under_cwd(self) -> None:
+        """清掉本实例驱动目录下的 node 进程。
+
+        只匹配可执行文件路径或以本目录开头的命令行，避免误杀别的 SnowLuma 副本
+        或老板自己的 QQ 进程。
+        """
+        if sys.platform != "win32" or not self._cwd:
+            return
+        cwd = str(self._cwd).replace("'", "''")
+        script = (
+            "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | "
+            "Where-Object { $_.CommandLine -like '*index.mjs*' -and "
+            f"($_.ExecutablePath -like '*{cwd}*' -or $_.CommandLine -like '*{cwd}*') }} | "
+            "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+        )
+        try:
+            await self._run_cmd("powershell", "-NoProfile", "-Command", script)
+        except Exception:
+            logger.debug("gateway: node cleanup failed", exc_info=True)
+
     async def stop(self) -> None:
         self.started = False
         self._ready = False
@@ -290,15 +301,7 @@ class GatewaySupervisor:
                 await self._run_cmd("schtasks", "/end", "/tn", self._task_name)
             except Exception:
                 logger.debug("gateway: schtasks end failed", exc_info=True)
-            try:
-                await self._run_cmd(
-                    "powershell", "-NoProfile", "-Command",
-                    "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | "
-                    "Where-Object { $_.CommandLine -match 'index.mjs' } | "
-                    "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }",
-                )
-            except Exception:
-                logger.debug("gateway: node cleanup failed", exc_info=True)
+            await self._kill_nodes_under_cwd()
             self._ready = False
             return
         if self._proc and self._proc.returncode is None:
@@ -323,6 +326,8 @@ class GatewaySupervisor:
                     self._proc.kill()
                 except ProcessLookupError:
                     pass
+        # 控制面重启后 _proc 可能为 None（旧 node 仍在），退出时兜底清理。
+        await self._kill_nodes_under_cwd()
         self._proc = None
         self._ready = False
         if self._log_file:

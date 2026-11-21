@@ -308,16 +308,8 @@ async def delete_bot(request: Request, bot_id: str) -> dict:
     if bot is None:
         raise HTTPException(status_code=404, detail="bot_not_found")
     await ctx.bots.delete(bot_id)
-    stopped = False
-    if ctx.gateway is not None:
-        remaining = await ctx.bots.count_dream()
-        if remaining == 0 and getattr(ctx.gateway, "started", False):
-            try:
-                await ctx.gateway.stop()
-            except Exception:
-                logger.warning("delete bot: gateway stop failed", exc_info=True)
-            stopped = True
-    return {"ok": True, "deleted": bot_id, "gateway_stopped": stopped}
+    # 删除员工不停共享驱动：驱动只由显式 /gateway/stop 或驱动管理操作停止。
+    return {"ok": True, "deleted": bot_id, "gateway_stopped": False}
 
 
 @router.patch("/bots/{bot_id}", response_model=BotOut)
@@ -1461,4 +1453,10 @@ async def gateway_stop(request: Request) -> dict:
 
 @router.post("/gateway/start")
 async def gateway_start(request: Request) -> dict:
-    import asyncio as _asyncio
+    ctx = get_ctx(request)
+    if ctx.gateway is None:
+        raise HTTPException(status_code=400, detail="gateway_not_embedded")
+    if getattr(ctx.gateway, "started", False) and ctx.gateway.running:
+        return {"ok": True, "started": False, "already_running": True, "status": ctx.gateway.status()}
+    ready = await ctx.gateway.start(wait=True)
+    return {"ok": True, "started": True, "ready": bool(ready), "status": ctx.gateway.status()}

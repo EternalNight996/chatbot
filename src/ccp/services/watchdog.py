@@ -7,23 +7,40 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 
 import httpx
 
 logger = logging.getLogger(__name__)
 
+# 一次探测失败不代表进程死了：必须连续 N 次失败才进入重启流程。
+PROBE_MISSES_REQUIRED = 3
+# 拉起后给协议端足够的启动时间，期内不再触发第二次拉起。
+RESTART_GRACE_SECONDS = 90.0
+# 连续重启的退避：30s、60s、120s……最多 10 分钟。
+RESTART_BACKOFF_BASE = 30.0
+RESTART_BACKOFF_MAX = 600.0
+# 稳定运行 5 分钟后清零退避计数。
+HEALTHY_RESET_SECONDS = 300.0
+
 
 class GatewayWatchdog:
-    def __init__(self, *, settings, supervisor, ingest=None, db=None, interval: float = 20.0) -> None:
+    def __init__(self, *, settings, supervisor, ingest=None, db=None, interval: float = 20.0,
+                 clock=None) -> None:
         self._settings = settings
         self._supervisor = supervisor
         self._ingest = ingest
         self._db = db
         self._interval = interval
+        self._clock = clock or time.monotonic
         self._task: asyncio.Task | None = None
         self._last_state: str = ""
         self._inject_failures = 0
         self._not_ready = 0
+        self._restarts = 0
+        self._last_start_at = 0.0
+        self._next_restart_at = 0.0
+        self._healthy_since = 0.0
 
     def start(self) -> None:
         if self._task is None:
@@ -53,15 +70,50 @@ class GatewayWatchdog:
         sup = self._supervisor
         if sup is None or not getattr(sup, "started", False):
             return
+        now = self._clock()
         ready = await sup.probe()
-        if not ready:
-            self._not_ready += 1
-            if self._not_ready == 1 or self._not_ready % 3 == 0:
-                logger.info("watchdog: gateway not ready (miss %s), starting", self._not_ready)
-                await sup.start(wait=False)
-                await self._emit("gateway.restart", {"reason": "not_ready", "miss": self._not_ready})
-        else:
+
+        if ready:
             self._not_ready = 0
+            if not self._healthy_since:
+                self._healthy_since = now
+            elif now - self._healthy_since >= HEALTHY_RESET_SECONDS and self._restarts:
+                logger.info("watchdog: gateway stable for %.0fs, reset backoff", now - self._healthy_since)
+                self._restarts = 0
+                self._next_restart_at = 0.0
+        else:
+            self._healthy_since = 0.0
+            self._not_ready += 1
+            in_grace = (now - self._last_start_at) < RESTART_GRACE_SECONDS
+            if self._not_ready < PROBE_MISSES_REQUIRED:
+                logger.debug("watchdog: gateway not ready (miss %s/%s), waiting",
+                             self._not_ready, PROBE_MISSES_REQUIRED)
+            elif in_grace:
+                logger.info("watchdog: still not ready (miss %s), %.0fs left in startup grace",
+                            self._not_ready, RESTART_GRACE_SECONDS - (now - self._last_start_at))
+            elif now < self._next_restart_at:
+                logger.info("watchdog: still not ready (miss %s), backoff %.0fs remaining",
+                            self._not_ready, self._next_restart_at - now)
+            else:
+                self._restarts += 1
+                delay = min(RESTART_BACKOFF_BASE * (2 ** (self._restarts - 1)), RESTART_BACKOFF_MAX)
+                self._next_restart_at = now + delay
+                self._last_start_at = now
+                logger.warning(
+                    "watchdog: gateway not ready for %s consecutive probes; restart attempt %s "
+                    "(next retry in %.0fs)",
+                    self._not_ready, self._restarts, delay,
+                )
+                await sup.start(wait=False)
+                await self._emit(
+                    "gateway.restart",
+                    {"reason": "not_ready", "miss": self._not_ready,
+                     "attempt": self._restarts, "backoff_s": delay},
+                )
+
+        # 协议端没就绪时不做管理员注入，等它起来再补。
+        if not ready:
+            return
 
         if not self._settings.gateway_admin_url:
             return

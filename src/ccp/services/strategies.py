@@ -45,6 +45,40 @@ PRESETS = [
 
 QUESTION_RE = re.compile(r"[?？]|怎么|如何|为什么|为啥|能不能|可不可以|是不是|有没有|求|请问|帮我|报错|出错|怎么弄|咋|哪里|哪个|多少")
 
+# 夜间（23:00–08:00）只允许被动 @，主动答疑/活跃一律关闭。
+NIGHT_START_HOUR = 23
+NIGHT_END_HOUR = 8
+
+
+def is_night(now: float | None = None) -> bool:
+    hour = time.localtime(now or time.time()).tm_hour
+    return hour >= NIGHT_START_HOUR or hour < NIGHT_END_HOUR
+
+
+def event_group_id(event: dict) -> str:
+    session_id = str(event.get("session_id") or "")
+    if session_id.startswith("qq:group:"):
+        return session_id.rsplit(":", 1)[-1]
+    chat = (event.get("payload") or {}).get("chat") or {}
+    if chat.get("type") == "group":
+        return str(chat.get("id") or chat.get("group_id") or "")
+    return ""
+
+
+def group_allowed(bot: dict, event: dict) -> bool:
+    """群白名单是硬控制：配置里没有的群一律不回复。
+
+    `groups` 缺失或为空都视为未授权任何群；私聊不受此限。
+    """
+    cfg = bot.get("config") or {}
+    raw = cfg.get("groups")
+    if not isinstance(raw, (list, tuple)):
+        return False
+    allowed = {str(g) for g in raw}
+    group_id = event_group_id(event)
+    return bool(group_id) and group_id in allowed
+
+
 
 class StrategyStore:
     def __init__(self, path: Path) -> None:
@@ -140,23 +174,36 @@ def decide(*, bot: dict, event: dict, text: str, is_group: bool, at_me: bool,
     session_id = event.get("session_id") or ""
     now = time.time()
 
+    from .roles import in_duty
+
+    if is_group and not group_allowed(bot, event):
+        return False, "group_not_allowed"
+    if not in_duty(cfg.get("duty"), now):
+        return False, "duty_off"
+
     if not is_group:
         if passive and passive["id"] != "quiet" and in_hours(passive.get("active_hours", ""), now):
             return True, passive["id"]
         return False, "quiet"
 
-    # 群聊：被 @ 或全量
+    # 群聊：被 @ 或全量；被动回复同样受冷却/小时/日上限约束。
     if at_me and passive and passive["id"] in ("mention", "open"):
         if in_hours(passive.get("active_hours", ""), now):
-            return True, passive["id"]
+            key = "p:" + session_id
+            if limiter.allow(key, passive.get("hourly_cap", 60), passive.get("daily_cap", 500),
+                             passive.get("cooldown_s", 8)):
+                limiter.mark(key)
+                return True, passive["id"]
+        return False, passive["id"]
     if passive and passive["id"] == "open" and in_hours(passive.get("active_hours", ""), now):
         if limiter.allow("p:" + session_id, passive.get("hourly_cap", 60), passive.get("daily_cap", 500), passive.get("cooldown_s", 8)):
+            limiter.mark("p:" + session_id)
             return True, passive["id"]
 
-    from .roles import in_duty
+    # 以下只可能是主动策略；夜间硬关闭，不受配置影响。
+    if is_night(now):
+        return False, "night_proactive_off"
 
-    if not in_duty(cfg.get("duty")):
-        return False, "duty_off"
     proactive = store.get(proactive_id)
     if not proactive or proactive["id"] == "off":
         return False, "off"

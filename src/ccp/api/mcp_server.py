@@ -257,11 +257,8 @@ def build_mcp(get_ctx: GetContext) -> MCPServer:
         if bot is None:
             raise ValueError(f"bot_not_found: {bot_id}")
         await ctx.bots.delete(bot_id)
-        stopped = False
-        if ctx.gateway is not None and await ctx.bots.count_dream() == 0:
-            await ctx.gateway.stop()
-            stopped = True
-        return {"ok": True, "deleted": bot_id, "gateway_stopped": stopped}
+        # 删除员工不停共享驱动：驱动只由显式 gateway.stop 工具停止。
+        return {"ok": True, "deleted": bot_id, "gateway_stopped": False}
 
     @mcp.tool(description="切换梦神机器人绑定的 QQ 账号（自动注入并同步群列表）。", structured_output=True)
     async def bot_switch_account(bot_id: str, uin: str) -> dict[str, Any]:
