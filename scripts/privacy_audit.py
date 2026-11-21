@@ -140,7 +140,7 @@ def main() -> int:
         x.startswith("src/ccp/services/antirevoke.py:") for x in src_refs
     )
     add("P4", "SQL access to recall_archive only in antirevoke service", code_ok,
-        f"refs={len(refs)} src_refs={len(src_refs)} files=" +
+        f"src_refs={len(src_refs)} files=" +
         ",".join(sorted({x.split(":", 1)[0] for x in src_refs})))
 
     # P5/P6: logs contain neither archive marker nor exact message content
