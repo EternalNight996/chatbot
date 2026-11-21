@@ -1,6 +1,6 @@
-# 只读查看 staging 状态；不打印 token、群号、消息内容。
+# Read-only staging status; prints no tokens, no group numbers, no message contents.
 [CmdletBinding()]
-param([string]$Root = 'D:\Chatbot\staging', [int]$Port = 8788, [int]$OneBotPort = 3013)
+param([string]$Root = 'D:\Chatbot\staging', [int]$Port = 8788, [int]$OneBotPort = 13002)
 
 $ErrorActionPreference = 'Continue'
 Write-Host "staging root: $Root"

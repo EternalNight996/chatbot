@@ -1,16 +1,16 @@
-# 启动隔离 staging（8788 控制面 + 3013 假 OneBot）。不碰生产 8787/3000。
+# Start isolated staging (8788 control plane + 13002 fake OneBot). Never touches production 8787/3000.
 [CmdletBinding()]
 param(
     [string]$Root = 'D:\Chatbot\staging',
     [int]$Port = 8788,
-    [int]$OneBotPort = 3013,
+    [int]$OneBotPort = 13002,
     [switch]$Restart
 )
 
 $ErrorActionPreference = 'Stop'
-$App = Join-Path $Root 'app'
-$Py = 'D:\Chatbot\app\.venv\Scripts\python.exe'
-$EnvFile = Join-Path $Root 'config\staging.env'
+$App = $Root
+$Py = Join-Path $Root '.venv\Scripts\python.exe'
+$EnvFile = Join-Path $Root 'config\ccp.env'
 $LogDir = Join-Path $Root 'logs'
 $RunDir = Join-Path $Root 'run'
 New-Item -ItemType Directory -Force -Path $LogDir, $RunDir | Out-Null
@@ -51,7 +51,7 @@ if (-not (Get-NetTCPConnection -LocalPort $OneBotPort -State Listen -ErrorAction
       -RedirectStandardOutput (Join-Path $LogDir 'onebot.log') `
       -RedirectStandardError (Join-Path $LogDir 'onebot.err.log')
     $fake.Id | Set-Content (Join-Path $RunDir 'onebot.pid') -Encoding ascii
-    Start-Sleep -Milliseconds 600
+    Start-Sleep -Milliseconds 800
 }
 
 $ccp = Start-Process -FilePath $Py -ArgumentList @(
