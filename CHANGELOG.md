@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.4 · 2026-11-21
+
+- paused 期间入站照常入库（skipped=paused），恢复后不补发
+- 新增 silent_bot 静默告警：30 分钟窗口有 @ 零出站触发 P1，恢复自愈
+- 新增 paused_missed 按 bot/天统计
+- 冻结 prod-stable-v1.0.3，新增 staging 8788 验收与 02:00–04:00 替换/回滚流程
+
 ## v1.0.3 · 2026-11-21
 
 - 新增公告执行器：`announce_fires` 幂等表、每会话 3 次重试（1/2/3s 退避）、同日不重发；默认关闭
