@@ -1,0 +1,162 @@
+# Chatbot 14-item read-only smoke gate.
+#
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke.ps1
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke.ps1 -SinceMinutes 120
+#
+# It never starts/stops a process, never sends a message, and never prints
+# tokens, UINs, group ids, or message content. Exit 0 = 14/14 pass.
+
+[CmdletBinding()]
+param(
+    [string]$Root = 'D:\Chatbot',
+    [int]$SinceMinutes = 60
+)
+
+$ErrorActionPreference = 'Continue'
+$script:pass = 0
+$script:fail = 0
+
+function Add-Result([string]$id, [string]$title, [bool]$ok, [string]$detail) {
+    if ($ok) { $script:pass++ } else { $script:fail++ }
+    $tag = if ($ok) { 'PASS' } else { 'FAIL' }
+    Write-Host ('{0} {1}  {2}  [{3}]' -f $id, $tag, $title, $detail)
+}
+
+$App = Join-Path $Root 'app'
+$Py = Join-Path $App '.venv\Scripts\python.exe'
+$CfgFile = Join-Path $Root 'config\ccp.env'
+$ExpectedDb = Join-Path $Root 'data\ccp.db'
+
+# ---------------------------------------------------------------- 1) 8787 port
+$listen8787 = @(Get-NetTCPConnection -LocalPort 8787 -State Listen -ErrorAction SilentlyContinue)
+Add-Result 'S01' 'control plane listens on 8787' ($listen8787.Count -ge 1) `
+    ('listeners=' + $listen8787.Count)
+
+# ------------------------------------------------------------ 2) loopback only
+$bad8787 = @($listen8787 | Where-Object { $_.LocalAddress -ne '127.0.0.1' })
+Add-Result 'S02' '8787 bound to 127.0.0.1 only' ($listen8787.Count -ge 1 -and $bad8787.Count -eq 0) `
+    ('addresses=' + (($listen8787 | ForEach-Object { $_.LocalAddress }) -join ','))
+
+# --------------------------------------------------------------- 3) openapi
+$openapiOk = $false
+try {
+    $spec = Invoke-RestMethod -Uri 'http://127.0.0.1:8787/openapi.json' -TimeoutSec 8
+    $openapiOk = [bool]$spec.openapi
+} catch {}
+Add-Result 'S03' 'GET /openapi.json returns a spec' $openapiOk 'http=127.0.0.1:8787/openapi.json'
+
+# ----------------------------------------------------- 4) identity / db / version
+$infoOk = $false
+$infoDetail = 'unreachable'
+$expectedVersion = ''
+try {
+    $pv = Select-String -Path (Join-Path $App 'pyproject.toml') -Pattern '^version\s*=\s*"([^"]+)"' |
+        Select-Object -First 1
+    if ($pv) { $expectedVersion = $pv.Matches[0].Groups[1].Value }
+    $info = Invoke-RestMethod -Uri 'http://127.0.0.1:8787/api/system/info' -TimeoutSec 8
+    $infoOk = ($info.mock -eq $false) -and ($info.db_path -ieq $ExpectedDb) -and
+              ($info.version -eq $expectedVersion)
+    $infoDetail = ('version=' + $info.version + ' expected=' + $expectedVersion +
+                   ' mock=' + $info.mock + ' db=' + $info.db_path)
+} catch {
+    $infoDetail = 'probe failed'
+}
+Add-Result 'S04' 'system info matches production db and version' $infoOk $infoDetail
+
+# ------------------------------------------------------------- 5-7) MCP + driver
+$probe = $null
+try {
+    $probeRaw = & $Py (Join-Path $App 'scripts\smoke_probe.py') --since-minutes $SinceMinutes 2>$null
+    $probe = ($probeRaw | Out-String).Trim() | ConvertFrom-Json
+} catch {}
+if ($null -eq $probe) { $probe = [PSCustomObject]@{} }
+
+$mcpNoauth = $probe.mcp_noauth
+Add-Result 'S05' 'MCP rejects request without token' ($mcpNoauth -eq 401) `
+    ('status=' + $mcpNoauth)
+
+$mcpTools = [int]($probe.mcp_tools)
+Add-Result 'S06' 'MCP initialize 200 and tools >= 81' `
+    (($probe.mcp_init -eq 200) -and ($mcpTools -ge 81)) `
+    ('init=' + $probe.mcp_init + ' tools=' + $mcpTools)
+
+Add-Result 'S07' 'embedded driver login probe succeeds' `
+    (($probe.driver_retcode -eq 0) -and [bool]$probe.driver_login) `
+    ('retcode=' + $probe.driver_retcode + ' logged_in=' + [bool]$probe.driver_login)
+
+# ----------------------------------------------------- 8) 3000/3001 loopback
+$driverPorts = @(3000, 3001)
+$driverBad = @()
+$driverSeen = 0
+foreach ($p in $driverPorts) {
+    $ls = @(Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue)
+    $driverSeen += $ls.Count
+    $driverBad += @($ls | Where-Object { $_.LocalAddress -ne '127.0.0.1' })
+}
+Add-Result 'S08' 'OneBot 3000/3001 bound to 127.0.0.1 only' `
+    ($driverSeen -ge 2 -and $driverBad.Count -eq 0) `
+    ('listeners=' + $driverSeen + ' off-loopback=' + $driverBad.Count)
+
+# --------------------------------------------------------------- 9) 5099 loopback
+$listen5099 = @(Get-NetTCPConnection -LocalPort 5099 -State Listen -ErrorAction SilentlyContinue)
+$bad5099 = @($listen5099 | Where-Object { $_.LocalAddress -ne '127.0.0.1' })
+Add-Result 'S09' 'SnowLuma WebUI 5099 bound to 127.0.0.1 only' `
+    ($listen5099.Count -ge 1 -and $bad5099.Count -eq 0) `
+    ('listeners=' + $listen5099.Count + ' off-loopback=' + $bad5099.Count)
+
+# ------------------------------------------------------------ 10) bot paused
+$bot = $null
+$botOk = $false
+$botDetail = 'unreachable'
+try {
+    $fleet = Invoke-RestMethod -Uri 'http://127.0.0.1:8787/api/fleet/bots' -TimeoutSec 8
+    $items = @($fleet.items)
+    if ($items.Count -ge 1) { $bot = $items[0] }
+    $botOk = ($items.Count -eq 1) -and ($bot.work_state -eq 'paused')
+    $botDetail = ('bots=' + $items.Count + ' state=' + $bot.work_state)
+} catch {}
+Add-Result 'S10' 'single duty bot stays paused' $botOk $botDetail
+
+# ----------------------------------------------------------- 11) groups empty
+$groups = @()
+if ($bot -and $bot.config) { $groups = @($bot.config.groups) }
+Add-Result 'S11' 'group allow-list is empty' ($null -ne $bot -and $groups.Count -eq 0) `
+    ('groups=' + $groups.Count)
+
+# ------------------------------------------------------- 12) announce disabled
+$announceEnabled = $null
+if ($bot -and $bot.config -and $bot.config.announce) {
+    $announceEnabled = [bool]$bot.config.announce.enabled
+}
+Add-Result 'S12' 'scheduled announce stays disabled' ($announceEnabled -eq $false) `
+    ('enabled=' + $announceEnabled)
+
+# --------------------------------------------------------- 13) scheduled tasks
+$taskNames = @('Chatbot-QD-Start', 'Chatbot-QD-Health', 'Chatbot-QD-Announce')
+$missingTasks = @()
+$disabledTasks = @()
+foreach ($n in $taskNames) {
+    $t = Get-ScheduledTask -TaskName $n -ErrorAction SilentlyContinue
+    if (-not $t) { $missingTasks += $n }
+    elseif ($t.State -eq 'Disabled') { $disabledTasks += $n }
+}
+Add-Result 'S13' 'start/health/announce tasks registered and enabled' `
+    ($missingTasks.Count -eq 0 -and $disabledTasks.Count -eq 0) `
+    ('missing=' + ($missingTasks -join ',') + ' disabled=' + ($disabledTasks -join ','))
+
+# ------------------------------------------------- 14) no new group messages
+$groupRecent = $probe.group_recent
+$dbReadable = [bool]$probe.db_readable
+Add-Result 'S14' ('no group message in last ' + $SinceMinutes + ' min') `
+    ($dbReadable -and ($groupRecent -eq 0)) `
+    ('db_readable=' + $dbReadable + ' group_recent=' + $groupRecent)
+
+# ---------------------------------------------------------------------- summary
+Write-Host ''
+Write-Host ('SMOKE ' + $script:pass + '/' + ($script:pass + $script:fail) + ' passed')
+if ($script:fail -gt 0) {
+    Write-Host 'Smoke gate failed. Do not deploy or merge.' -ForegroundColor Red
+    exit 1
+}
+Write-Host 'Smoke gate passed.' -ForegroundColor Green
+exit 0

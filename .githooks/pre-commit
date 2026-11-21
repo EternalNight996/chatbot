@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+root=$(git rev-parse --show-toplevel)
+ps=/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+[ -x "$ps" ] || ps=powershell.exe
+exec "$ps" -NoLogo -NoProfile -ExecutionPolicy Bypass -File "$root/scripts/preflight.ps1"
