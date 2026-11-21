@@ -18,6 +18,7 @@ from ..services.announcer import Announcer
 from ..services.autoreply import AutoReply
 from ..services.driver import DriverManager
 from ..services.notifier import Notifier
+from ..services.silence import SilentBotGuard
 from ..services.watchdog import GatewayWatchdog
 from ..services.onebot_sync import sync_account
 from ..bus import EventBus
@@ -135,6 +136,18 @@ async def _health_loop(ctx: AppContext) -> None:
                     "健康采样循环连续失败 %d 次" % failures,
                     detail={"consecutive_failures": failures},
                 )
+
+
+async def _silent_loop(guard: SilentBotGuard) -> None:
+    """静默告警巡检：working 有 @ 无出站时发 P1，恢复后补 recovered。"""
+    while True:
+        try:
+            await guard.check()
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # pragma: no cover - 告警失败不能拖垮控制面
+            logger.exception("silent bot check failed")
+        await asyncio.sleep(guard.interval_seconds)
 
 
 async def _announce_loop(announcer: Announcer) -> None:
@@ -290,6 +303,11 @@ async def lifespan(app: FastAPI):
         onebot.set_send_observer(notifier.record_send)
         onebot.set_inbound_observer(notifier.observe_inbound)
 
+    silent_guard: SilentBotGuard | None = None
+    if onebot is not None:
+        silent_guard = SilentBotGuard(db, notifier)
+    app.state.silent_guard = silent_guard
+
     announcer = Announcer(
         db=db,
         writer=writer,
@@ -314,6 +332,11 @@ async def lifespan(app: FastAPI):
         health_task = asyncio.create_task(_health_loop(ctx), name="ccp-health")
 
     announce_task = asyncio.create_task(_announce_loop(announcer), name="ccp-announce")
+    silent_task: asyncio.Task | None = None
+    if silent_guard is not None:
+        silent_task = asyncio.create_task(
+            _silent_loop(silent_guard), name="ccp-silent-bot"
+        )
     logger.info("chatbot-cp ready (db=%s, mock=%s)", settings.db_path, settings.mock)
 
     mcp_session = app.state.mcp.session_manager.run()
@@ -329,6 +352,8 @@ async def lifespan(app: FastAPI):
             health_task.cancel()
         if announce_task:
             announce_task.cancel()
+        if silent_task:
+            silent_task.cancel()
         if mock_adapter:
             await mock_adapter.stop()
         if onebot:

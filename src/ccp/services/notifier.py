@@ -41,11 +41,18 @@ DEFAULT_RULES: dict[str, Any] = {
         "inbound_timeout": {"severity": "P0", "title": "OneBot 入站处理超时"},
         "login_invalid": {"severity": "P0", "title": "QQ 登录态失效"},
         "send_failure_rate": {"severity": "P0", "title": "消息发送失败率超阈值"},
+        "silent_bot": {"severity": "P1", "title": "机器人静默：有 @ 无回复"},
     },
     "thresholds": {
         "inbound_timeout_seconds": 10.0,
         "login_failures_before_alert": 3,
         "send_failure_rate": {"window_seconds": 300, "min_samples": 5, "ratio": 0.2},
+        "silent_bot": {
+            "enabled": True,
+            "window_seconds": 1800,
+            "min_inbound_at": 1,
+            "check_interval_seconds": 60,
+        },
     },
 }
 
@@ -132,6 +139,10 @@ class Notifier:
     def _event_cfg(self, event: str) -> dict:
         return dict((self._rules.get("events") or {}).get(event) or {})
 
+    def threshold(self, name: str, default: Any = None) -> Any:
+        """读取 ``config/alert_rules.json`` 里的阈值（供各告警源复用）。"""
+        return (self._rules.get("thresholds") or {}).get(name, default)
+
     def _qq_enabled(self) -> bool:
         qq = self._rules.get("qq") or {}
         return _env_bool("CCP_ALERT_QQ", bool(qq.get("enabled", False)))
@@ -147,13 +158,17 @@ class Notifier:
         *,
         severity: str | None = None,
         detail: dict | None = None,
+        key: str | None = None,
         now: float | None = None,
     ) -> bool:
-        """发一条告警；被抑制时返回 ``False``。本方法不会向调用方抛异常。"""
+        """发一条告警；被抑制时返回 ``False``。本方法不会向调用方抛异常。
+
+        ``key`` 可覆盖事件默认 key，用于「同一事件按 bot 分别抑制/恢复」。
+        """
         try:
             cfg = self._event_cfg(event)
             sev = str(severity or cfg.get("severity") or "P1")
-            key = str(cfg.get("key") or event)
+            key = str(key or cfg.get("key") or event)
             stamp = self._clock() if now is None else float(now)
             title = str(cfg.get("title") or event)
             async with self._lock:
@@ -179,11 +194,18 @@ class Notifier:
             logger.exception("notifier alert failed: %s", event)
             return False
 
-    async def recover(self, event: str, message: str | None = None, *, now: float | None = None) -> bool:
+    async def recover(
+        self,
+        event: str,
+        message: str | None = None,
+        *,
+        key: str | None = None,
+        now: float | None = None,
+    ) -> bool:
         """恢复一条仍然 active 的告警；没有 active 时静默返回 ``False``。"""
         try:
             cfg = self._event_cfg(event)
-            key = str(cfg.get("key") or event)
+            key = str(key or cfg.get("key") or event)
             async with self._lock:
                 active = self._active.pop(key, None)
                 if active is None:

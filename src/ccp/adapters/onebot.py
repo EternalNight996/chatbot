@@ -90,7 +90,7 @@ class OneBotAdapter(Adapter):
         self._queue_maxsize = queue_maxsize
         self._dedupe_maxsize = dedupe_maxsize
         self._drain_budget = drain_budget
-        self._queue: asyncio.Queue[tuple[dict, dict, str, float]] | None = None
+        self._queue: asyncio.Queue[tuple[dict, dict, str, float, str | None]] | None = None
         self._worker: asyncio.Task[None] | None = None
         self._closed = False
         # 入站去重：key=(self_id, post_type, message_id)，进程内 LRU。
@@ -143,7 +143,7 @@ class OneBotAdapter(Adapter):
             pass
 
     # ------------------------------------------------------------ ingest pipe
-    def _ensure_worker(self) -> asyncio.Queue[tuple[dict, dict, str, float]]:
+    def _ensure_worker(self) -> asyncio.Queue[tuple[dict, dict, str, float, str | None]]:
         if self._queue is None:
             self._queue = asyncio.Queue(maxsize=self._queue_maxsize)
         if self._worker is None or self._worker.done():
@@ -154,9 +154,9 @@ class OneBotAdapter(Adapter):
         queue = self._queue
         assert queue is not None
         while True:
-            bot, payload, kind, enqueued_at = await queue.get()
+            bot, payload, kind, enqueued_at, skipped = await queue.get()
             try:
-                await self._deliver(bot, payload, kind)
+                await self._deliver(bot, payload, kind, skipped)
             except asyncio.CancelledError:
                 logger.warning("onebot ingest stopped mid-event (kind=%s)", kind)
                 raise
@@ -176,7 +176,7 @@ class OneBotAdapter(Adapter):
         deadline = loop.time() + self._drain_budget
         while True:
             try:
-                bot, payload, kind, enqueued_at = queue.get_nowait()
+                bot, payload, kind, enqueued_at, skipped = queue.get_nowait()
             except asyncio.QueueEmpty:
                 return
             remaining = deadline - loop.time()
@@ -187,7 +187,9 @@ class OneBotAdapter(Adapter):
                 )
                 return
             try:
-                await asyncio.wait_for(self._deliver(bot, payload, kind), timeout=remaining)
+                await asyncio.wait_for(
+                    self._deliver(bot, payload, kind, skipped), timeout=remaining
+                )
             except Exception as exc:  # 超时/写库失败都不阻塞停服
                 logger.warning("onebot ingest drain failed (kind=%s): %r", kind, exc)
             finally:
@@ -217,12 +219,21 @@ class OneBotAdapter(Adapter):
             return {"ok": False, "reason": "no_onebot_bot"}
 
         if post_type == "message" and payload.get("message_type") in {"group", "private"}:
-            if (bot.get("work_state") or "working") == "paused":
-                return {"ok": True, "skipped": "paused"}
             text = _text_of(payload.get("message")) or str(payload.get("raw_message") or "")
             if not text.strip():
                 return {"ok": True, "skipped": "non_text"}
-            return self._enqueue(bot, payload, "message.received")
+            # paused 只表示「不回复」，不能把消息静默丢掉：仍然入队落库并写
+            # message.received，payload 标记 skipped=paused，供事后审计与看板统计。
+            paused = (bot.get("work_state") or "working") == "paused"
+            queued = self._enqueue(
+                bot,
+                payload,
+                "message.received",
+                skipped="paused" if paused else None,
+            )
+            if paused and queued.get("ok"):
+                return {"ok": True, "skipped": "paused"}
+            return queued
 
         if post_type == "notice" and payload.get("notice_type") in {"group_recall", "friend_recall"}:
             return self._enqueue(bot, payload, "message.recalled")
@@ -240,7 +251,9 @@ class OneBotAdapter(Adapter):
         if key is not None:
             self._seen.pop(key, None)
 
-    def _enqueue(self, bot: dict, payload: dict, kind: str) -> dict:
+    def _enqueue(
+        self, bot: dict, payload: dict, kind: str, *, skipped: str | None = None
+    ) -> dict:
         if self._closed:
             return {"ok": False, "busy": True}
         key = self._dedupe_key(payload)
@@ -250,7 +263,7 @@ class OneBotAdapter(Adapter):
 
         queue = self._ensure_worker()
         try:
-            queue.put_nowait((bot, payload, kind, time.monotonic()))
+            queue.put_nowait((bot, payload, kind, time.monotonic(), skipped))
         except asyncio.QueueFull:
             logger.warning(
                 "onebot ingest queue full (%d); rejecting event kind=%s", self._queue_maxsize, kind
@@ -266,15 +279,17 @@ class OneBotAdapter(Adapter):
 
         return {"ok": True, "event": kind}
 
-    async def _deliver(self, bot: dict, payload: dict, kind: str) -> None:
+    async def _deliver(
+        self, bot: dict, payload: dict, kind: str, skipped: str | None = None
+    ) -> None:
         if kind == "message.recalled":
             events = [self._recalled_event(bot, payload)]
         else:
-            events = [self._received_event(bot, payload)]
+            events = [self._received_event(bot, payload, skipped=skipped)]
         await self._ingest.emit(events)
 
     @staticmethod
-    def _received_event(bot: dict, payload: dict) -> dict:
+    def _received_event(bot: dict, payload: dict, *, skipped: str | None = None) -> dict:
         self_id = payload.get("self_id")
         message_type = payload["message_type"]
         sender = payload.get("sender") or {}
@@ -288,6 +303,19 @@ class OneBotAdapter(Adapter):
         else:
             session_id = f"qq:private:{user_id}"
             chat = {"type": "private"}
+        body = {
+            "text": _text_of(payload.get("message")) or str(payload.get("raw_message") or ""),
+            "platform_msg_id": str(payload.get("message_id")),
+            "at_me": at_me,
+            "mentions": mentions,
+            "user": {
+                "id": str(user_id),
+                "name": sender.get("card") or sender.get("nickname") or str(user_id),
+            },
+            "chat": chat,
+        }
+        if skipped:
+            body["skipped"] = skipped
         return {
             "ts": int(payload.get("time") or 0) * 1000 or now_ms(),
             "bot_id": bot["id"],
@@ -296,17 +324,7 @@ class OneBotAdapter(Adapter):
             "session_id": session_id,
             "trace_id": new_id("tr"),
             "level": "info",
-            "payload": {
-                "text": _text_of(payload.get("message")) or str(payload.get("raw_message") or ""),
-                "platform_msg_id": str(payload.get("message_id")),
-                "at_me": at_me,
-                "mentions": mentions,
-                "user": {
-                    "id": str(user_id),
-                    "name": sender.get("card") or sender.get("nickname") or str(user_id),
-                },
-                "chat": chat,
-            },
+            "payload": body,
         }
 
     @staticmethod
