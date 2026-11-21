@@ -437,6 +437,14 @@ async def dev_tool(request: Request, body: DevToolIn) -> dict:
 
 
 # ---------------------------------------------------------------- onebot
+async def _dispatch_onebot(adapter, payload: dict) -> dict:
+    """入站事件已解耦：adapter 只做入队；队列满时用 503 让 OneBot 侧重试。"""
+    result = await adapter.handle_event(payload)
+    if isinstance(result, dict) and result.get("busy"):
+        raise HTTPException(status_code=503, detail="onebot_ingest_busy")
+    return result
+
+
 @router.post("/onebot/event")
 async def onebot_event(request: Request, payload: dict) -> dict:
     ctx = get_ctx(request)
@@ -461,9 +469,9 @@ async def onebot_event(request: Request, payload: dict) -> dict:
                 raw = await request.body()
                 digest = _hmac.new(expected.encode(), raw, hashlib.sha1).hexdigest()
                 if _hmac.compare_digest(signature[5:].strip().lower(), digest):
-                    return await adapter.handle_event(payload)
+                    return await _dispatch_onebot(adapter, payload)
             raise HTTPException(status_code=401, detail="invalid_onebot_token")
-    return await adapter.handle_event(payload)
+    return await _dispatch_onebot(adapter, payload)
 
 
 @router.get("/qq/window.png", include_in_schema=False)

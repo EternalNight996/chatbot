@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
 import logging
+from collections import OrderedDict
 from typing import Any
 
 import httpx
@@ -73,6 +76,9 @@ class OneBotAdapter(Adapter):
         *,
         timeout: float = 10.0,
         client: httpx.AsyncClient | None = None,
+        queue_maxsize: int = 1000,
+        dedupe_maxsize: int = 4096,
+        drain_budget: float = 2.0,
     ) -> None:
         self._ingest = ingest
         self._db = db
@@ -80,15 +86,84 @@ class OneBotAdapter(Adapter):
         self._base = base_url.rstrip("/")
         self._token = token
         self._client = client or httpx.AsyncClient(timeout=timeout)
+        self._queue_maxsize = queue_maxsize
+        self._dedupe_maxsize = dedupe_maxsize
+        self._drain_budget = drain_budget
+        self._queue: asyncio.Queue[tuple[dict, dict, str]] | None = None
+        self._worker: asyncio.Task[None] | None = None
+        self._closed = False
+        # 入站去重：key=(self_id, post_type, message_id)，进程内 LRU。
+        # 只是第一道闸门；messages 表的 (bot_id, platform_msg_id) 唯一约束继续做跨重启兜底。
+        self._seen: OrderedDict[tuple[str, str, str], None] = OrderedDict()
 
     async def start(self) -> None:
+        self._closed = False
+        self._ensure_worker()
         logger.info("onebot adapter ready (base=%s)", self._base)
 
     async def stop(self) -> None:
+        self._closed = True
+        task, self._worker = self._worker, None
+        if task is not None:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+        await self._drain()
+        self._queue = None
         try:
             await self._client.aclose()
         except Exception:  # pragma: no cover - defensive
             pass
+
+    # ------------------------------------------------------------ ingest pipe
+    def _ensure_worker(self) -> asyncio.Queue[tuple[dict, dict, str]]:
+        if self._queue is None:
+            self._queue = asyncio.Queue(maxsize=self._queue_maxsize)
+        if self._worker is None or self._worker.done():
+            self._worker = asyncio.create_task(self._run(), name="ccp-onebot-ingest")
+        return self._queue
+
+    async def _run(self) -> None:
+        queue = self._queue
+        assert queue is not None
+        while True:
+            bot, payload, kind = await queue.get()
+            try:
+                await self._deliver(bot, payload, kind)
+            except asyncio.CancelledError:
+                logger.warning("onebot ingest stopped mid-event (kind=%s)", kind)
+                raise
+            except Exception:  # 单条事件失败不能拖垮 worker
+                logger.exception("onebot ingest failed (kind=%s)", kind)
+                self._forget(payload)
+            finally:
+                queue.task_done()
+
+    async def _drain(self) -> None:
+        """停服时尽量把队列里剩余事件写完，超过预算就丢弃并告警。"""
+        queue = self._queue
+        if queue is None:
+            return
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + self._drain_budget
+        while True:
+            try:
+                bot, payload, kind = queue.get_nowait()
+            except asyncio.QueueEmpty:
+                return
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                logger.warning(
+                    "onebot ingest drain budget exhausted; %d event(s) dropped",
+                    queue.qsize() + 1,
+                )
+                return
+            try:
+                await asyncio.wait_for(self._deliver(bot, payload, kind), timeout=remaining)
+            except Exception as exc:  # 超时/写库失败都不阻塞停服
+                logger.warning("onebot ingest drain failed (kind=%s): %r", kind, exc)
+            finally:
+                queue.task_done()
 
     # ------------------------------------------------------------- inbound
     async def _resolve_bot(self, self_id: Any) -> dict | None:
@@ -105,6 +180,7 @@ class OneBotAdapter(Adapter):
         return rows[0] if rows else None
 
     async def handle_event(self, payload: dict) -> dict:
+        """Webhook 入口：只做快速判定 + 入队，不在这里 await ingest/LLM。"""
         post_type = payload.get("post_type")
         self_id = payload.get("self_id")
         bot = await self._resolve_bot(self_id)
@@ -117,73 +193,116 @@ class OneBotAdapter(Adapter):
             text = _text_of(payload.get("message")) or str(payload.get("raw_message") or "")
             if not text.strip():
                 return {"ok": True, "skipped": "non_text"}
-            message_type = payload["message_type"]
-            sender = payload.get("sender") or {}
-            user_id = payload.get("user_id")
-            mentions = _mentions(payload.get("message"))
-            at_me = str(self_id) in mentions
-            if message_type == "group":
-                group_id = payload.get("group_id")
-                session_id = f"qq:group:{group_id}"
-                chat = {"type": "group", "name": str(group_id)}
-            else:
-                session_id = f"qq:private:{user_id}"
-                chat = {"type": "private"}
-            await self._ingest.emit(
-                [
-                    {
-                        "ts": int(payload.get("time") or 0) * 1000 or now_ms(),
-                        "bot_id": bot["id"],
-                        "platform": "qq",
-                        "kind": "message.received",
-                        "session_id": session_id,
-                        "trace_id": new_id("tr"),
-                        "level": "info",
-                        "payload": {
-                            "text": text,
-                            "platform_msg_id": str(payload.get("message_id")),
-                            "at_me": at_me,
-                            "mentions": mentions,
-                            "user": {
-                                "id": str(user_id),
-                                "name": sender.get("card") or sender.get("nickname") or str(user_id),
-                            },
-                            "chat": chat,
-                        },
-                    }
-                ]
-            )
-            return {"ok": True, "event": "message.received"}
+            return self._enqueue(bot, payload, "message.received")
 
         if post_type == "notice" and payload.get("notice_type") in {"group_recall", "friend_recall"}:
-            sender = payload.get("sender") or {}
-            await self._ingest.emit(
-                [
-                    {
-                        "ts": now_ms(),
-                        "bot_id": bot["id"],
-                        "platform": "qq",
-                        "kind": "message.recalled",
-                        "session_id": (
-                            f"qq:group:{payload.get('group_id')}"
-                            if payload.get("group_id")
-                            else f"qq:private:{payload.get('user_id')}"
-                        ),
-                        "trace_id": new_id("tr"),
-                        "level": "warn",
-                        "payload": {
-                            "platform_msg_id": str(payload.get("message_id")),
-                            "user": {
-                                "id": str(payload.get("user_id")),
-                                "name": sender.get("card") or sender.get("nickname") or str(payload.get("user_id")),
-                            },
-                        },
-                    }
-                ]
-            )
-            return {"ok": True, "event": "message.recalled"}
+            return self._enqueue(bot, payload, "message.recalled")
 
         return {"ok": True, "ignored": str(post_type)}
+
+    def _dedupe_key(self, payload: dict) -> tuple[str, str, str] | None:
+        message_id = payload.get("message_id")
+        if message_id is None:
+            return None
+        return (str(payload.get("self_id")), str(payload.get("post_type")), str(message_id))
+
+    def _forget(self, payload: dict) -> None:
+        key = self._dedupe_key(payload)
+        if key is not None:
+            self._seen.pop(key, None)
+
+    def _enqueue(self, bot: dict, payload: dict, kind: str) -> dict:
+        if self._closed:
+            return {"ok": False, "busy": True}
+        key = self._dedupe_key(payload)
+        if key is not None and key in self._seen:
+            self._seen.move_to_end(key)
+            return {"ok": True, "skipped": "duplicate"}
+
+        queue = self._ensure_worker()
+        try:
+            queue.put_nowait((bot, payload, kind))
+        except asyncio.QueueFull:
+            logger.warning(
+                "onebot ingest queue full (%d); rejecting event kind=%s", self._queue_maxsize, kind
+            )
+            return {"ok": False, "busy": True}
+
+        # 只有真正入队成功才记入去重表：队列满后的重试仍有机会被处理。
+        if key is not None:
+            self._seen[key] = None
+            while len(self._seen) > self._dedupe_maxsize:
+                self._seen.popitem(last=False)
+            self._seen.move_to_end(key)
+
+        return {"ok": True, "event": kind}
+
+    async def _deliver(self, bot: dict, payload: dict, kind: str) -> None:
+        if kind == "message.recalled":
+            events = [self._recalled_event(bot, payload)]
+        else:
+            events = [self._received_event(bot, payload)]
+        await self._ingest.emit(events)
+
+    @staticmethod
+    def _received_event(bot: dict, payload: dict) -> dict:
+        self_id = payload.get("self_id")
+        message_type = payload["message_type"]
+        sender = payload.get("sender") or {}
+        user_id = payload.get("user_id")
+        mentions = _mentions(payload.get("message"))
+        at_me = str(self_id) in mentions
+        if message_type == "group":
+            group_id = payload.get("group_id")
+            session_id = f"qq:group:{group_id}"
+            chat = {"type": "group", "name": str(group_id)}
+        else:
+            session_id = f"qq:private:{user_id}"
+            chat = {"type": "private"}
+        return {
+            "ts": int(payload.get("time") or 0) * 1000 or now_ms(),
+            "bot_id": bot["id"],
+            "platform": "qq",
+            "kind": "message.received",
+            "session_id": session_id,
+            "trace_id": new_id("tr"),
+            "level": "info",
+            "payload": {
+                "text": _text_of(payload.get("message")) or str(payload.get("raw_message") or ""),
+                "platform_msg_id": str(payload.get("message_id")),
+                "at_me": at_me,
+                "mentions": mentions,
+                "user": {
+                    "id": str(user_id),
+                    "name": sender.get("card") or sender.get("nickname") or str(user_id),
+                },
+                "chat": chat,
+            },
+        }
+
+    @staticmethod
+    def _recalled_event(bot: dict, payload: dict) -> dict:
+        sender = payload.get("sender") or {}
+        return {
+            "ts": now_ms(),
+            "bot_id": bot["id"],
+            "platform": "qq",
+            "kind": "message.recalled",
+            "session_id": (
+                f"qq:group:{payload.get('group_id')}"
+                if payload.get("group_id")
+                else f"qq:private:{payload.get('user_id')}"
+            ),
+            "trace_id": new_id("tr"),
+            "level": "warn",
+            "payload": {
+                "platform_msg_id": str(payload.get("message_id")),
+                "user": {
+                    "id": str(payload.get("user_id")),
+                    "name": sender.get("card") or sender.get("nickname") or str(payload.get("user_id")),
+                },
+            },
+        }
 
     # ------------------------------------------------------------ outbound
     async def _post(self, action: str, payload: dict) -> dict:
