@@ -128,6 +128,26 @@ def probe_driver(token: str) -> dict:
     return out
 
 
+def probe_driver_groups(token: str) -> dict:
+    """只读：拉一次群列表，证明真实群侧链路可读，不发任何消息。"""
+    out = {"driver_groups_ok": False, "driver_groups": None}
+    try:
+        r = httpx.post(
+            ONEBOT_URL + "/get_group_list",
+            headers={"Authorization": "Bearer " + (token or "")},
+            json={},
+            timeout=8.0,
+            trust_env=False,
+        )
+        data = r.json()
+        groups = data.get("data") or []
+        out["driver_groups_ok"] = r.status_code == 200 and data.get("retcode") == 0 and isinstance(groups, list)
+        out["driver_groups"] = len(groups)
+    except Exception:
+        pass
+    return out
+
+
 def probe_group_messages(db: Path, since_minutes: int) -> dict:
     out = {"db_readable": False, "group_recent": None}
     if not db.exists():
@@ -161,6 +181,7 @@ def main() -> int:
     out: dict = {}
     out.update(probe_mcp(cfg.get("CCP_MCP_TOKEN", "")))
     out.update(probe_driver(cfg.get("CCP_ONEBOT_TOKEN", "")))
+    out.update(probe_driver_groups(cfg.get("CCP_ONEBOT_TOKEN", "")))
     out.update(probe_group_messages(Path(args.db), args.since_minutes))
     print(json.dumps(out, ensure_ascii=False))
     return 0

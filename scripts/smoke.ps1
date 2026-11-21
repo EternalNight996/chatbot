@@ -1,10 +1,13 @@
-# Chatbot 14-item read-only smoke gate.
+# Chatbot 14-item read-only smoke gate (production side).
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke.ps1
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke.ps1 -SinceMinutes 120
 #
 # It never starts/stops a process, never sends a message, and never prints
 # tokens, UINs, group ids, or message content. Exit 0 = 14/14 pass.
+# It does NOT require the bot to be paused: production may stay working.
+# State-preservation across restart is checked by scripts/deploy_gate.py;
+# the send/receive path is checked by scripts/smoke_isolated.py.
 
 [CmdletBinding()]
 param(
@@ -104,7 +107,9 @@ Add-Result 'S09' 'SnowLuma WebUI 5099 bound to 127.0.0.1 only' `
     ($listen5099.Count -ge 1 -and $bad5099.Count -eq 0) `
     ('listeners=' + $listen5099.Count + ' off-loopback=' + $bad5099.Count)
 
-# ------------------------------------------------------------ 10) bot paused
+# --------------------------------------------------- 10) bot state readable
+# 注意：这里不再要求 paused。线上允许 working，闸门只校验“状态可读且合法”，
+# 重启前后是否保持原状态由 scripts\deploy_gate.py 负责。
 $bot = $null
 $botOk = $false
 $botDetail = 'unreachable'
@@ -112,15 +117,16 @@ try {
     $fleet = Invoke-RestMethod -Uri 'http://127.0.0.1:8787/api/fleet/bots' -TimeoutSec 8
     $items = @($fleet.items)
     if ($items.Count -ge 1) { $bot = $items[0] }
-    $botOk = ($items.Count -eq 1) -and ($bot.work_state -eq 'paused')
+    $botOk = ($items.Count -eq 1) -and ($bot.work_state -in @('working', 'paused'))
     $botDetail = ('bots=' + $items.Count + ' state=' + $bot.work_state)
 } catch {}
-Add-Result 'S10' 'single duty bot stays paused' $botOk $botDetail
+Add-Result 'S10' 'single duty bot state is readable and valid' $botOk $botDetail
 
-# ----------------------------------------------------------- 11) groups empty
+# --------------------------------------------------- 11) groups well-formed
 $groups = @()
 if ($bot -and $bot.config) { $groups = @($bot.config.groups) }
-Add-Result 'S11' 'group allow-list is empty' ($null -ne $bot -and $groups.Count -eq 0) `
+$groupsOk = ($null -ne $bot) -and (($groups | Where-Object { -not ("$_" -match '^-?\d+$') }).Count -eq 0)
+Add-Result 'S11' 'group allow-list is a well-formed list' $groupsOk `
     ('groups=' + $groups.Count)
 
 # ------------------------------------------------------- 12) announce disabled
@@ -128,7 +134,7 @@ $announceEnabled = $null
 if ($bot -and $bot.config -and $bot.config.announce) {
     $announceEnabled = [bool]$bot.config.announce.enabled
 }
-Add-Result 'S12' 'scheduled announce stays disabled' ($announceEnabled -eq $false) `
+Add-Result 'S12' 'scheduled announce stays disabled' ($announceEnabled -ne $true) `
     ('enabled=' + $announceEnabled)
 
 # --------------------------------------------------------- 13) scheduled tasks
@@ -144,12 +150,14 @@ Add-Result 'S13' 'start/health/announce tasks registered and enabled' `
     ($missingTasks.Count -eq 0 -and $disabledTasks.Count -eq 0) `
     ('missing=' + ($missingTasks -join ',') + ' disabled=' + ($disabledTasks -join ','))
 
-# ------------------------------------------------- 14) no new group messages
-$groupRecent = $probe.group_recent
-$dbReadable = [bool]$probe.db_readable
-Add-Result 'S14' ('no group message in last ' + $SinceMinutes + ' min') `
-    ($dbReadable -and ($groupRecent -eq 0)) `
-    ('db_readable=' + $dbReadable + ' group_recent=' + $groupRecent)
+# ------------------------------------- 14) real group read-only (no messages)
+# 真实群侧只做只读探测：拉一次群列表，证明链路可读；不统计静默窗口、不发消息。
+# 功能链路的收发由 scripts\smoke_isolated.py 在隔离端口 + 假 OneBot 上验证。
+$driverGroupsOk = [bool]$probe.driver_groups_ok
+$driverGroups = $probe.driver_groups
+Add-Result 'S14' 'real group side readable (get_group_list, read-only)' `
+    $driverGroupsOk `
+    ('driver_groups_ok=' + $driverGroupsOk + ' groups=' + $driverGroups + ' group_recent=' + $probe.group_recent)
 
 # ---------------------------------------------------------------------- summary
 Write-Host ''
