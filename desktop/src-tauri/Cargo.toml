@@ -1,0 +1,17 @@
+[package]
+name = "chatbot-desktop"
+version = "1.0.2"
+description = "Chatbot 总控台桌面版"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+

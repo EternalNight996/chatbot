@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+import asyncio
+import sqlite3
+import sqlite3.dbapi2
+from pathlib import Path
+
+
+class Database:
+    """SQLite access.
+
+    One writer connection (owned by :class:`ccp.writer.Writer`), many short-lived
+    read-only connections. Reads never block the writer under WAL.
+    """
+
+    def __init__(self, path: Path, schema_dir: Path) -> None:
+        self.path = Path(path)
+        self.schema_dir = Path(schema_dir)
+
+    # ---------------------------------------------------------------- setup
+    def migrate(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        fresh = not self.path.exists()
+        conn = self.connect_write()
+        try:
+            schema_sql = (self.schema_dir / "schema.sql").read_text(encoding="utf-8")
+            if fresh:
+                init_sql = (self.schema_dir / "init.sql").read_text(encoding="utf-8")
+                conn.executescript(init_sql)
+            conn.executescript(schema_sql)
+            self._ensure_columns(conn)
+            conn.execute(
+                "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('schema_version', '2')"
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    @staticmethod
+    def _ensure_columns(conn: sqlite3.Connection) -> None:
+        """Forward-only migrations for additive columns (schema v1 -> v2)."""
+        def columns(table: str) -> set[str]:
+            return {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+
+        additions: dict[str, dict[str, str]] = {
+            "bots": {
+                "title": "TEXT",
+                "work_state": "TEXT NOT NULL DEFAULT 'working'",
+                "antirevoke_enabled": "INTEGER NOT NULL DEFAULT 1",
+                "avatar_color": "TEXT",
+                "duty": "TEXT",
+                "duty_since": "INTEGER",
+                "mode": "TEXT NOT NULL DEFAULT 'official'",
+            },
+            "messages": {
+                "sender": "TEXT",
+                "recalled_at": "INTEGER",
+            },
+            "commands": {
+                "text": "TEXT",
+                "intent": "TEXT",
+            },
+        }
+        for table, columns_to_add in additions.items():
+            existing = columns(table)
+            for name, ddl in columns_to_add.items():
+                if name not in existing:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
+
+    def connect_write(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.path, timeout=10, check_same_thread=False)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=NORMAL")
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.execute("PRAGMA busy_timeout=5000")
+        conn.execute("PRAGMA journal_size_limit=67108864")
+        return conn
+
+    def connect_read(self) -> sqlite3.Connection:
+        uri = f"file:{self.path.as_posix()}?mode=ro"
+        conn = sqlite3.connect(uri, uri=True, timeout=5)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=5000")
+        return conn
+
+    # ---------------------------------------------------------------- reads
+    @staticmethod
+    def _rows(conn: sqlite3.Connection, sql: str, params) -> list[dict]:
+        cur = conn.execute(sql, params)
+        rows = [dict(r) for r in cur.fetchall()]
+        cur.close()
+        return rows
+
+    async def query(self, sql: str, params=()) -> list[dict]:
+        def run() -> list[dict]:
+            conn = self.connect_read()
+            try:
+                return self._rows(conn, sql, params)
+            finally:
+                conn.close()
+
+        return await asyncio.to_thread(run)
+
+    async def query_one(self, sql: str, params=()) -> dict | None:
+        rows = await self.query(sql, params)
+        return rows[0] if rows else None

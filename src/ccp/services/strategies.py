@@ -1,0 +1,185 @@
+"""对话策略：被动 / 主动，统一参数与判定。"""
+from __future__ import annotations
+
+import json
+import logging
+import random
+import re
+import time
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+PRESETS = [
+    {
+        "id": "quiet", "name": "静默", "kind": "passive",
+        "desc": "不回复，只记录。适合观察期或外包群。",
+        "cooldown_s": 0, "prob": 0.0, "hourly_cap": 0, "daily_cap": 0,
+        "active_hours": "", "trigger": "never",
+    },
+    {
+        "id": "mention", "name": "被动 @ 回复", "kind": "passive",
+        "desc": "只有 @ 机器人或私聊才回。",
+        "cooldown_s": 8, "prob": 1.0, "hourly_cap": 60, "daily_cap": 500,
+        "active_hours": "", "trigger": "mention",
+    },
+    {
+        "id": "open", "name": "全量回复", "kind": "passive",
+        "desc": "群里任何消息都回（容易刷屏）。",
+        "cooldown_s": 8, "prob": 1.0, "hourly_cap": 60, "daily_cap": 500,
+        "active_hours": "", "trigger": "any",
+    },
+    {
+        "id": "faq", "name": "主动答疑", "kind": "proactive",
+        "desc": "识别提问且把握较大才接，不抢别人的 @。",
+        "cooldown_s": 30, "prob": 1.0, "hourly_cap": 5, "daily_cap": 30,
+        "active_hours": "8-23", "trigger": "question",
+    },
+    {
+        "id": "ambient", "name": "值班活跃", "kind": "proactive",
+        "desc": "低概率自然接话，活跃气氛。",
+        "cooldown_s": 600, "prob": 0.05, "hourly_cap": 3, "daily_cap": 20,
+        "active_hours": "9-23", "trigger": "ambient",
+    },
+]
+
+QUESTION_RE = re.compile(r"[?？]|怎么|如何|为什么|为啥|能不能|可不可以|是不是|有没有|求|请问|帮我|报错|出错|怎么弄|咋|哪里|哪个|多少")
+
+
+class StrategyStore:
+    def __init__(self, path: Path) -> None:
+        self._path = Path(path)
+        self._overrides: dict[str, dict] = {}
+        self._load()
+
+    def _load(self) -> None:
+        try:
+            data = json.loads(self._path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                self._overrides = {str(k): dict(v) for k, v in data.items() if isinstance(v, dict)}
+        except (OSError, ValueError):
+            self._overrides = {}
+
+    def _save(self) -> None:
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            self._path.write_text(json.dumps(self._overrides, ensure_ascii=False, indent=2), encoding="utf-8")
+        except OSError:
+            logger.debug("save strategies failed", exc_info=True)
+
+    def list(self) -> list[dict]:
+        out = []
+        for p in PRESETS:
+            item = dict(p)
+            item.update(self._overrides.get(p["id"], {}))
+            out.append(item)
+        return out
+
+    def get(self, sid: str) -> dict | None:
+        return next((s for s in self.list() if s["id"] == sid), None)
+
+    def update(self, sid: str, values: dict) -> dict | None:
+        preset = next((p for p in PRESETS if p["id"] == sid), None)
+        if preset is None:
+            return None
+        allowed = {"cooldown_s", "prob", "hourly_cap", "daily_cap", "active_hours", "desc"}
+        patch = {k: v for k, v in values.items() if k in allowed}
+        self._overrides.setdefault(sid, {}).update(patch)
+        self._save()
+        item = dict(preset)
+        item.update(self._overrides[sid])
+        return item
+
+
+def is_question(text: str) -> bool:
+    return bool(QUESTION_RE.search(text or ""))
+
+
+def in_hours(spec: str, now: float | None = None) -> bool:
+    if not spec:
+        return True
+    try:
+        start_s, end_s = spec.split("-", 1)
+        start, end = int(start_s), int(end_s)
+    except ValueError:
+        return True
+    hour = time.localtime(now or time.time()).tm_hour
+    if start <= end:
+        return start <= hour < end
+    return hour >= start or hour < end
+
+
+class RateLimiter:
+    def __init__(self) -> None:
+        self._marks: dict[str, list[float]] = {}
+
+    def allow(self, key: str, hourly_cap: int, daily_cap: int, cooldown_s: float) -> bool:
+        now = time.time()
+        marks = [t for t in self._marks.get(key, []) if now - t < 86400]
+        if cooldown_s and marks and now - marks[-1] < cooldown_s:
+            return False
+        if hourly_cap and sum(1 for t in marks if now - t < 3600) >= hourly_cap:
+            return False
+        if daily_cap and len(marks) >= daily_cap:
+            return False
+        self._marks[key] = marks
+        return True
+
+    def mark(self, key: str) -> None:
+        self._marks.setdefault(key, []).append(time.time())
+
+
+def decide(*, bot: dict, event: dict, text: str, is_group: bool, at_me: bool,
+           mentions: list, store: StrategyStore, limiter: RateLimiter,
+           fallback_mention: bool = True) -> tuple[bool, str]:
+    """返回 (是否回复, 命中的策略 id)。"""
+    cfg = bot.get("config") or {}
+    passive_id = str(cfg.get("strategy_passive") or ("mention" if fallback_mention else "open"))
+    proactive_id = str(cfg.get("strategy_proactive") or "off")
+    passive = store.get(passive_id) or store.get("mention")
+    session_id = event.get("session_id") or ""
+    now = time.time()
+
+    if not is_group:
+        if passive and passive["id"] != "quiet" and in_hours(passive.get("active_hours", ""), now):
+            return True, passive["id"]
+        return False, "quiet"
+
+    # 群聊：被 @ 或全量
+    if at_me and passive and passive["id"] in ("mention", "open"):
+        if in_hours(passive.get("active_hours", ""), now):
+            return True, passive["id"]
+    if passive and passive["id"] == "open" and in_hours(passive.get("active_hours", ""), now):
+        if limiter.allow("p:" + session_id, passive.get("hourly_cap", 60), passive.get("daily_cap", 500), passive.get("cooldown_s", 8)):
+            return True, passive["id"]
+
+    from .roles import in_duty
+
+    if not in_duty(cfg.get("duty")):
+        return False, "duty_off"
+    proactive = store.get(proactive_id)
+    if not proactive or proactive["id"] == "off":
+        return False, "off"
+    if not in_hours(proactive.get("active_hours", ""), now):
+        return False, proactive["id"]
+    if proactive["id"] == "faq":
+        if not is_question(text):
+            return False, proactive["id"]
+        if mentions and not at_me:
+            return False, proactive["id"]
+        if random.random() > float(proactive.get("prob", 1.0)):
+            return False, proactive["id"]
+        key = "faq:" + session_id
+        if not limiter.allow(key, proactive.get("hourly_cap", 5), proactive.get("daily_cap", 30), proactive.get("cooldown_s", 30)):
+            return False, proactive["id"]
+        limiter.mark(key)
+        return True, proactive["id"]
+    if proactive["id"] == "ambient":
+        if random.random() > float(proactive.get("prob", 0.05)):
+            return False, proactive["id"]
+        key = "amb:" + session_id
+        if not limiter.allow(key, proactive.get("hourly_cap", 3), proactive.get("daily_cap", 20), proactive.get("cooldown_s", 600)):
+            return False, proactive["id"]
+        limiter.mark(key)
+        return True, proactive["id"]
+    return False, proactive["id"]
