@@ -41,9 +41,24 @@ PRESETS = [
         "cooldown_s": 600, "prob": 0.05, "hourly_cap": 3, "daily_cap": 20,
         "active_hours": "9-23", "trigger": "ambient",
     },
+    {
+        "id": "companion", "name": "陪聊+答疑", "kind": "proactive",
+        "desc": "陪聊+答疑",
+        "cooldown_s": 150, "prob": 0.5, "hourly_cap": 5, "daily_cap": 30,
+        "active_hours": "8-23", "trigger": "ambient",
+    },
 ]
 
 QUESTION_RE = re.compile(r"[?？]|怎么|如何|为什么|为啥|能不能|可不可以|是不是|有没有|求|请问|帮我|报错|出错|怎么弄|咋|哪里|哪个|多少")
+
+# 纯 CQ 媒体：整条消息只有图片/语音/视频/表情/文件/JSON/XML 片段，没有文字。
+CQ_MEDIA_RE = re.compile(
+    r"^\s*(?:\[CQ:(?:image|record|video|face|mface|file|json|xml)(?:,[^\]]*)?\]\s*)+$",
+    re.I,
+)
+
+# 陪聊防连回：同一人连续 3 条且上一轮已回过，10 分钟内不再主动接此人。
+COMPANION_MUTE_SECONDS = 600.0
 
 # 夜间（23:00–08:00）只允许被动 @，主动答疑/活跃一律关闭。
 NIGHT_START_HOUR = 23
@@ -129,6 +144,12 @@ def is_question(text: str) -> bool:
     return bool(QUESTION_RE.search(text or ""))
 
 
+def is_bot_sender(payload: dict | None) -> bool:
+    data = payload or {}
+    user = data.get("user") or {}
+    return bool(data.get("is_bot") or user.get("is_bot"))
+
+
 def in_hours(spec: str, now: float | None = None) -> bool:
     if not spec:
         return True
@@ -143,36 +164,99 @@ def in_hours(spec: str, now: float | None = None) -> bool:
     return hour >= start or hour < end
 
 
+class CompanionTracker:
+    """进程内的陪聊短期记忆：连续发言、最近一次被回复、连回静默。
+
+    只保存在内存，不落库、不跨进程；重启后清零是可接受的。
+    """
+
+    def __init__(self) -> None:
+        self._last_sender: dict[str, str] = {}
+        self._streak: dict[str, int] = {}
+        self._last_reply: dict[str, float] = {}
+        self._muted_until: dict[str, float] = {}
+
+    @staticmethod
+    def _key(session_id: str, user_id: str) -> str:
+        return "%s:%s" % (session_id or "", user_id or "")
+
+    def observe(self, session_id: str, user_id: str, now: float) -> int:
+        """记录一条入站消息，返回该用户在当前会话的连续发言条数。"""
+        session = str(session_id or "")
+        uid = str(user_id or "")
+        if not uid:
+            return 0
+        key = self._key(session, uid)
+        previous = self._last_sender.get(session)
+        self._streak[key] = self._streak.get(key, 0) + 1 if previous == uid else 1
+        self._last_sender[session] = uid
+        return self._streak[key]
+
+    def note_reply(self, session_id: str, user_id: str, now: float) -> None:
+        """记录本轮已经回复了该用户。"""
+        uid = str(user_id or "")
+        if uid:
+            self._last_reply[self._key(str(session_id or ""), uid)] = now
+
+    def should_mute(self, session_id: str, user_id: str, now: float) -> bool:
+        """连续 3 条且上一轮已回复过 → 静默该用户 10 分钟。"""
+        uid = str(user_id or "")
+        if not uid:
+            return False
+        key = self._key(str(session_id or ""), uid)
+        if self._muted_until.get(key, 0.0) > now:
+            return True
+        last_reply = self._last_reply.get(key)
+        if (
+            self._streak.get(key, 0) >= 3
+            and last_reply is not None
+            and now - last_reply <= COMPANION_MUTE_SECONDS
+        ):
+            self._muted_until[key] = now + COMPANION_MUTE_SECONDS
+            self._streak[key] = 0
+            return True
+        return False
+
+
 class RateLimiter:
     def __init__(self) -> None:
         self._marks: dict[str, list[float]] = {}
+        self.companion = CompanionTracker()
 
-    def allow(self, key: str, hourly_cap: int, daily_cap: int, cooldown_s: float) -> bool:
-        now = time.time()
-        marks = [t for t in self._marks.get(key, []) if now - t < 86400]
-        if cooldown_s and marks and now - marks[-1] < cooldown_s:
+    def allow(
+        self,
+        key: str,
+        hourly_cap: int,
+        daily_cap: int,
+        cooldown_s: float,
+        *,
+        now: float | None = None,
+    ) -> bool:
+        stamp = time.time() if now is None else float(now)
+        marks = [t for t in self._marks.get(key, []) if stamp - t < 86400]
+        if cooldown_s and marks and stamp - marks[-1] < cooldown_s:
             return False
-        if hourly_cap and sum(1 for t in marks if now - t < 3600) >= hourly_cap:
+        if hourly_cap and sum(1 for t in marks if stamp - t < 3600) >= hourly_cap:
             return False
         if daily_cap and len(marks) >= daily_cap:
             return False
         self._marks[key] = marks
         return True
 
-    def mark(self, key: str) -> None:
-        self._marks.setdefault(key, []).append(time.time())
+    def mark(self, key: str, *, now: float | None = None) -> None:
+        self._marks.setdefault(key, []).append(time.time() if now is None else float(now))
 
 
 def decide(*, bot: dict, event: dict, text: str, is_group: bool, at_me: bool,
            mentions: list, store: StrategyStore, limiter: RateLimiter,
-           fallback_mention: bool = True) -> tuple[bool, str]:
+           fallback_mention: bool = True, now: float | None = None) -> tuple[bool, str]:
     """返回 (是否回复, 命中的策略 id)。"""
     cfg = bot.get("config") or {}
     passive_id = str(cfg.get("strategy_passive") or ("mention" if fallback_mention else "open"))
     proactive_id = str(cfg.get("strategy_proactive") or "off")
     passive = store.get(passive_id) or store.get("mention")
     session_id = event.get("session_id") or ""
-    now = time.time()
+    now = time.time() if now is None else float(now)
 
     from .roles import in_duty
 
@@ -191,13 +275,13 @@ def decide(*, bot: dict, event: dict, text: str, is_group: bool, at_me: bool,
         if in_hours(passive.get("active_hours", ""), now):
             key = "p:" + session_id
             if limiter.allow(key, passive.get("hourly_cap", 60), passive.get("daily_cap", 500),
-                             passive.get("cooldown_s", 8)):
-                limiter.mark(key)
+                             passive.get("cooldown_s", 8), now=now):
+                limiter.mark(key, now=now)
                 return True, passive["id"]
         return False, passive["id"]
     if passive and passive["id"] == "open" and in_hours(passive.get("active_hours", ""), now):
-        if limiter.allow("p:" + session_id, passive.get("hourly_cap", 60), passive.get("daily_cap", 500), passive.get("cooldown_s", 8)):
-            limiter.mark("p:" + session_id)
+        if limiter.allow("p:" + session_id, passive.get("hourly_cap", 60), passive.get("daily_cap", 500), passive.get("cooldown_s", 8), now=now):
+            limiter.mark("p:" + session_id, now=now)
             return True, passive["id"]
 
     # 以下只可能是主动策略；夜间硬关闭，不受配置影响。
@@ -209,6 +293,61 @@ def decide(*, bot: dict, event: dict, text: str, is_group: bool, at_me: bool,
         return False, "off"
     if not in_hours(proactive.get("active_hours", ""), now):
         return False, proactive["id"]
+    if proactive["id"] == "companion":
+        payload = event.get("payload") or {}
+        user = payload.get("user") or {}
+        uid = str(user.get("id") or payload.get("user_id") or "")
+        bot_ids = {str(x) for x in (cfg.get("bot_ids") or [])}
+        # 1) bot 消息不接，避免两个机器人互相刷屏。
+        if is_bot_sender(payload) or (uid and uid in bot_ids):
+            return False, proactive["id"]
+        stripped = str(text or "").strip()
+        # 2) 命令式消息交给命令处理器，不陪聊。
+        if stripped.startswith(("/", "!")):
+            return False, proactive["id"]
+        # 3) 纯图片/语音/视频/表情/文件等 CQ 媒体不接。
+        if CQ_MEDIA_RE.match(stripped):
+            return False, proactive["id"]
+        # 4) @ 了别人就不抢话；@ 自己会走前面的被动必回分支。
+        if mentions and not at_me:
+            return False, proactive["id"]
+
+        tracker = getattr(limiter, "companion", None)
+        if tracker is None:
+            tracker = CompanionTracker()
+            limiter.companion = tracker
+        if uid:
+            tracker.observe(session_id, uid, now)
+            if tracker.should_mute(session_id, uid, now):
+                return False, proactive["id"]
+
+        # 5) 提问走独立通道，不受陪聊冷却影响。
+        if is_question(text):
+            key = "compq:" + session_id
+            if not limiter.allow(key, 8, 50, 15, now=now):
+                return False, proactive["id"]
+            limiter.mark(key, now=now)
+            if uid:
+                tracker.note_reply(session_id, uid, now)
+            return True, proactive["id"]
+
+        # 6) 普通闲聊：概率 + 150s/小时/日上限，与 ambient 共用 "amb:" 通道。
+        if random.random() > float(proactive.get("prob", 0.5)):
+            return False, proactive["id"]
+        key = "amb:" + session_id
+        if not limiter.allow(
+            key,
+            proactive.get("hourly_cap", 6),
+            proactive.get("daily_cap", 40),
+            proactive.get("cooldown_s", 150),
+            now=now,
+        ):
+            return False, proactive["id"]
+        limiter.mark(key, now=now)
+        if uid:
+            tracker.note_reply(session_id, uid, now)
+        return True, proactive["id"]
+
     if proactive["id"] == "faq":
         if not is_question(text):
             return False, proactive["id"]
@@ -217,16 +356,16 @@ def decide(*, bot: dict, event: dict, text: str, is_group: bool, at_me: bool,
         if random.random() > float(proactive.get("prob", 1.0)):
             return False, proactive["id"]
         key = "faq:" + session_id
-        if not limiter.allow(key, proactive.get("hourly_cap", 5), proactive.get("daily_cap", 30), proactive.get("cooldown_s", 30)):
+        if not limiter.allow(key, proactive.get("hourly_cap", 5), proactive.get("daily_cap", 30), proactive.get("cooldown_s", 30), now=now):
             return False, proactive["id"]
-        limiter.mark(key)
+        limiter.mark(key, now=now)
         return True, proactive["id"]
     if proactive["id"] == "ambient":
         if random.random() > float(proactive.get("prob", 0.05)):
             return False, proactive["id"]
         key = "amb:" + session_id
-        if not limiter.allow(key, proactive.get("hourly_cap", 3), proactive.get("daily_cap", 20), proactive.get("cooldown_s", 600)):
+        if not limiter.allow(key, proactive.get("hourly_cap", 3), proactive.get("daily_cap", 20), proactive.get("cooldown_s", 600), now=now):
             return False, proactive["id"]
-        limiter.mark(key)
+        limiter.mark(key, now=now)
         return True, proactive["id"]
     return False, proactive["id"]

@@ -303,14 +303,17 @@ class OneBotAdapter(Adapter):
         else:
             session_id = f"qq:private:{user_id}"
             chat = {"type": "private"}
+        is_bot = bool(payload.get("is_bot") or sender.get("is_bot") or False)
         body = {
             "text": _text_of(payload.get("message")) or str(payload.get("raw_message") or ""),
             "platform_msg_id": str(payload.get("message_id")),
             "at_me": at_me,
             "mentions": mentions,
+            "is_bot": is_bot,
             "user": {
                 "id": str(user_id),
                 "name": sender.get("card") or sender.get("nickname") or str(user_id),
+                "is_bot": is_bot,
             },
             "chat": chat,
         }
