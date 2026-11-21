@@ -1,0 +1,359 @@
+from __future__ import annotations
+
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from mcp.server.transport_security import TransportSecuritySettings
+
+from .. import __version__
+from ..adapters.mock import MockAdapter
+from ..adapters.official import OfficialAdapter
+from ..adapters.onebot import OneBotAdapter
+from ..gateway import GatewaySupervisor
+from ..services.autoreply import AutoReply
+from ..services.driver import DriverManager
+from ..services.watchdog import GatewayWatchdog
+from ..services.onebot_sync import sync_account
+from ..bus import EventBus
+from ..config import Settings
+from ..db import Database
+from ..ids import new_id, now_ms
+from ..ingest import Ingest
+from ..services.messaging import send_text
+from ..seed import seed
+from ..services.antirevoke import AntirevokeService
+from ..services.bots import BotService
+from ..services.commands import CommandService
+from ..services.fleet import FleetService
+from ..services.memory import MemoryService
+from ..services.observe import ObserveService
+from ..services.onboarding import OnboardingService
+from ..writer import Writer
+from .context import AppContext
+from .mcp_server import build_mcp
+from .routes import router
+from .ws import events_ws
+
+logger = logging.getLogger(__name__)
+
+
+async def _onebot_sync_loop(ctx: AppContext) -> None:
+    """等 OneBot 就绪后把真实账号同步成员工，并定期刷新群列表。"""
+    while True:
+        try:
+            bot = await sync_account(
+                db=ctx.db,
+                bots=ctx.bots,
+                base_url=ctx.settings.onebot_url,
+                token=ctx.settings.onebot_token,
+            )
+            if bot:
+                await asyncio.sleep(300)
+                continue
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # pragma: no cover - 协议端未就绪是常态
+            logger.debug("onebot sync failed", exc_info=True)
+        await asyncio.sleep(10)
+
+
+async def _proactive_loop(ctx: AppContext) -> None:
+    """主动回复：按间隔给配置的会话发一句（默认关闭）。"""
+    import time as _time
+
+    from ..services.messaging import send_text
+
+    last = 0.0
+    while True:
+        await asyncio.sleep(30)
+        try:
+            s = ctx.settings
+            if not s.ai_proactive_enabled or ctx.ai is None or not s.ai_proactive_sessions.strip():
+                continue
+            interval = max(5, int(s.ai_proactive_interval or 60)) * 60
+            if _time.time() - last < interval:
+                continue
+            sessions = [x.strip() for x in s.ai_proactive_sessions.split(",") if x.strip()]
+            bots = await ctx.bots.list()
+            pool = [b for b in bots if b.get("transport") == "onebot"]
+            if not pool:
+                continue
+            bot = pool[0]
+            text = await ctx.ai.generate_proactive(bot)
+            if not text:
+                continue
+            for sid in sessions[:5]:
+                try:
+                    await send_text(ctx, bot, sid, text)
+                except Exception:
+                    logger.exception("proactive send failed: %s", sid)
+            last = _time.time()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.debug("proactive tick failed", exc_info=True)
+
+
+async def _health_loop(ctx: AppContext) -> None:
+    while True:
+        await asyncio.sleep(20)
+        try:
+            bots = await ctx.db.query("SELECT id, status FROM bots")
+            now = now_ms()
+            for bot in bots:
+                ok = 1 if bot["status"] == "online" else 0
+                await ctx.writer.sql(
+                    "INSERT INTO health_checks (bot_id, ts, ok, latency_ms, detail)"
+                    " VALUES (?, ?, ?, ?, '{}')",
+                    [bot["id"], now, ok, 12 if ok else None],
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # pragma: no cover - defensive
+            logger.exception("health loop failed")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings: Settings = app.state.settings
+    db = Database(settings.db_path, settings.schema_dir)
+    await asyncio.to_thread(db.migrate)
+
+    writer = Writer(db)
+    await writer.start()
+    bus = EventBus()
+    ingest = Ingest(writer, bus)
+
+    fleet = FleetService(db)
+    observe = ObserveService(db)
+    memory = MemoryService(db, writer)
+    bots = BotService(db, writer, ingest, memory)
+    onboarding = OnboardingService()
+    antirevoke = AntirevokeService(db, writer, ingest)
+    commands = CommandService(db, writer, ingest, bots)
+    ingest.on_recall = antirevoke.handle_recall
+
+    mock_adapter: MockAdapter | None = None
+    if settings.mock:
+        mock_adapter = MockAdapter(ingest, db, bots)
+        await mock_adapter.start()
+
+    supervisor: GatewaySupervisor | None = None
+    if settings.provider == "embedded":
+        gateway_cmd = settings.gateway_cmd or r".\node.exe index.mjs"
+        gateway_cwd = settings.gateway_cwd or str(settings.data_dir / "driver" / "snowluma")
+        supervisor = GatewaySupervisor(
+            gateway_cmd,
+            gateway_cwd,
+            settings.gateway_ready_url,
+            settings.onebot_token,
+            log_path=settings.data_dir / "gateway.log",
+            task_name=settings.gateway_task,
+            http_port=settings.gateway_http_port,
+            ws_port=settings.gateway_ws_port,
+            webhook_url=f"http://{settings.host}:{settings.port}/api/onebot/event",
+            uin=settings.driver_uin,
+        )
+        dream_row = await db.query_one("SELECT COUNT(*) AS n FROM bots WHERE mode = 'dream'")
+        has_dream = int((dream_row or {}).get("n") or 0) > 0
+        if has_dream or settings.gateway_force_start or settings.driver_auto_start:
+            asyncio.create_task(supervisor.start(), name="ccp-gateway")
+        else:
+            logger.info("gateway: idle until a 梦神(dream) bot is created")
+            flag = settings.data_dir / "gateway.enabled"
+            if flag.exists():
+                logger.info("gateway: cleaning up previously enabled gateway")
+                await supervisor.stop()
+
+    onebot: OneBotAdapter | None = None
+    if settings.onebot_url:
+        onebot = OneBotAdapter(ingest, db, bots, settings.onebot_url, settings.onebot_token)
+        await onebot.start()
+
+    watchdog: GatewayWatchdog | None = None
+    if supervisor is not None:
+        watchdog = GatewayWatchdog(settings=settings, supervisor=supervisor, ingest=ingest, db=db)
+        watchdog.start()
+
+    driver = DriverManager(settings, supervisor)
+    auto_reply: AutoReply | None = None
+    if onebot is not None:
+        auto_reply = AutoReply(
+            db=db,
+            ingest=ingest,
+            bots=bots,
+            settings=settings,
+            adapter_getter=lambda: onebot,
+        )
+        ingest.on_message = auto_reply.handle
+
+    adapters: dict[str, object] = {}
+    official: OfficialAdapter | None = None
+    if settings.official_appid and settings.official_secret:
+        official = OfficialAdapter(
+            ingest,
+            db,
+            bots,
+            app_id=settings.official_appid,
+            client_secret=settings.official_secret,
+            sandbox=settings.official_sandbox,
+            token_url=settings.official_token_url,
+            api_base=settings.official_api_base,
+        )
+
+    adapters["mock"] = mock_adapter
+    if onebot is not None:
+        adapters["onebot"] = onebot
+    if official is not None:
+        adapters["official"] = official
+        asyncio.create_task(official.start(), name="ccp-official-start")
+    commands.set_adapters(adapters)
+    commands.set_adapter(mock_adapter)
+
+    ctx = AppContext(
+        settings=settings,
+        db=db,
+        writer=writer,
+        bus=bus,
+        ingest=ingest,
+        fleet=fleet,
+        observe=observe,
+        bots=bots,
+        onboarding=onboarding,
+        commands=commands,
+        antirevoke=antirevoke,
+        onebot=onebot,
+        gateway=supervisor,
+        watchdog=watchdog,
+        official=official,
+        driver=driver,
+        ai=auto_reply,
+    )
+    app.state.ctx = ctx
+
+    if settings.mock:
+        await seed(bots, db)
+
+    proactive_task: asyncio.Task | None = None
+    if auto_reply is not None:
+        proactive_task = asyncio.create_task(_proactive_loop(ctx), name="ccp-proactive")
+
+    sync_task: asyncio.Task | None = None
+    if settings.onebot_url:
+        sync_task = asyncio.create_task(_onebot_sync_loop(ctx), name="ccp-onebot-sync")
+
+    health_task: asyncio.Task | None = None
+    if settings.mock:
+        health_task = asyncio.create_task(_health_loop(ctx), name="ccp-health")
+    logger.info("chatbot-cp ready (db=%s, mock=%s)", settings.db_path, settings.mock)
+
+    mcp_session = app.state.mcp.session_manager.run()
+    try:
+        async with mcp_session:
+            yield
+    finally:
+        if proactive_task:
+            proactive_task.cancel()
+        if sync_task:
+            sync_task.cancel()
+        if health_task:
+            health_task.cancel()
+        if mock_adapter:
+            await mock_adapter.stop()
+        if onebot:
+            await onebot.stop()
+        if official:
+            await official.stop()
+        if watchdog:
+            await watchdog.stop()
+        if supervisor:
+            await supervisor.stop()
+        await writer.stop()
+        logger.info("chatbot-cp stopped")
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    from ..logbuffer import install as _install_logs
+
+    _install_logs()
+    settings = settings or Settings.load()
+    app = FastAPI(
+        title="Chatbot Control Plane",
+        version=__version__,
+        description="Observe, command and remember across bot platforms.",
+        lifespan=lifespan,
+    )
+    app.state.settings = settings
+
+    @app.middleware("http")
+    async def _mcp_auth(request, call_next):
+        if request.url.path.startswith("/mcp"):
+            try:
+                import time as _time
+
+                log = settings.data_dir / "mcp_audit.log"
+                log.parent.mkdir(parents=True, exist_ok=True)
+                with log.open("a", encoding="utf-8") as fh:
+                    fh.write(
+                        "%d %s %s %s\n"
+                        % (
+                            int(_time.time()),
+                            request.method,
+                            request.url.path,
+                            request.client.host if request.client else "-",
+                        )
+                    )
+            except Exception:
+                pass
+        if request.url.path.startswith("/mcp") and settings.mcp_token:
+            auth = request.headers.get("authorization") or ""
+            if auth != "Bearer " + settings.mcp_token:
+                from fastapi.responses import JSONResponse
+
+                return JSONResponse({"detail": "mcp_unauthorized"}, status_code=401)
+        return await call_next(request)
+
+    app.include_router(router, prefix="/api")
+    app.add_api_websocket_route("/ws/events", events_ws)
+
+    if settings.web_dir.exists():
+
+        @app.middleware("http")
+        async def _no_cache_static(request, call_next):
+            response = await call_next(request)
+            path = request.url.path
+            if path.startswith("/static") or path == "/":
+                response.headers["cache-control"] = "no-store, must-revalidate"
+            return response
+
+        app.mount("/static", StaticFiles(directory=str(settings.web_dir)), name="static")
+
+        @app.get("/", include_in_schema=False)
+        async def index() -> FileResponse:
+            return FileResponse(settings.web_dir / "index.html")
+
+        @app.get("/app", include_in_schema=False)
+        async def pop_app() -> FileResponse:
+            return FileResponse(settings.web_dir / "pop.html")
+
+        @app.get("/host", include_in_schema=False)
+        async def host_harness() -> FileResponse:
+            return FileResponse(settings.web_dir / "host.html")
+
+    mcp = build_mcp(lambda: app.state.ctx)
+    app.state.mcp = mcp
+    if settings.mcp_allowed_hosts == ["*"]:
+        security = TransportSecuritySettings(enable_dns_rebinding_protection=False)
+    else:
+        security = TransportSecuritySettings(allowed_hosts=list(settings.mcp_allowed_hosts))
+    mcp_app = mcp.streamable_http_app(
+        streamable_http_path="/",
+        stateless_http=True,
+        transport_security=security,
+    )
+    app.mount("/mcp", mcp_app)
+    return app

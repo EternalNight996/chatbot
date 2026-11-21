@@ -1,0 +1,138 @@
+from __future__ import annotations
+
+import json
+import time
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from ccp.api.app import create_app
+from ccp.config import Settings
+
+
+@pytest.fixture()
+def app_client(tmp_path):
+    settings = Settings.load(
+        data_dir=tmp_path,
+        db_path=tmp_path / "onebot.db",
+        mock=False,
+        onebot_url="http://onebot.local",
+        onebot_token="secret",
+        mcp_allowed_hosts=["testserver"],
+    )
+    app = create_app(settings)
+    with TestClient(app) as client:
+        yield client, app
+
+
+def make_bot(client: TestClient) -> dict:
+    response = client.post(
+        "/api/bots",
+        json={
+            "platform": "qq",
+            "name": "QQ小水",
+            "title": "QQ 助手",
+            "persona": "你是QQ群里的客服小水。",
+            "transport": "onebot",
+            "endpoint": "http://onebot.local",
+            "config": {"self_id": "10001", "groups": [111, 222]},
+        },
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def message_event(message_id: int = 9001) -> dict:
+    return {
+        "post_type": "message",
+        "message_type": "group",
+        "message_id": message_id,
+        "group_id": 111,
+        "user_id": 555,
+        "self_id": 10001,
+        "time": 1700000000,
+        "sender": {"nickname": "张三"},
+        "message": [{"type": "text", "data": {"text": "这个能退吗"}}],
+    }
+
+
+def test_onebot_requires_token(app_client):
+    client, _ = app_client
+    response = client.post("/api/onebot/event", json=message_event())
+    assert response.status_code == 401
+
+
+def test_onebot_inbound_and_recall(app_client):
+    client, _ = app_client
+    bot = make_bot(client)
+
+    response = client.post(
+        "/api/onebot/event",
+        json=message_event(),
+        headers={"x-onebot-token": "secret"},
+    )
+    assert response.status_code == 200
+    assert response.json() == {"ok": True, "event": "message.received"}
+
+    events = client.get("/api/observe/events?kind=message").json()["items"]
+    received = [e for e in events if e["payload"].get("platform_msg_id") == "9001"]
+    assert received and received[0]["bot_id"] == bot["id"]
+
+    recall = {
+        "post_type": "notice",
+        "notice_type": "group_recall",
+        "group_id": 111,
+        "user_id": 555,
+        "message_id": 9001,
+        "self_id": 10001,
+    }
+    response = client.post(
+        "/api/onebot/event", json=recall, headers={"x-onebot-token": "secret"}
+    )
+    assert response.status_code == 200
+
+    archive = client.get("/api/antirevoke").json()
+    assert archive["stats"]["total"] == 1
+    assert archive["items"][0]["content"] == "这个能退吗"
+    assert archive["items"][0]["status"] == "archived"
+
+
+def test_onebot_paused_bot_ignores_inbound(app_client):
+    client, _ = app_client
+    bot = make_bot(client)
+    client.post(f"/api/bots/{bot['id']}/work", json={"enabled": False})
+    response = client.post(
+        "/api/onebot/event",
+        json=message_event(message_id=9002),
+        headers={"x-onebot-token": "secret"},
+    )
+    assert response.json().get("skipped") == "paused"
+
+
+def test_onebot_dispatch_sends_to_configured_groups(app_client):
+    client, app = app_client
+    make_bot(client)
+    calls: list[tuple[str, dict]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append((request.url.path, json.loads(request.content)))
+        return httpx.Response(200, json={"status": "ok", "retcode": 0, "data": {"message_id": 1}})
+
+    app.state.ctx.onebot._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+    created = client.post("/api/commands", json={"text": "@QQ小水 推广今日新闻：测试标题"})
+    assert created.status_code == 200
+    command_id = created.json()["id"]
+
+    deadline = time.time() + 10
+    command = created.json()
+    while time.time() < deadline:
+        command = client.get(f"/api/commands/{command_id}").json()
+        if command["state"] in {"done", "partial", "failed", "skipped"}:
+            break
+        time.sleep(0.2)
+
+    assert command["state"] == "done", command
+    assert any(path.endswith("/send_group_msg") for path, _ in calls)
+    assert {payload["group_id"] for _, payload in calls} == {111, 222}
