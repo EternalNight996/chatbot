@@ -50,8 +50,9 @@ if (-not (Get-NetTCPConnection -LocalPort $OneBotPort -State Listen -ErrorAction
     ) -WorkingDirectory $App -WindowStyle Hidden -PassThru `
       -RedirectStandardOutput (Join-Path $LogDir 'onebot.log') `
       -RedirectStandardError (Join-Path $LogDir 'onebot.err.log')
-    $fake.Id | Set-Content (Join-Path $RunDir 'onebot.pid') -Encoding ascii
     Start-Sleep -Milliseconds 800
+    $obOwner = (Get-NetTCPConnection -LocalPort $OneBotPort -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
+    if ($obOwner) { $obOwner | Set-Content (Join-Path $RunDir 'onebot.pid') -Encoding ascii }
 }
 
 $ccp = Start-Process -FilePath $Py -ArgumentList @(
@@ -60,8 +61,6 @@ $ccp = Start-Process -FilePath $Py -ArgumentList @(
 ) -WorkingDirectory $App -WindowStyle Hidden -PassThru `
   -RedirectStandardOutput (Join-Path $LogDir 'ccp.log') `
   -RedirectStandardError (Join-Path $LogDir 'ccp.err.log')
-$ccp.Id | Set-Content (Join-Path $RunDir 'ccp.pid') -Encoding ascii
-
 for ($i = 0; $i -lt 120; $i++) {
     Start-Sleep -Milliseconds 300
     if ($ccp.HasExited) { throw "staging ccp exited early: $($ccp.ExitCode)" }
@@ -70,6 +69,8 @@ for ($i = 0; $i -lt 120; $i++) {
         if ($r.StatusCode -eq 200) {
             $info = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/api/system/info" -TimeoutSec 3
             if ([string]$info.db_path -notlike "$Root*") { throw "wrong instance: db=$($info.db_path)" }
+            $owner = (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
+            if ($owner) { $owner | Set-Content (Join-Path $RunDir 'ccp.pid') -Encoding ascii }
             Write-Host "[staging] ready port=$Port pid=$($ccp.Id) db=$($info.db_path)" -ForegroundColor Green
             exit 0
         }
