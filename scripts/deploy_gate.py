@@ -27,7 +27,19 @@ import httpx
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from ccp.services.deploy_state import diff, restore_plan, snapshot  # noqa: E402
+try:
+    from ccp.services.deploy_state import diff, restore_plan, snapshot  # noqa: E402
+except ImportError:  # 固定副本（D:\Chatbot\ops\gate）不依赖 ccp 包
+    import importlib.util
+
+    _local = Path(__file__).with_name("deploy_state.py")
+    if not _local.exists():
+        raise
+    _spec = importlib.util.spec_from_file_location("deploy_state_local", _local)
+    _module = importlib.util.module_from_spec(_spec)
+    assert _spec.loader is not None
+    _spec.loader.exec_module(_module)
+    diff, restore_plan, snapshot = _module.diff, _module.restore_plan, _module.snapshot
 
 DEFAULT_BASE = "http://127.0.0.1:8787"
 DEFAULT_STATE = Path(r"D:\Chatbot\run\deploy-state.json")
