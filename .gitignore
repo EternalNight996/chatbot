@@ -37,3 +37,8 @@ config/
 *.key
 *.pfx
 *.p12
+
+# local test scratch
+/.pt_*
+/.pytest_tmp*
+/.tmp/

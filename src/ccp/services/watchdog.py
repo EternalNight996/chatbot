@@ -25,12 +25,22 @@ HEALTHY_RESET_SECONDS = 300.0
 
 
 class GatewayWatchdog:
-    def __init__(self, *, settings, supervisor, ingest=None, db=None, interval: float = 20.0,
-                 clock=None) -> None:
+    def __init__(
+        self,
+        *,
+        settings,
+        supervisor,
+        ingest=None,
+        db=None,
+        notifier=None,
+        interval: float = 20.0,
+        clock=None,
+    ) -> None:
         self._settings = settings
         self._supervisor = supervisor
         self._ingest = ingest
         self._db = db
+        self._notifier = notifier
         self._interval = interval
         self._clock = clock or time.monotonic
         self._task: asyncio.Task | None = None
@@ -74,6 +84,8 @@ class GatewayWatchdog:
         ready = await sup.probe()
 
         if ready:
+            if self._not_ready and self._notifier is not None:
+                await self._notifier.recover("watchdog_restart", "网关已恢复就绪")
             self._not_ready = 0
             if not self._healthy_since:
                 self._healthy_since = now
@@ -110,6 +122,12 @@ class GatewayWatchdog:
                     {"reason": "not_ready", "miss": self._not_ready,
                      "attempt": self._restarts, "backoff_s": delay},
                 )
+                if self._notifier is not None:
+                    await self._notifier.alert(
+                        "watchdog_restart",
+                        "网关未就绪，看门狗已重启（连续未就绪 %d 次）" % self._not_ready,
+                        detail={"reason": "not_ready", "miss": self._not_ready},
+                    )
 
         # 协议端没就绪时不做管理员注入，等它起来再补。
         if not ready:

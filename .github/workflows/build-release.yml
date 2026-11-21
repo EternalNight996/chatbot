@@ -33,7 +33,8 @@ jobs:
       - name: Build sidecar
         run: |
           $schema = (Resolve-Path schema).Path
-          pyinstaller --noconfirm --clean --onedir --name ccp --paths src --collect-submodules uvicorn --collect-submodules websockets --collect-submodules mcp.server --collect-data ccp --add-data "$schema;schema" --distpath desktop/dist --workpath desktop/build --specpath desktop desktop/launcher.py
+          $config = (Resolve-Path config).Path
+          pyinstaller --noconfirm --clean --onedir --name ccp --paths src --collect-submodules uvicorn --collect-submodules websockets --collect-submodules mcp.server --collect-data ccp --add-data "$schema;schema" --add-data "$config;config" --distpath desktop/dist --workpath desktop/build --specpath desktop desktop/launcher.py
 
       - name: Stage resources
         run: |

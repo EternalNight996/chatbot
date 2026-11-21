@@ -67,6 +67,21 @@ CREATE TABLE IF NOT EXISTS health_checks (
 );
 CREATE INDEX IF NOT EXISTS idx_health_bot_ts ON health_checks(bot_id, ts DESC);
 
+-- 定时公告幂等标记：同一 bot 同一计划日只允许一条，重启/多实例都不会重发
+CREATE TABLE IF NOT EXISTS announce_fires (
+  bot_id     TEXT NOT NULL,
+  day        TEXT NOT NULL,                     -- 本地日期 YYYY-MM-DD
+  plan_time  TEXT NOT NULL,                     -- 配置的 HH:MM
+  status     TEXT NOT NULL DEFAULT 'sending',   -- sending|sent|failed
+  sessions   TEXT NOT NULL DEFAULT '[]',        -- JSON array
+  sent       INTEGER NOT NULL DEFAULT 0,
+  error      TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (bot_id, day)
+);
+CREATE INDEX IF NOT EXISTS idx_announce_day ON announce_fires(day);
+
 CREATE TABLE IF NOT EXISTS adapters (
   id            TEXT PRIMARY KEY,
   name          TEXT NOT NULL,

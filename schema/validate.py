@@ -30,7 +30,7 @@ def main():
 
     tables = sorted(r[0] for r in cur.execute(
         "select name from sqlite_master where type='table' and name not like 'sqlite_%'"))
-    assert len(tables) == 18, tables
+    assert len(tables) == 20, tables
 
     assert cur.execute("pragma auto_vacuum").fetchone()[0] == 2, "auto_vacuum not enabled"
     assert cur.execute("pragma journal_mode").fetchone()[0] == "wal"
@@ -107,7 +107,7 @@ def main():
 
     con.close()
     cleanup()
-    print("schema OK: 18 tables, wal, auto_vacuum=2, fk on, cas/unique/fk guards verified")
+    print("schema OK: 20 tables, wal, auto_vacuum=2, fk on, cas/unique/fk guards verified")
 
 
 if __name__ == "__main__":

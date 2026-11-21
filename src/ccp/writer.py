@@ -63,6 +63,12 @@ class Writer:
         await self._q.put(job)
         return await job.future
 
+    async def execute(self, sql: str, params: Any = ()) -> int:
+        """Run one statement and return ``rowcount`` (for INSERT OR IGNORE)."""
+        job = Job(kind="execute", sql=sql, params=params, future=self._new_future())
+        await self._q.put(job)
+        return await job.future
+
     async def events(self, events: list[dict], on_commit: Callable[[list[dict]], None] | None = None) -> list[dict]:
         job = Job(kind="events", events=events, future=self._new_future(), on_commit=on_commit)
         await self._q.put(job)
@@ -119,6 +125,9 @@ class Writer:
                 if item.kind == "sql":
                     cur.execute(item.sql or "", item.params or ())
                     out.append(cur.lastrowid)
+                elif item.kind == "execute":
+                    cur.execute(item.sql or "", item.params or ())
+                    out.append(cur.rowcount)
                 elif item.kind == "events":
                     rows: list[dict] = []
                     for ev in item.events or []:

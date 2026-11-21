@@ -4,8 +4,9 @@ import asyncio
 import contextlib
 import json
 import logging
+import time
 from collections import OrderedDict
-from typing import Any
+from typing import Any, Awaitable, Callable
 
 import httpx
 
@@ -89,12 +90,38 @@ class OneBotAdapter(Adapter):
         self._queue_maxsize = queue_maxsize
         self._dedupe_maxsize = dedupe_maxsize
         self._drain_budget = drain_budget
-        self._queue: asyncio.Queue[tuple[dict, dict, str]] | None = None
+        self._queue: asyncio.Queue[tuple[dict, dict, str, float]] | None = None
         self._worker: asyncio.Task[None] | None = None
         self._closed = False
         # 入站去重：key=(self_id, post_type, message_id)，进程内 LRU。
         # 只是第一道闸门；messages 表的 (bot_id, platform_msg_id) 唯一约束继续做跨重启兜底。
         self._seen: OrderedDict[tuple[str, str, str], None] = OrderedDict()
+        self._send_observer: Callable[[bool], Awaitable[None]] | None = None
+        self._inbound_observer: Callable[[float], Awaitable[None]] | None = None
+
+    def set_send_observer(self, observer: Callable[[bool], Awaitable[None]] | None) -> None:
+        """发送结果观察者（供告警统计失败率，不影响发送本身）。"""
+        self._send_observer = observer
+
+    async def _report_send(self, ok: bool) -> None:
+        if self._send_observer is None:
+            return
+        try:
+            await self._send_observer(ok)
+        except Exception:  # pragma: no cover - 告警失败不能影响发送
+            logger.debug("onebot send observer failed", exc_info=True)
+
+    def set_inbound_observer(self, observer: Callable[[float], Awaitable[None]] | None) -> None:
+        """入站耗时观察者（从入队到写库完成，供 inbound_timeout 告警）。"""
+        self._inbound_observer = observer
+
+    async def _report_inbound(self, elapsed: float) -> None:
+        if self._inbound_observer is None:
+            return
+        try:
+            await self._inbound_observer(elapsed)
+        except Exception:  # pragma: no cover - 告警失败不能影响入站
+            logger.debug("onebot inbound observer failed", exc_info=True)
 
     async def start(self) -> None:
         self._closed = False
@@ -116,7 +143,7 @@ class OneBotAdapter(Adapter):
             pass
 
     # ------------------------------------------------------------ ingest pipe
-    def _ensure_worker(self) -> asyncio.Queue[tuple[dict, dict, str]]:
+    def _ensure_worker(self) -> asyncio.Queue[tuple[dict, dict, str, float]]:
         if self._queue is None:
             self._queue = asyncio.Queue(maxsize=self._queue_maxsize)
         if self._worker is None or self._worker.done():
@@ -127,7 +154,7 @@ class OneBotAdapter(Adapter):
         queue = self._queue
         assert queue is not None
         while True:
-            bot, payload, kind = await queue.get()
+            bot, payload, kind, enqueued_at = await queue.get()
             try:
                 await self._deliver(bot, payload, kind)
             except asyncio.CancelledError:
@@ -137,6 +164,7 @@ class OneBotAdapter(Adapter):
                 logger.exception("onebot ingest failed (kind=%s)", kind)
                 self._forget(payload)
             finally:
+                await self._report_inbound(time.monotonic() - enqueued_at)
                 queue.task_done()
 
     async def _drain(self) -> None:
@@ -148,7 +176,7 @@ class OneBotAdapter(Adapter):
         deadline = loop.time() + self._drain_budget
         while True:
             try:
-                bot, payload, kind = queue.get_nowait()
+                bot, payload, kind, enqueued_at = queue.get_nowait()
             except asyncio.QueueEmpty:
                 return
             remaining = deadline - loop.time()
@@ -163,6 +191,7 @@ class OneBotAdapter(Adapter):
             except Exception as exc:  # 超时/写库失败都不阻塞停服
                 logger.warning("onebot ingest drain failed (kind=%s): %r", kind, exc)
             finally:
+                await self._report_inbound(time.monotonic() - enqueued_at)
                 queue.task_done()
 
     # ------------------------------------------------------------- inbound
@@ -221,7 +250,7 @@ class OneBotAdapter(Adapter):
 
         queue = self._ensure_worker()
         try:
-            queue.put_nowait((bot, payload, kind))
+            queue.put_nowait((bot, payload, kind, time.monotonic()))
         except asyncio.QueueFull:
             logger.warning(
                 "onebot ingest queue full (%d); rejecting event kind=%s", self._queue_maxsize, kind
@@ -309,11 +338,19 @@ class OneBotAdapter(Adapter):
         headers = {"content-type": "application/json"}
         if self._token:
             headers["authorization"] = f"Bearer {self._token}"
-        response = await self._client.post(f"{self._base}/{action}", json=payload, headers=headers)
-        response.raise_for_status()
-        data = response.json()
-        if isinstance(data, dict) and data.get("status") == "failed":
-            raise RuntimeError(str(data.get("wording") or data.get("message") or "onebot_action_failed"))
+        track_send = action.startswith("send_")
+        try:
+            response = await self._client.post(f"{self._base}/{action}", json=payload, headers=headers)
+            response.raise_for_status()
+            data = response.json()
+            if isinstance(data, dict) and data.get("status") == "failed":
+                raise RuntimeError(str(data.get("wording") or data.get("message") or "onebot_action_failed"))
+        except Exception:
+            if track_send:
+                await self._report_send(False)
+            raise
+        if track_send:
+            await self._report_send(True)
         return data
 
     async def _bot_config(self, bot_id: str) -> dict:

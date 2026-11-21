@@ -14,8 +14,10 @@ from ..adapters.mock import MockAdapter
 from ..adapters.official import OfficialAdapter
 from ..adapters.onebot import OneBotAdapter
 from ..gateway import GatewaySupervisor
+from ..services.announcer import Announcer
 from ..services.autoreply import AutoReply
 from ..services.driver import DriverManager
+from ..services.notifier import Notifier
 from ..services.watchdog import GatewayWatchdog
 from ..services.onebot_sync import sync_account
 from ..bus import EventBus
@@ -44,6 +46,7 @@ logger = logging.getLogger(__name__)
 async def _onebot_sync_loop(ctx: AppContext) -> None:
     """等 OneBot 就绪后把真实账号同步成员工，并定期刷新群列表。"""
     while True:
+        succeeded = False
         try:
             bot = await sync_account(
                 db=ctx.db,
@@ -51,13 +54,19 @@ async def _onebot_sync_loop(ctx: AppContext) -> None:
                 base_url=ctx.settings.onebot_url,
                 token=ctx.settings.onebot_token,
             )
-            if bot:
-                await asyncio.sleep(300)
-                continue
+            succeeded = bot is not None
         except asyncio.CancelledError:
             raise
         except Exception:  # pragma: no cover - 协议端未就绪是常态
             logger.debug("onebot sync failed", exc_info=True)
+        if ctx.notifier is not None:
+            if succeeded:
+                await ctx.notifier.observe_login(True)
+            else:
+                await ctx.notifier.observe_login(False, {"base_url": ctx.settings.onebot_url})
+        if succeeded:
+            await asyncio.sleep(300)
+            continue
         await asyncio.sleep(10)
 
 
@@ -99,6 +108,7 @@ async def _proactive_loop(ctx: AppContext) -> None:
 
 
 async def _health_loop(ctx: AppContext) -> None:
+    failures = 0
     while True:
         await asyncio.sleep(20)
         try:
@@ -111,10 +121,25 @@ async def _health_loop(ctx: AppContext) -> None:
                     " VALUES (?, ?, ?, ?, '{}')",
                     [bot["id"], now, ok, 12 if ok else None],
                 )
+            if failures and ctx.notifier is not None:
+                await ctx.notifier.recover("health_loop_failed", "健康采样已恢复")
+            failures = 0
         except asyncio.CancelledError:
             raise
         except Exception:  # pragma: no cover - defensive
+            failures += 1
             logger.exception("health loop failed")
+            if ctx.notifier is not None:
+                await ctx.notifier.alert(
+                    "health_loop_failed",
+                    "健康采样循环连续失败 %d 次" % failures,
+                    detail={"consecutive_failures": failures},
+                )
+
+
+async def _announce_loop(announcer: Announcer) -> None:
+    """定时公告执行器；默认全关，配置显式 enabled 才会发送。"""
+    await announcer.run()
 
 
 @asynccontextmanager
@@ -125,6 +150,7 @@ async def lifespan(app: FastAPI):
 
     writer = Writer(db)
     await writer.start()
+    notifier = Notifier(data_dir=settings.data_dir)
     bus = EventBus()
     ingest = Ingest(writer, bus)
 
@@ -176,7 +202,9 @@ async def lifespan(app: FastAPI):
 
     watchdog: GatewayWatchdog | None = None
     if supervisor is not None:
-        watchdog = GatewayWatchdog(settings=settings, supervisor=supervisor, ingest=ingest, db=db)
+        watchdog = GatewayWatchdog(
+            settings=settings, supervisor=supervisor, ingest=ingest, db=db, notifier=notifier
+        )
         watchdog.start()
 
     driver = DriverManager(settings, supervisor)
@@ -232,8 +260,43 @@ async def lifespan(app: FastAPI):
         official=official,
         driver=driver,
         ai=auto_reply,
+        notifier=notifier,
     )
     app.state.ctx = ctx
+
+    async def _send_alert_to_boss(text: str) -> bool:
+        if onebot is None:
+            return False
+        uin = notifier.qq_uin
+        if not uin:
+            logger.warning("alert qq sender: CCP_ALERT_QQ_UIN / qq.uin 未配置，跳过私聊告警")
+            return False
+        try:
+            items = await ctx.bots.list()
+        except Exception:
+            return False
+        pool = [b for b in items if b.get("transport") == "onebot"]
+        if not pool:
+            return False
+        await onebot.invoke(
+            "message.send",
+            pool[0],
+            {"session_id": f"qq:private:{uin}", "text": text},
+        )
+        return True
+
+    notifier.set_qq_sender(_send_alert_to_boss)
+    if onebot is not None:
+        onebot.set_send_observer(notifier.record_send)
+        onebot.set_inbound_observer(notifier.observe_inbound)
+
+    announcer = Announcer(
+        db=db,
+        writer=writer,
+        send=lambda bot, session_id, text: send_text(ctx, bot, session_id, text),
+        emit=ingest.emit,
+    )
+    app.state.announcer = announcer
 
     if settings.mock:
         await seed(bots, db)
@@ -249,6 +312,8 @@ async def lifespan(app: FastAPI):
     health_task: asyncio.Task | None = None
     if settings.mock:
         health_task = asyncio.create_task(_health_loop(ctx), name="ccp-health")
+
+    announce_task = asyncio.create_task(_announce_loop(announcer), name="ccp-announce")
     logger.info("chatbot-cp ready (db=%s, mock=%s)", settings.db_path, settings.mock)
 
     mcp_session = app.state.mcp.session_manager.run()
@@ -262,6 +327,8 @@ async def lifespan(app: FastAPI):
             sync_task.cancel()
         if health_task:
             health_task.cancel()
+        if announce_task:
+            announce_task.cancel()
         if mock_adapter:
             await mock_adapter.stop()
         if onebot:

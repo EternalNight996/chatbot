@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.0.3 · 2026-11-21
+
+- 新增公告执行器：`announce_fires` 幂等表、每会话 3 次重试（1/2/3s 退避）、同日不重发；默认关闭
+- 新增告警出口：`logs/alerts.jsonl` + 桌面通知 + 可选 QQ 私聊（默认仅 P0 且关闭）
+- 修复 `inbound_timeout` 计时位置：从路由入队改到 adapter worker（入队→写库），否则阈值永不命中（回滚点 `61938d6`）
+- QQ 私聊告警不再内置 uin，必须显式配置 `CCP_ALERT_QQ_UIN` 或 `config/alert_rules.json`
+- 看门狗合并 P0 退避：连续 3 次探活失败才重启，告警/恢复接同一状态机
+- 告警规则默认内置；本地覆盖放 `config/alert_rules.json`（不入库）或用 `CCP_ALERT_RULES` 指绝对路径
+
 ## v1.0.2 · 2026-11-21
 
 - 系统日志从「设置」移到顶部导航（对话 / 防撤回 / 系统日志 / 设置）

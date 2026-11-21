@@ -197,3 +197,25 @@ def test_route_maps_busy_to_503():
 
     assert response.status_code == 503, response.text
     assert response.json()["detail"] == "onebot_ingest_busy"
+
+
+# ------------------------------------------------------------ alert wiring
+async def test_inbound_observer_measures_worker_time():
+    """inbound_timeout 必须测 worker 处理耗时；若只测路由入队，阈值永远打不中。"""
+    ingest = FakeIngest(delay=0.15)
+    adapter = build_adapter(ingest)
+    seen: list[float] = []
+
+    async def observe(elapsed: float) -> None:
+        seen.append(elapsed)
+
+    adapter.set_inbound_observer(observe)
+    await adapter.start()
+    try:
+        result = await adapter.handle_event(message_event())
+
+        assert result == {"ok": True, "event": "message.received"}
+        assert await _wait_until(lambda: bool(seen))
+        assert seen[0] >= 0.1, f"只测到 {seen[0]:.3f}s，计时没有覆盖 worker 处理"
+    finally:
+        await adapter.stop()
