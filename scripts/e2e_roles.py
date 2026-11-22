@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import sqlite3
@@ -111,18 +112,24 @@ def _notice_of(response: dict) -> str:
             items,
             key=lambda item: (
                 int(item.get("publish_time") or 0),
-                int(item.get("notice_id") or 0),
+                str(item.get("notice_id") or ""),
             ),
         )
         content = latest.get("content")
-        if isinstance(content, str):
-            return content
-        message = latest.get("message")
-        if isinstance(message, dict):
-            return str(message.get("text") or "")
-        if isinstance(message, str):
-            return message
-        return ""
+        if not isinstance(content, str):
+            message = latest.get("message")
+            if isinstance(message, dict):
+                content = str(message.get("text") or "")
+            elif isinstance(message, str):
+                content = message
+            else:
+                content = ""
+        return (
+            html.unescape(content)
+            .replace("\xa0", " ")
+            .replace("\r\n", "\n")
+            .replace("\r", "\n")
+        )
     if isinstance(data, dict):
         content = data.get("content")
         if isinstance(content, str):

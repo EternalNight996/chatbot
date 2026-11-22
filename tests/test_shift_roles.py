@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import html
 import json
 from datetime import datetime
 from pathlib import Path
@@ -37,6 +38,7 @@ class FakeAdapter:
         fail_notice: bool = False,
         fail_readback: bool = False,
         notice_mismatch: bool = False,
+        profile_noop: bool = True,
     ) -> None:
         self.calls: list[dict] = []
         self.notices: dict[str, str] = {}
@@ -44,11 +46,24 @@ class FakeAdapter:
         self.fail_notice = fail_notice
         self.fail_readback = fail_readback
         self.notice_mismatch = notice_mismatch
+        # 默认模拟 SnowLuma 2.4.2：set_qq_profile 返回 ok，但昵称不生效。
+        self.profile_noop = profile_noop
+        self.login_nickname = "小梦"
 
     async def invoke(self, action, bot, args, *, command_id=None):
         self.calls.append({"action": action, "args": dict(args)})
-        if action == "set_qq_profile" and self.fail_profile:
-            raise RuntimeError("profile_failed")
+        if action == "set_qq_profile":
+            if self.fail_profile:
+                raise RuntimeError("profile_failed")
+            if not self.profile_noop:
+                self.login_nickname = str(args.get("nickname") or "")
+            return {"status": "ok", "retcode": 0, "data": {}}
+        if action == "get_login_info":
+            return {
+                "status": "ok",
+                "retcode": 0,
+                "data": {"user_id": 10001, "nickname": self.login_nickname},
+            }
         if action == "_send_group_notice":
             if self.fail_notice:
                 raise RuntimeError("notice_failed")
@@ -181,6 +196,48 @@ def test_notice_content_of_parses_napcat_shapes():
     ) == text
 
 
+def test_notice_content_of_real_snowluma_hex_and_html():
+    body = NOTICE_TEXTS["xiaofen"]
+    encoded = (
+        html.escape(body, quote=False)
+        .replace(" ", "&nbsp;")
+        .replace("\n", "&#10;")
+    )
+    response = {
+        "status": "ok",
+        "retcode": 0,
+        "data": [
+            {
+                "notice_id": "4cc8a73a000000008a07036b636e0e00",
+                "publish_time": 1795360650,
+                "message": {"text": encoded},
+                "type": 6,
+                "pinned": 1,
+            }
+        ],
+    }
+    assert notice_content_of(response) == body
+
+
+def test_notice_content_of_mixed_notice_ids_does_not_crash():
+    response = {
+        "status": "ok",
+        "data": [
+            {
+                "notice_id": "4cc8a73a000000008a07036b636e0e00",
+                "publish_time": 10,
+                "message": {"text": "旧公告"},
+            },
+            {
+                "notice_id": 7,
+                "publish_time": 11,
+                "message": {"text": "新公告"},
+            },
+        ],
+    }
+    assert notice_content_of(response) == "新公告"
+
+
 def test_switch_and_notice_texts_exact():
     expected = {
         "xiaozao": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。",
@@ -238,6 +295,7 @@ async def test_four_boundaries_each_once_in_order(tmp_path):
 
         expected_order = [
             "set_qq_profile",
+            "get_login_info",
             "set_group_card",
             "_send_group_notice",
             "_get_group_notice",
@@ -259,22 +317,24 @@ async def test_four_boundaries_each_once_in_order(tmp_path):
             assert result["notice_ok"] is True
             assert result["notices_sent"] == 1
             assert result["notices_readback_ok"] == 1
+            assert result["notice_readback_ok"] is True
             assert result["messages_sent"] == 1
             assert adapter.actions() == expected_order
             assert adapter.calls[0]["args"]["nickname"] == name
-            assert adapter.calls[1]["args"] == {
+            assert adapter.calls[1]["args"] == {}
+            assert adapter.calls[2]["args"] == {
                 "group_id": 111,
                 "user_id": 10001,
                 "card": name,
             }
-            assert adapter.calls[2]["args"] == {
+            assert adapter.calls[3]["args"] == {
                 "group_id": 111,
                 "content": NOTICE_TEXTS[role_id],
                 "type": 1,
                 "pinned": 1,
             }
-            assert adapter.calls[3]["args"] == {"group_id": 111}
-            assert adapter.calls[4]["args"] == {
+            assert adapter.calls[4]["args"] == {"group_id": 111}
+            assert adapter.calls[5]["args"] == {
                 "session_id": "qq:group:111",
                 "text": switch_text(ROLE_BY_ID[role_id]),
             }
@@ -282,6 +342,7 @@ async def test_four_boundaries_each_once_in_order(tmp_path):
             assert readback["equal"] is True
             assert readback["expected"] == NOTICE_TEXTS[role_id]
             assert readback["actual"] == NOTICE_TEXTS[role_id]
+            assert readback["raw"].get("data")
             assert (await _state(db))["last_role_id"] == role_id
     finally:
         await writer.stop()
@@ -315,15 +376,34 @@ async def test_startup_different_role_notifies_and_posts_notice(tmp_path):
         assert result["notice_ok"] is True
         assert adapter.actions() == [
             "set_qq_profile",
+            "get_login_info",
             "set_group_card",
             "_send_group_notice",
             "_get_group_notice",
             "message.send",
         ]
-        assert adapter.calls[4]["args"]["text"] == (
+        assert adapter.calls[5]["args"]["text"] == (
             "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"
         )
         assert (await _state(db))["last_role_id"] == "xiaomeng"
+    finally:
+        await writer.stop()
+
+
+async def test_profile_noop_readback_warns_without_blocking(tmp_path):
+    """SnowLuma 2.4.2：set 返回 ok 但昵称仍是小梦；只 warning，不阻断换班。"""
+    manager, adapter, db, writer, clock = await _make_manager(
+        tmp_path, now=datetime(2026, 11, 22, 6, 5)
+    )
+    await _seed_state(writer, "xiaofen")
+    try:
+        result = await manager.switch_to("xiaozao", notify=False)
+        assert result["changed"] is True
+        assert result["profile_ok"] is False
+        assert result["profile_readback"] == "小梦"
+        assert "profile_readback:小梦!=小早" in result["warnings"]
+        assert not any(error.startswith("profile_readback") for error in result["errors"])
+        assert result["cards_ok"] == 1
     finally:
         await writer.stop()
 
@@ -428,7 +508,7 @@ async def test_role_table_notify_false_sends_nothing(tmp_path):
         assert result["messages_sent"] == 0
         assert result["notices_sent"] == 0
         assert result["notice_ok"] is None
-        assert adapter.actions() == ["set_qq_profile", "set_group_card"]
+        assert adapter.actions() == ["set_qq_profile", "get_login_info", "set_group_card"]
         assert adapter.calls[0]["args"]["nickname"] == "早早"
     finally:
         await writer.stop()
@@ -445,7 +525,7 @@ async def test_manual_switch_notify_false_and_idempotent(tmp_path):
         assert result["messages_sent"] == 0
         assert result["notices_sent"] == 0
         assert result["notice_ok"] is None
-        assert adapter.actions() == ["set_qq_profile", "set_group_card"]
+        assert adapter.actions() == ["set_qq_profile", "get_login_info", "set_group_card"]
         assert (await _state(db))["last_role_id"] == "xiaolv"
 
         adapter.calls.clear()

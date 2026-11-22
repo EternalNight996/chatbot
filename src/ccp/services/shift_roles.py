@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import asyncio
+import html
 import json
 import logging
 import textwrap
@@ -199,8 +200,31 @@ def _text_from_node(node: Any) -> str:
     return ""
 
 
+def normalize_notice_text(text: Any) -> str:
+    """把协议端 HTML 实体正文还原成可比较的纯文本。"""
+    value = html.unescape(str(text or ""))
+    value = value.replace("\xa0", " ")
+    value = value.replace("\r\n", "\n").replace("\r", "\n")
+    return value
+
+
+def _notice_sort_key(item: dict) -> tuple:
+    """按 publish_time 降序；notice_id 只做安全 tie-break（int/str 都不崩）。"""
+    try:
+        published = int(item.get("publish_time") or 0)
+    except (TypeError, ValueError):
+        published = 0
+    raw = str(item.get("notice_id") or "")
+    try:
+        # SnowLuma 是 32 位十六进制字符串；纯数字也按十六进制解析，仍保持单调。
+        notice_id: tuple = (0, int(raw, 16))
+    except (TypeError, ValueError):
+        notice_id = (1, raw)
+    return (published, notice_id)
+
+
 def notice_content_of(response: Any) -> str:
-    """解析 _get_group_notice 的回执，返回最新一条公告正文（逐字，不做 strip）。"""
+    """解析 _get_group_notice 的回执，返回最新一条公告正文（已归一化）。"""
     data = response
     if isinstance(data, dict) and "data" in data:
         data = data.get("data")
@@ -208,23 +232,17 @@ def notice_content_of(response: Any) -> str:
         items = [item for item in data if isinstance(item, dict)]
         if not items:
             return ""
-        latest = max(
-            items,
-            key=lambda item: (
-                int(item.get("publish_time") or 0),
-                int(item.get("notice_id") or 0),
-            ),
-        )
-        return _text_from_node(latest)
+        latest = max(items, key=_notice_sort_key)
+        return normalize_notice_text(_text_from_node(latest))
     if isinstance(data, dict):
         for key in ("notice", "latest"):
             if key in data:
-                return _text_from_node(data[key])
+                return normalize_notice_text(_text_from_node(data[key]))
         for key in ("notices", "items", "data"):
             if key in data and data[key] is not data:
                 return notice_content_of(data[key])
-        return _text_from_node(data)
-    return _text_from_node(data)
+        return normalize_notice_text(_text_from_node(data))
+    return normalize_notice_text(_text_from_node(data))
 
 
 class ShiftManager:
@@ -421,20 +439,33 @@ class ShiftManager:
         nickname = meta["nickname"]
         group_card = meta["group_card"]
         errors: list[str] = []
+        warnings: list[str] = []
         profile_ok = False
+        profile_readback = ""
         cards_ok = 0
         notices_sent = 0
         notices_readback_ok = 0
         notice_readback: list[dict] = []
         messages_sent = 0
 
-        # a. 昵称；失败只记日志，不能阻断后续动作。
+        # a. 昵称：SnowLuma 2.4.2 可能返回 ok 但实际空操作，必须读回；
+        # 读回不一致只记 warning，不进 errors、不阻断换班。
         try:
             await adapter.invoke("set_qq_profile", bot, {"nickname": nickname})
-            profile_ok = True
         except Exception as exc:
             errors.append("set_qq_profile:" + type(exc).__name__)
             logger.warning("set_qq_profile failed: %s", exc)
+        else:
+            try:
+                login = await adapter.invoke("get_login_info", bot, {})
+                data = login.get("data") if isinstance(login, dict) else {}
+                profile_readback = str((data or {}).get("nickname") or "")
+            except Exception as exc:
+                warnings.append("profile_readback:error:" + type(exc).__name__)
+                logger.warning("get_login_info failed: %s", exc)
+            profile_ok = bool(profile_readback) and profile_readback == nickname
+            if not profile_ok:
+                warnings.append(f"profile_readback:{profile_readback}!={nickname}")
 
         # b. 白名单群逐个换群名片。
         if not self_id or not self_id.lstrip("-").isdigit():
@@ -454,6 +485,7 @@ class ShiftManager:
 
         # c. 公告：先写，再用 _get_group_notice 读回逐字比对；失败不阻断群消息。
         notice_body = notice_text(role)
+        expected_notice = normalize_notice_text(notice_body)
         if notify:
             for group in groups:
                 try:
@@ -474,22 +506,25 @@ class ShiftManager:
                     notice_readback.append(
                         {
                             "group_id": group,
-                            "expected": notice_body,
+                            "expected": expected_notice,
                             "actual": "",
+                            "raw": {},
                             "equal": False,
                         }
                     )
                     continue
+                raw: dict = {}
                 try:
                     response = await adapter.invoke(
                         "_get_group_notice", bot, {"group_id": int(group)}
                     )
+                    raw = response if isinstance(response, dict) else {}
                     actual = notice_content_of(response)
                 except Exception as exc:
                     errors.append(f"_get_group_notice:{group}:{type(exc).__name__}")
                     logger.warning("group notice readback failed group=%s: %s", group, exc)
                     actual = ""
-                equal = actual == notice_body
+                equal = actual == expected_notice
                 if equal:
                     notices_readback_ok += 1
                 else:
@@ -497,14 +532,15 @@ class ShiftManager:
                     logger.warning(
                         "group notice readback mismatch group=%s expected=%r actual=%r",
                         group,
-                        notice_body,
+                        expected_notice,
                         actual,
                     )
                 notice_readback.append(
                     {
                         "group_id": group,
-                        "expected": notice_body,
+                        "expected": expected_notice,
                         "actual": actual,
+                        "raw": raw,
                         "equal": equal,
                     }
                 )
@@ -544,10 +580,13 @@ class ShiftManager:
             "silent": silent,
             "trigger": trigger,
             "profile_ok": profile_ok,
+            "profile_readback": profile_readback,
+            "warnings": warnings,
             "cards_ok": cards_ok,
             "notices_sent": notices_sent,
             "notices_readback_ok": notices_readback_ok,
             "notice_ok": notice_ok,
+            "notice_readback_ok": notice_ok,
             "notice_readback": notice_readback,
             "messages_sent": messages_sent,
             "groups": groups,
@@ -579,9 +618,14 @@ class ShiftManager:
                             "silent": result.get("silent"),
                             "trigger": result.get("trigger"),
                             "profile_ok": result.get("profile_ok"),
+                            "profile_readback": result.get("profile_readback"),
+                            "warnings": result.get("warnings"),
                             "cards_ok": result.get("cards_ok"),
                             "notices_sent": result.get("notices_sent"),
+                            "notices_readback_ok": result.get("notices_readback_ok"),
                             "notice_ok": result.get("notice_ok"),
+                            "notice_readback_ok": result.get("notice_readback_ok"),
+                            "notice_readback": result.get("notice_readback"),
                             "messages_sent": result.get("messages_sent"),
                             "groups": result.get("groups"),
                             "errors": result.get("errors"),

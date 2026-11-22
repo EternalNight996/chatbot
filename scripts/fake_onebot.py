@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import threading
 import time
@@ -134,7 +135,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with LOCK:
                 STATE["notice_seq"] += 1
-                notice_id = STATE["notice_seq"]
+                # SnowLuma 2.4.2 的 notice_id 是 16 字节（32 位）十六进制字符串。
+                notice_id = f"{STATE['notice_seq']:032x}"
                 STATE["order"] += 1
                 order = STATE["order"]
                 notice = {
@@ -142,8 +144,8 @@ class Handler(BaseHTTPRequestHandler):
                     "sender_id": STATE["self_id"],
                     "publish_time": int(time.time()),
                     "content": content,
-                    "type": int(body.get("type") or 1),
-                    "pinned": int(body.get("pinned") or 0),
+                    "type": 6,
+                    "pinned": int(body.get("pinned") or 1),
                 }
                 STATE["notices"][group_key] = notice
                 STATE["calls"].append(
@@ -160,15 +162,27 @@ class Handler(BaseHTTPRequestHandler):
             group_key = str(body.get("group_id") or "")
             with LOCK:
                 notice = STATE["notices"].get(group_key)
-                items = [] if notice is None else [dict(notice)]
+                items = [] if notice is None else [
+                    {
+                        "notice_id": notice["notice_id"],
+                        "sender_id": notice.get("sender_id"),
+                        "publish_time": notice.get("publish_time"),
+                        "message": {
+                            "text": html.escape(str(notice.get("content") or ""), quote=False)
+                            .replace(" ", "&nbsp;")
+                            .replace("\r\n", "\n")
+                            .replace("\n", "&#10;")
+                        },
+                        "type": 6,
+                        "pinned": notice.get("pinned") or 1,
+                    }
+                ]
                 STATE["order"] += 1
                 order = STATE["order"]
                 STATE["calls"].append(
                     {"ts": int(time.time() * 1000), "order": order, "action": path, "payload": body}
                 )
-            for item in items:
-                # NapCat 常见结构是 message.text；同时保留 content 便于直接比对。
-                item["message"] = {"text": item["content"]}
+            # 真实 SnowLuma 只返回 message.text，不返回明文 content。
             self._send(200, {"status": "ok", "retcode": 0, "data": items})
             return
 
