@@ -8,7 +8,7 @@
 - 群回复引用：@ 或提问时引用触发消息；@ 与正文仍在首条
 - 新增 data/companion.json，可调静默阈值、日上限、随机窗、时段
 - 测试：19 条决策单测 + 3 条假 DB/AI 端到端；全量 100 passed / 5 条登记基线
-- 新增联网检索：Bing → 百度 → DuckDuckGo 回落；SSRF 防护、8 秒预算、来源 URL 强制引用；`CCP_WEB_SEARCH=1` 或 bot config `web_search` 开启
+- 新增联网检索：DeepSeek Search 主引擎（同 key，结构化结果+正文，约 0.005 元/次），Bing/百度/DDG 回落；SSRF 防护、8 秒预算、来源 URL 强制引用；回答承认查不到时强制补搜一次；`CCP_WEB_SEARCH=1` 或 bot config `web_search` 开启
 
 ## v1.0.5 · 2026-11-21
 

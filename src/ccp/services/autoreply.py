@@ -27,6 +27,11 @@ from .strategies import RateLimiter, StrategyStore, decide, is_question
 
 logger = logging.getLogger(__name__)
 
+NEED_WEB_MARKERS = (
+    "查不到", "无法联网", "没有实时", "不知道最新", "没有联网",
+    "无法查看实时", "无法获取实时", "没有最新",
+)
+
 
 def _read_env_key(path: str, name: str) -> str:
     try:
@@ -151,6 +156,15 @@ class AutoReply:
         latency_ms = int((time.monotonic() - started) * 1000)
         if not reply:
             return
+        if is_group and is_question(text):
+            cfg = bot.get("config") or {}
+            web_on = bool(getattr(self._settings, "web_search", False))
+            if isinstance(cfg.get("web_search"), bool):
+                web_on = bool(cfg["web_search"])
+            if web_on and any(marker in reply for marker in NEED_WEB_MARKERS):
+                retry = await self._chat(bot, history, text, chat_prompt, force_web=True)
+                if retry:
+                    reply = retry
 
         adapter = self._adapter_getter()
         if adapter is None:
@@ -242,7 +256,15 @@ class AutoReply:
         )
         return base, model, key
 
-    async def _chat(self, bot: dict, history: list[dict], text: str, extra_prompt: str = "") -> tuple[str, int, int]:
+    async def _chat(
+        self,
+        bot: dict,
+        history: list[dict],
+        text: str,
+        extra_prompt: str = "",
+        *,
+        force_web: bool = False,
+    ) -> tuple[str, int, int]:
         base, model, key = self._llm_cfg_for(bot)
         base = base.rstrip("/")
         persona = bot.get("persona") or "你是 QQ 群里的助手。"
@@ -284,9 +306,9 @@ class AutoReply:
         bot_cfg = bot.get("config") or {}
         if isinstance(bot_cfg.get("web_search"), bool):
             use_web = bool(bot_cfg["web_search"])
-        if use_web and not weather_used and needs_web(text):
+        if use_web and not weather_used and (force_web or needs_web(text)):
             try:
-                result = await research(text, budget_seconds=8.0)
+                result = await research(text, budget_seconds=8.0, api_key=key, api_base=base)
                 system += build_web_context(result)
                 web_sources = list(result.get("sources") or [])
                 await self._ingest.emit(

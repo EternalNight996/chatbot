@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import asyncio
+import time
 
 import httpx
 import pytest
 
 from ccp.services.websurf import (
     UnsafeURL,
+    _deepseek_search,
     _relevant,
     build_web_context,
     needs_web,
@@ -143,3 +145,50 @@ def test_parse_baidu_uses_mu_url():
     items = parse_baidu(BAIDU_HTML)
     assert items[0]["title"] == "百度标题"
     assert items[0]["url"] == "https://example.com/baidu"
+
+
+def test_deepseek_search_parses_and_ranks():
+    payload = {
+        "results": [
+            {"title": "低分", "url": "https://example.com/low", "summary": "低", "content": "低正文", "rerank_score": 0.8},
+            {"title": "高分", "url": "https://example.com/high", "summary": "高", "content": "高正文", "rerank_score": 2.7},
+        ]
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert "/v1/tools/search" in str(request.url)
+        return httpx.Response(200, json=payload)
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler), trust_env=False)
+    try:
+        items = run(_deepseek_search(client, "测试", api_key="k", api_base="https://api.deepseek.com",
+                                    deadline=time.monotonic() + 5))
+    finally:
+        run(client.aclose())
+    assert items[0]["title"] == "高分"
+    assert items[0]["url"] == "https://example.com/high"
+
+
+def test_research_prefers_deepseek():
+    payload = {
+        "results": [
+            {"title": "DeepSeek 官方", "url": "https://api-docs.deepseek.com/x",
+             "summary": "摘要", "content": "官方正文", "rerank_score": 2.5},
+        ]
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "/v1/tools/search" in str(request.url):
+            return httpx.Response(200, json=payload)
+        return httpx.Response(404)
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler), trust_env=False)
+    try:
+        result = run(research("最新", client=client, api_key="k", api_base="https://api.deepseek.com",
+                              resolver=public_resolver, budget_seconds=3.0))
+    finally:
+        run(client.aclose())
+    assert result["ok"] is True
+    assert result["engine"] == "deepseek"
+    assert result["sources"][0]["url"] == "https://api-docs.deepseek.com/x"
+    assert "官方正文" in result["body"]

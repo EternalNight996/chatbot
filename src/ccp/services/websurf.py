@@ -38,23 +38,9 @@ MAX_REDIRECTS = 3
 
 URL_RE = re.compile(r"https?://[^\s<>\"']+", re.I)
 WEB_WORDS = (
-    "最新",
-    "最近",
-    "今天",
-    "现在",
-    "实时",
-    "新闻",
-    "价格",
-    "多少钱",
-    "汇率",
-    "发布",
-    "版本",
-    "更新",
-    "查一下",
-    "搜一下",
-    "帮我查",
-    "官网",
-    "什么时候",
+    "最新", "最近", "今天", "现在", "实时", "新闻", "价格", "多少钱",
+    "汇率", "股价", "发布", "版本", "更新", "查一下", "搜一下", "帮我查",
+    "官网", "什么时候", "排名", "哪家", "上市", "财报", "发布会",
 )
 
 _UA = (
@@ -524,6 +510,51 @@ def build_web_context(result: dict) -> str:
     )
 
 
+async def _deepseek_search(
+    client: httpx.AsyncClient,
+    query: str,
+    *,
+    api_key: str,
+    api_base: str,
+    deadline: float,
+) -> list[dict]:
+    """DeepSeek 自研搜索：结构化结果，带摘要/正文/权威性/排序分。"""
+    if not api_key:
+        return []
+    root = (api_base or "https://api.deepseek.com").rstrip("/")
+    url = root + "/tools/search" if root.endswith("/v1") else root + "/v1/tools/search"
+    remaining = deadline - time.monotonic()
+    if remaining <= 0.2:
+        raise TimeoutError("research_budget_exhausted")
+    resp = await client.post(
+        url,
+        headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"},
+        json={"query": query[:128], "count": 5, "need_content": True, "ori_question": query[:128]},
+        timeout=remaining,
+    )
+    if resp.status_code >= 400:
+        raise httpx.HTTPStatusError("deepseek_search_%d" % resp.status_code, request=resp.request, response=resp)
+    data = resp.json()
+    items: list[dict] = []
+    for item in data.get("results") or []:
+        if not isinstance(item, dict) or not item.get("url") or not item.get("title"):
+            continue
+        items.append(
+            {
+                "title": str(item.get("title") or ""),
+                "url": str(item.get("url") or ""),
+                "snippet": str(item.get("summary") or item.get("snippet") or "")[:600],
+                "content": str(item.get("content") or ""),
+                "date": item.get("date"),
+                "authority": item.get("authority"),
+                "score": item.get("rerank_score"),
+            }
+        )
+    items.sort(key=lambda x: float(x.get("score") or 0), reverse=True)
+    strong = [x for x in items if float(x.get("score") or 0) >= 1.2]
+    return (strong or items)[:3]
+
+
 async def _search(
     client: httpx.AsyncClient,
     query: str,
@@ -559,10 +590,26 @@ async def _research(
     fetched_at: str,
     resolver: Resolver | None,
     deadline: float,
+    api_key: str = "",
+    api_base: str = "",
 ) -> dict[str, Any]:
-    sources, engine, error = await _search(
-        client, query, resolver=resolver, deadline=deadline
-    )
+    sources: list[dict] = []
+    engine = ""
+    error = ""
+    if api_key:
+        try:
+            sources = await _deepseek_search(
+                client, query, api_key=api_key, api_base=api_base, deadline=deadline
+            )
+            if sources:
+                engine = "deepseek"
+        except Exception as exc:  # noqa: BLE001 - DeepSeek 失败回落网页引擎
+            error = "deepseek:%s" % type(exc).__name__
+    if not sources:
+        sources, engine, web_error = await _search(
+            client, query, resolver=resolver, deadline=deadline
+        )
+        error = ";".join(x for x in (error, web_error) if x)
     if not sources:
         return {
             "ok": False,
@@ -577,14 +624,17 @@ async def _research(
     body = ""
     body_url = str(sources[0].get("url") or "")
     body_error = ""
-    try:
-        raw, body_url = await _fetch_bytes(
-            client, body_url, resolver=resolver, deadline=deadline
-        )
-        body = html_to_text(raw.decode("utf-8", "ignore"))[:BODY_CHARS]
-    except Exception as exc:  # noqa: BLE001 - 正文失败仍保留搜索结果
-        body_error = type(exc).__name__
-        logger.debug("web body fetch failed: %s", body_error, exc_info=True)
+    if sources[0].get("content"):
+        body = str(sources[0]["content"])[:BODY_CHARS]
+    else:
+        try:
+            raw, body_url = await _fetch_bytes(
+                client, body_url, resolver=resolver, deadline=deadline
+            )
+            body = html_to_text(raw.decode("utf-8", "ignore"))[:BODY_CHARS]
+        except Exception as exc:  # noqa: BLE001 - 正文失败仍保留搜索结果
+            body_error = type(exc).__name__
+            logger.debug("web body fetch failed: %s", body_error, exc_info=True)
     block = _render_block(
         query=query,
         fetched_at=fetched_at,
@@ -612,6 +662,8 @@ async def research(
     resolver: Resolver | None = None,
     now: float | None = None,
     budget_seconds: float = DEFAULT_BUDGET,
+    api_key: str = "",
+    api_base: str = "",
 ) -> dict[str, Any]:
     """检索并返回 ``{ok, query, sources, block, fetched_at, elapsed_ms, error}``。
 
@@ -636,6 +688,8 @@ async def research(
                 fetched_at=fetched_at,
                 resolver=resolver,
                 deadline=started + budget,
+                api_key=api_key,
+                api_base=api_base,
             ),
             timeout=budget,
         )
