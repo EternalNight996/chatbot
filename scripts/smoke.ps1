@@ -117,10 +117,22 @@ try {
     $fleet = Invoke-RestMethod -Uri 'http://127.0.0.1:8787/api/fleet/bots' -TimeoutSec 8
     $items = @($fleet.items)
     if ($items.Count -ge 1) { $bot = $items[0] }
-    $botOk = ($items.Count -eq 1) -and ($bot.work_state -in @('working', 'paused'))
-    $botDetail = ('bots=' + $items.Count + ' state=' + $bot.work_state)
+    $allowedStates = @('working', 'paused', 'stopped')
+    $badStates = @($items | Where-Object { $_.work_state -notin $allowedStates })
+    # 值班账号 = 至少绑定一个非空群号的白名单；空壳记录不参与门禁。
+    $dutyBots = @()
+    foreach ($it in $items) {
+        $gs = @($it.config.groups | Where-Object { $_ -ne $null -and "$_" -ne '' })
+        if ($gs.Count -gt 0) { $dutyBots += $it }
+    }
+    $accounts = @($dutyBots | ForEach-Object {
+        if ($_.self_id) { [string]$_.self_id } elseif ($_.config.uin) { [string]$_.config.uin } else { '' }
+    } | Where-Object { $_ })
+    $dupAccounts = @($accounts | Group-Object | Where-Object { $_.Count -gt 1 })
+    $botOk = ($items.Count -ge 1) -and ($badStates.Count -eq 0) -and ($dutyBots.Count -ge 1) -and ($dupAccounts.Count -eq 0)
+    $botDetail = ('bots=' + $items.Count + ' duty=' + $dutyBots.Count + ' bad_state=' + $badStates.Count + ' dup_account=' + $dupAccounts.Count)
 } catch {}
-Add-Result 'S10' 'single duty bot state is readable and valid' $botOk $botDetail
+Add-Result 'S10' 'duty bot state valid and account unique' $botOk $botDetail
 
 # --------------------------------------------------- 11) groups well-formed
 $groups = @()
