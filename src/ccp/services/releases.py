@@ -333,6 +333,8 @@ def start_release(
         command.append("-DryRun")
     if force_window:
         command.append("-ForceWindow")
+    # 子进程自己会写 release-<id>.log；控制台若占着同一路径，Windows 文件锁会让发版在 backup 前失败。
+    log_path = run_dir / ("release-" + rid + ".console.log")
     with log_path.open("ab") as handle:
         process = _popen(
             command,
