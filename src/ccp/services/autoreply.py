@@ -25,7 +25,14 @@ import httpx
 
 from ..ids import new_id, now_ms
 from .humanize import build_segments, split_reply
-from .websurf import URL_RE, build_web_context, needs_web, read_url_content, research
+from .websurf import (
+    URL_RE,
+    build_web_context,
+    deepseek_fetch,
+    needs_web,
+    read_url_content,
+    research,
+)
 from .strategies import RateLimiter, StrategyStore, decide, is_question
 
 logger = logging.getLogger(__name__)
@@ -846,7 +853,10 @@ class AutoReply:
                 "不得声称无法联网。"
             )
         direct: dict | None = None
+        direct_engine = ""
         if urls and use_web:
+            # 本机直读优先；被 hosts/SSRF 挡住时交给 DeepSeek 服务端 Fetch，
+            # 服务端取页不受本机 DNS 影响。两者都失败才走搜索。
             try:
                 direct = await read_url_content(urls[0], budget_seconds=5.0)
             except Exception:
@@ -860,10 +870,29 @@ class AutoReply:
                 len(str((direct or {}).get("body") or "")),
                 (direct or {}).get("error"),
             )
+            if not (direct and direct.get("ok")):
+                fetched = await deepseek_fetch(urls[0], key, base, timeout=5.0)
+                logger.info(
+                    "deepseek fetch url=%s ok=%s chars=%d error=%s",
+                    urls[0],
+                    bool(fetched.get("ok")),
+                    len(str(fetched.get("body") or "")),
+                    fetched.get("error"),
+                )
+                if fetched.get("ok"):
+                    direct = fetched
         direct_ok = bool(direct and direct.get("ok"))
+        if direct_ok:
+            # 事件层只区分本机直读与服务端 Fetch；本机具体是 github_api 还是
+            # http_html 不影响来源归因。
+            direct_engine = (
+                "deepseek_fetch"
+                if str(direct.get("engine") or "") == "deepseek_fetch"
+                else "direct_http"
+            )
         direct_call = (
             {
-                "type": "http_read",
+                "type": direct_engine or "http_read",
                 "kind": "read_link",
                 "status": "completed",
                 "action": {"type": "read_link", "url": str(direct.get("url") or urls[0])},
@@ -943,7 +972,7 @@ class AutoReply:
                 + "\nURL："
                 + str(direct.get("url") or urls[0])
                 + "\n正文摘录：\n"
-                + str(direct.get("body") or "")[:3000]
+                + str(direct.get("body") or "")[:6000]
                 + "\n\n回答要求：只依据以上页面内容；先用一句话说明项目/页面是什么，"
                 "再给 2-3 条要点；不要提无关仓库、视频或搜索命中；不要再说查不到。"
             )
@@ -976,64 +1005,70 @@ class AutoReply:
         data: dict = {}
         logger.debug("chat posting tools=%d messages=%d", len(payload.get("tools") or []), len(payload.get("messages") or []))
         try:
-            data = await self._post_chat(base, key, payload)
-            logger.debug("chat posted id=%s", data.get("id"))
+            try:
+                data = await self._post_chat(base, key, payload)
+                logger.debug("chat posted id=%s", data.get("id"))
+            except httpx.HTTPStatusError as exc:
+                if not web_expected or exc.response.status_code != 400:
+                    raise
+                if payload.pop("tool_choice", None) is not None:
+                    # 老网关不认 tool_choice：去掉强制后再试一次；第二次仍 400
+                    # 不允许抛出去，交给外层统一降级到 websurf。
+                    logger.warning("deepseek tool_choice rejected (400); retry without force")
+                    data = await self._post_chat(base, key, payload)
+                    logger.info("chat posted id=%s", data.get("id"))
+                else:
+                    raise
         except httpx.HTTPStatusError as exc:
             if not web_expected or exc.response.status_code != 400:
                 raise
-            if payload.pop("tool_choice", None) is not None:
-                # 老网关不认 tool_choice：去掉强制后再试一次，仍走“直读/按名搜索”判定。
-                logger.warning("deepseek tool_choice rejected (400); retry without force")
-                data = await self._post_chat(base, key, payload)
-                logger.info("chat posted id=%s", data.get("id"))
-            else:
-                logger.warning("deepseek server tools rejected (400); fallback to websurf")
-                payload.pop("tools", None)
-                research_result = narrow_research(
-                    await research(query, budget_seconds=4.0, api_key=key, api_base=base),
-                    urls,
+            logger.warning("deepseek server tools rejected (400); fallback to websurf")
+            payload.pop("tools", None)
+            research_result = narrow_research(
+                await research(query, budget_seconds=4.0, api_key=key, api_base=base),
+                urls,
+            )
+            if urls and not research_result.get("sources"):
+                fetch_error = "server_tools_400;search:" + str(
+                    research_result.get("error") or "no_results"
                 )
-                if urls and not research_result.get("sources"):
-                    fetch_error = "server_tools_400;search:" + str(
-                        research_result.get("error") or "no_results"
-                    )
-                    reply = url_fetch_failed(fetch_error)
-                    elapsed_ms = int((time.monotonic() - started) * 1000)
-                    await self._emit_web_events(
-                        bot=bot,
-                        query=query,
-                        calls=[],
-                        sources=[],
-                        elapsed_ms=elapsed_ms,
-                        research_result=research_result,
-                        expect_direct=True,
-                        read_ok=False,
-                        error=fetch_error,
-                        fallback_used=True,
-                    )
-                    self.last_call = self._last_call_payload(
-                        base=base, model=model, data=data, reply=reply,
-                        latency_ms=elapsed_ms, calls=[], web_mode="failed",
-                    )
-                    self.last_web = {
-                        "mode": "failed",
-                        "query": query,
-                        "tool_calls": [],
-                        "sources": [],
-                        "error": fetch_error,
-                        "elapsed_ms": elapsed_ms,
-                    }
-                    return reply, 0, 0
-                context = (
-                    strict_source_block(query, list(research_result.get("sources") or []))
-                    if urls
-                    else build_web_context(research_result)
+                reply = url_fetch_failed(fetch_error)
+                elapsed_ms = int((time.monotonic() - started) * 1000)
+                await self._emit_web_events(
+                    bot=bot,
+                    query=query,
+                    calls=[],
+                    sources=[],
+                    elapsed_ms=elapsed_ms,
+                    research_result=research_result,
+                    expect_direct=True,
+                    read_ok=False,
+                    error=fetch_error,
+                    fallback_used=True,
                 )
-                system += "\n\n" + context
-                payload["messages"] = [{"role": "system", "content": system}] + messages[1:]
-                payload["temperature"] = 0.3
-                data = await self._post_chat(base, key, payload)
-                web_mode = "fallback"
+                self.last_call = self._last_call_payload(
+                    base=base, model=model, data=data, reply=reply,
+                    latency_ms=elapsed_ms, calls=[], web_mode="failed",
+                )
+                self.last_web = {
+                    "mode": "failed",
+                    "query": query,
+                    "tool_calls": [],
+                    "sources": [],
+                    "error": fetch_error,
+                    "elapsed_ms": elapsed_ms,
+                }
+                return reply, 0, 0
+            context = (
+                strict_source_block(query, list(research_result.get("sources") or []))
+                if urls
+                else build_web_context(research_result)
+            )
+            system += "\n\n" + context
+            payload["messages"] = [{"role": "system", "content": system}] + messages[1:]
+            payload["temperature"] = 0.3
+            data = await self._post_chat(base, key, payload)
+            web_mode = "fallback"
 
         choice = (data.get("choices") or [{}])[0]
         message = choice.get("message") or {}
@@ -1098,8 +1133,17 @@ class AutoReply:
                 fetch_error = "direct_read_failed;search:" + str(
                     research_result.get("error") or "no_results"
                 )
-                reply = url_fetch_failed(fetch_error)
-                web_mode = "failed"
+                if looks_like_fetch_failure(reply):
+                    # 只有模型自己说抓不到、且搜索也没有目标结果时才覆盖。
+                    reply = url_fetch_failed(fetch_error)
+                    web_mode = "failed"
+                else:
+                    # 模型已给出实质内容，只是没有可见的 read_link 证据：
+                    # 保留原回复，不能用“抓不到”抹掉它。
+                    logger.info(
+                        "keep model reply without read evidence chars=%d", len(reply)
+                    )
+                    web_mode = "model_only"
 
         # 读到了页面但模型仍说“查不到”：带页面标题再给一次机会，禁止用查不到糊过去。
         if urls and read_ok and looks_like_fetch_failure(reply):
@@ -1173,6 +1217,7 @@ class AutoReply:
             read_ok=read_ok,
             error=fetch_error,
             fallback_used=web_mode == "fallback",
+            engine=direct_engine,
         )
         usage = data.get("usage") or {}
         self.last_call = self._last_call_payload(

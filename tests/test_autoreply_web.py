@@ -17,6 +17,7 @@ from ccp.services.autoreply import (
     SERVER_TOOLS,
     append_sources,
     build_query,
+    deepseek_fetch,
     extract_urls,
     filter_sources,
     parse_server_tool_calls,
@@ -115,7 +116,19 @@ def _disable_live_direct_read(monkeypatch):
             "elapsed_ms": 0,
         }
 
+    async def fake_fetch(url, *args, **kwargs):
+        return {
+            "ok": False,
+            "url": url,
+            "title": "",
+            "body": "",
+            "engine": "deepseek_fetch",
+            "error": "disabled_in_unit_test",
+            "elapsed_ms": 0,
+        }
+
     monkeypatch.setattr(autoreply, "read_url_content", fake_read)
+    monkeypatch.setattr(autoreply, "deepseek_fetch", fake_fetch)
 
 
 def _make(tmp_path: Path) -> tuple[AutoReply, _FakeIngest, _FakeAdapter]:
@@ -422,6 +435,211 @@ async def test_chat_direct_read_injects_content_and_skips_tools(tmp_path, monkey
     assert reply.last_web["mode"] == "direct"
     assert [s["url"] for s in reply.last_web["sources"]] == [URL]
     assert "web.tool" in ingest.kinds()
+
+
+async def test_deepseek_fetch_success_uses_server_fetch_endpoint():
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["path"] = request.url.path
+        seen["auth"] = request.headers.get("authorization")
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(
+            200,
+            json={"title": "Release v1.2.0", "content": "梦神破甲 三宿主 补丁"},
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await deepseek_fetch(
+            URL, "test-key", "https://api.deepseek.com", client=client
+        )
+    assert result["ok"] is True
+    assert result["engine"] == "deepseek_fetch"
+    assert result["title"] == "Release v1.2.0"
+    assert "梦神破甲" in result["body"]
+    assert seen["path"] == "/v1/tools/fetch"
+    assert seen["auth"] == "Bearer test-key"
+    assert seen["body"] == {"url": URL}
+
+
+async def test_deepseek_fetch_non_2xx_and_empty_body_fail_cleanly():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(500, json={"error": "boom"})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await deepseek_fetch(
+            URL, "test-key", "https://api.deepseek.com", client=client
+        )
+    assert result["ok"] is False
+    assert "500" in result["error"]
+
+    def empty(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"content": "   "})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(empty)) as client:
+        result = await deepseek_fetch(
+            URL, "test-key", "https://api.deepseek.com", client=client
+        )
+    assert result["ok"] is False
+    assert "empty" in result["error"]
+
+
+async def test_deepseek_fetch_timeout_is_ok_false():
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("slow", request=request)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await deepseek_fetch(
+            URL, "test-key", "https://api.deepseek.com", timeout=0.2, client=client
+        )
+    assert result["ok"] is False
+    assert "timeout" in result["error"]
+
+
+async def test_chat_deepseek_fetch_fallback_injects_body_and_target_source(
+    tmp_path, monkeypatch
+):
+    reply, ingest, _adapter = _make(tmp_path)
+    captured: list[dict] = []
+
+    async def fake_post(base, key, payload):
+        captured.append(json.loads(json.dumps(payload, ensure_ascii=False)))
+        return {
+            "model": "deepseek-chat",
+            "choices": [
+                {
+                    "message": {
+                        "content": "这是 autokill-purge（梦神破甲），三宿主补丁控制台，支持一键装/卸。"
+                    }
+                }
+            ],
+            "usage": {"prompt_tokens": 8, "completion_tokens": 4},
+        }
+
+    async def fake_fetch(url, *args, **kwargs):
+        return {
+            "ok": True,
+            "url": url,
+            "title": "Release v1.2.0",
+            "body": "EternalNight996/autokill-purge 梦神破甲 三宿主 补丁",
+            "engine": "deepseek_fetch",
+            "error": "",
+            "elapsed_ms": 462,
+        }
+
+    monkeypatch.setattr(autoreply, "deepseek_fetch", fake_fetch)
+    monkeypatch.setattr(reply, "_post_chat", fake_post)
+    text, _tin, _tout = await reply._chat(
+        {"id": "bot-1", "platform": "qq", "config": {"web_search": True}, "persona": "你是小梦"},
+        [],
+        "这个仓库是干啥的？ " + URL,
+    )
+    assert "tools" not in captured[0]
+    system = captured[0]["messages"][0]["content"]
+    assert "EternalNight996/autokill-purge" in system
+    assert "正文摘录" in system
+    assert "来源：" + URL in text
+    assert [s["url"] for s in reply.last_web["sources"]] == [URL]
+    assert reply.last_web["mode"] == "direct"
+
+    events = [event for batch in ingest.calls for event in batch]
+    tools = [event for event in events if event["kind"] == "web.tool"]
+    assert tools and tools[-1]["payload"]["tool"] == "deepseek_fetch"
+    assert tools[-1]["payload"]["kind"] == "read_link"
+    assert tools[-1]["payload"]["status"] == "completed"
+    web = [event for event in events if event["kind"] == "web.search"]
+    assert web and web[-1]["payload"]["engine"] == "deepseek_fetch"
+    assert web[-1]["payload"]["direct_read"] is True
+    assert web[-1]["payload"]["sources"] == 1
+
+
+async def test_chat_double_400_falls_back_without_raising(tmp_path, monkeypatch):
+    reply, _ingest, _adapter = _make(tmp_path)
+    captured: list[dict] = []
+
+    request = httpx.Request("POST", "https://api.deepseek.com/chat/completions")
+    error = httpx.HTTPStatusError(
+        "400", request=request, response=httpx.Response(400, request=request)
+    )
+
+    async def fake_post(base, key, payload):
+        captured.append(json.loads(json.dumps(payload, ensure_ascii=False)))
+        if len(captured) <= 2:
+            raise error
+        return {
+            "model": "deepseek-chat",
+            "choices": [
+                {
+                    "message": {
+                        "content": "这是 autokill-purge（梦神破甲）。 来源：" + URL
+                    }
+                }
+            ],
+            "usage": {},
+        }
+
+    async def fake_research(*args, **kwargs):
+        return {
+            "ok": True,
+            "query": "EternalNight996/autokill-purge v1.2.0",
+            "engine": "deepseek",
+            "elapsed_ms": 20,
+            "error": "",
+            "sources": [{"url": URL, "title": "Release v1.2.0"}],
+            "block": "【联网检索结果】\n1. Release v1.2.0\n" + URL,
+        }
+
+    monkeypatch.setattr(reply, "_post_chat", fake_post)
+    monkeypatch.setattr(autoreply, "research", fake_research)
+    text, _tin, _tout = await reply._chat(
+        {"id": "bot-1", "platform": "qq", "config": {"web_search": True}, "persona": "你是小梦"},
+        [],
+        "这个仓库是干啥的？ " + URL,
+    )
+    assert len(captured) == 3
+    assert "tools" in captured[0]
+    assert "tools" not in captured[2]
+    assert "autokill-purge" in text
+    assert URL in text
+    assert reply.last_web["mode"] == "fallback"
+
+
+async def test_chat_keeps_substantive_reply_without_read_evidence(
+    tmp_path, monkeypatch
+):
+    reply, _ingest, _adapter = _make(tmp_path)
+    substantive = (
+        "这是 EternalNight996 的 autokill-purge（梦神破甲），"
+        "一个三宿主破甲控制台，支持补丁注入和一键安装卸载。"
+    )
+
+    async def fake_post(base, key, payload):
+        return {
+            "choices": [{"message": {"content": substantive}}],
+            "usage": {},
+        }
+
+    async def empty_research(*args, **kwargs):
+        return {
+            "ok": False,
+            "query": "q",
+            "engine": "",
+            "elapsed_ms": 5,
+            "error": "no_results",
+            "sources": [],
+            "block": "",
+        }
+
+    monkeypatch.setattr(reply, "_post_chat", fake_post)
+    monkeypatch.setattr(autoreply, "research", empty_research)
+    text, _tin, _tout = await reply._chat(
+        {"id": "bot-1", "platform": "qq", "config": {"web_search": True}, "persona": "你是小梦"},
+        [],
+        URL,
+    )
+    assert "梦神破甲" in text
+    assert "这个链接我抓不到" not in text
+    assert reply.last_web["mode"] == "model_only"
 
 
 async def test_chat_400_falls_back_to_websurf_without_tools(tmp_path, monkeypatch):

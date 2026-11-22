@@ -1113,6 +1113,109 @@ async def _github_read(
     }
 
 
+def _validate_url_shape(url: str) -> str:
+    """只校验 URL 形状与主机字面量，不做 DNS 解析。
+
+    DeepSeek Fetch 由服务端取页，必须绕开本机 hosts/SSRF；但 localhost、
+    回环、私网字面量和非 http(s) 仍在这里拒绝。
+    """
+    parsed = urlparse(str(url or ""))
+    if parsed.scheme not in {"http", "https"}:
+        raise UnsafeURL("scheme:%s" % (parsed.scheme or "none"))
+    host = parsed.hostname
+    if not host:
+        raise UnsafeURL("empty_host")
+    if parsed.username or parsed.password:
+        raise UnsafeURL("credentials_in_url")
+    if parsed.port is not None and not (0 < parsed.port < 65536):
+        raise UnsafeURL("bad_port")
+    _check_host(host)
+    return url
+
+
+def _deepseek_fetch_endpoint(api_base: str) -> str:
+    root = str(api_base or "https://api.deepseek.com").strip().rstrip("/")
+    if not root:
+        root = "https://api.deepseek.com"
+    if root.endswith("/v1"):
+        return root + "/tools/fetch"
+    return root + "/v1/tools/fetch"
+
+
+async def deepseek_fetch(
+    url: str,
+    api_key: str,
+    api_base: str,
+    timeout: float = 5.0,
+    *,
+    client: httpx.AsyncClient | None = None,
+) -> dict[str, Any]:
+    """用 DeepSeek 服务端 Fetch API 取页，绕开本机 hosts/DNS/SSRF。
+
+    成功返回 ``{ok, url, title, body, engine:"deepseek_fetch", elapsed_ms}``；
+    非 2xx、空正文、超时都收敛为 ``ok=False``，不向调用方抛异常。
+    """
+    started = time.monotonic()
+
+    def failed(error: str) -> dict[str, Any]:
+        return {
+            "ok": False,
+            "url": url,
+            "title": "",
+            "body": "",
+            "engine": "deepseek_fetch",
+            "error": error,
+            "elapsed_ms": int((time.monotonic() - started) * 1000),
+        }
+
+    try:
+        _validate_url_shape(url)
+    except Exception as exc:  # noqa: BLE001 - 形状不合法直接拒绝
+        return failed("unsafe_url:%s" % type(exc).__name__)
+    key = str(api_key or "").strip()
+    if not key:
+        return failed("missing_api_key")
+    endpoint = _deepseek_fetch_endpoint(api_base)
+    own_client = client is None
+    if client is None:
+        client = httpx.AsyncClient(timeout=max(0.5, float(timeout)), trust_env=False)
+    try:
+        response = await client.post(
+            endpoint,
+            headers={
+                "authorization": "Bearer " + key,
+                "content-type": "application/json",
+            },
+            json={"url": url},
+            timeout=max(0.5, float(timeout)),
+        )
+        if response.status_code >= 400:
+            return failed("deepseek_fetch_%d" % response.status_code)
+        try:
+            data = response.json()
+        except ValueError:
+            return failed("deepseek_fetch_invalid_json")
+        content = str((data or {}).get("content") or "").strip()
+        if not content:
+            return failed("deepseek_fetch_empty_content")
+        return {
+            "ok": True,
+            "url": url,
+            "title": str((data or {}).get("title") or ""),
+            "body": content,
+            "engine": "deepseek_fetch",
+            "error": "",
+            "elapsed_ms": int((time.monotonic() - started) * 1000),
+        }
+    except httpx.TimeoutException:
+        return failed("deepseek_fetch_timeout")
+    except Exception as exc:  # noqa: BLE001 - 网络/解析失败都降级
+        return failed("deepseek_fetch_%s" % type(exc).__name__)
+    finally:
+        if own_client:
+            await client.aclose()
+
+
 async def read_url_content(
     url: str,
     *,

@@ -143,6 +143,8 @@ def main() -> int:
             failures.append("web.search ok is false")
         if payload.get("sources") != 1:
             failures.append(f"web.search sources={payload.get('sources')} (want 1)")
+        if payload.get("engine") not in {"direct_http", "deepseek_fetch"}:
+            failures.append(f"web.search engine={payload.get('engine')} (want direct_http/deepseek_fetch)")
         if not payload.get("direct_read"):
             failures.append("web.search direct_read is false")
         if int(payload.get("elapsed_ms") or 0) > 15000:
