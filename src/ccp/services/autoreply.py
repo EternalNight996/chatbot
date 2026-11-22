@@ -75,6 +75,7 @@ _FETCH_FAIL_MARKERS = (
 _FOLLOWUP_HINTS = (
     "看", "读", "打开", "链接", "页面", "仓库", "404", "访问",
     "不对", "不是", "没有", "？", "?", "再", "试试", "这个", "贴",
+    "功能", "分析", "更新", "版本", "介绍", "项目",
 )
 _OFFTARGET_MARKERS = ("ok-wuthering-waves", "ok-wuthering-wave", "bilibili", "b23.tv")
 _UNREACHABLE_RE = re.compile(r"(404|页面不存在|仓库不存在|打不开|链接失效)")
@@ -1248,8 +1249,8 @@ class AutoReply:
                 fetch_error = "model_no_summary_after_read"
 
         if not web_expected and claims_unreachable(reply):
-            logger.warning("blocked unreachable claim without web: %s", reply[:80])
-            reply = "这个我不敢凭记忆说，我联网查一下再回你。"
+            # 不再用一句“我查一下”把回答吞掉；本轮必须给出结果。
+            logger.warning("unverified unreachable claim without web: %s", reply[:80])
         elapsed_ms = int((time.monotonic() - started) * 1000)
         if urls:
             read_sources = (
