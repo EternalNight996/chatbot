@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import sqlite3
 import time
 from pathlib import Path
 
@@ -135,11 +137,41 @@ def _readback(
     return evidence, failures
 
 
+def _current_role(client: httpx.Client, ccp: str, db_path: str) -> str:
+    """优先读 /api/roles/state；没有该路由时只读 role_switch_state。"""
+    try:
+        response = client.get(f"{ccp}/api/roles/state")
+        if response.status_code == 200:
+            data = response.json()
+            role = str(data.get("role_id") or data.get("last_role_id") or "")
+            if role:
+                return role
+    except Exception:
+        pass
+    try:
+        uri = Path(db_path).resolve().as_uri() + "?mode=ro"
+        con = sqlite3.connect(uri, uri=True)
+        try:
+            row = con.execute(
+                "SELECT last_role_id FROM role_switch_state WHERE id = 1"
+            ).fetchone()
+        finally:
+            con.close()
+        return str((row or [""])[0] or "")
+    except Exception:
+        return ""
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--fake", default="http://127.0.0.1:13002")
     parser.add_argument("--ccp", default="http://127.0.0.1:8788")
     parser.add_argument("--timeout", type=float, default=15.0)
+    parser.add_argument(
+        "--db",
+        default=os.environ.get("CCP_DB") or str(ROOT / "data" / "ccp.db"),
+        help="只读当前角色用；默认 staging/data/ccp.db",
+    )
     args = parser.parse_args()
     client = httpx.Client(timeout=args.timeout, trust_env=False)
     failures: list[str] = []
@@ -168,6 +200,45 @@ def main() -> int:
             "calls": [c for c in baseline_calls if int(c.get("order") or 0) <= baseline],
             "sent": [s for s in baseline_sent if int(s.get("order") or 0) <= baseline],
         }
+
+        # 可重复性准备步：若当前已经是第一个用例 xiaomeng，先静默切到
+        # xiaoye，让第一次 xiaomeng switch 必然 changed=true。准备步的
+        # calls/sent 不计入后面的断言，baseline 在准备完成后重新取。
+        current_role = _current_role(client, args.ccp, args.db)
+        evidence["current_role_at_start"] = current_role
+        if current_role in {"", "xiaomeng"}:
+            prep_response = client.post(
+                f"{args.ccp}/api/roles/switch",
+                json={"role_id": "xiaoye", "notify": False},
+            )
+            prep_response.raise_for_status()
+            prep = prep_response.json()
+            time.sleep(0.3)
+            prep_calls = _fetch(client, f"{args.fake}/_calls")
+            prep_sent = _fetch(client, f"{args.fake}/_sent")
+            baseline = _max_order(prep_calls, prep_sent)
+            evidence["prep"] = {
+                "request": {"role_id": "xiaoye", "notify": False},
+                "response": prep,
+                "calls": len(prep_calls),
+                "sent": len(prep_sent),
+                "excluded_from_assertions": True,
+            }
+            if current_role == "xiaomeng" and not prep.get("changed"):
+                failures.append(
+                    "prep switch to xiaoye changed=%r" % prep.get("changed")
+                )
+        print(
+            "RUN_META "
+            + json.dumps(
+                {
+                    "current_role_at_start": current_role,
+                    "prep": evidence.get("prep"),
+                },
+                ensure_ascii=False,
+            ),
+            flush=True,
+        )
 
         def switch(role_id: str, notify: bool) -> tuple[dict, list[dict], list[dict]]:
             nonlocal baseline
@@ -233,7 +304,7 @@ def main() -> int:
         evidence["switches"][-1]["readback"] = readback
 
         print("EVIDENCE_BEGIN")
-        print(json.dumps(evidence, ensure_ascii=False, indent=2)[:12000])
+        print(json.dumps(evidence, ensure_ascii=False, indent=2)[:30000])
         print("EVIDENCE_END")
     finally:
         client.close()
