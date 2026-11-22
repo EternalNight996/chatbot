@@ -34,6 +34,11 @@ STATE = {
     "token": "",
     "ccp": "",
     "ccp_token": "",
+    # 真实网关会保存昵称/群名片/消息，读接口必须能读回原文；
+    # 假网关不能只回显请求体，否则中文编码问题会被“假读回”掩盖。
+    "profile": {"nickname": "FakeOneBot"},
+    "cards": {},
+    "messages": {},
 }
 LOCK = threading.Lock()
 
@@ -64,6 +69,9 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length) if length else b"{}"
         try:
             return json.loads(raw.decode("utf-8"))
+        except UnicodeDecodeError:
+            # 明确拒绝非 UTF-8 字节体，避免中文被静默替换成 '?'。
+            return {"__encoding_error__": "invalid_utf8"}
         except json.JSONDecodeError:
             return {}
 
@@ -88,12 +96,21 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         path = self.path.split("?")[0]
         body = self._body()
+        if body.get("__encoding_error__"):
+            self._send(400, {"status": "failed", "retcode": 1400, "wording": "invalid_utf8"})
+            return
 
         if path in {"/set_qq_profile", "/set_group_card"}:
             if not self._authed():
                 self._send(401, {"status": "failed", "retcode": 1403, "wording": "invalid_token"})
                 return
             with LOCK:
+                if path == "/set_qq_profile" and "nickname" in body:
+                    STATE["profile"]["nickname"] = str(body.get("nickname") or "")
+                if path == "/set_group_card":
+                    group_key = str(body.get("group_id") or "")
+                    if group_key:
+                        STATE["cards"][group_key] = str(body.get("card") or "")
                 STATE["order"] += 1
                 order = STATE["order"]
                 STATE["calls"].append(
@@ -121,13 +138,76 @@ class Handler(BaseHTTPRequestHandler):
                         "payload": body,
                     }
                 )
+                STATE["messages"][str(message_id)] = {
+                    "group_id": body.get("group_id"),
+                    "user_id": body.get("user_id"),
+                    "message": body.get("message"),
+                    "raw_message": body.get("raw_message") or "",
+                }
             target = body.get("group_id") or body.get("user_id")
             print(f"[onebot] OUT {path} -> {target}: {json.dumps(body.get('message'), ensure_ascii=False)}", flush=True)
             self._send(200, {"status": "ok", "retcode": 0, "data": {"message_id": message_id}})
             return
 
         if path == "/get_login_info":
-            self._send(200, {"status": "ok", "retcode": 0, "data": {"user_id": STATE["self_id"], "nickname": "FakeOneBot"}})
+            with LOCK:
+                nickname = STATE["profile"]["nickname"]
+            self._send(
+                200,
+                {
+                    "status": "ok",
+                    "retcode": 0,
+                    "data": {"user_id": STATE["self_id"], "nickname": nickname},
+                },
+            )
+            return
+
+        if path == "/get_group_member_info":
+            group_id = body.get("group_id")
+            user_id = body.get("user_id")
+            with LOCK:
+                card = STATE["cards"].get(str(group_id), "")
+                nickname = (
+                    STATE["profile"]["nickname"]
+                    if str(user_id) == str(STATE["self_id"])
+                    else "成员%s" % user_id
+                )
+            self._send(
+                200,
+                {
+                    "status": "ok",
+                    "retcode": 0,
+                    "data": {
+                        "group_id": group_id,
+                        "user_id": user_id,
+                        "nickname": nickname,
+                        "card": card,
+                    },
+                },
+            )
+            return
+
+        if path == "/get_msg":
+            mid = str(body.get("message_id"))
+            with LOCK:
+                message = STATE["messages"].get(mid)
+            if message is None:
+                self._send(200, {"status": "failed", "retcode": 1404, "wording": "msg_not_found"})
+                return
+            self._send(
+                200,
+                {
+                    "status": "ok",
+                    "retcode": 0,
+                    "data": {
+                        "message_id": int(mid) if mid.isdigit() else mid,
+                        "group_id": message.get("group_id"),
+                        "user_id": message.get("user_id"),
+                        "message": message.get("message"),
+                        "raw_message": message.get("raw_message") or "",
+                    },
+                },
+            )
             return
 
         if path == "/_inject":

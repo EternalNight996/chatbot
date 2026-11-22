@@ -52,11 +52,14 @@ POST /api/roles/switch
 
 `scripts/fake_onebot.py` 新增：
 
-- `POST /set_qq_profile`、`POST /set_group_card`：校验 token，记录调用；
+- `POST /set_qq_profile`、`POST /set_group_card`：校验 token，**持久化昵称/群名片**并记录调用；
+- `POST /get_login_info`、`POST /get_group_member_info`、`POST /get_msg`：读回持久化后的原文，
+  供 e2e 逐字比对；
 - `GET /_calls`：按统一 `order` 返回调用顺序；
-- `_sent` 的群消息也带 `order`。
+- `_sent` 的群消息也带 `order`，并按 `message_id` 保存正文供 `get_msg` 读回；
+- 非 UTF-8 请求体直接 400 `invalid_utf8`，不静默替换成 `?`。
 
-e2e 用同一 `order` 断言 a→b→c。
+e2e 用同一 `order` 断言 a→b→c，并在每次切换后读回昵称、每群名片和每条消息正文。
 
 ## 6. 测试
 

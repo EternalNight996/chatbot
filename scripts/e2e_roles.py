@@ -83,6 +83,58 @@ def _assert_sequence(calls: list[dict], sent: list[dict], *, role: str, groups: 
     return failures
 
 
+def _readback(
+    client: httpx.Client,
+    fake: str,
+    self_id: str,
+    groups: list[str],
+    role: str,
+    sent: list[dict],
+) -> tuple[dict, list[str]]:
+    """写入后从协议端读回：昵称、每个群的名片、每条消息正文，必须原文相等。"""
+    failures: list[str] = []
+    evidence: dict = {"profile": {}, "members": [], "messages": []}
+
+    login = client.post(f"{fake}/get_login_info", json={}).json()
+    nickname = (login.get("data") or {}).get("nickname")
+    evidence["profile"] = {"nickname": nickname, "want": role}
+    if nickname != role:
+        failures.append(f"readback nickname={nickname!r} (want {role!r})")
+
+    for group in groups:
+        response = client.post(
+            f"{fake}/get_group_member_info",
+            json={"group_id": int(group), "user_id": int(self_id)},
+        ).json()
+        data = response.get("data") or {}
+        evidence["members"].append(
+            {
+                "group_id": group,
+                "nickname": data.get("nickname"),
+                "card": data.get("card"),
+                "want": role,
+            }
+        )
+        if data.get("nickname") != role:
+            failures.append(f"readback group={group} nickname={data.get('nickname')!r}")
+        if data.get("card") != role:
+            failures.append(f"readback group={group} card={data.get('card')!r}")
+
+    for item in sent:
+        message_id = item.get("message_id")
+        response = client.post(f"{fake}/get_msg", json={"message_id": message_id}).json()
+        expected = _text_of((item.get("payload") or {}).get("message"))
+        actual = _text_of((response.get("data") or {}).get("message"))
+        evidence["messages"].append(
+            {"message_id": message_id, "expected": expected, "readback": actual}
+        )
+        if actual != expected:
+            failures.append(
+                f"readback message_id={message_id} text={actual!r} (want {expected!r})"
+            )
+    return evidence, failures
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--fake", default="http://127.0.0.1:13002")
@@ -146,17 +198,26 @@ def main() -> int:
         if not body.get("changed"):
             failures.append(f"xiaomeng switch changed={body.get('changed')}")
         failures += _assert_sequence(calls, sent, role="小梦", groups=groups)
+        readback, read_failures = _readback(client, args.fake, self_id, groups, "小梦", sent)
+        failures += read_failures
+        evidence["switches"][-1]["readback"] = readback
 
         body, calls, sent = switch("xiaomeng", True)
         if body.get("changed") is not False:
             failures.append("same-role switch should be idempotent")
         if calls or sent:
             failures.append("same-role switch produced new calls/messages")
+        readback, read_failures = _readback(client, args.fake, self_id, groups, "小梦", sent)
+        failures += read_failures
+        evidence["switches"][-1]["readback"] = readback
 
         body, calls, sent = switch("xiaoye", True)
         if not body.get("changed"):
             failures.append(f"xiaoye switch changed={body.get('changed')}")
         failures += _assert_sequence(calls, sent, role="小夜", groups=groups)
+        readback, read_failures = _readback(client, args.fake, self_id, groups, "小夜", sent)
+        failures += read_failures
+        evidence["switches"][-1]["readback"] = readback
 
         body, calls, sent = switch("xiaomeng", False)
         if not body.get("changed"):
@@ -167,6 +228,9 @@ def main() -> int:
             failures.append("notify=false missing profile call")
         if len([c for c in calls if c.get("action") == "/set_group_card"]) != len(groups):
             failures.append("notify=false missing group card calls")
+        readback, read_failures = _readback(client, args.fake, self_id, groups, "小梦", sent)
+        failures += read_failures
+        evidence["switches"][-1]["readback"] = readback
 
         print("EVIDENCE_BEGIN")
         print(json.dumps(evidence, ensure_ascii=False, indent=2)[:12000])

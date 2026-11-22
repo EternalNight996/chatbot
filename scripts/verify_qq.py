@@ -39,6 +39,31 @@ def _http(method: str, url: str, body: dict | None = None, headers: dict | None 
             return exc.code, {"raw": raw}
 
 
+def _text_of(message) -> str:
+    if isinstance(message, str):
+        return message
+    if isinstance(message, list):
+        return "".join(
+            str((segment.get("data") or {}).get("text") or "")
+            for segment in message
+            if isinstance(segment, dict) and segment.get("type") == "text"
+        )
+    return ""
+
+
+def _readback_matches(gateway: str, item: dict) -> bool:
+    """用 get_msg 读回消息正文，必须与 /_sent 记录的原文逐字相等。"""
+    message_id = item.get("message_id")
+    if message_id is None:
+        return False
+    code, data = _http("POST", gateway + "/get_msg", {"message_id": message_id})
+    if code != 200 or data.get("retcode") != 0:
+        return False
+    expected = _text_of((item.get("payload") or {}).get("message"))
+    actual = _text_of((data.get("data") or {}).get("message"))
+    return bool(expected) and actual == expected
+
+
 def check(name: str, ok: bool, detail: str = "") -> None:
     results.append((PASS if ok else FAIL, name, detail))
     print(f"[{PASS if ok else FAIL}] {name}" + (f"  — {detail}" if detail else ""), flush=True)
@@ -129,6 +154,12 @@ def main() -> int:
     sent = wait_for(_sent_grew, timeout=10, interval=0.3) or []
     groups = [int(i["payload"].get("group_id") or 0) for i in sent if i["action"] == "/send_group_msg"]
     check("群消息真实下发到网关", len(groups) >= 1, f"send_group_msg x{len(groups)} -> {groups}")
+    group_items = [i for i in sent if i.get("action") == "/send_group_msg"]
+    check(
+        "群消息读回与发送原文一致",
+        bool(group_items) and all(_readback_matches(gw, item) for item in group_items),
+        f"get_msg readback n={len(group_items)}",
+    )
 
     # 7. 兜底消息
     before2 = len(_http("GET", gw + "/_sent")[1].get("items") or [])
@@ -136,6 +167,15 @@ def main() -> int:
     plain_id = plain.get("id")
     final2 = wait_for(lambda: (_http("GET", f"{base}/api/commands/{plain_id}")[1].get("state") in {"done", "failed", "partial", "skipped"}) and _http("GET", f"{base}/api/commands/{plain_id}")[1], timeout=20)
     check("兜底文本下发", (final2 or {}).get("state") == "done", f"state={(final2 or {}).get('state')}")
+    sent2 = _http("GET", gw + "/_sent")[1].get("items") or []
+    plain_items = [
+        item for item in sent2[before2:] if item.get("action") == "/send_group_msg"
+    ]
+    check(
+        "兜底消息读回与发送原文一致",
+        bool(plain_items) and all(_readback_matches(gw, item) for item in plain_items),
+        f"get_msg readback n={len(plain_items)}",
+    )
 
     failed = [r for r in results if r[0] == FAIL]
     print("\n==== 结果 ====")
