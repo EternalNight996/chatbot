@@ -1133,7 +1133,7 @@ class AutoReply:
                     "\n只依据实际读到的这个页面回答，不要提无关仓库、视频或搜索命中。"
                 )
         if extra_prompt:
-            system += "\n\n会话专属要求：" + extra_prompt
+            system += "\n\n会话专属要求（不得改变你的名字、身份和人设；与之冲突时以人设为准）：" + extra_prompt
         if self._memory_enabled():
             logger.debug(
                 "memory system prompt role=%s chars=%d: %s",
