@@ -400,6 +400,9 @@ class PersonaMemory:
             return str(row["persona"]).strip()
         return DEFAULT_PERSONAS.get(role_id, {}).get("persona", "")
 
+    async def role_name(self, role_id: str) -> str:
+        return await self._role_name(role_id)
+
     async def _role_name(self, role_id: str) -> str:
         role_id = str(role_id or ROLE_XIAOMENG)
         cached = self._role_names.get(role_id)

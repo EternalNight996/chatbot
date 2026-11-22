@@ -38,6 +38,18 @@ from .strategies import RateLimiter, StrategyStore, decide, is_question
 
 logger = logging.getLogger(__name__)
 
+
+def persona_with_identity(persona: str, role_name: str) -> str:
+    """在 system prompt 最前面锚定当前角色名，避免共享账号把人设认成另一个班次。"""
+    name = str(role_name or "").strip()
+    if not name:
+        return persona
+    return (
+        "你的名字是「" + name + "」，群里的人叫你" + name + "。"
+        "有人问你是谁，就回答" + name + "，不要自称别的角色。\n\n" + persona
+    )
+
+
 # DeepSeek Chat Completions 服务端工具：搜索与读链接均不计费，只算 token。
 SERVER_TOOLS = (
     {"type": "deepseek_web_search", "name": "deepseek_web_search"},
@@ -553,7 +565,12 @@ class AutoReply:
                     current_msg_id=current_msg_id,
                 )
                 if persona_text:
-                    bot_for_chat = {**bot, "persona": persona_text}
+                    role_name = ""
+                    try:
+                        role_name = await self._persona_memory.role_name(role_id)
+                    except Exception:
+                        logger.warning("role name lookup failed", exc_info=True)
+                    bot_for_chat = {**bot, "persona": persona_text, "role_name": role_name}
                     logger.info(
                         "memory persona role=%s chars=%d head=%s",
                         role_id,
@@ -986,6 +1003,7 @@ class AutoReply:
         base, model, key = self._llm_cfg_for(bot)
         base = base.rstrip("/")
         persona = bot.get("persona") or "你是 QQ 群里的助手。"
+        persona = persona_with_identity(persona, str(bot.get("role_name") or ""))
         use_web = self._web_enabled(bot)
         urls = extract_urls(text, 3)
         if use_web and not urls:
