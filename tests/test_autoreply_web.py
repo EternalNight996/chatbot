@@ -909,3 +909,27 @@ async def test_proactive_prompt_states_web_capability_and_tools(tmp_path, monkey
     assert "不得声称自己无法联网" in system
     assert "主动发言" in system
     assert captured[0]["tools"] == list(SERVER_TOOLS)
+
+
+def test_followup_reuses_recent_url():
+    from ccp.services.autoreply import recent_url_from_history
+
+    hist = [{"role": "user", "content": "https://github.com/a/b/issues/1 看看"}]
+    assert recent_url_from_history(hist, "你自己看看") == "https://github.com/a/b/issues/1"
+    assert recent_url_from_history(hist, "今天天气不错，适合出去跑步吗") == ""
+
+
+def test_failure_markers_cover_404_and_not_read():
+    from ccp.services.autoreply import looks_like_fetch_failure
+
+    assert looks_like_fetch_failure("这个页面我确实没读到")
+    assert looks_like_fetch_failure("仓库主页也是 404")
+    assert looks_like_fetch_failure("这个仓库不存在")
+    assert looks_like_fetch_failure("我这边真没联网")
+
+
+def test_unreachable_claim_detection():
+    from ccp.services.autoreply import claims_unreachable
+
+    assert claims_unreachable("打不开，返回 404")
+    assert not claims_unreachable("这是 v1.2.0 的更新内容")

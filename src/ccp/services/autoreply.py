@@ -44,7 +44,7 @@ SERVER_TOOLS = (
 )
 READ_URL_TOOLS = ({"type": "deepseek_read_url", "name": "deepseek_read_url"},)
 WEB_NOTICE_SECONDS = 3.0
-WEB_DEADLINE_SECONDS = 15.0
+WEB_DEADLINE_SECONDS = 45.0  # DeepSeek 上游首字 7-10s 时，15s 会砍掉正常请求
 WEB_NOTICE_TEXT = "正在联网搜索，请耐心等待"
 WEB_TIMEOUT_TEXT = "这次联网查询超时了，我先不编造；你稍后再问我一次。"
 WEB_TIMEOUT_PLAIN = "这次回复超时了，稍后再试。"
@@ -62,7 +62,51 @@ _FETCH_FAIL_MARKERS = (
     "链接失效",
     "没有权限",
     "不能访问",
+    "没读到",
+    "读不到",
+    "404",
+    "不存在",
+    "没有这个仓库",
+    "页面不存在",
+    "没联网",
+    "未联网",
 )
+
+_FOLLOWUP_HINTS = (
+    "看", "读", "打开", "链接", "页面", "仓库", "404", "访问",
+    "不对", "不是", "没有", "？", "?", "再", "试试", "这个", "贴",
+)
+_OFFTARGET_MARKERS = ("ok-wuthering-waves", "ok-wuthering-wave", "bilibili", "b23.tv")
+_UNREACHABLE_RE = re.compile(r"(404|页面不存在|仓库不存在|打不开|链接失效)")
+
+
+def recent_url_from_history(history: list[dict], text: str) -> str:
+    """短追问（“你自己看看”“？”）没有链接时，复用最近一条用户消息里的链接。"""
+    t = str(text or "").strip()
+    if not t or extract_urls(t, 1):
+        return ""
+    if len(t) > 40 or not any(hint in t for hint in _FOLLOWUP_HINTS):
+        return ""
+    for row in reversed(list(history or [])[-6:]):
+        if str(row.get("role") or "") != "user":
+            continue
+        found = extract_urls(str(row.get("content") or ""), 1)
+        if found:
+            return found[0]
+    return ""
+
+
+def claims_unreachable(reply: str) -> bool:
+    return bool(_UNREACHABLE_RE.search(str(reply or "")))
+
+
+def page_snippet(body: str, limit: int = 200) -> str:
+    text = re.sub(r"\{\{.*?\}\}", " ", str(body or ""))
+    text = re.sub(r"[#*`>|]+", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    for noise in ("Skip to content", "Navigation Menu", "Repository navigation", "Search or jump to"):
+        text = text.replace(noise, " ")
+    return re.sub(r"\s+", " ", text).strip()[:limit]
 _CURRENT_SESSION: ContextVar[str] = ContextVar("ccp_ai_session", default="")
 
 
@@ -824,6 +868,12 @@ class AutoReply:
         persona = bot.get("persona") or "你是 QQ 群里的助手。"
         use_web = self._web_enabled(bot)
         urls = extract_urls(text, 3)
+        if use_web and not urls:
+            recent_url = recent_url_from_history(history, text)
+            if recent_url:
+                urls = [recent_url]
+                force_web = True
+                logger.info("follow-up reuses recent url=%s text=%s", recent_url, text[:40])
         query = build_query(text, urls)
         web_expected = bool(use_web and (urls or force_web or needs_web(text) or proactive))
         logger.debug(
@@ -975,7 +1025,22 @@ class AutoReply:
                 + str(direct.get("body") or "")[:6000]
                 + "\n\n回答要求：只依据以上页面内容；先用一句话说明项目/页面是什么，"
                 "再给 2-3 条要点；不要提无关仓库、视频或搜索命中；不要再说查不到。"
+                "历史里你此前说过“查不到/没读到/404/不存在”都是旧回答，已作废，禁止重复；"
+                "不要要求用户再贴内容。"
             )
+        if direct_ok:
+            clean_history = []
+            for row in history:
+                if str(row.get("role") or "") != "assistant":
+                    clean_history.append(row)
+                    continue
+                old = str(row.get("content") or "")
+                if looks_like_fetch_failure(old):
+                    continue
+                if any(marker in old for marker in _OFFTARGET_MARKERS):
+                    continue
+                clean_history.append(row)
+            history = clean_history
         messages = [{"role": "system", "content": system}]
         for row in history[-self._settings.ai_history :]:
             role = "assistant" if row.get("role") == "assistant" else "user"
@@ -1174,13 +1239,17 @@ class AutoReply:
                 if calls3:
                     calls.extend(calls3)
             if looks_like_fetch_failure(reply):
+                snippet = page_snippet(str(direct.get("body") or ""))
                 reply = (
-                    "页面已经读到（标题："
-                    + title
-                    + "），但这次没整理出内容。你再问一次，或直接看页面。"
+                    "页面已经读到（标题：" + title + "）。" + snippet
+                    if snippet
+                    else "页面已经读到（标题：" + title + "），但这次没整理出内容。"
                 )
                 fetch_error = "model_no_summary_after_read"
 
+        if not web_expected and claims_unreachable(reply):
+            logger.warning("blocked unreachable claim without web: %s", reply[:80])
+            reply = "这个我不敢凭记忆说，我联网查一下再回你。"
         elapsed_ms = int((time.monotonic() - started) * 1000)
         if urls:
             read_sources = (
