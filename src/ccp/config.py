@@ -85,6 +85,8 @@ class Settings:
     ops_backup_log: Path | None = None
     ops_backup_prefix: str = "staging-ccp-"
     ops_backup_keep: int = 7
+    release_app_dir: Path | None = None
+    release_script: Path | None = None
     mcp_allowed_hosts: list[str] = field(
         default_factory=lambda: ["127.0.0.1", "127.0.0.1:*", "localhost", "localhost:*", "::1", "[::1]"]
     )
@@ -163,6 +165,8 @@ class Settings:
             ops_backup_prefix=os.environ.get("CCP_OPS_BACKUP_PREFIX", "staging-ccp-").strip()
             or "staging-ccp-",
             ops_backup_keep=int(os.environ.get("CCP_OPS_BACKUP_KEEP", "7") or 7),
+            release_app_dir=Path(os.environ.get("CCP_RELEASE_APP_DIR", str(chatbot_root / "app"))),
+            release_script=Path(os.environ.get("CCP_RELEASE_SCRIPT", str(chatbot_root / "ops" / "release.ps1"))),
             mcp_allowed_hosts=[
                 h.strip()
                 for h in os.environ.get(

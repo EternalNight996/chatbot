@@ -26,6 +26,8 @@ const state = {
   activeBotId: null, activeSession: null, view: 'workbench',
   ws: null, cfg: null, sheetBotId: null, wiz: { platform: null, mode: null },
   shift: null, mem: { persons: [], facts: [], runs: [] }, personas: [], ops: null,
+  releases: null, releaseLog: null, tests: null,
+  releaseTimer: null, testTimer: null,
 };
 
 async function api(path, opts) {
@@ -826,7 +828,7 @@ function renderWbModel() {
     if (!p.has_key && !p.active) return;
     const models = p.models && p.models.length ? p.models : [p.model];
     models.forEach(function (m) {
-      pushOption(p.id, m, (p.active ? '当前 · ' : '外部 · ') + esc(p.name) + ' · ' + esc(m || ''));
+      pushOption(p.id, m, (p.active ? '当前 · ' + esc(p.id) : '外部 · ' + esc(p.name)) + ' · ' + esc(m || ''));
     });
   });
   if (curProv && curModel) {
@@ -840,6 +842,7 @@ function renderWbModel() {
   }
   const hint = $('#wbModelHint');
   if (hint) hint.textContent = curModel ? ('当前 ' + curProv + ' · ' + curModel) : '未配置';
+  sel.title = curModel ? ('当前模型：' + curProv + ' · ' + curModel) : '未配置模型';
 }
 
 async function openChatSettings() {
@@ -1519,6 +1522,17 @@ async function loadOps() {
       api('/api/ops/deployments'),
     ]);
     state.ops = { summary: results[0], backups: results[1], deployments: results[2] };
+    try {
+      state.releases = await api('/api/ops/releases');
+      state.releaseLog = await api('/api/ops/releases/log?lines=40');
+    } catch (e) {
+      state.releases = { error: e.message, current: {}, tags: [], status: null, history: [], active: false };
+    }
+    try {
+      state.tests = await api('/api/ops/tests');
+    } catch (e) {
+      state.tests = { error: e.message, items: [], current: null, read_only: false, active: false };
+    }
     renderOps();
   } catch (e) {
     if (meta) meta.textContent = '加载失败：' + e.message;
@@ -1590,6 +1604,246 @@ function renderOps() {
         }).join('') + '</tbody></table></div>'
       : '<div class="empty">还没有部署报告</div>';
   }
+  renderRelease();
+  renderTests();
+}
+
+function releaseStateClass(value) {
+  if (value === 'done') return 'ok';
+  if (value === 'failed') return 'bad';
+  if (value === 'rolled_back') return 'warn';
+  return 'warn';
+}
+
+function releaseStateLabel(value) {
+  return {
+    starting: '启动中',
+    validated: '已校验',
+    backup: '备份中',
+    promoting: '替换中',
+    smoke: '冒烟中',
+    verifying: '业务校验',
+    done: '完成',
+    rolled_back: '已回滚',
+    failed: '失败',
+  }[value] || (value || '未开始');
+}
+
+function setConsoleTimer(name, active, fn) {
+  if (active && !state[name]) state[name] = setInterval(fn, 3000);
+  if (!active && state[name]) {
+    clearInterval(state[name]);
+    state[name] = null;
+  }
+}
+
+function renderRelease() {
+  const rel = state.releases;
+  if (!rel) return;
+  if (rel.error) {
+    if ($('#releaseStatus')) $('#releaseStatus').innerHTML = '<div class="empty">发版数据不可用：' + esc(rel.error) + '</div>';
+    return;
+  }
+  const current = rel.current || {};
+  const status = rel.status || {};
+  const active = !!rel.active || ['starting', 'validated', 'backup', 'promoting', 'smoke', 'verifying'].indexOf(status.state) !== -1;
+  if ($('#releaseCurrent')) {
+    $('#releaseCurrent').textContent = '当前 v' + (current.version || '—') + ' · ' + (current.tag || '未打 tag') + ' · ' + (current.commit || '—');
+  }
+  const sel = $('#releaseTag');
+  if (sel) {
+    const previous = sel.value;
+    const tags = rel.tags || [];
+    sel.innerHTML = tags.length
+      ? tags.map(function (t) {
+        return '<option value="' + esc(t.tag) + '">' + esc(t.tag) + ' · ' + esc((t.commit || '').slice(0, 8)) + ' · ' + esc((t.date || '').slice(0, 10)) + '</option>';
+      }).join('')
+      : '<option value="">没有可用的 annotated tag</option>';
+    const wanted = previous || status.tag || (tags[0] && tags[0].tag) || '';
+    if (wanted && tags.some(function (t) { return t.tag === wanted; })) sel.value = wanted;
+    const confirmInput = $('#releaseConfirm');
+    if (confirmInput && !confirmInput.value) confirmInput.placeholder = wanted ? ('RELEASE ' + wanted) : 'RELEASE <tag>';
+  }
+  const startBtn = $('#releaseStart');
+  if (startBtn) {
+    startBtn.disabled = active || !(rel.tags || []).length;
+    startBtn.textContent = active ? '发版运行中…' : '开始发版';
+  }
+  const hint = $('#releaseHint');
+  if (hint) {
+    hint.textContent = rel.production
+      ? '生产实例：发版会重启控制面，请确认后执行'
+      : (active ? '3 秒轮询状态与日志' : '确认词不会被预填；dry-run 默认勾选');
+  }
+  const rollbackBtn = $('#releaseRollback');
+  if (rollbackBtn) {
+    const previousTag = status.previous || '';
+    const canRollback = status.state === 'done' && !status.dry_run && previousTag && previousTag !== status.tag && !active;
+    rollbackBtn.hidden = !canRollback;
+    if (canRollback) {
+      rollbackBtn.setAttribute('data-tag', previousTag);
+      rollbackBtn.textContent = '回滚到 ' + previousTag;
+    }
+  }
+  const box = $('#releaseStatus');
+  if (box) {
+    if (!status.state) {
+      box.innerHTML = '<div class="empty">还没有发版任务。选标签、勾 dry-run、输入确认词后开始。</div>';
+    } else {
+      const steps = (status.steps || []).map(function (step, index) {
+        return '<div class="release-step ' + (step.ok ? 'ok' : 'bad') + '">' +
+          '<span class="release-step-index">' + (index + 1) + '</span>' +
+          '<div><b>' + esc(step.name || '—') + '</b><span>' + esc(step.detail || '') + '</span></div>' +
+          '<time>' + esc((step.at || '').replace('T', ' ')) + '</time></div>';
+      }).join('');
+      let tail = '';
+      if (status.state === 'rolled_back') tail = '<div class="release-note warn">已回滚到 ' + esc(status.previous || '—') + '</div>';
+      if (status.state === 'failed') tail = '<div class="release-note bad">失败：' + esc(status.error || '—') + '</div>';
+      if (status.state === 'done' && status.dry_run) tail = '<div class="release-note">dry-run 完成，未改生产。</div>';
+      if (status.state === 'done' && !status.dry_run) tail = '<div class="release-note ok">已发版到 ' + esc(status.tag || '—') + '</div>';
+      box.innerHTML = '<div class="release-status-head"><i class="pill ' + releaseStateClass(status.state) + '">' + esc(releaseStateLabel(status.state)) + '</i>' +
+        '<b>' + esc(status.tag || '—') + '</b><span class="dim">' + esc(status.id || '') + ' · ' + esc((status.started_at || '').replace('T', ' ')) + '</span>' +
+        '<span class="dim">当前步骤 ' + esc(status.step || '—') + '</span></div>' +
+        '<div class="release-steps">' + (steps || '<div class="empty">没有步骤</div>') + '</div>' + tail;
+    }
+  }
+  const log = $('#releaseLog');
+  if (log) {
+    const lines = (state.releaseLog && state.releaseLog.lines) || [];
+    log.textContent = lines.length ? lines.join('\n') : '（暂无日志）';
+  }
+  setConsoleTimer('releaseTimer', active, loadReleaseState);
+}
+
+async function loadReleaseState() {
+  try {
+    state.releases = await api('/api/ops/releases');
+    state.releaseLog = await api('/api/ops/releases/log?lines=40');
+    renderRelease();
+    const status = (state.releases && state.releases.status) || {};
+    if (['done', 'rolled_back', 'failed'].indexOf(status.state) !== -1 && !state.releases.active) {
+      setConsoleTimer('releaseTimer', false, loadReleaseState);
+      loadOps();
+    }
+  } catch (e) {
+    toast('发版状态刷新失败：' + e.message, true);
+    setConsoleTimer('releaseTimer', false, loadReleaseState);
+  }
+}
+
+async function startRelease() {
+  const rel = state.releases || {};
+  const tag = ($('#releaseTag') || {}).value || '';
+  const confirmText = ($('#releaseConfirm') || {}).value || '';
+  const dry = !!($('#releaseDry') || {}).checked;
+  const force = !!($('#releaseForce') || {}).checked;
+  if (!tag) return toast('没有可用的 tag', true);
+  if (confirmText !== 'RELEASE ' + tag) return toast('确认词必须是 RELEASE ' + tag, true);
+  const tip = dry ? 'dry-run：只校验，不备份/替换/发版。' : '真实发版：会备份、替换生产并冒烟，失败自动回滚。';
+  if (!(await confirmDialog('确认 ' + (dry ? 'dry-run ' : '发版 ') + tag + '？\n' + tip))) return;
+  try {
+    const result = await api('/api/ops/releases', { method: 'POST', body: { tag: tag, confirm: confirmText, dry_run: dry, force_window: force } });
+    toast('已提交：' + result.id + '（' + result.state + '）');
+    state.releases.status = { id: result.id, tag: tag, dry_run: dry, state: 'starting', step: 'validate', steps: [], started_at: '', error: '', previous: '' };
+    state.releases.active = true;
+    renderRelease();
+    setConsoleTimer('releaseTimer', true, loadReleaseState);
+  } catch (e) {
+    toast('发版启动失败：' + e.message, true);
+  }
+}
+
+async function rollbackRelease() {
+  const btn = $('#releaseRollback');
+  const tag = btn && btn.getAttribute('data-tag');
+  const confirmText = ($('#releaseConfirm') || {}).value || '';
+  if (!tag) return;
+  if (confirmText !== 'ROLLBACK ' + tag) return toast('回滚确认词必须是 ROLLBACK ' + tag, true);
+  if (!(await confirmDialog('确认回滚到 ' + tag + '？\n执行器会把当前 tag 当 previous，失败自动再回滚。'))) return;
+  try {
+    const result = await api('/api/ops/releases/rollback', { method: 'POST', body: { tag: tag, confirm: confirmText } });
+    toast('已提交回滚：' + result.id);
+    state.releases.status = { id: result.id, tag: tag, dry_run: false, state: 'starting', step: 'validate', steps: [], started_at: '', error: '', previous: '' };
+    state.releases.active = true;
+    renderRelease();
+    setConsoleTimer('releaseTimer', true, loadReleaseState);
+  } catch (e) {
+    toast('回滚启动失败：' + e.message, true);
+  }
+}
+
+function testStateLabel(value) {
+  return { running: '运行中', passed: '通过', failed: '失败' }[value] || (value || '—');
+}
+
+function renderTests() {
+  const data = state.tests;
+  if (!data) return;
+  const current = data.current || null;
+  const active = !!data.active || (current && current.state === 'running');
+  if ($('#testMeta')) $('#testMeta').textContent = data.read_only ? '生产只读 · 不在生产跑测试' : 'staging 可运行 · 全量 pytest';
+  const btn = $('#testRun');
+  if (btn) {
+    btn.disabled = !!data.read_only || active;
+    btn.textContent = active ? 'pytest 运行中…' : '跑 pytest';
+  }
+  const items = data.items || [];
+  const cards = items.map(function (item) {
+    const cls = item.state === 'passed' ? 'ok' : 'bad';
+    return '<div class="test-row"><div><i class="pill ' + cls + '">' + esc(item.kind) + '</i><b>' + esc(item.passed) + ' passed</b>' +
+      (item.failed ? '<span class="pill bad">' + esc(item.failed) + ' failed</span>' : '') +
+      '<span class="dim">' + esc((item.finished_at || '').replace('T', ' ')) + ' · ' + esc(item.log || '') + '</span></div>' +
+      (item.failed_items && item.failed_items.length ? '<div class="test-failed">' + item.failed_items.map(esc).join('<br>') + '</div>' : '') + '</div>';
+  }).join('');
+  let currentHtml = '';
+  if (current) {
+    currentHtml = '<div class="test-row current"><div><i class="pill ' + (current.state === 'passed' ? 'ok' : (current.state === 'failed' ? 'bad' : 'warn')) + '">当前 ' + esc(testStateLabel(current.state)) + '</i>' +
+      (current.passed != null ? '<b>' + esc(current.passed) + ' passed</b>' : '') +
+      (current.failed ? '<span class="pill bad">' + esc(current.failed) + ' failed</span>' : '') +
+      '<span class="dim">' + esc(current.log || '') + '</span></div>' +
+      (current.failed_items && current.failed_items.length ? '<div class="test-failed">' + current.failed_items.map(esc).join('<br>') + '</div>' : '') + '</div>';
+  }
+  if ($('#testResults')) $('#testResults').innerHTML = (currentHtml + cards) || '<div class="empty">还没有测试记录</div>';
+  const log = $('#testLog');
+  if (log) {
+    const lines = (current && current.tail) || [];
+    log.hidden = !lines.length;
+    log.textContent = lines.join('\n');
+  }
+  setConsoleTimer('testTimer', active, loadTestState);
+}
+
+async function loadTestState() {
+  try {
+    state.tests = await api('/api/ops/tests');
+    renderTests();
+    const current = state.tests.current || {};
+    if (['passed', 'failed'].indexOf(current.state) !== -1 && !state.tests.active) {
+      setConsoleTimer('testTimer', false, loadTestState);
+      toast('pytest ' + (current.state === 'passed' ? '通过' : '失败') + ' · ' + (current.passed || 0) + ' passed');
+    }
+  } catch (e) {
+    toast('测试状态刷新失败：' + e.message, true);
+    setConsoleTimer('testTimer', false, loadTestState);
+  }
+}
+
+async function runTests() {
+  if (!(await confirmDialog('跑全量 pytest？约 30–60 秒，只读 staging 数据，不碰生产。'))) return;
+  const btn = $('#testRun');
+  if (btn) { btn.disabled = true; btn.textContent = '启动中…'; }
+  try {
+    const result = await api('/api/ops/tests/run', { method: 'POST', body: { kind: 'pytest' } });
+    toast('pytest 已启动：' + result.id);
+    state.tests.current = { state: 'running', log: result.log, tail: [] };
+    state.tests.active = true;
+    renderTests();
+    setConsoleTimer('testTimer', true, loadTestState);
+  } catch (e) {
+    toast('测试启动失败：' + e.message, true);
+  } finally {
+    if (btn && !(state.tests && state.tests.active)) { btn.disabled = false; btn.textContent = '跑 pytest'; }
+  }
 }
 
 async function doOpsBackup() {
@@ -1624,6 +1878,17 @@ function bindConsole() {
   if (opsRefresh) opsRefresh.addEventListener('click', loadOps);
   const opsBackup = $('#opsBackup');
   if (opsBackup) opsBackup.addEventListener('click', doOpsBackup);
+  const releaseTag = $('#releaseTag');
+  if (releaseTag) releaseTag.addEventListener('change', function () {
+    const input = $('#releaseConfirm');
+    if (input) input.placeholder = 'RELEASE ' + releaseTag.value;
+  });
+  const releaseStart = $('#releaseStart');
+  if (releaseStart) releaseStart.addEventListener('click', startRelease);
+  const releaseRollback = $('#releaseRollback');
+  if (releaseRollback) releaseRollback.addEventListener('click', rollbackRelease);
+  const testRun = $('#testRun');
+  if (testRun) testRun.addEventListener('click', runTests);
 
   document.addEventListener('click', async function (event) {
     const target = event.target;

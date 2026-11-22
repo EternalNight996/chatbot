@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.2.0 — 2026-11-23（五页签 + 发版/测试闭环 + 桌面安装包）
+
+- 客户端总控台补齐五页签：对话、值班、记忆、人设、运维；全部使用真实 staging 接口
+- 运维页新增发版/回滚卡片：annotated tag 下拉、dry-run、强制窗口、确认词、state + steps 时间线、日志尾部 3 秒轮询
+- 运维页新增测试卡片：读取既有 pytest/smoke 证据，支持在 staging 后台跑全量 pytest 并轮询结果；生产实例只读
+- 发版后端新增 `/api/ops/releases`、`/api/ops/releases/status`、`/api/ops/releases/log`、`/api/ops/releases/rollback`、`/api/ops/tests`、`/api/ops/tests/run`
+- 恢复 `/api/observe/events`、`/api/observe/metrics`、`/api/observe/trace/{id}`，修复对话页实时动态 404
+- 修复模型下拉不显示当前 DeepSeek 模型、1280×720 下模型选择挤压输入框/发送按钮
+- 机器人列表显示当前班次群名片；人设保存保留原文末尾换行
+- 桌面端 Tauri 升到 1.2.0，产出 NSIS exe + msi；默认打开 `http://127.0.0.1:8787`，支持 `CCP_DESKTOP_URL` 覆盖（验收用 staging）
+- 全量 pytest 224 项通过；隔离冒烟 14/14
+
 ## v1.1.2 — 2026-11-22（四班倒 + 群公告 + 交班话术）
 
 - 四班固定角色（本机时区）：早班 06:00–12:00 小早 `xiaozao`（tarot）、中班 12:00–18:00 小绿 `xiaolv`（fortune）、晚班 18:00–24:00 小梦 `xiaomeng`（cyber-gf 合并版）、夜班 00:00–06:00 小粉 `xiaofen`（waifu-nsfw）；`alan`/`xiaoye` 不再排班

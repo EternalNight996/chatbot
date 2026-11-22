@@ -27,6 +27,22 @@ struct Sidecar(Mutex<Option<Child>>);
 
 const AUTOSTART_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 const AUTOSTART_NAME: &str = "Chatbot";
+const DEFAULT_URL: &str = "http://127.0.0.1:8787";
+
+fn desktop_url() -> String {
+    std::env::var("CCP_DESKTOP_URL")
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| DEFAULT_URL.to_string())
+}
+
+fn url_port(url: &str) -> u16 {
+    tauri::Url::parse(url)
+        .ok()
+        .and_then(|parsed| parsed.port_or_known_default())
+        .unwrap_or(8787)
+}
 
 fn port_open(port: u16) -> bool {
     TcpStream::connect_timeout(
@@ -167,15 +183,28 @@ fn check_update() {
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
+            let target = desktop_url();
+            let target_port = url_port(&target);
             let resource_ccp = app
                 .path()
                 .resource_dir()
                 .ok()
                 .map(|p| p.join("ccp").join("ccp.exe"))
                 .filter(|p| p.exists());
-            let child = spawn_ccp(resource_ccp);
-            wait_port(8787, Duration::from_secs(30));
+            let child = if target == DEFAULT_URL {
+                spawn_ccp(resource_ccp)
+            } else {
+                None
+            };
+            wait_port(target_port, Duration::from_secs(30));
             app.manage(Sidecar(Mutex::new(child)));
+            if target != DEFAULT_URL {
+                if let Ok(url) = tauri::Url::parse(&target) {
+                    if let Some(window) = app.get_webview_window("main") {
+                        let _ = window.navigate(url);
+                    }
+                }
+            }
 
             // 托盘菜单
             let show = MenuItem::with_id(app, "show", "显示主界面", true, None::<&str>)?;

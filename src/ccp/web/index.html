@@ -82,7 +82,7 @@
       </header>
       <div class="messages" id="messages"></div>
       <footer class="composer-chat">
-        <div class="composer-model"><span class="dim">模型</span><select id="wbModel"></select><span class="dim" id="wbModelHint"></span></div>
+        <div class="composer-model"><span class="dim">模型</span><select id="wbModel"></select></div>
         <textarea id="chatInput" rows="1" placeholder="发消息给当前会话，Enter 发送 / Shift+Enter 换行"></textarea>
         <button class="btn primary" id="chatSend" title="发送">发送</button>
       </footer>
@@ -150,6 +150,24 @@
 
   <main class="ops-view" id="viewOps" hidden>
     <div class="section-head"><h2>运维</h2><span class="dim" id="opsMeta">—</span><button class="btn sm" id="opsRefresh">刷新</button><button class="btn sm danger" id="opsBackup">立即备份</button></div>
+    <section class="ops-card release-card">
+      <div class="ops-card-head"><h3>发版 / 回滚</h3><span class="dim" id="releaseCurrent">—</span></div>
+      <div class="release-form">
+        <label class="field"><span>目标标签（仅 annotated tag）</span><select id="releaseTag"></select></label>
+        <label class="field"><span>确认词（不会预填）</span><input id="releaseConfirm" autocomplete="off" placeholder="RELEASE &lt;tag&gt;" /></label>
+        <div class="release-opts">
+          <label class="row-inline dim"><input type="checkbox" id="releaseDry" checked /> dry-run（只走状态机，不碰生产）</label>
+          <label class="row-inline dim"><input type="checkbox" id="releaseForce" /> 强制窗口（02:00–04:00 外需勾选）</label>
+        </div>
+        <div class="row release-actions">
+          <button class="btn primary" id="releaseStart">开始发版</button>
+          <button class="btn danger" id="releaseRollback" hidden>回滚</button>
+          <span class="hint" id="releaseHint">—</span>
+        </div>
+      </div>
+      <div id="releaseStatus"><div class="empty">加载中…</div></div>
+      <pre class="release-log" id="releaseLog">—</pre>
+    </section>
     <div class="ops-grid two">
       <section class="ops-card">
         <div class="ops-card-head"><h3>运行状态</h3><span class="dim">版本 / 网关 / 驱动 / DB</span></div>
@@ -160,6 +178,11 @@
         <div id="opsPorts"><div class="empty">加载中…</div></div>
       </section>
     </div>
+    <section class="ops-card test-card">
+      <div class="ops-card-head"><h3>测试</h3><span class="dim" id="testMeta">—</span><button class="btn sm primary" id="testRun">跑 pytest</button></div>
+      <div id="testResults"><div class="empty">加载中…</div></div>
+      <pre class="test-log" id="testLog" hidden>—</pre>
+    </section>
     <section class="ops-card">
       <div class="ops-card-head"><h3>备份</h3><span class="dim" id="opsBackupMeta">—</span></div>
       <div id="opsBackups"><div class="empty">加载中…</div></div>

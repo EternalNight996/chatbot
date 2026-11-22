@@ -6,6 +6,7 @@ import json
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 
 from .. import __version__
 from ..ids import now_ms
@@ -1955,3 +1956,121 @@ async def ops_backup(request: Request, body: dict) -> dict:
     except Exception as exc:
         raise HTTPException(status_code=500, detail="backup_failed: %s" % str(exc)[:400]) from exc
     return {"ok": True, **result}
+
+
+# --------------------------------------------------------------- releases
+@router.get("/ops/releases")
+async def ops_releases(request: Request) -> dict:
+    """当前生产版本、annotated tags、最近发版状态与历史。"""
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    from ..services.releases import release_snapshot
+
+    return await asyncio.to_thread(release_snapshot, ctx.settings)
+
+
+@router.post("/ops/releases")
+async def ops_release_start(request: Request, body: dict) -> JSONResponse:
+    """后台启动 release.ps1；确认词必须是 RELEASE <tag>。"""
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    data = body or {}
+    tag = str(data.get("tag") or "").strip()
+    confirm = str(data.get("confirm") or "")
+    if confirm != "RELEASE " + tag:
+        raise HTTPException(status_code=400, detail="confirm_mismatch")
+    from ..services.releases import ReleaseBusy, ReleaseValidation, start_release
+
+    try:
+        result = await asyncio.to_thread(
+            start_release,
+            ctx.settings,
+            tag=tag,
+            dry_run=bool(data.get("dry_run")),
+            force_window=bool(data.get("force_window")),
+        )
+    except ReleaseBusy as exc:
+        raise HTTPException(status_code=409, detail="release_in_progress") from exc
+    except ReleaseValidation as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="release_start_failed: %s" % str(exc)[:400]) from exc
+    return JSONResponse(status_code=202, content={"ok": True, **result})
+
+
+@router.get("/ops/releases/status")
+async def ops_release_status(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    from ..services.releases import status_raw
+
+    return {"status": await asyncio.to_thread(status_raw, ctx.settings)}
+
+
+@router.get("/ops/releases/log")
+async def ops_release_log(request: Request, lines: int = Query(40, ge=1, le=200)) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    from ..services.releases import log_tail
+
+    return await asyncio.to_thread(log_tail, ctx.settings, lines)
+
+
+@router.post("/ops/releases/rollback")
+async def ops_release_rollback(request: Request, body: dict) -> JSONResponse:
+    """回滚到更旧的 annotated tag；执行器自动把当前 tag 当 previous。"""
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    data = body or {}
+    tag = str(data.get("tag") or "").strip()
+    confirm = str(data.get("confirm") or "")
+    if confirm != "ROLLBACK " + tag:
+        raise HTTPException(status_code=400, detail="confirm_mismatch")
+    from ..services.releases import ReleaseBusy, ReleaseValidation, start_release
+
+    try:
+        result = await asyncio.to_thread(
+            start_release,
+            ctx.settings,
+            tag=tag,
+            dry_run=False,
+            force_window=True,
+            rollback=True,
+        )
+    except ReleaseBusy as exc:
+        raise HTTPException(status_code=409, detail="release_in_progress") from exc
+    except ReleaseValidation as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="rollback_start_failed: %s" % str(exc)[:400]) from exc
+    return JSONResponse(status_code=202, content={"ok": True, **result})
+
+
+# ------------------------------------------------------------------ tests
+@router.get("/ops/tests")
+async def ops_tests(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    from ..services.releases import test_snapshot
+
+    return await asyncio.to_thread(test_snapshot, ctx.settings)
+
+
+@router.post("/ops/tests/run")
+async def ops_tests_run(request: Request, body: dict) -> JSONResponse:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    kind = str((body or {}).get("kind") or "pytest").strip().lower()
+    if kind != "pytest":
+        raise HTTPException(status_code=400, detail="unsupported_test_kind")
+    from ..services.releases import TestBusy, TestReadOnly, start_test_run
+
+    try:
+        result = await asyncio.to_thread(start_test_run, ctx.settings)
+    except TestReadOnly as exc:
+        raise HTTPException(status_code=403, detail="production_read_only") from exc
+    except TestBusy as exc:
+        raise HTTPException(status_code=409, detail="test_in_progress") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="test_start_failed: %s" % str(exc)[:400]) from exc
+    return JSONResponse(status_code=202, content={"ok": True, **result})
