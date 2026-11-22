@@ -1,4 +1,4 @@
-# 稳定版替换脚本：记录状态 → 停服 → 切 annotated tag → 起服 → 校验 → 失败自动回滚。
+﻿# 稳定版替换脚本：记录状态 → 停服 → 切 annotated tag → 起服 → 校验 → 失败自动回滚。
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\promote_stable.ps1 `
 #       -Tag prod-stable-v1.0.4 -PreviousTag prod-stable-v1.0.3
@@ -51,7 +51,7 @@ $before = @{ tag = $Tag; target = $target; previous_tag = $PreviousTag; previous
 $before | ConvertTo-Json | Set-Content $PromoteState -Encoding utf8
 
 # 1) 记录当前 work_state / groups（只读）
-& $Py $Gate record --state $State
+& $Py $Gate --state $State record
 if ($LASTEXITCODE -ne 0) { throw "deploy_gate record failed: $LASTEXITCODE" }
 
 function Stop-Ccp {
@@ -81,7 +81,7 @@ function Restore-Previous {
     & git -C $App -c core.hooksPath= switch --detach $previous | Out-Null
     Stop-Ccp
     Start-Ccp
-    & $Py $Gate verify --state $State
+    & $Py $Gate --state $State verify
     $code = $LASTEXITCODE
     if ($code -ne 0) {
         Write-Host "[rollback] verify still failing (exit=$code); manual intervention required" -ForegroundColor Red
@@ -97,8 +97,18 @@ try {
     & git -C $App -c core.hooksPath= switch --detach $target | Out-Null
     if ((Get-Head) -ne $target) { throw "checkout mismatch: expected $target, got $(Get-Head)" }
     Start-Ccp
+    Write-Host "[promote] waiting for gateway ready (up to 60s)..." -ForegroundColor Cyan
+    $gwReady = $false
+    for ($i = 0; $i -lt 60; $i++) {
+        try {
+            $gw = Invoke-RestMethod -Uri 'http://127.0.0.1:8787/api/gateway/status' -TimeoutSec 5
+            if ($gw.ready) { $gwReady = $true; break }
+        } catch {}
+        Start-Sleep -Seconds 1
+    }
+    if (-not $gwReady) { throw "gateway not ready after 60s" }
 
-    & $Py $Gate verify --state $State
+    & $Py $Gate --state $State verify
     if ($LASTEXITCODE -ne 0) { throw "deploy_gate verify failed: $LASTEXITCODE" }
 
     $ports = Test-Ports
