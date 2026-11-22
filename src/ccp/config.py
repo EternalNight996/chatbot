@@ -79,6 +79,12 @@ class Settings:
     ai_require_mention: bool = True
     ai_history: int = 8
     web_search: bool = False
+    ops_backup_dir: Path | None = None
+    ops_run_dir: Path | None = None
+    ops_backup_script: Path | None = None
+    ops_backup_log: Path | None = None
+    ops_backup_prefix: str = "staging-ccp-"
+    ops_backup_keep: int = 7
     mcp_allowed_hosts: list[str] = field(
         default_factory=lambda: ["127.0.0.1", "127.0.0.1:*", "localhost", "localhost:*", "::1", "[::1]"]
     )
@@ -87,6 +93,12 @@ class Settings:
     def load(cls, **overrides) -> "Settings":
         root = repo_root()
         data_dir = Path(os.environ.get("CCP_DATA_DIR", root / "data"))
+        chatbot_root = Path(
+            os.environ.get(
+                "CCP_CHATBOT_ROOT",
+                r"D:\Chatbot" if os.name == "nt" else str(root.parent),
+            )
+        )
         settings = cls(
             data_dir=data_dir,
             db_path=Path(os.environ.get("CCP_DB", data_dir / "ccp.db")),
@@ -138,6 +150,19 @@ class Settings:
             ai_require_mention=_env_bool("CCP_AI_REQUIRE_MENTION", True),
             ai_history=int(os.environ.get("CCP_AI_HISTORY", "8") or 8),
             web_search=_env_bool("CCP_WEB_SEARCH", False),
+            ops_backup_dir=Path(
+                os.environ.get("CCP_OPS_BACKUP_DIR", str(chatbot_root / "backup" / "daily"))
+            ),
+            ops_run_dir=Path(os.environ.get("CCP_OPS_RUN_DIR", str(chatbot_root / "run"))),
+            ops_backup_script=Path(
+                os.environ.get("CCP_OPS_BACKUP_SCRIPT", str(root / "scripts" / "backup_daily.py"))
+            ),
+            ops_backup_log=Path(
+                os.environ.get("CCP_OPS_BACKUP_LOG", str(data_dir / "ops_backup_daily.log"))
+            ),
+            ops_backup_prefix=os.environ.get("CCP_OPS_BACKUP_PREFIX", "staging-ccp-").strip()
+            or "staging-ccp-",
+            ops_backup_keep=int(os.environ.get("CCP_OPS_BACKUP_KEEP", "7") or 7),
             mcp_allowed_hosts=[
                 h.strip()
                 for h in os.environ.get(

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Chatbot 总控台</title>
   <link rel="icon" href="/static/logo.svg" />
-  <link rel="stylesheet" href="/static/styles.css?v=0.5.1" />
+  <link rel="stylesheet" href="/static/styles.css?v=0.6.0" />
 </head>
 <body>
   <svg class="sprite" aria-hidden="true">
@@ -45,6 +45,10 @@
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab on" data-view="workbench">对话</button>
+      <button class="tab" data-view="shift">值班</button>
+      <button class="tab" data-view="memory">记忆</button>
+      <button class="tab" data-view="persona">人设</button>
+      <button class="tab" data-view="ops">运维</button>
       <button class="tab" data-view="revoke">防撤回</button>
       <button class="tab" data-view="logs">系统日志</button>
       <button class="tab" data-view="settings">设置</button>
@@ -78,7 +82,7 @@
       </header>
       <div class="messages" id="messages"></div>
       <footer class="composer-chat">
-        <div class="composer-model"><span class="dim">模型</span><select id="wbModel"></select></div>
+        <div class="composer-model"><span class="dim">模型</span><select id="wbModel"></select><span class="dim" id="wbModelHint"></span></div>
         <textarea id="chatInput" rows="1" placeholder="发消息给当前会话，Enter 发送 / Shift+Enter 换行"></textarea>
         <button class="btn primary" id="chatSend" title="发送">发送</button>
       </footer>
@@ -88,6 +92,82 @@
       <div class="side-head"><span>实时动态</span><span class="live-dot" id="liveDot"></span></div>
       <div class="activity-list" id="activity"></div>
     </aside>
+  </main>
+
+  <main class="ops-view" id="viewShift" hidden>
+    <div class="section-head"><h2>值班</h2><span class="dim" id="shiftMeta">—</span><button class="btn sm" id="shiftRefresh">刷新</button></div>
+    <div class="duty-hero">
+      <div class="duty-main">
+        <span class="dim">当前班次</span>
+        <div class="duty-name" id="shiftCurrent">加载中…</div>
+        <div class="dim" id="shiftWindow">—</div>
+      </div>
+      <div class="duty-side">
+        <div><span class="dim">下一班</span><b id="shiftNext">—</b></div>
+        <div><span class="dim">当前群名片</span><b id="shiftCard">—</b></div>
+        <div><span class="dim">最近切换</span><b id="shiftLast">—</b></div>
+      </div>
+    </div>
+    <div class="ops-grid two">
+      <section class="ops-card">
+        <div class="ops-card-head"><h3>四班名单</h3><span class="dim">时间 · 职责 · 人设字数</span></div>
+        <div id="shiftRoles" class="role-list"><div class="empty">加载中…</div></div>
+      </section>
+      <section class="ops-card">
+        <div class="ops-card-head"><h3>最近 5 次切班</h3><span class="dim">role.switch</span></div>
+        <div id="shiftLog"><div class="empty">加载中…</div></div>
+      </section>
+    </div>
+    <section class="ops-card">
+      <div class="ops-card-head"><h3>当前群公告（只读）</h3><span class="dim" id="shiftNoticeSource">—</span></div>
+      <pre class="notice-text" id="shiftNotice">加载中…</pre>
+    </section>
+  </main>
+
+  <main class="ops-view" id="viewMemory" hidden>
+    <div class="section-head"><h2>记忆</h2><span class="dim" id="memMeta">—</span><button class="btn sm" id="memRefresh">刷新</button></div>
+    <div class="ops-toolbar">
+      <label class="row-inline dim">角色 <select id="memRole"><option value="">全部</option></select></label>
+      <input id="memSearch" placeholder="搜事实 / 人 / person_id" autocomplete="off" />
+    </div>
+    <div class="ops-grid two">
+      <section class="ops-card">
+        <div class="ops-card-head"><h3>按人事实</h3><span class="dim" id="memFactMeta">—</span></div>
+        <div id="memFacts"><div class="empty">加载中…</div></div>
+      </section>
+      <section class="ops-card">
+        <div class="ops-card-head"><h3>最近抽取</h3><span class="dim">memory_extract_runs · 20 条</span></div>
+        <div id="memRuns"><div class="empty">加载中…</div></div>
+      </section>
+    </div>
+  </main>
+
+  <main class="ops-view" id="viewPersona" hidden>
+    <div class="section-head"><h2>人设</h2><span class="dim" id="personaMeta">—</span><button class="btn sm" id="personaRefresh">刷新</button></div>
+    <p class="hint">四班人设全文；保存会按原文写入（包含末尾换行），并标注与 cyber-gf 原文/代码内置原文是否一致。</p>
+    <div id="personaList" class="persona-list"><div class="empty">加载中…</div></div>
+  </main>
+
+  <main class="ops-view" id="viewOps" hidden>
+    <div class="section-head"><h2>运维</h2><span class="dim" id="opsMeta">—</span><button class="btn sm" id="opsRefresh">刷新</button><button class="btn sm danger" id="opsBackup">立即备份</button></div>
+    <div class="ops-grid two">
+      <section class="ops-card">
+        <div class="ops-card-head"><h3>运行状态</h3><span class="dim">版本 / 网关 / 驱动 / DB</span></div>
+        <div id="opsSummary"><div class="empty">加载中…</div></div>
+      </section>
+      <section class="ops-card">
+        <div class="ops-card-head"><h3>端口监听</h3><span class="dim">本机回环</span></div>
+        <div id="opsPorts"><div class="empty">加载中…</div></div>
+      </section>
+    </div>
+    <section class="ops-card">
+      <div class="ops-card-head"><h3>备份</h3><span class="dim" id="opsBackupMeta">—</span></div>
+      <div id="opsBackups"><div class="empty">加载中…</div></div>
+    </section>
+    <section class="ops-card">
+      <div class="ops-card-head"><h3>部署记录</h3><span class="dim" id="opsDeployMeta">—</span></div>
+      <div id="opsDeployments"><div class="empty">加载中…</div></div>
+    </section>
   </main>
 
   <main class="revoke-view" id="viewRevoke" hidden>
@@ -281,6 +361,6 @@
       .mobile-nav button.primary { background: linear-gradient(135deg,#1084fe,#2f9dff); color: #fff; border-radius: 10px; margin: 6px; }
     }
   </style>
-  <script src="/static/app.js?v=0.5.1"></script>
+  <script src="/static/app.js?v=0.6.0"></script>
 </body>
 </html>

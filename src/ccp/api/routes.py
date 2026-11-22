@@ -1,11 +1,17 @@
 from __future__ import annotations
 
+import asyncio
+import hashlib
+import json
+from datetime import datetime
+
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from .. import __version__
 from ..ids import now_ms
 from ..models import BotListOut, BotOut, EventListOut, HealthListOut, OverviewOut
 from ..services.memory import RevisionConflict
+from ..services.personas_v112 import FINAL_PERSONAS
 from .context import AppContext
 from .schemas import (
     CommandIn,
@@ -109,6 +115,46 @@ async def insights(request: Request, days: int = 7) -> dict:
 
     ctx = get_ctx(request)
     return await build(ctx.db, max(1, min(days, 30)))
+
+
+@router.get("/observe/events")
+async def observe_events(
+    request: Request,
+    bot_id: str = "",
+    kind: str = "",
+    level: str = "",
+    since_id: int | None = None,
+    session_id: str = "",
+    limit: int = Query(200, ge=1, le=1000),
+) -> dict:
+    """实时动态/测试使用的只读事件流；kind 支持逗号分隔前缀。"""
+    ctx = get_ctx(request)
+    kinds = [item.strip() for item in str(kind or "").split(",") if item.strip()]
+    items, cursor = await ctx.observe.events(
+        bot_id=bot_id or None,
+        kinds=kinds or None,
+        level=level or None,
+        since_id=since_id,
+        session_id=session_id or None,
+        limit=max(1, min(int(limit), 1000)),
+    )
+    return {"items": items, "cursor": cursor}
+
+
+@router.get("/observe/metrics")
+async def observe_metrics(
+    request: Request,
+    window_min: int = Query(15, ge=1, le=1440),
+    bucket_min: int = Query(1, ge=1, le=1440),
+) -> dict:
+    ctx = get_ctx(request)
+    return await ctx.observe.metrics(window_min=window_min, bucket_min=bucket_min)
+
+
+@router.get("/observe/trace/{trace_id}")
+async def observe_trace(request: Request, trace_id: str) -> dict:
+    ctx = get_ctx(request)
+    return {"items": await ctx.observe.trace(trace_id)}
 
 
 @router.get("/platforms")
@@ -630,19 +676,69 @@ def _mask_key(key: str) -> str:
     return key[:4] + "****" + key[-4:]
 
 
+def _effective_provider_key(settings, provider_id: str) -> str:
+    """与 /ai/config 一致的密钥判断：provider_keys、当前 llm_key、env 文件。"""
+    keys = getattr(settings, "provider_keys", {}) or {}
+    key = str(keys.get(provider_id) or "")
+    if key:
+        return key
+    if str(getattr(settings, "llm_provider", "") or "") != provider_id:
+        return ""
+    key = str(getattr(settings, "llm_key", "") or "")
+    if key:
+        return key
+    try:
+        from ..services.autoreply import _read_env_key
+
+        return str(
+            _read_env_key(
+                getattr(settings, "llm_key_file", ""),
+                getattr(settings, "llm_key_name", ""),
+            )
+            or ""
+        )
+    except Exception:
+        return ""
+
+
 @router.get("/ai/providers")
 async def ai_providers(request: Request) -> dict:
     ctx = get_ctx(request)
-    keys = getattr(ctx.settings, "provider_keys", {}) or {}
+    settings = ctx.settings
     items = []
     for p in AI_PROVIDERS:
         item = dict(p)
-        k = keys.get(p["id"], "")
+        key = _effective_provider_key(settings, p["id"])
         base_l = (p.get("base") or "").lower()
         item["builtin"] = p["id"] == "ollama" or "127.0.0.1" in base_l or "localhost" in base_l
-        item["has_key"] = bool(k)
-        item["key_hint"] = _mask_key(k)
+        item["has_key"] = bool(key)
+        item["key_hint"] = _mask_key(key)
+        item["active"] = p["id"] == settings.llm_provider
+        models = list(p.get("models") or [])
+        if item["active"] and settings.llm_model and settings.llm_model not in models:
+            models.insert(0, settings.llm_model)
+        item["models"] = models
+        item["configured_model"] = settings.llm_model if item["active"] else ""
         items.append(item)
+    # 当前配置的自定义 provider 不在预设表里时也要能显示/选中。
+    if settings.llm_provider and not any(p["id"] == settings.llm_provider for p in AI_PROVIDERS):
+        key = _effective_provider_key(settings, settings.llm_provider)
+        items.append(
+            {
+                "id": settings.llm_provider,
+                "name": "当前配置 · " + settings.llm_provider,
+                "group": "当前",
+                "base": settings.llm_base,
+                "model": settings.llm_model,
+                "models": [settings.llm_model] if settings.llm_model else [],
+                "key_url": "",
+                "builtin": False,
+                "has_key": bool(key),
+                "key_hint": _mask_key(key),
+                "active": True,
+                "configured_model": settings.llm_model,
+            }
+        )
     return {"items": items}
 
 
@@ -1102,12 +1198,88 @@ async def roles_list() -> dict:
     return {"items": ROLES}
 
 
+async def _read_current_notice(ctx, role) -> dict:
+    """读当前群公告：优先 OneBot 读回，失败回退到最近一次切班事件/内置公告。"""
+    from ..services.shift_roles import notice_content_of
+
+    fallback: dict = {
+        "ok": False,
+        "source": "builtin",
+        "group_id": "",
+        "content": str(getattr(role, "notice", "") or ""),
+        "error": "",
+    }
+    row = await ctx.db.query_one(
+        "SELECT ts, payload FROM events WHERE kind = 'role.switch' ORDER BY ts DESC LIMIT 1"
+    )
+    if row:
+        try:
+            payload = json.loads(row.get("payload") or "{}")
+        except (TypeError, ValueError):
+            payload = {}
+        readback = payload.get("notice_readback") if isinstance(payload, dict) else None
+        if isinstance(readback, list) and readback:
+            first = readback[0] if isinstance(readback[0], dict) else {}
+            text = str(first.get("actual") or first.get("expected") or "")
+            if text:
+                fallback = {
+                    "ok": True,
+                    "source": "event",
+                    "group_id": str(first.get("group_id") or ""),
+                    "content": text,
+                    "error": "",
+                }
+    if ctx.onebot is None:
+        return fallback
+    bot = None
+    try:
+        items = await ctx.bots.list()
+        bot = next((item for item in items if item.get("transport") == "onebot"), None)
+    except Exception:
+        bot = None
+    groups = []
+    if bot:
+        cfg = bot.get("config") or {}
+        if isinstance(cfg, str):
+            try:
+                cfg = json.loads(cfg)
+            except ValueError:
+                cfg = {}
+        groups = [str(g).strip() for g in (cfg or {}).get("groups") or [] if str(g).strip()]
+    if not bot or not groups:
+        return fallback
+    try:
+        response = await asyncio.wait_for(
+            ctx.onebot.invoke("_get_group_notice", bot, {"group_id": int(groups[0])}),
+            timeout=2.5,
+        )
+        content = notice_content_of(response)
+        if content:
+            return {
+                "ok": True,
+                "source": "gateway",
+                "group_id": groups[0],
+                "content": content,
+                "error": "",
+            }
+        fallback["error"] = "empty_notice"
+    except Exception as exc:
+        fallback["error"] = "%s: %s" % (type(exc).__name__, str(exc)[:120])
+    return fallback
+
+
 @router.get("/roles/state")
 async def roles_state(request: Request) -> dict:
-    """当前值班角色 + 四班排班；alan/xiaoye 等历史行不出现在这里。"""
+    """当前值班角色 + 四班排班 + 最近切班 + 当前公告；历史角色不出现在这里。"""
     _require_loopback(request)
     ctx = get_ctx(request)
-    from ..services.shift_roles import ROLE_BY_ID, SHIFT_ROLES, role_for_time
+    from ..services.shift_roles import (
+        ROLE_BY_ID,
+        SHIFT_ROLES,
+        next_shift,
+        role_for_time,
+        shift_duty,
+    )
 
     manager = ctx.shift_manager
     role_id = manager.current_role_id() if manager is not None else role_for_time().role_id
@@ -1115,24 +1287,76 @@ async def roles_state(request: Request) -> dict:
     last = await ctx.db.query_one(
         "SELECT last_role_id, last_switch_ts FROM role_switch_state WHERE id = 1"
     ) or {}
-    return {
-        "role_id": role.role_id,
-        "name": role.name,
-        "shift_start": role.shift_start,
-        "shift_end": role.shift_end,
-        "shift_label": role.shift_label,
-        "last_role_id": last.get("last_role_id"),
-        "last_switch_ts": last.get("last_switch_ts"),
-        "roles": [
+    meta_rows = await ctx.db.query(
+        "SELECT role_id, nickname, group_card, notify FROM personas"
+        " WHERE role_id IN ('xiaozao','xiaolv','xiaomeng','xiaofen')"
+    )
+    meta_by = {str(item.get("role_id")): item for item in meta_rows}
+    current_meta = meta_by.get(role.role_id, {})
+    next_role, next_at = next_shift(datetime.now())
+
+    recent: list[dict] = []
+    event_rows = await ctx.db.query(
+        "SELECT ts, payload FROM events WHERE kind = 'role.switch' ORDER BY ts DESC LIMIT 5"
+    )
+    for row in event_rows:
+        try:
+            payload = json.loads(row.get("payload") or "{}")
+        except (TypeError, ValueError):
+            payload = {}
+        payload = payload if isinstance(payload, dict) else {}
+        event_role_id = str(payload.get("role_id") or "")
+        event_role = ROLE_BY_ID.get(event_role_id)
+        recent.append(
+            {
+                "ts": row.get("ts"),
+                "role_id": event_role_id,
+                "name": event_role.name if event_role else event_role_id,
+                "messages_sent": payload.get("messages_sent"),
+                "notice_ok": payload.get("notice_ok"),
+                "errors": payload.get("errors") if isinstance(payload.get("errors"), list) else [],
+                "trigger": payload.get("trigger") or "",
+                "groups": payload.get("groups") if isinstance(payload.get("groups"), list) else [],
+            }
+        )
+
+    roles = []
+    for item in SHIFT_ROLES:
+        meta = meta_by.get(item.role_id, {})
+        roles.append(
             {
                 "role_id": item.role_id,
                 "name": item.name,
                 "shift_start": item.shift_start,
                 "shift_end": item.shift_end,
                 "shift_label": item.shift_label,
+                "duty": shift_duty(item),
+                "persona_chars": len(item.persona),
+                "persona_sha16": hashlib.sha256(item.persona.encode("utf-8")).hexdigest()[:16],
+                "nickname": str(meta.get("nickname") or item.nickname),
+                "group_card": str(meta.get("group_card") or item.group_card),
+                "notify": bool(meta.get("notify", 1)),
             }
-            for item in SHIFT_ROLES
-        ],
+        )
+
+    notice = await _read_current_notice(ctx, role)
+    return {
+        "role_id": role.role_id,
+        "name": role.name,
+        "shift_start": role.shift_start,
+        "shift_end": role.shift_end,
+        "shift_label": role.shift_label,
+        "group_card": str(current_meta.get("group_card") or role.group_card),
+        "nickname": str(current_meta.get("nickname") or role.nickname),
+        "last_role_id": last.get("last_role_id"),
+        "last_switch_ts": last.get("last_switch_ts"),
+        "next_role_id": next_role.role_id,
+        "next_name": next_role.name,
+        "next_shift_label": next_role.shift_label,
+        "next_at": int(next_at.timestamp() * 1000),
+        "roles": roles,
+        "recent_switches": recent,
+        "notice": notice,
     }
 
 
@@ -1154,15 +1378,47 @@ async def switch_shift_role(request: Request, body: dict) -> dict:
 
 
 # ---------------------------------------------------------------- personas
+CYBER_GF_ROLES = ("xiaomeng", "xiaofen")
+CYBER_GF_CHARS = 736
+CYBER_GF_SHA16 = "e22fbfc3f63653cd"
+
+
+def _persona_public(item: dict) -> dict:
+    """补齐字数/哈希/与 cyber-gf 或代码内置原文的一致性，供人设页展示。"""
+    text = str(item.get("persona") or "")
+    role_id = str(item.get("role_id") or "")
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    builtin = str(FINAL_PERSONAS.get(role_id) or "")
+    cyber_gf = role_id in CYBER_GF_ROLES
+    public = dict(item)
+    public.update(
+        {
+            "chars": len(text),
+            "sha256_16": digest[:16],
+            "cyber_gf": cyber_gf,
+            "cyber_ok": (len(text) == CYBER_GF_CHARS and digest[:16] == CYBER_GF_SHA16)
+            if cyber_gf
+            else None,
+            "builtin_chars": len(builtin),
+            "builtin_sha256_16": hashlib.sha256(builtin.encode("utf-8")).hexdigest()[:16]
+            if builtin
+            else "",
+            "builtin_match": bool(builtin) and text == builtin,
+        }
+    )
+    return public
+
+
 @router.get("/personas")
 async def personas_list(request: Request) -> dict:
     _require_loopback(request)
     ctx = get_ctx(request)
     if ctx.persona_memory is None:
         return {"enabled": False, "items": []}
+    items = await ctx.persona_memory.list_personas()
     return {
         "enabled": bool(ctx.persona_memory.enabled),
-        "items": await ctx.persona_memory.list_personas(),
+        "items": [_persona_public(item) for item in items],
     }
 
 
@@ -1179,14 +1435,17 @@ async def personas_put(request: Request, body: dict) -> dict:
         if not isinstance(item, dict):
             continue
         role_id = str(item.get("role_id") or "").strip()
-        persona = str(item.get("persona") or item.get("text") or "").strip()
+        # 不 strip 人设正文：末尾换行属于原文，保存后哈希必须保持不变。
+        persona = str(item.get("persona") or item.get("text") or "")
         name = str(item.get("name") or "").strip()
-        if not role_id or not persona:
+        if not role_id or not persona.strip():
             raise HTTPException(status_code=400, detail="role_id_and_persona_required")
         try:
             saved.append(
-                await ctx.persona_memory.upsert_persona(
-                    role_id=role_id, name=name, persona=persona
+                _persona_public(
+                    await ctx.persona_memory.upsert_persona(
+                        role_id=role_id, name=name, persona=persona
+                    )
                 )
             )
         except ValueError as exc:
@@ -1232,6 +1491,22 @@ async def memory_facts(
         "enabled": bool(ctx.persona_memory.enabled),
         "items": result["items"],
         "group_items": result["group_items"],
+    }
+
+
+@router.get("/memory/runs")
+async def memory_runs(
+    request: Request,
+    limit: int = Query(20, ge=1, le=100),
+) -> dict:
+    """记忆抽取流水（memory_extract_runs）最近 N 条，只读。"""
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.persona_memory is None:
+        return {"enabled": False, "items": []}
+    return {
+        "enabled": bool(ctx.persona_memory.enabled),
+        "items": await ctx.persona_memory.list_extract_runs(limit=limit),
     }
 
 
@@ -1624,3 +1899,59 @@ async def gateway_start(request: Request) -> dict:
         return {"ok": True, "started": False, "already_running": True, "status": ctx.gateway.status()}
     ready = await ctx.gateway.start(wait=True)
     return {"ok": True, "started": True, "ready": bool(ready), "status": ctx.gateway.status()}
+
+
+# --------------------------------------------------------------------- ops
+@router.get("/ops/summary")
+async def ops_summary(request: Request) -> dict:
+    """运维页首屏：版本/tag、网关、驱动、端口、DB、备份/部署摘要。"""
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    from ..services.ops import build_summary
+
+    return await build_summary(ctx.settings, gateway=ctx.gateway, driver=ctx.driver)
+
+
+@router.get("/ops/backups")
+async def ops_backups(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    from ..services.ops import list_backups
+
+    return list_backups(ctx.settings.ops_backup_dir, limit=50)
+
+
+@router.get("/ops/deployments")
+async def ops_deployments(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    from ..services.ops import list_deployments
+
+    return list_deployments(ctx.settings.ops_run_dir, limit=20)
+
+
+@router.post("/ops/backup")
+async def ops_backup(request: Request, body: dict) -> dict:
+    """立即备份当前 staging 数据库；必须二次确认。"""
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if not (body or {}).get("confirm"):
+        raise HTTPException(status_code=400, detail="confirm_required")
+    settings = ctx.settings
+    from ..services.ops import run_backup_script
+
+    try:
+        result = await asyncio.to_thread(
+            run_backup_script,
+            script=settings.ops_backup_script,
+            src=settings.db_path,
+            out_dir=settings.ops_backup_dir,
+            log_path=settings.ops_backup_log,
+            prefix=settings.ops_backup_prefix,
+            keep=settings.ops_backup_keep,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="backup_failed: %s" % str(exc)[:400]) from exc
+    return {"ok": True, **result}

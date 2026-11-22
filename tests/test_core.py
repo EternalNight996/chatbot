@@ -23,7 +23,8 @@ def settings(tmp_path) -> Settings:
     return Settings.load(
         data_dir=tmp_path,
         db_path=tmp_path / "test.db",
-        mock=False,
+        # 示范员工只在 mock 模式 seed；这组测试断言 seed 结果，必须开启 mock。
+        mock=True,
         mcp_allowed_hosts=["testserver"],
     )
 

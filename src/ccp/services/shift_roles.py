@@ -167,6 +167,34 @@ def switch_text(role: ShiftRole) -> str:
     return text
 
 
+def shift_duty(role: ShiftRole) -> str:
+    """从班次公告里取「职责：」一行，供值班页展示。"""
+    for raw in str(getattr(role, "notice", "") or "").splitlines():
+        line = raw.strip()
+        if line.startswith("职责："):
+            return line[3:].strip()
+    return ""
+
+
+def next_shift(now: datetime | None = None) -> tuple[ShiftRole, datetime]:
+    """严格晚于 now 的下一个班次起点；同一天/跨天都按真实边界算。"""
+    current = now or datetime.now()
+    best: tuple[ShiftRole, datetime] | None = None
+    for role in SHIFT_ROLES:
+        try:
+            hour, minute = (int(part) for part in role.shift_start.split(":", 1))
+        except (TypeError, ValueError):
+            continue
+        candidate = current.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if candidate <= current:
+            candidate += timedelta(days=1)
+        if best is None or candidate < best[1]:
+            best = (role, candidate)
+    if best is None:  # 配置完整时不会发生，保留兜底避免 API 500
+        return role_for_time(current), current
+    return best
+
+
 def notice_text(role: ShiftRole) -> str:
     return role.notice
 

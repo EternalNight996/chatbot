@@ -94,6 +94,11 @@ def test_onebot_inbound_and_recall(app_client):
     assert response.status_code == 200
 
     archive = client.get("/api/antirevoke").json()
+    # OneBot webhook 只负责入队，落库/归档由后台 worker 完成；轮询等待。
+    deadline = time.time() + 5
+    while not archive.get("items") and time.time() < deadline:
+        time.sleep(0.05)
+        archive = client.get("/api/antirevoke").json()
     assert archive["stats"]["total"] == 1
     assert archive["items"][0]["content"] == "这个能退吗"
     assert archive["items"][0]["status"] == "archived"

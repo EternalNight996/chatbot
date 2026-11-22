@@ -479,10 +479,11 @@ class PersonaMemory:
 
     async def upsert_persona(self, *, role_id: str, name: str = "", persona: str) -> dict:
         role_id = str(role_id or "").strip()
-        text = str(persona or "").strip()
+        # 人设按原文保存：不 strip，末尾换行也属于原文（cyber-gf 736 字符）。
+        text = str(persona or "")
         if not role_id:
             raise ValueError("role_id_required")
-        if not text:
+        if not text.strip():
             raise ValueError("persona_text_required")
         if len(text) > 4000:
             raise ValueError("persona_too_long")
@@ -1153,6 +1154,20 @@ class PersonaMemory:
             item["tags"] = _loads(item.get("tags_json"), [])
             item["kind"] = "person" if "person_id" in item else "group"
         return {"items": person_items, "group_items": group_items}
+
+    async def list_extract_runs(self, *, limit: int = 20) -> list[dict]:
+        """记忆抽取流水，按时间倒序；只读，不返回原始消息。"""
+        cap = max(1, min(int(limit), 100))
+        return await self._db.query(
+            """
+            SELECT id, role_id, group_id, person_id, session_id, status,
+                   facts_written, error, created_at
+            FROM memory_extract_runs
+            ORDER BY created_at DESC, id DESC
+            LIMIT ?
+            """,
+            [cap],
+        )
 
     async def delete_fact(self, fact_id: int, *, kind: str = "person") -> int:
         group = str(kind or "") == "group"

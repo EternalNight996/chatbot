@@ -5,6 +5,18 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const hm = (ts) => { if (!ts) return ''; const d = new Date(ts); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const rel = (ts) => { if (!ts) return ''; const s = Math.floor((Date.now() - ts) / 1000); if (s < 60) return s + 's'; if (s < 3600) return Math.floor(s / 60) + 'm'; return Math.floor(s / 3600) + 'h'; };
 
+// 验收用：页面自身错误收集，不依赖浏览器控制台。
+window.__uiErrors = window.__uiErrors || [];
+window.addEventListener('error', function (e) { window.__uiErrors.push(String((e && e.message) || e)); });
+window.addEventListener('unhandledrejection', function (e) {
+  const reason = e && e.reason;
+  window.__uiErrors.push('unhandledrejection: ' + String((reason && reason.message) || reason || ''));
+});
+
+const SHIFT_NAMES = { xiaozao: '小早', xiaolv: '小绿', xiaomeng: '小梦', xiaofen: '小粉' };
+const SHIFT_ORDER = ['xiaozao', 'xiaolv', 'xiaomeng', 'xiaofen'];
+const CYBER_GF_SHA16 = 'e22fbfc3f63653cd';
+
 const PLATFORM_ICON = { qq: 'qq', wechat: 'wechat', wecom: 'wecom', feishu: 'feishu', telegram: 'telegram', discord: 'discord' };
 const PLATFORM_COLOR = { qq: '#12B7F5', wechat: '#07C160', wecom: '#2F7DFF', feishu: '#3370FF', telegram: '#229ED9', discord: '#5865F2', generic: '#8899aa' };
 const PLATFORM_NAME = { qq: 'QQ', wechat: '微信', wecom: '企微', feishu: '飞书', telegram: 'TG', discord: 'DC', generic: '通用' };
@@ -13,6 +25,7 @@ const state = {
   bots: [], events: [], sessions: [], messages: [], revoke: { items: [], stats: {} },
   activeBotId: null, activeSession: null, view: 'workbench',
   ws: null, cfg: null, sheetBotId: null, wiz: { platform: null, mode: null },
+  shift: null, mem: { persons: [], facts: [], runs: [] }, personas: [], ops: null,
 };
 
 async function api(path, opts) {
@@ -71,6 +84,15 @@ function icon(id, cls) {
 }
 
 // ------------------------------------------------------------------ bots
+function dutyLabel(duty) {
+  if (!duty) return '';
+  if (typeof duty === 'string') return duty;
+  const start = duty.start;
+  const end = duty.end;
+  if (start === undefined && end === undefined) return '';
+  return String(start == null ? '' : start).padStart(2, '0') + ':00–' + String(end == null ? '' : end).padStart(2, '0') + ':00';
+}
+
 function renderBots() {
   const list = $('#botList');
   const real = state.bots.filter((b) => b.transport !== 'mock');
@@ -80,15 +102,20 @@ function renderBots() {
     list.innerHTML = '<div class="empty">还没有机器人<br>点右上角「新建机器人」</div>';
     return;
   }
+  const shiftCard = state.shift && (state.shift.group_card || state.shift.name);
   list.innerHTML = shown.map((b) => {
     const active = b.id === state.activeBotId ? ' active' : '';
     const working = b.work_state !== 'paused';
-    const duty = b.duty ? '<em class="duty">值班 · ' + esc(b.duty) + '</em>' : '';
+    const dutyText = dutyLabel(b.duty);
+    const duty = dutyText ? '<em class="duty">值班 · ' + esc(dutyText) + '</em>' : '';
+    const card = shiftCard && b.transport === 'onebot'
+      ? '<div class="bot-card">群名片 · ' + esc(shiftCard) + '</div>'
+      : '';
     const mode = b.mode === 'dream' ? '<em class="mode-dream">梦神</em>' : '';
     return '<div class="bot-row' + active + '" data-id="' + esc(b.id) + '">' +
       '<span class="avatar" style="background:' + (PLATFORM_COLOR[b.platform] || '#8899aa') + '22;color:' + (PLATFORM_COLOR[b.platform] || '#8899aa') + '">' + icon(PLATFORM_ICON[b.platform] || 'user') + '</span>' +
       '<div class="bot-meta"><div class="bot-name">' + esc(b.name) + mode + '</div>' +
-      '<div class="bot-title">' + esc(b.title || PLATFORM_NAME[b.platform] || '') + duty + '</div></div>' +
+      '<div class="bot-title">' + esc(b.title || PLATFORM_NAME[b.platform] || '') + duty + '</div>' + card + '</div>' +
       '<button class="switch ' + (working ? 'on' : '') + '" data-toggle="' + esc(b.id) + '" title="工作开关"></button>' +
       '<button class="del-btn" data-del="' + esc(b.id) + '" title="移除机器人">' + icon('trash') + '</button></div>';
   }).join('');
@@ -777,22 +804,42 @@ function renderWbModel() {
   if (!sel) return;
   const bot = botById(state.activeBotId);
   const cfg = (bot && bot.config) || {};
-  const curProv = cfg.llm_provider || (state.ai && state.ai.provider) || '';
+  const curProv = cfg.llm_provider || (state.ai && state.ai.provider) || (state.shift && state.shift.provider) || '';
   const curModel = cfg.llm_model || (state.ai && state.ai.model) || '';
   const locals = (state.providers || []).filter(function (p) { return p.builtin; });
   const externals = (state.providers || []).filter(function (p) { return !p.builtin; });
   const opts = [];
+  const seen = {};
+  function pushOption(provider, model, label) {
+    const value = provider + '|' + model;
+    if (!provider || !model || seen[value]) return;
+    seen[value] = true;
+    const selected = provider === curProv && model === curModel;
+    opts.push('<option value="' + esc(value) + '"' + (selected ? ' selected' : '') + '>' + label + '</option>');
+  }
   locals.forEach(function (p) {
-    opts.push('<option value="' + esc(p.id + '|' + p.model) + '"' + (p.id === curProv ? ' selected' : '') + '>内置 · ' + esc(p.name) + '</option>');
-  });
-  externals.forEach(function (p) {
-    if (!p.has_key) return;
-    const models = p.models && p.models.length ? p.models : [p.model];
-    models.forEach(function (m) {
-      opts.push('<option value="' + esc(p.id + '|' + m) + '"' + (p.id === curProv && m === curModel ? ' selected' : '') + '>外部 · ' + esc(p.name) + ' · ' + esc(m) + '</option>');
+    (p.models && p.models.length ? p.models : [p.model]).forEach(function (m) {
+      pushOption(p.id, m, '内置 · ' + esc(p.name) + (m ? ' · ' + esc(m) : ''));
     });
   });
+  externals.forEach(function (p) {
+    if (!p.has_key && !p.active) return;
+    const models = p.models && p.models.length ? p.models : [p.model];
+    models.forEach(function (m) {
+      pushOption(p.id, m, (p.active ? '当前 · ' : '外部 · ') + esc(p.name) + ' · ' + esc(m || ''));
+    });
+  });
+  if (curProv && curModel) {
+    pushOption(curProv, curModel, '当前在用 · ' + esc(curProv) + ' · ' + esc(curModel));
+  }
   sel.innerHTML = opts.join('') || '<option value="">未配置可用模型</option>';
+  if (curProv && curModel) {
+    for (let i = 0; i < sel.options.length; i += 1) {
+      if (sel.options[i].value === curProv + '|' + curModel) { sel.selectedIndex = i; break; }
+    }
+  }
+  const hint = $('#wbModelHint');
+  if (hint) hint.textContent = curModel ? ('当前 ' + curProv + ' · ' + curModel) : '未配置';
 }
 
 async function openChatSettings() {
@@ -881,8 +928,10 @@ function loadChatModels(bot) {
   if (!sel) return;
   const globalModel = (state.ai && state.ai.model) || '';
   const cur = (state.providers || []).find(function (p) { return p.id === state.provider; });
-  const models = (cur && cur.models) || [];
+  const models = ((cur && cur.models) || []).slice();
   const chosen = (bot.config && bot.config.llm_model) || '';
+  if (chosen && models.indexOf(chosen) === -1) models.unshift(chosen);
+  if (!chosen && globalModel && models.indexOf(globalModel) === -1) models.unshift(globalModel);
   sel.innerHTML = '<option value="">跟随全局（' + esc(globalModel || '默认') + '）</option>' +
     models.map(function (m) {
       return '<option value="' + esc(m) + '"' + (m === chosen ? ' selected' : '') + '>' + esc(m) + '</option>';
@@ -1210,19 +1259,455 @@ async function restartGateway() {
   catch (e) { toast('重启失败：' + e.message, true); }
 }
 
+// ------------------------------------------------------ five-tab console
+function roleName(id) {
+  const role = state.shift && (state.shift.roles || []).find(function (item) { return item.role_id === id; });
+  return (role && role.name) || SHIFT_NAMES[id] || id || '—';
+}
+
+function fmtDateTime(ms) {
+  if (!ms) return '—';
+  const d = new Date(Number(ms));
+  if (isNaN(d.getTime())) return '—';
+  return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + hm(ms);
+}
+
+function fmtWhen(ms) {
+  if (!ms) return '—';
+  const d = new Date(Number(ms));
+  if (isNaN(d.getTime())) return '—';
+  const now = new Date();
+  const same = d.toDateString() === now.toDateString();
+  return (same ? '今天 ' : '') + hm(ms);
+}
+
+function fmtBytes(n) {
+  const value = Number(n || 0);
+  if (value < 1024) return value + ' B';
+  if (value < 1024 * 1024) return (value / 1024).toFixed(1) + ' KB';
+  return (value / 1024 / 1024).toFixed(2) + ' MB';
+}
+
+function noticeBadge(ok) {
+  if (ok === null || ok === undefined) return '<i class="pill mute">未发公告</i>';
+  return ok ? '<i class="pill ok">公告读回一致</i>' : '<i class="pill bad">公告失败</i>';
+}
+
+async function loadShift() {
+  const meta = $('#shiftMeta');
+  if (meta) meta.textContent = '加载中…';
+  try {
+    const data = await api('/api/roles/state');
+    state.shift = data;
+    renderShift();
+    renderBots();
+    renderWbModel();
+  } catch (e) {
+    if (meta) meta.textContent = '加载失败：' + e.message;
+    const box = $('#shiftRoles');
+    if (box) box.innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
+  }
+}
+
+function renderShift() {
+  const d = state.shift;
+  if (!d) return;
+  const meta = $('#shiftMeta');
+  if (meta) meta.textContent = '服务时间 ' + hm(Date.now()) + ' · /api/roles/state';
+  if ($('#shiftCurrent')) $('#shiftCurrent').textContent = d.name + ' · ' + d.shift_label;
+  if ($('#shiftWindow')) $('#shiftWindow').textContent = d.shift_start + '–' + d.shift_end + ' · 角色 ' + d.role_id;
+  if ($('#shiftNext')) $('#shiftNext').textContent = d.next_name ? (fmtWhen(d.next_at) + ' · ' + d.next_name + ' ' + d.next_shift_label) : '—';
+  if ($('#shiftCard')) $('#shiftCard').textContent = d.group_card || d.name || '—';
+  if ($('#shiftLast')) $('#shiftLast').textContent = d.last_switch_ts ? (fmtDateTime(d.last_switch_ts) + ' · ' + roleName(d.last_role_id)) : '—';
+  renderShiftRoles();
+  renderShiftLog();
+  const notice = d.notice || {};
+  if ($('#shiftNotice')) $('#shiftNotice').textContent = notice.content || '暂无公告';
+  if ($('#shiftNoticeSource')) {
+    const source = notice.source === 'gateway' ? 'OneBot 读回' : (notice.source === 'event' ? '最近切班记录' : '内置公告');
+    $('#shiftNoticeSource').textContent = source + (notice.group_id ? ' · 群 ' + notice.group_id : '') + (notice.error ? ' · ' + notice.error : '');
+  }
+}
+
+function renderShiftRoles() {
+  const box = $('#shiftRoles');
+  if (!box) return;
+  const d = state.shift;
+  if (!d || !(d.roles || []).length) { box.innerHTML = '<div class="empty">没有班次数据</div>'; return; }
+  const order = SHIFT_ORDER.concat((d.roles || []).map(function (r) { return r.role_id; }).filter(function (id) { return SHIFT_ORDER.indexOf(id) === -1; }));
+  const roles = (d.roles || []).slice().sort(function (a, b) { return order.indexOf(a.role_id) - order.indexOf(b.role_id); });
+  box.innerHTML = roles.map(function (r) {
+    const current = r.role_id === d.role_id;
+    return '<div class="role-row' + (current ? ' current' : '') + '">' +
+      '<div class="role-time"><b>' + esc(r.shift_label) + '</b><span>' + esc(r.shift_start) + '–' + esc(r.shift_end) + '</span></div>' +
+      '<div class="role-body"><div class="role-title"><b>' + esc(r.name) + '</b>' +
+      (current ? '<i class="pill ok">当前</i>' : '') +
+      '<i class="pill mute">' + esc(r.persona_chars) + ' 字</i></div>' +
+      '<div class="role-duty">' + esc(r.duty || '—') + '</div>' +
+      '<div class="role-sub">群名片 ' + esc(r.group_card || r.name) + ' · sha256 ' + esc(r.persona_sha16) + '</div></div>' +
+      '<button class="btn sm' + (current ? '' : ' primary') + '" data-switch-role="' + esc(r.role_id) + '">' + (current ? '重新切换' : '切到此班') + '</button>' +
+      '</div>';
+  }).join('');
+}
+
+function renderShiftLog() {
+  const box = $('#shiftLog');
+  if (!box) return;
+  const items = (state.shift && state.shift.recent_switches) || [];
+  if (!items.length) { box.innerHTML = '<div class="empty">还没有切班记录</div>'; return; }
+  box.innerHTML = items.map(function (item) {
+    const errors = (item.errors || []).join('；');
+    return '<div class="shift-log-row">' +
+      '<div class="shift-log-main"><b>' + esc(roleName(item.role_id)) + '</b>' + noticeBadge(item.notice_ok) +
+      '<span class="dim">群消息 ' + esc(item.messages_sent == null ? '—' : item.messages_sent) + '</span></div>' +
+      '<div class="shift-log-sub">' + fmtDateTime(item.ts) + ' · ' + esc(item.trigger || '—') +
+      (errors ? ' · <span class="bad-text" title="' + esc(errors) + '">' + esc(errors.slice(0, 52)) + '</span>' : '') + '</div>' +
+      '</div>';
+  }).join('');
+}
+
+async function loadMemory() {
+  const meta = $('#memMeta');
+  if (meta) meta.textContent = '加载中…';
+  const role = $('#memRole') ? $('#memRole').value : '';
+  try {
+    const factsQuery = '/api/memory/facts?limit=500' + (role ? '&role_id=' + encodeURIComponent(role) : '');
+    const results = await Promise.all([
+      api('/api/memory/persons?limit=500'),
+      api(factsQuery),
+      api('/api/memory/runs?limit=20'),
+    ]);
+    state.mem = {
+      persons: results[0].items || [],
+      facts: results[1].items || [],
+      runs: results[2].items || [],
+    };
+    populateMemRoles();
+    renderMemory();
+  } catch (e) {
+    if (meta) meta.textContent = '加载失败：' + e.message;
+    const box = $('#memFacts');
+    if (box) box.innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
+  }
+}
+
+function populateMemRoles() {
+  const sel = $('#memRole');
+  if (!sel) return;
+  const current = sel.value;
+  const ids = SHIFT_ORDER.slice();
+  (state.mem.persons || []).forEach(function (p) { if (p.role_id && ids.indexOf(p.role_id) === -1) ids.push(p.role_id); });
+  (state.mem.facts || []).forEach(function (f) { if (f.role_id && ids.indexOf(f.role_id) === -1) ids.push(f.role_id); });
+  sel.innerHTML = '<option value="">全部</option>' + ids.map(function (id) {
+    return '<option value="' + esc(id) + '">' + esc(roleName(id)) + ' · ' + esc(id) + '</option>';
+  }).join('');
+  if (ids.indexOf(current) !== -1) sel.value = current;
+}
+
+function renderMemory() {
+  const meta = $('#memMeta');
+  if (meta) meta.textContent = '真实记忆库 · 删除需二次确认';
+  renderMemFacts();
+  renderMemRuns();
+}
+
+function renderMemFacts() {
+  const box = $('#memFacts');
+  if (!box) return;
+  const query = (($('#memSearch') || {}).value || '').trim().toLowerCase();
+  const facts = (state.mem.facts || []).slice();
+  const persons = state.mem.persons || [];
+  const profileOf = function (roleId, personId) {
+    return persons.find(function (p) { return p.role_id === roleId && p.person_id === personId; }) || {};
+  };
+  const groups = {};
+  facts.forEach(function (fact) {
+    const profile = profileOf(fact.role_id, fact.person_id);
+    const label = profile.nickname || ('QQ ' + fact.person_id);
+    const hay = [fact.fact, fact.person_id, label, roleName(fact.role_id), fact.role_id].join(' ').toLowerCase();
+    if (query && hay.indexOf(query) === -1) return;
+    const key = fact.role_id + '|' + fact.person_id;
+    if (!groups[key]) groups[key] = { role_id: fact.role_id, person_id: fact.person_id, label: label, profile: profile, facts: [] };
+    groups[key].facts.push(fact);
+  });
+  const keys = Object.keys(groups);
+  if ($('#memFactMeta')) {
+    const total = keys.reduce(function (n, key) { return n + groups[key].facts.length; }, 0);
+    $('#memFactMeta').textContent = total + ' 条 · ' + keys.length + ' 人';
+  }
+  if (!keys.length) { box.innerHTML = '<div class="empty">没有匹配的记忆事实</div>'; return; }
+  box.innerHTML = keys.map(function (key) {
+    const group = groups[key];
+    return '<div class="mem-person"><div class="mem-person-head"><div><b>' + esc(group.label) + '</b>' +
+      '<span class="dim">' + esc(roleName(group.role_id)) + ' · ' + esc(group.role_id) + ' · person ' + esc(group.person_id) + '</span></div>' +
+      '<span class="pill mute">' + group.facts.length + ' 条</span></div>' +
+      group.facts.map(function (fact) {
+        return '<div class="fact-row"><div class="fact-text">' + esc(fact.fact) + '</div>' +
+          '<div class="fact-side"><span title="置信度">' + Math.round(Number(fact.confidence || 0) * 100) + '%</span>' +
+          '<span title="更新时间">' + fmtDateTime(fact.updated_at || fact.created_at) + '</span>' +
+          '<button class="btn sm danger" data-del-fact="' + esc(fact.id) + '" data-kind="person">删除</button></div></div>';
+      }).join('') + '</div>';
+  }).join('');
+}
+
+function renderMemRuns() {
+  const box = $('#memRuns');
+  if (!box) return;
+  const runs = state.mem.runs || [];
+  if (!runs.length) { box.innerHTML = '<div class="empty">还没有抽取记录</div>'; return; }
+  const status = function (value) {
+    const cls = value === 'ok' ? 'ok' : (value === 'failed' ? 'bad' : (value === 'running' ? 'warn' : 'mute'));
+    return '<i class="pill ' + cls + '">' + esc(value || '—') + '</i>';
+  };
+  box.innerHTML = '<div class="ops-table-wrap"><table class="ops-table"><thead><tr>' +
+    '<th>时间</th><th>角色</th><th>人</th><th>状态</th><th>facts</th><th>error</th></tr></thead><tbody>' +
+    runs.map(function (run) {
+      return '<tr><td>' + fmtDateTime(run.created_at) + '</td><td>' + esc(roleName(run.role_id)) + '</td>' +
+        '<td>' + esc(run.person_id || '—') + '</td><td>' + status(run.status) + '</td>' +
+        '<td>' + esc(run.facts_written == null ? 0 : run.facts_written) + '</td>' +
+        '<td class="ellipsis" title="' + esc(run.error || '') + '">' + esc(run.error || '—') + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+}
+
+async function loadPersonas() {
+  const meta = $('#personaMeta');
+  if (meta) meta.textContent = '加载中…';
+  try {
+    const data = await api('/api/personas');
+    state.personas = data.items || [];
+    renderPersonas();
+  } catch (e) {
+    if (meta) meta.textContent = '加载失败：' + e.message;
+    const box = $('#personaList');
+    if (box) box.innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
+  }
+}
+
+function renderPersonas() {
+  const box = $('#personaList');
+  if (!box) return;
+  const meta = $('#personaMeta');
+  if (meta) meta.textContent = '四班 · 小梦/小粉对照 cyber-gf 原文';
+  const order = SHIFT_ORDER.concat((state.personas || []).map(function (p) { return p.role_id; }).filter(function (id) { return SHIFT_ORDER.indexOf(id) === -1; }));
+  const items = (state.personas || []).slice().sort(function (a, b) { return order.indexOf(a.role_id) - order.indexOf(b.role_id); });
+  if (!items.length) { box.innerHTML = '<div class="empty">没有可编辑的人设</div>'; return; }
+  box.innerHTML = items.map(function (p) {
+    const cyber = p.cyber_gf
+      ? (p.cyber_ok ? '<i class="pill ok">与 cyber-gf 原文一致</i>' : '<i class="pill bad">与 cyber-gf 原文不一致</i>')
+      : '<i class="pill mute">非 cyber-gf 原文</i>';
+    const builtin = p.builtin_match ? '<i class="pill ok">与代码原文一致</i>' : '<i class="pill warn">与代码原文不一致</i>';
+    return '<article class="persona-card" data-persona-role="' + esc(p.role_id) + '">' +
+      '<header class="persona-head"><div><b>' + esc(roleName(p.role_id)) + '</b>' +
+      '<span class="dim">' + esc(p.role_id) + ' · ' + esc(p.shift_label || '') + ' · ' + fmtDateTime(p.updated_at) + '</span></div>' +
+      '<div class="persona-badges">' + cyber + builtin + '</div></header>' +
+      '<div class="persona-meta"><span>' + esc(p.chars) + ' 字</span><code>sha256 ' + esc(p.sha256_16) + '</code>' +
+      '<span class="dim">代码原文 ' + esc(p.builtin_chars) + ' 字 · ' + esc(p.builtin_sha256_16) + '</span></div>' +
+      '<textarea id="personaText-' + esc(p.role_id) + '" spellcheck="false">' + esc(p.persona) + '</textarea>' +
+      '<div class="row"><span class="hint">保存按原文写入，保留末尾换行；修改后立即用于回复。</span>' +
+      '<button class="btn primary sm" data-save-persona="' + esc(p.role_id) + '">保存人设</button></div>' +
+      '</article>';
+  }).join('');
+}
+
+async function loadOps() {
+  const meta = $('#opsMeta');
+  if (meta) meta.textContent = '加载中…';
+  try {
+    const results = await Promise.all([
+      api('/api/ops/summary'),
+      api('/api/ops/backups'),
+      api('/api/ops/deployments'),
+    ]);
+    state.ops = { summary: results[0], backups: results[1], deployments: results[2] };
+    renderOps();
+  } catch (e) {
+    if (meta) meta.textContent = '加载失败：' + e.message;
+    const box = $('#opsSummary');
+    if (box) box.innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
+  }
+}
+
+function opsRow(label, value) {
+  return '<div class="ops-kv-row"><span>' + esc(label) + '</span><b>' + value + '</b></div>';
+}
+
+function renderOps() {
+  const data = state.ops;
+  if (!data || !data.summary) return;
+  const summary = data.summary;
+  const meta = $('#opsMeta');
+  if (meta) meta.textContent = 'v' + summary.version + ' · ' + (summary.git.branch || '—') + '@' + (summary.git.commit || '—');
+  const gateway = summary.gateway || {};
+  const driver = summary.driver || {};
+  const db = summary.db || {};
+  const backups = summary.backups || {};
+  const deployments = summary.deployments || {};
+  if ($('#opsSummary')) {
+    $('#opsSummary').innerHTML = '<div class="ops-kv">' +
+      opsRow('版本', 'v' + esc(summary.version || '—')) +
+      opsRow('Git', esc((summary.git.branch || '—') + ' @ ' + (summary.git.commit || '—')) + '<span class="dim"> · ' + esc(summary.git.tag || '—') + '</span>') +
+      opsRow('网关', '<i class="dot ' + (gateway.ready ? 'ok' : 'bad') + '"></i>' + (gateway.ready ? 'ready' : 'down') +
+        '<span class="dim"> · ' + esc(gateway.mode || '—') + (gateway.nickname ? ' · ' + esc(gateway.nickname) : '') + (gateway.latency_ms != null ? ' · ' + esc(gateway.latency_ms) + 'ms' : '') + '</span>') +
+      opsRow('驱动', (driver.installed ? '已安装' : '未安装') + '<span class="dim"> · ' + esc(driver.version || '—') + (driver.path ? ' · ' + esc(driver.path) : '') + '</span>') +
+      opsRow('数据库', esc(db.size_mb != null ? db.size_mb + ' MB' : '—') + '<span class="dim"> · WAL ' + esc(fmtBytes(db.wal_bytes || 0)) + ' · ' + esc(db.path || '') + '</span>') +
+      opsRow('备份', esc(backups.count || 0) + ' 个<span class="dim"> · ' + esc(backups.dir || '') + '</span>') +
+      opsRow('部署', esc(deployments.count || 0) + ' 次<span class="dim"> · ' + esc(deployments.dir || '') + '</span>') +
+      '</div>';
+  }
+  const ports = summary.ports || [];
+  if ($('#opsPorts')) {
+    $('#opsPorts').innerHTML = ports.length
+      ? '<div class="ops-table-wrap"><table class="ops-table"><thead><tr><th>服务</th><th>地址</th><th>监听</th></tr></thead><tbody>' +
+        ports.map(function (p) {
+          return '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.host) + ':' + esc(p.port) + '</td>' +
+            '<td><i class="dot ' + (p.open ? 'ok' : 'bad') + '"></i>' + (p.open ? 'LISTEN' : 'closed') + '</td></tr>';
+        }).join('') + '</tbody></table></div>'
+      : '<div class="empty">没有端口数据</div>';
+  }
+  const backupItems = data.backups.items || [];
+  if ($('#opsBackupMeta')) $('#opsBackupMeta').textContent = '共 ' + backupItems.length + ' 个 · ' + (data.backups.dir || '');
+  if ($('#opsBackups')) {
+    $('#opsBackups').innerHTML = backupItems.length
+      ? '<div class="ops-table-wrap"><table class="ops-table"><thead><tr><th>文件</th><th>来源</th><th>大小</th><th>时间</th></tr></thead><tbody>' +
+        backupItems.map(function (item) {
+          return '<tr><td class="ellipsis" title="' + esc(item.path) + '">' + esc(item.name) + '</td>' +
+            '<td><i class="pill ' + (item.source === 'staging' ? 'warn' : 'mute') + '">' + esc(item.source) + '</i></td>' +
+            '<td>' + esc(item.size_mb) + ' MB</td><td>' + esc(item.mtime_iso || '') + '</td></tr>';
+        }).join('') + '</tbody></table></div>'
+      : '<div class="empty">还没有备份文件</div>';
+  }
+  const deployItems = data.deployments.items || [];
+  if ($('#opsDeployMeta')) $('#opsDeployMeta').textContent = '共 ' + deployItems.length + ' 次 · ' + (data.deployments.dir || '');
+  if ($('#opsDeployments')) {
+    $('#opsDeployments').innerHTML = deployItems.length
+      ? '<div class="ops-table-wrap"><table class="ops-table"><thead><tr><th>Tag</th><th>版本</th><th>Commit</th><th>完成时间</th><th>结果</th><th>备注</th></tr></thead><tbody>' +
+        deployItems.map(function (item) {
+          const ok = item.promote_ok !== false && item.verify_ok !== false;
+          return '<tr><td>' + esc(item.tag || item.file) + '</td><td>' + esc(item.version || '—') + '</td>' +
+            '<td>' + esc((item.commit || '—').slice(0, 10)) + '</td><td>' + esc(item.finished_at || item.mtime_iso || '—') + '</td>' +
+            '<td><i class="pill ' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'promote ok' : 'failed') + '</i></td>' +
+            '<td class="ellipsis" title="' + esc(item.notes || '') + '">' + esc(item.notes || '—') + '</td></tr>';
+        }).join('') + '</tbody></table></div>'
+      : '<div class="empty">还没有部署报告</div>';
+  }
+}
+
+async function doOpsBackup() {
+  const settings = (state.ops && state.ops.summary) || {};
+  const dir = (settings.backups && settings.backups.dir) || '备份目录';
+  if (!(await confirmDialog('立即备份当前 staging 数据库到 ' + dir + '？\n文件名以 staging-ccp- 开头，只清理同前缀旧文件；不会读取或改动生产数据库。'))) return;
+  const btn = $('#opsBackup');
+  if (btn) { btn.disabled = true; btn.textContent = '备份中…'; }
+  try {
+    const result = await api('/api/ops/backup', { method: 'POST', body: { confirm: true } });
+    toast('备份完成：' + (result.name || result.file) + ' · ' + (result.size_mb || 0) + ' MB · ' + (result.messages || 0) + ' 条消息');
+    await loadOps();
+  } catch (e) {
+    toast('备份失败：' + e.message, true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '立即备份'; }
+  }
+}
+
+function bindConsole() {
+  const shiftRefresh = $('#shiftRefresh');
+  if (shiftRefresh) shiftRefresh.addEventListener('click', loadShift);
+  const memRefresh = $('#memRefresh');
+  if (memRefresh) memRefresh.addEventListener('click', loadMemory);
+  const memRole = $('#memRole');
+  if (memRole) memRole.addEventListener('change', loadMemory);
+  const memSearch = $('#memSearch');
+  if (memSearch) memSearch.addEventListener('input', renderMemFacts);
+  const personaRefresh = $('#personaRefresh');
+  if (personaRefresh) personaRefresh.addEventListener('click', loadPersonas);
+  const opsRefresh = $('#opsRefresh');
+  if (opsRefresh) opsRefresh.addEventListener('click', loadOps);
+  const opsBackup = $('#opsBackup');
+  if (opsBackup) opsBackup.addEventListener('click', doOpsBackup);
+
+  document.addEventListener('click', async function (event) {
+    const target = event.target;
+    if (!target || !target.closest) return;
+    const switchBtn = target.closest('[data-switch-role]');
+    if (switchBtn) {
+      const roleId = switchBtn.getAttribute('data-switch-role');
+      const role = ((state.shift && state.shift.roles) || []).find(function (item) { return item.role_id === roleId; });
+      if (!role) return;
+      if (!(await confirmDialog('切换到「' + role.name + '」？会改昵称/群名片/群公告，并向假网关群发一条交班消息。'))) return;
+      try {
+        const result = await api('/api/roles/switch', { method: 'POST', body: { role_id: roleId, notify: true } });
+        const notice = result.notice_ok === null ? '未发公告' : (result.notice_ok ? '公告读回一致' : '公告失败');
+        toast('已切到 ' + (result.name || role.name) + ' · 群消息 ' + (result.messages_sent || 0) + ' · ' + notice, result.ok === false);
+        await loadShift();
+        await loadBots();
+      } catch (e) {
+        toast('切班失败：' + e.message, true);
+      }
+      return;
+    }
+    const delBtn = target.closest('[data-del-fact]');
+    if (delBtn) {
+      const id = delBtn.getAttribute('data-del-fact');
+      const kind = delBtn.getAttribute('data-kind') || 'person';
+      const fact = (state.mem.facts || []).find(function (item) { return String(item.id) === String(id); });
+      if (!(await confirmDialog('删除这条记忆？删除后模型不会再引用：\n' + ((fact && fact.fact) || '').slice(0, 120)))) return;
+      try {
+        await api('/api/memory/facts/' + encodeURIComponent(id) + '?kind=' + encodeURIComponent(kind), { method: 'DELETE' });
+        toast('已删除记忆');
+        await loadMemory();
+      } catch (e) {
+        toast('删除失败：' + e.message, true);
+      }
+      return;
+    }
+    const saveBtn = target.closest('[data-save-persona]');
+    if (saveBtn) {
+      const roleId = saveBtn.getAttribute('data-save-persona');
+      const persona = (state.personas || []).find(function (item) { return item.role_id === roleId; });
+      const textarea = $('#personaText-' + roleId);
+      if (!persona || !textarea) return;
+      const text = textarea.value;
+      if (!text.trim()) return toast('人设不能为空', true);
+      if (text === persona.persona) return toast('内容没有变化');
+      if (!(await confirmDialog('保存「' + roleName(roleId) + '」人设？当前 ' + text.length + ' 字，保存后立即生效。'))) return;
+      try {
+        await api('/api/personas', { method: 'PUT', body: { role_id: roleId, name: persona.name, persona: text } });
+        toast('人设已保存');
+        await loadPersonas();
+      } catch (e) {
+        toast('保存失败：' + e.message, true);
+      }
+    }
+  });
+}
+
 // --------------------------------------------------------------- routing
 function switchView(view) {
   state.view = view;
   if (location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
   $$('.tab').forEach((t) => t.classList.toggle('on', t.getAttribute('data-view') === view));
   $$('#mobileNav button[data-view]').forEach((t) => t.classList.toggle('on', t.getAttribute('data-view') === view));
-  $('#viewWorkbench').hidden = view !== 'workbench';
-  $('#viewRevoke').hidden = view !== 'revoke';
-  $('#viewLogs').hidden = view !== 'logs';
-  $('#viewSettings').hidden = view !== 'settings';
+  const views = {
+    workbench: '#viewWorkbench',
+    revoke: '#viewRevoke',
+    logs: '#viewLogs',
+    settings: '#viewSettings',
+    shift: '#viewShift',
+    memory: '#viewMemory',
+    persona: '#viewPersona',
+    ops: '#viewOps',
+  };
+  Object.keys(views).forEach(function (key) {
+    const el = $(views[key]);
+    if (el) el.hidden = key !== view;
+  });
   if (view === 'revoke') loadRevoke();
   if (view === 'logs') loadLogs();
   if (view === 'settings') loadSettings();
+  if (view === 'shift') loadShift();
+  if (view === 'memory') loadMemory();
+  if (view === 'persona') loadPersonas();
+  if (view === 'ops') loadOps();
 }
 
 function bind() {
@@ -1474,6 +1959,7 @@ function bind() {
   const offTest = $('#offTest');
   if (offTest) offTest.addEventListener('click', testOfficial);
   $('#dutySave').addEventListener('click', saveDuty);
+  bindConsole();
 
   document.addEventListener('click', (e) => {
     const menu = $('#chatMenu');
@@ -1496,12 +1982,13 @@ async function boot() {
   }, 8000);
   await loadBots();
   renderWbModel();
+  loadShift();
   await loadActivity();
   await loadSettings();
   connect();
   refreshGateway();
   const hash = (location.hash || '').replace('#', '');
-  if (hash === 'settings' || hash === 'revoke' || hash === 'logs') switchView(hash);
+  if (['settings', 'revoke', 'logs', 'shift', 'memory', 'persona', 'ops'].indexOf(hash) !== -1) switchView(hash);
   if (hash.indexOf('settings-') === 0) {
     switchView('settings');
     switchSettingsPane(hash.slice('settings-'.length));
