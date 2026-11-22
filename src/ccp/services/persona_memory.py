@@ -306,6 +306,7 @@ def _render_context(
     recent: list[dict],
     has_deleted: bool = False,
     role_name: str = "小梦",
+    colleagues: list[str] | None = None,
 ) -> str:
     stage = max(0, min(3, int(stage)))
     who = nickname.strip()[:24] or "群友"
@@ -319,6 +320,8 @@ def _render_context(
         head.append("用户删除过个人信息；被删除的内容禁止再提，即使聊天记录里出现过。")
     if summary:
         head.append("摘要：" + str(summary)[:80])
+    if colleagues:
+        head.append("同事最近：" + "；".join(str(item) for item in colleagues if str(item).strip()))
     if facts:
         head.append("已知事实（只依据这些；不足就说记不清，不要编）：")
         fact_lines = []
@@ -559,6 +562,27 @@ class PersonaMemory:
                     logger.debug("update fact hit stats failed", exc_info=True)
         stage = int(profile.get("relationship_stage") or 0)
         role_name = await self._role_name(role_id)
+        colleague_lines: list[str] = []
+        try:
+            shift_rows = await self._db.query(
+                "SELECT fact, fact_key FROM group_facts WHERE fact_key LIKE 'shift.%'"
+                " ORDER BY id DESC LIMIT 4"
+            )
+            seen_roles: set[str] = set()
+            for row in shift_rows:
+                key = str(row.get("fact_key") or "")
+                parts = key.split(".")
+                other_role = parts[1] if len(parts) >= 2 else ""
+                if not other_role or other_role == role_id or other_role in seen_roles:
+                    continue
+                text = str(row.get("fact") or "").strip()
+                if text:
+                    seen_roles.add(other_role)
+                    colleague_lines.append(text)
+                if len(colleague_lines) >= 2:
+                    break
+        except Exception:
+            logger.debug("shift colleague lookup failed", exc_info=True)
         deleted_rows = await self._db.query(
             "SELECT fact FROM deleted_facts WHERE role_id = ? AND person_id = ?"
             " ORDER BY id DESC LIMIT 8",
@@ -578,6 +602,7 @@ class PersonaMemory:
             recent=recent,
             has_deleted=bool(deleted_rows),
             role_name=role_name,
+            colleagues=colleague_lines,
         )
         meta = {
             "facts": len(facts),

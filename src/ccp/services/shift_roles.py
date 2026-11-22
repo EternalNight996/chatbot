@@ -16,6 +16,7 @@ import asyncio
 import html
 import json
 import logging
+import re
 import textwrap
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -245,6 +246,39 @@ def notice_content_of(response: Any) -> str:
     return normalize_notice_text(_text_from_node(data))
 
 
+_SENSITIVE_TOPIC_WORDS = (
+    "性癖", "性欲", "裸", "约炮", "开房", "隐私",
+    "密码", "账号", "身份证", "银行卡", "手机号",
+    "住址", "门牌", "转账", "借钱",
+)
+
+
+def summarize_shift_messages(rows: list[dict]) -> dict:
+    """从换班窗口的消息里提炼「回了多少条 / 聊了什么」，供同事动态使用。"""
+    replies = 0
+    topics: list[str] = []
+    for row in rows:
+        role = str(row.get("role") or "")
+        if role == "assistant":
+            replies += 1
+            continue
+        if role != "user":
+            continue
+        text = re.sub(r"\[CQ:[^\]]+\]", " ", str(row.get("content") or ""))
+        text = re.sub(r"@\S+\s*", "", text).replace("\n", " ").strip()
+        if len(text) < 4:
+            continue
+        if any(word in text for word in _SENSITIVE_TOPIC_WORDS):
+            continue
+        snippet = text[:14]
+        if snippet in topics:
+            continue
+        topics.append(snippet)
+        if len(topics) >= 3:
+            break
+    return {"replies": replies, "topics": topics}
+
+
 class ShiftManager:
     def __init__(
         self,
@@ -372,6 +406,15 @@ class ShiftManager:
                     "reason": "same_role",
                 }
             # 角色与记录不同（含首次启动）都要通知；同角色 tick 已在上方返回。
+            if last:
+                try:
+                    await self._journal_shift(
+                        last,
+                        int(state.get("last_switch_ts") or 0),
+                        int(now.timestamp() * 1000),
+                    )
+                except Exception:
+                    logger.warning("shift journal failed", exc_info=True)
             meta = await self._role_meta(role)
             notify = meta["notify"]
             result = await self._apply(
@@ -414,6 +457,40 @@ class ShiftManager:
                 self._manual_role_id = role.role_id
                 self._manual_until = next_boundary(now)
             return result
+
+    async def _journal_shift(self, role_id: str, since_ms: int, until_ms: int) -> None:
+        """换班时把上一班的活动写成群级记忆，供下一班知道同事最近做了什么。"""
+        role = ROLE_BY_ID.get(role_id)
+        if role is None or since_ms <= 0 or until_ms <= since_ms + 60_000:
+            return
+        rows = await self._db.query(
+            "SELECT role, content FROM messages WHERE ts >= ? AND ts < ? ORDER BY ts DESC LIMIT 80",
+            [since_ms, until_ms],
+        )
+        summary = summarize_shift_messages(rows)
+        if not summary["replies"] and not summary["topics"]:
+            return
+        fact_key = "shift.%s.%d" % (role_id, since_ms)
+        exists = await self._db.query_one("SELECT id FROM group_facts WHERE fact_key = ?", [fact_key])
+        if exists:
+            return
+        bot = await self._bot_getter()
+        groups = self._groups(bot or {})
+        group_id = groups[0] if groups else ""
+        fact = "%s（%s %s–%s）值班回了 %d 条" % (
+            role.name,
+            role.shift_label,
+            role.shift_start,
+            role.shift_end,
+            summary["replies"],
+        )
+        if summary["topics"]:
+            fact += "，聊到" + "、".join("「%s」" % item for item in summary["topics"])
+        await self._writer.sql(
+            "INSERT INTO group_facts (group_id, fact, fact_key, tags_json, confidence, created_at, last_hit_at)"
+            " VALUES (?,?,?,?,?,?,?)",
+            [group_id, fact, fact_key, '["班次"]', 0.9, until_ms, until_ms],
+        )
 
     async def _apply(
         self,
