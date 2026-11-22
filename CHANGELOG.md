@@ -5,7 +5,11 @@
 - 联网检索新增 5 个无需 Key/JS 的回落引擎：Sogou（移动结果页，GBK 自动识别）、360 搜索、头条搜索（JSON `dom`）、Yahoo、Brave HTML；每个引擎独立 parser，解析失败只记日志并继续回落
 - 单引擎超时 3 秒，整次检索仍为 12 秒；结果按 URL 去重（忽略 fragment 与尾斜杠）；新增来源 URL 公网校验，保留 http/https、内网/回环/`.local` 拒绝与逐跳重定向复检
 - smoke S13 改为 Start/Health 必须 enabled、Announce 只需注册（允许 disabled），消除与 S12“公告保持关闭”的矛盾
-- 测试：websurf 23 passed（含 5 个新 parser、回落顺序、解析失败隔离、单引擎超时、GBK 解码、URL 去重）
+- 联网消息含 URL 时先服务端直读（GitHub API 优先，其他公网 URL 走受控 HTML），直读失败才让模型补读；再失败按仓库名/标题搜索；两者都没有就明确说“抓不到 + 原因”，不再贴无关结果或含糊说“查不到”
+- 查询词剔除 URL 与 `@昵称`，GitHub 链接优先用 `owner/repo + tag`；来源只保留目标仓库/目标站点的实读或正文实引结果，无关搜索命中一律丢弃
+- 修复纯文本 `@小梦` / `＠小梦` 未被识别为 `at_me`（OneBot 只有 text 段时）；支持 bot 名称、昵称、`config.at_names/aliases` 与 QQ 号
+- 新增 `CCP_WEB_INSECURE_TLS=1` 仅供本机自签/抓包环境，生产默认校验证书
+- 测试：autoreply_web 20 passed；staging 8788 假 OneBot 原话 e2e 连续 3 次通过（engine=direct_http、elapsed≈1.2s、sources=1）
 
 ## v1.0.6 · 2026-11-21
 

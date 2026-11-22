@@ -7,6 +7,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from ccp.adapters.onebot import OneBotAdapter
 from ccp.api.app import create_app
 from ccp.config import Settings
 
@@ -136,3 +137,84 @@ def test_onebot_dispatch_sends_to_configured_groups(app_client):
     assert command["state"] == "done", command
     assert any(path.endswith("/send_group_msg") for path, _ in calls)
     assert {payload["group_id"] for _, payload in calls} == {111, 222}
+
+
+def _plain_payload(text: str) -> dict:
+    return {
+        "post_type": "message",
+        "message_type": "group",
+        "message_id": 9100,
+        "group_id": 111,
+        "user_id": 555,
+        "self_id": 10001,
+        "time": 1700000000,
+        "sender": {"nickname": "张三"},
+        "message": [{"type": "text", "data": {"text": text}}],
+    }
+
+
+def test_plain_text_at_alias_sets_at_me_and_mentions():
+    bot = {
+        "id": "bot-1",
+        "name": "FakeOneBot",
+        "config": {"self_id": "10001", "at_names": ["小梦"]},
+    }
+    event = OneBotAdapter._received_event(
+        bot,
+        _plain_payload(
+            "https://github.com/EternalNight996/autokill-purge/releases/tag/v1.2.0"
+            " @小梦"
+        ),
+    )
+    body = event["payload"]
+    assert body["at_me"] is True
+    assert "10001" in body["mentions"]
+    assert body["text"].startswith("https://github.com/EternalNight996/autokill-purge")
+
+
+def test_plain_text_at_bot_name_sets_at_me_without_alias_config():
+    bot = {"id": "bot-1", "name": "小梦", "config": {"self_id": "10001"}}
+    event = OneBotAdapter._received_event(bot, _plain_payload("＠小梦，看下这个"))
+    assert event["payload"]["at_me"] is True
+    assert "10001" in event["payload"]["mentions"]
+
+
+def test_plain_text_at_other_user_does_not_trigger():
+    bot = {"id": "bot-1", "name": "小梦", "config": {"self_id": "10001"}}
+    event = OneBotAdapter._received_event(bot, _plain_payload("@阿灯 在吗"))
+    assert event["payload"]["at_me"] is False
+    assert event["payload"]["mentions"] == []
+
+
+def test_onebot_route_persists_plain_text_at_me(app_client):
+    client, app = app_client
+    bot = make_bot(client)
+    event = message_event(message_id=9110)
+    event["message"] = [{"type": "text", "data": {"text": "@QQ小水 这个能退吗"}}]
+    response = client.post(
+        "/api/onebot/event", json=event, headers={"x-onebot-token": "secret"}
+    )
+    assert response.status_code == 200
+    db = app.state.ctx.db
+    deadline = time.time() + 5
+    payload = None
+    while time.time() < deadline:
+        conn = db.connect_read()
+        try:
+            rows = conn.execute(
+                "SELECT payload FROM events WHERE bot_id = ? AND kind = 'message.received'",
+                [bot["id"]],
+            ).fetchall()
+        finally:
+            conn.close()
+        for row in rows:
+            item = json.loads(row["payload"])
+            if item.get("platform_msg_id") == "9110":
+                payload = item
+                break
+        if payload is not None:
+            break
+        time.sleep(0.1)
+    assert payload is not None
+    assert payload["at_me"] is True
+    assert "10001" in payload["mentions"]

@@ -28,7 +28,7 @@ from datetime import datetime
 from html import unescape
 from html.parser import HTMLParser
 from typing import Any, Awaitable, Callable
-from urllib.parse import parse_qs, quote_plus, unquote, urljoin, urlparse
+from urllib.parse import parse_qs, quote, quote_plus, unquote, urljoin, urlparse
 
 import httpx
 
@@ -1021,3 +1021,178 @@ async def research(
             await client.aclose()
     result["elapsed_ms"] = int((time.monotonic() - started) * 1000)
     return result
+
+
+def _github_target_parts(url: str) -> tuple[str, str, str] | None:
+    """``github.com/<owner>/<repo>[/releases/tag/<tag>]`` → 三段；非仓库页返回空。"""
+    parsed = urlparse(str(url or ""))
+    if (parsed.hostname or "").lower() not in {"github.com", "www.github.com"}:
+        return None
+    parts = [unquote(part) for part in parsed.path.split("/") if part]
+    if len(parts) < 2:
+        return None
+    owner, repo = parts[0], parts[1]
+    if repo.endswith(".git"):
+        repo = repo[:-4]
+    if owner.lower() in {
+        "features", "topics", "trending", "search", "settings", "marketplace",
+        "sponsors", "orgs", "collections", "events", "about", "pricing",
+    }:
+        return None
+    tag = ""
+    if len(parts) >= 4 and parts[2] == "releases" and parts[3] == "tag" and len(parts) >= 5:
+        tag = parts[4]
+    return (owner, repo, tag) if owner and repo else None
+
+
+async def _github_read(
+    client: httpx.AsyncClient, url: str, deadline: float
+) -> dict[str, Any] | None:
+    """GitHub API 直读仓库/Release；不依赖网页 HTML 渲染。"""
+    target = _github_target_parts(url)
+    if target is None:
+        return None
+    owner, repo, tag = target
+
+    async def get(path: str) -> dict:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0.2:
+            raise TimeoutError("read_budget_exhausted")
+        resp = await client.get(
+            "https://api.github.com" + path,
+            headers={
+                "User-Agent": _UA,
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+            timeout=max(0.5, remaining),
+        )
+        if resp.status_code >= 400:
+            raise httpx.HTTPStatusError(
+                "github_api_%d" % resp.status_code, request=resp.request, response=resp
+            )
+        data = resp.json()
+        return data if isinstance(data, dict) else {}
+
+    repo_data = await get(f"/repos/{quote(owner, safe='')}/{quote(repo, safe='')}")
+    full_name = str(repo_data.get("full_name") or f"{owner}/{repo}")
+    description = str(repo_data.get("description") or "")
+    title = full_name + ((" · " + description) if description else "")
+    lines = [f"仓库：{full_name}"]
+    if description:
+        lines.append("简介：" + description)
+    if repo_data.get("homepage"):
+        lines.append("主页：" + str(repo_data["homepage"]))
+    topics = repo_data.get("topics") or []
+    if topics:
+        lines.append("标签：" + "、".join(str(item) for item in topics[:10]))
+    if tag:
+        release = await get(
+            f"/repos/{quote(owner, safe='')}/{quote(repo, safe='')}"
+            f"/releases/tags/{quote(tag, safe='')}"
+        )
+        release_name = str(release.get("name") or tag)
+        title = release_name + " · " + full_name
+        lines.extend(
+            [
+                "版本：" + tag,
+                "发布标题：" + release_name,
+                "发布时间：" + str(release.get("published_at") or ""),
+                "发布正文：",
+                str(release.get("body") or ""),
+            ]
+        )
+    return {
+        "ok": True,
+        "url": url,
+        "title": title,
+        "body": "\n".join(lines)[:BODY_CHARS],
+        "engine": "github_api",
+        "error": "",
+        "elapsed_ms": 0,
+    }
+
+
+async def read_url_content(
+    url: str,
+    *,
+    client: httpx.AsyncClient | None = None,
+    resolver: Resolver | None = None,
+    budget_seconds: float = 8.0,
+) -> dict[str, Any]:
+    """直接读一个 URL：GitHub 走 API，其余走受控 HTML 抓取。
+
+    与 ``research`` 不同，这里只读用户明确给出的 URL，不做搜索。GitHub API
+    失败时再尝试一次 HTML；两者都失败则返回 ``ok=False`` 和可读的 ``error``。
+    ``CCP_WEB_INSECURE_TLS=1`` 仅用于本机自签/抓包环境，生产默认关闭。
+    """
+    started = time.monotonic()
+    deadline = started + max(0.5, float(budget_seconds))
+    insecure = os.environ.get("CCP_WEB_INSECURE_TLS", "").strip().lower() in {
+        "1", "true", "yes", "on"
+    }
+    own_client = client is None
+    if client is None:
+        client = httpx.AsyncClient(
+            timeout=max(1.0, float(budget_seconds)),
+            follow_redirects=False,
+            trust_env=False,
+            verify=not insecure,
+            headers={
+                "User-Agent": _UA,
+                "Accept": "application/vnd.github+json, text/html;q=0.9",
+                "Accept-Language": "zh-CN,zh;q=0.9",
+            },
+        )
+    api_error = ""
+    try:
+        try:
+            github = await _github_read(client, url, deadline)
+        except Exception as exc:  # noqa: BLE001 - API 失败再试 HTML
+            github = None
+            api_error = "github:%s" % type(exc).__name__
+        if github is not None:
+            github["elapsed_ms"] = int((time.monotonic() - started) * 1000)
+            return github
+        await validate_url(url, resolver=resolver)
+        raw, final = await _fetch_bytes(
+            client, url, resolver=resolver, deadline=deadline
+        )
+        html = _decode_html(raw)
+        body = html_to_text(html).strip()
+        match = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
+        title = _clean(_strip_tags(match.group(1))) if match else str(final)
+        if not body:
+            return {
+                "ok": False,
+                "url": url,
+                "title": title,
+                "body": "",
+                "engine": "http_html",
+                "error": "empty_body",
+                "elapsed_ms": int((time.monotonic() - started) * 1000),
+            }
+        return {
+            "ok": True,
+            "url": url,
+            "title": title or url,
+            "body": body[:BODY_CHARS],
+            "engine": "http_html",
+            "error": "",
+            "elapsed_ms": int((time.monotonic() - started) * 1000),
+        }
+    except Exception as exc:  # noqa: BLE001 - 直读失败收敛为 ok=False
+        return {
+            "ok": False,
+            "url": url,
+            "title": "",
+            "body": "",
+            "engine": "github_api" if _github_target_parts(url) else "http_html",
+            "error": ";".join(
+                part for part in (api_error, type(exc).__name__) if part
+            ) or "read_failed",
+            "elapsed_ms": int((time.monotonic() - started) * 1000),
+        }
+    finally:
+        if own_client:
+            await client.aclose()

@@ -15,22 +15,363 @@ import asyncio
 import json
 import logging
 import random
+import re
 import time
+from contextvars import ContextVar
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 import httpx
 
 from ..ids import new_id, now_ms
 from .humanize import build_segments, split_reply
-from .websurf import build_web_context, needs_web, research
+from .websurf import URL_RE, build_web_context, needs_web, read_url_content, research
 from .strategies import RateLimiter, StrategyStore, decide, is_question
 
 logger = logging.getLogger(__name__)
 
-NEED_WEB_MARKERS = (
-    "查不到", "无法联网", "没有实时", "不知道最新", "没有联网",
-    "无法查看实时", "无法获取实时", "没有最新",
+# DeepSeek Chat Completions 服务端工具：搜索与读链接均不计费，只算 token。
+SERVER_TOOLS = (
+    {"type": "deepseek_web_search", "name": "deepseek_web_search"},
+    {"type": "deepseek_read_url", "name": "deepseek_read_url"},
 )
+READ_URL_TOOLS = ({"type": "deepseek_read_url", "name": "deepseek_read_url"},)
+WEB_NOTICE_SECONDS = 3.0
+WEB_DEADLINE_SECONDS = 15.0
+WEB_NOTICE_TEXT = "正在联网搜索，请耐心等待"
+WEB_TIMEOUT_TEXT = "这次联网查询超时了，我先不编造；你稍后再问我一次。"
+WEB_TIMEOUT_PLAIN = "这次回复超时了，稍后再试。"
+
+_URL_TRAIL = ".,;:!?)]}'\"，。；：！？）】》"
+_READ_FAIL_STATUS = {"failed", "error", "cancelled", "canceled", "timeout", "blocked"}
+_FETCH_FAIL_MARKERS = (
+    "查不到",
+    "搜不到",
+    "无法访问",
+    "无法读取",
+    "无法打开",
+    "打不开",
+    "抓不到",
+    "链接失效",
+    "没有权限",
+    "不能访问",
+)
+_CURRENT_SESSION: ContextVar[str] = ContextVar("ccp_ai_session", default="")
+
+
+def extract_urls(text: str, limit: int = 3) -> list[str]:
+    """提取消息里的 http(s) 链接，去掉尾标点，最多保留前 ``limit`` 个。"""
+    out: list[str] = []
+    for match in URL_RE.finditer(str(text or "")):
+        # URL_RE 会吞掉紧跟的中文，先在中文字符/中文标点处截断。
+        url = re.split(r"[\u4e00-\u9fff，。；：！？、）】》]", match.group(0), maxsplit=1)[0]
+        url = url.rstrip(_URL_TRAIL)
+        if url and url not in out:
+            out.append(url)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _normalize_url(url: str) -> str:
+    parsed = urlparse(str(url or ""))
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        return ""
+    return f"{parsed.scheme.lower()}://{parsed.netloc.lower()}{parsed.path.rstrip('/')}"
+
+
+def reply_cites(reply: str, url: str) -> bool:
+    """正文是否已写出该 URL（忽略 query/fragment 与 http/https）。"""
+    clean = _normalize_url(url)
+    if not clean:
+        return False
+    if clean in (reply or ""):
+        return True
+    alt = clean.replace("https://", "http://", 1) if clean.startswith("https://") else clean.replace("http://", "https://", 1)
+    return alt in (reply or "")
+
+
+def _github_repo_parts(url: str) -> tuple[str, str] | None:
+    """``github.com/<owner>/<repo>`` → ``(owner, repo)``；非仓库页返回空。"""
+    parsed = urlparse(str(url or ""))
+    host = (parsed.hostname or "").lower()
+    if host not in {"github.com", "www.github.com"}:
+        return None
+    parts = [unquote(part) for part in parsed.path.split("/") if part]
+    if len(parts) < 2:
+        return None
+    owner, repo = parts[0], parts[1]
+    if repo.endswith(".git"):
+        repo = repo[:-4]
+    if owner.lower() in {
+        "features", "topics", "trending", "search", "settings", "marketplace",
+        "sponsors", "orgs", "collections", "events", "about", "pricing",
+    }:
+        return None
+    return (owner, repo) if owner and repo else None
+
+
+def source_matches_target(source_url: str, target_url: str) -> bool:
+    """来源是否与用户给出的目标链接同一仓库/同一站点。"""
+    source = str(source_url or "")
+    target = str(target_url or "")
+    source_key = _normalize_url(source)
+    target_key = _normalize_url(target)
+    if not source_key or not target_key:
+        return False
+    if source_key == target_key:
+        return True
+    source_repo = _github_repo_parts(source)
+    target_repo = _github_repo_parts(target)
+    if target_repo is not None:
+        return source_repo == target_repo
+    source_host = (urlparse(source).hostname or "").lower().removeprefix("www.")
+    target_host = (urlparse(target).hostname or "").lower().removeprefix("www.")
+    if not source_host or source_host != target_host:
+        return False
+    base_path = urlparse(target).path.rstrip("/")
+    source_path = urlparse(source).path.rstrip("/")
+    return not base_path or source_path.startswith(base_path)
+
+
+def filter_sources(sources: list[dict], targets: list[str] | None) -> list[dict]:
+    """有目标链接时，只保留目标仓库/目标站点内的来源。"""
+    if not targets:
+        return list(sources or [])
+    out: list[dict] = []
+    for item in sources or []:
+        url = str(item.get("url") or "")
+        if url and any(source_matches_target(url, target) for target in targets):
+            out.append(item)
+    return out
+
+
+def _clean_query_text(text: str) -> str:
+    raw = str(text or "")
+    for url in extract_urls(raw, 99):
+        raw = raw.replace(url, " ")
+    raw = re.sub(r"[@＠]\s*[^\s@，。；：！？、）】》]+", " ", raw)
+    raw = re.sub(r"\s+", " ", raw).strip(" \t\r\n,.;:!?，。；：！？、")
+    return raw[:200]
+
+
+def build_query(text: str, urls: list[str] | None = None) -> str:
+    """检索词：优先仓库名/版本号，再拼用户问题；剔除 URL 与 @昵称。"""
+    targets = extract_urls(text) if urls is None else list(urls)
+    raw = _clean_query_text(text)
+    if targets:
+        repo = _github_repo_parts(targets[0])
+        if repo is not None:
+            pieces = [f"{repo[0]}/{repo[1]}"]
+            tag = re.search(r"/releases/tag/([^/?#]+)", targets[0])
+            if tag:
+                pieces.append(unquote(tag.group(1)))
+            if raw:
+                pieces.append(raw)
+            return " ".join(pieces)[:200]
+        return raw or targets[0][:200]
+    return raw
+
+
+def successful_reads(calls: list[dict], targets: list[str] | None = None) -> list[dict]:
+    """工具调用里真正读完、且命中用户目标链接的 read_link。"""
+    out: list[dict] = []
+    for call in calls or []:
+        if call.get("kind") != "read_link":
+            continue
+        status = str(call.get("status") or "").lower()
+        if status in _READ_FAIL_STATUS:
+            continue
+        url = str(call.get("url") or "")
+        if not url:
+            continue
+        if targets and not any(source_matches_target(url, target) for target in targets):
+            continue
+        out.append(call)
+    return out
+
+
+def looks_like_fetch_failure(reply: str) -> bool:
+    text = str(reply or "")
+    return any(marker in text for marker in _FETCH_FAIL_MARKERS)
+
+
+def url_fetch_failed(reason: str) -> str:
+    """直读和按名搜索都失败时的明确降级，不允许编内容。"""
+    raw = str(reason or "").lower()
+    if "timeout" in raw:
+        detail = "读取超时"
+    elif "404" in raw:
+        detail = "页面不存在（404）"
+    elif "403" in raw:
+        detail = "页面拒绝访问（403）"
+    elif "no_results" in raw or "no_relevant_source" in raw:
+        detail = "按仓库名搜索也没有找到对应页面"
+    elif "unsafe" in raw or "dns" in raw:
+        detail = "链接地址无法安全访问"
+    else:
+        detail = "页面直读没有返回内容"
+    return f"这个链接我抓不到，原因是{detail}。我先不编内容；你把仓库名或页面标题发我，我再按名字搜。"
+
+
+def narrow_research(result: dict, targets: list[str] | None) -> dict:
+    """把检索结果收敛到目标仓库/站点；不相关的结果一律不进上下文。"""
+    if not targets or not result:
+        return result or {}
+    narrowed = dict(result)
+    sources = filter_sources(list(result.get("sources") or []), targets)
+    if not sources:
+        narrowed.update(
+            {
+                "ok": False,
+                "sources": [],
+                "body": "",
+                "block": "",
+                "error": ";".join(
+                    part
+                    for part in (str(result.get("error") or ""), "no_relevant_source")
+                    if part
+                ),
+            }
+        )
+        return narrowed
+    narrowed["sources"] = sources[:3]
+    narrowed["body"] = ""
+    narrowed["block"] = strict_source_block(str(result.get("query") or ""), sources)
+    return narrowed
+
+
+def strict_source_block(query: str, sources: list[dict]) -> str:
+    lines = ["【联网检索结果】", "查询词：%s" % query, "来源："]
+    for index, item in enumerate(sources[:3], 1):
+        lines.append("%d. %s" % (index, item.get("title") or item.get("url")))
+        lines.append("   %s" % item.get("url"))
+        snippet = str(item.get("snippet") or "")
+        if snippet:
+            lines.append("   %s" % snippet[:300])
+    return "\n".join(lines)
+
+
+def parse_server_tool_calls(message: dict) -> list[dict]:
+    """把 ``message.server_tool_calls`` 展平成可测试的 call 列表。"""
+    calls: list[dict] = []
+    for group in (message or {}).get("server_tool_calls") or []:
+        if not isinstance(group, dict):
+            continue
+        for raw in group.get("calls") or []:
+            if not isinstance(raw, dict):
+                continue
+            page = raw.get("page") if isinstance(raw.get("page"), dict) else {}
+            action = raw.get("action") if isinstance(raw.get("action"), dict) else {}
+            sources: list[dict] = []
+            for src in raw.get("sources") or []:
+                if isinstance(src, dict) and src.get("url"):
+                    sources.append(
+                        {
+                            "url": str(src.get("url") or ""),
+                            "title": str(src.get("title") or ""),
+                            "published_at": src.get("published_at"),
+                        }
+                    )
+            calls.append(
+                {
+                    "type": str(raw.get("type") or ""),
+                    "kind": str(raw.get("kind") or ""),
+                    "status": str(raw.get("status") or ""),
+                    "action": action,
+                    "page": page,
+                    "url": str(page.get("url") or action.get("url") or ""),
+                    "title": str(page.get("title") or ""),
+                    "published_at": page.get("published_at"),
+                    "sources": sources,
+                }
+            )
+    return calls
+
+
+def sources_from_tool_calls(
+    calls: list[dict], reply: str, targets: list[str] | None = None
+) -> list[dict]:
+    """来源只取实际读过的目标 URL，或正文真正引用且与目标相关的 search 命中。"""
+    out: list[dict] = []
+    seen: set[str] = set()
+    for call in calls:
+        if call.get("kind") == "read_link":
+            url = str(call.get("url") or "")
+            key = _normalize_url(url)
+            if (
+                url
+                and key
+                and str(call.get("status") or "").lower() not in _READ_FAIL_STATUS
+                and key not in seen
+                and (not targets or any(source_matches_target(url, target) for target in targets))
+            ):
+                seen.add(key)
+                out.append({"url": url, "title": str(call.get("title") or "")})
+        elif call.get("kind") == "search":
+            for src in call.get("sources") or []:
+                url = str(src.get("url") or "")
+                key = _normalize_url(url)
+                if (
+                    url
+                    and key
+                    and key not in seen
+                    and reply_cites(reply, url)
+                    and (not targets or any(source_matches_target(url, target) for target in targets))
+                ):
+                    seen.add(key)
+                    out.append({"url": url, "title": str(src.get("title") or "")})
+    return filter_sources(out, targets)[:3]
+
+
+def sources_from_research(
+    result: dict, reply: str, targets: list[str] | None = None
+) -> list[dict]:
+    """降级路径只回填正文真正引用、且与目标链接相关的搜索命中。"""
+    out: list[dict] = []
+    seen: set[str] = set()
+    for item in (result or {}).get("sources") or []:
+        url = str(item.get("url") or "")
+        key = _normalize_url(url)
+        if (
+            url
+            and key
+            and key not in seen
+            and reply_cites(reply, url)
+            and (not targets or any(source_matches_target(url, target) for target in targets))
+        ):
+            seen.add(key)
+            out.append({"url": url, "title": str(item.get("title") or "")})
+    return filter_sources(out, targets)[:3]
+
+
+def strip_source_lines(reply: str) -> str:
+    """删掉模型自己写的来源行，统一由代码按实际工具结果回填。"""
+    lines = [
+        line
+        for line in str(reply or "").splitlines()
+        if not re.match(
+            r"^\s*(?:来源|参考|参考资料|引用|sources?)\s*[:：]", line, re.I
+        )
+    ]
+    return "\n".join(lines).strip()
+
+
+def append_sources(reply: str, sources: list[dict]) -> str:
+    if not sources:
+        return reply
+    urls: list[str] = []
+    seen: set[str] = set()
+    for item in sources:
+        url = str(item.get("url") or "")
+        key = _normalize_url(url)
+        if url and key and key not in seen:
+            seen.add(key)
+            urls.append(url)
+    fresh = [url for url in urls if not reply_cites(reply, url)]
+    if not fresh:
+        return reply
+    return reply.rstrip() + "\n来源：" + " ".join(fresh[:3])
 
 
 def _read_env_key(path: str, name: str) -> str:
@@ -148,23 +489,54 @@ class AutoReply:
         history.reverse()
 
         started = time.monotonic()
+        web_expected = self._web_expected(bot, text)
+        passive = (not is_group) or bool(payload.get("at_me")) or is_question(text)
+        token = _CURRENT_SESSION.set(session_id)
+        chat_task = asyncio.create_task(self._chat(bot, history, text, chat_prompt))
+        logger.debug("chat task created session=%s history=%d", session_id, len(history))
         try:
-            reply, tokens_in, tokens_out = await self._chat(bot, history, text, chat_prompt)
+            done, _pending = await asyncio.wait({chat_task}, timeout=WEB_NOTICE_SECONDS)
+            if not done and web_expected and passive:
+                await self._send_notice(bot, session_id, WEB_NOTICE_TEXT)
+            remaining = max(0.1, WEB_DEADLINE_SECONDS - (time.monotonic() - started))
+            reply, tokens_in, tokens_out = await asyncio.wait_for(chat_task, timeout=remaining)
+        except asyncio.TimeoutError:
+            chat_task.cancel()
+            try:
+                await chat_task
+            except (asyncio.CancelledError, Exception):
+                pass
+            reply = WEB_TIMEOUT_TEXT if web_expected else WEB_TIMEOUT_PLAIN
+            tokens_in, tokens_out = 0, 0
+            try:
+                await self._ingest.emit(
+                    [
+                        {
+                            "ts": now_ms(),
+                            "bot_id": bot["id"],
+                            "platform": bot["platform"],
+                            "kind": "web.timeout",
+                            "session_id": session_id,
+                            "trace_id": new_id("tr"),
+                            "level": "warn",
+                            "payload": {
+                                "query": build_query(text)[:120],
+                                "deadline_seconds": WEB_DEADLINE_SECONDS,
+                                "elapsed_ms": int((time.monotonic() - started) * 1000),
+                            },
+                        }
+                    ]
+                )
+            except Exception:
+                logger.debug("web.timeout emit failed", exc_info=True)
         except Exception:
             logger.exception("ai reply failed")
             return
+        finally:
+            _CURRENT_SESSION.reset(token)
         latency_ms = int((time.monotonic() - started) * 1000)
         if not reply:
             return
-        if is_group and is_question(text):
-            cfg = bot.get("config") or {}
-            web_on = bool(getattr(self._settings, "web_search", False))
-            if isinstance(cfg.get("web_search"), bool):
-                web_on = bool(cfg["web_search"])
-            if web_on and any(marker in reply for marker in NEED_WEB_MARKERS):
-                retry = await self._chat(bot, history, text, chat_prompt, force_web=True)
-                if retry:
-                    reply = retry
 
         adapter = self._adapter_getter()
         if adapter is None:
@@ -256,6 +628,180 @@ class AutoReply:
         )
         return base, model, key
 
+    def _web_enabled(self, bot: dict | None) -> bool:
+        cfg = (bot or {}).get("config") or {}
+        value = bool(getattr(self._settings, "web_search", False))
+        if isinstance(cfg.get("web_search"), bool):
+            value = bool(cfg["web_search"])
+        return value
+
+    def _web_expected(self, bot: dict | None, text: str) -> bool:
+        return bool(self._web_enabled(bot) and (extract_urls(text) or needs_web(text)))
+
+    async def _send_notice(self, bot: dict, session_id: str, text: str) -> None:
+        adapter = self._adapter_getter()
+        if adapter is None:
+            return
+        try:
+            await adapter.invoke(
+                "message.send",
+                bot,
+                {
+                    "text": text,
+                    "session_id": session_id,
+                    "segments": build_segments(text),
+                },
+                command_id=None,
+            )
+            await self._ingest.emit(
+                [
+                    {
+                        "ts": now_ms(),
+                        "bot_id": bot["id"],
+                        "platform": bot.get("platform") or "qq",
+                        "kind": "web.notice",
+                        "session_id": session_id,
+                        "trace_id": new_id("tr"),
+                        "level": "info",
+                        "payload": {"text": text},
+                    }
+                ]
+            )
+        except Exception:
+            logger.debug("web notice send failed", exc_info=True)
+
+    async def _post_chat(self, base: str, key: str, payload: dict) -> dict:
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            resp = await client.post(
+                f"{base}/chat/completions",
+                headers={
+                    "content-type": "application/json",
+                    "authorization": f"Bearer {key}",
+                },
+                json=payload,
+            )
+            resp.raise_for_status()
+            return resp.json()
+
+    async def _emit_web_events(
+        self,
+        *,
+        bot: dict,
+        query: str,
+        calls: list[dict],
+        sources: list[dict],
+        elapsed_ms: int,
+        research_result: dict | None,
+        expect_direct: bool = False,
+        read_ok: bool = False,
+        error: str = "",
+        fallback_used: bool = False,
+        engine: str = "",
+    ) -> None:
+        session_id = _CURRENT_SESSION.get()
+        events: list[dict] = []
+        for call in calls:
+            events.append(
+                {
+                    "ts": now_ms(),
+                    "bot_id": bot["id"],
+                    "platform": bot.get("platform") or "qq",
+                    "kind": "web.tool",
+                    "session_id": session_id,
+                    "trace_id": new_id("tr"),
+                    "level": "info",
+                    "payload": {
+                        "tool": call.get("type") or "",
+                        "kind": call.get("kind") or "",
+                        "action": call.get("action") or {},
+                        "url": call.get("url") or "",
+                        "title": call.get("title") or "",
+                        "published_at": call.get("published_at"),
+                        "status": call.get("status") or "",
+                        "sources": len(call.get("sources") or []),
+                        "elapsed_ms": elapsed_ms,
+                    },
+                }
+            )
+        if fallback_used and research_result is not None:
+            events.append(
+                {
+                    "ts": now_ms(),
+                    "bot_id": bot["id"],
+                    "platform": bot.get("platform") or "qq",
+                    "kind": "web.search",
+                    "session_id": session_id,
+                    "trace_id": new_id("tr"),
+                    "level": "info",
+                    "payload": {
+                        "query": str(research_result.get("query") or query)[:120],
+                        "ok": bool(sources),
+                        "engine": research_result.get("engine") or "websurf",
+                        "sources": len(sources),
+                        "tool_calls": len(calls),
+                        "elapsed_ms": research_result.get("elapsed_ms") or elapsed_ms,
+                        "error": error or research_result.get("error") or "",
+                        "fallback": True,
+                        "direct_read": bool(read_ok),
+                    },
+                }
+            )
+        elif calls or expect_direct:
+            events.append(
+                {
+                    "ts": now_ms(),
+                    "bot_id": bot["id"],
+                    "platform": bot.get("platform") or "qq",
+                    "kind": "web.search",
+                    "session_id": session_id,
+                    "trace_id": new_id("tr"),
+                    "level": "info",
+                    "payload": {
+                        "query": query[:120],
+                        "ok": bool(sources),
+                        "engine": engine
+                        or (
+                            "direct_http"
+                            if any(call.get("type") == "http_read" for call in calls)
+                            else "deepseek_tools"
+                        ),
+                        "sources": len(sources),
+                        "tool_calls": len(calls),
+                        "elapsed_ms": elapsed_ms,
+                        "error": error
+                        or ("" if sources else ("direct_read_failed" if expect_direct else "no_cited_source")),
+                        "direct_read": bool(read_ok),
+                    },
+                }
+            )
+        elif research_result is not None:
+            events.append(
+                {
+                    "ts": now_ms(),
+                    "bot_id": bot["id"],
+                    "platform": bot.get("platform") or "qq",
+                    "kind": "web.search",
+                    "session_id": session_id,
+                    "trace_id": new_id("tr"),
+                    "level": "info",
+                    "payload": {
+                        "query": str(research_result.get("query") or query)[:120],
+                        "ok": bool(research_result.get("ok")),
+                        "engine": research_result.get("engine") or "websurf",
+                        "sources": len(research_result.get("sources") or []),
+                        "tool_calls": 0,
+                        "elapsed_ms": research_result.get("elapsed_ms") or elapsed_ms,
+                        "error": research_result.get("error") or "",
+                        "fallback": True,
+                    },
+                }
+            )
+        if events:
+            try:
+                await self._ingest.emit(events)
+            except Exception:
+                logger.debug("web events emit failed", exc_info=True)
+
     async def _chat(
         self,
         bot: dict,
@@ -264,10 +810,24 @@ class AutoReply:
         extra_prompt: str = "",
         *,
         force_web: bool = False,
+        proactive: bool = False,
     ) -> tuple[str, int, int]:
         base, model, key = self._llm_cfg_for(bot)
         base = base.rstrip("/")
         persona = bot.get("persona") or "你是 QQ 群里的助手。"
+        use_web = self._web_enabled(bot)
+        urls = extract_urls(text, 3)
+        query = build_query(text, urls)
+        web_expected = bool(use_web and (urls or force_web or needs_web(text) or proactive))
+        logger.debug(
+            "chat start bot=%s base=%s model=%s urls=%d web=%s query=%s",
+            (bot or {}).get("id"),
+            base,
+            model,
+            len(urls),
+            web_expected,
+            query[:80],
+        )
         system = (
             persona
             + "\n\n你在 QQ 群/私聊里回复消息：先给结论，1-3 句，口语化，"
@@ -275,14 +835,89 @@ class AutoReply:
             + "\n你由后台配置的 " + model + " 模型驱动；如果被问到模型，"
             "直接回答 " + model + "，不要声称是其他厂商的模型。"
         )
+        if use_web:
+            system += (
+                "\n\n你有联网能力：可以读取用户给出的链接、搜索最新信息。"
+                "不得声称自己无法联网。"
+            )
+        if proactive and use_web:
+            system += (
+                "\n你现在是主动发言；只有涉及实时信息时才先调用 deepseek_web_search，"
+                "不得声称无法联网。"
+            )
+        direct: dict | None = None
+        if urls and use_web:
+            try:
+                direct = await read_url_content(urls[0], budget_seconds=5.0)
+            except Exception:
+                logger.debug("direct url read failed", exc_info=True)
+                direct = None
+            logger.info(
+                "direct url read url=%s ok=%s engine=%s chars=%d error=%s",
+                urls[0],
+                bool(direct and direct.get("ok")),
+                (direct or {}).get("engine"),
+                len(str((direct or {}).get("body") or "")),
+                (direct or {}).get("error"),
+            )
+        direct_ok = bool(direct and direct.get("ok"))
+        direct_call = (
+            {
+                "type": "http_read",
+                "kind": "read_link",
+                "status": "completed",
+                "action": {"type": "read_link", "url": str(direct.get("url") or urls[0])},
+                "page": {
+                    "url": str(direct.get("url") or urls[0]),
+                    "title": str(direct.get("title") or ""),
+                },
+                "url": str(direct.get("url") or urls[0]),
+                "title": str(direct.get("title") or ""),
+                "published_at": None,
+                "sources": [],
+            }
+            if direct_ok
+            else None
+        )
+        if urls and web_expected:
+            if direct_ok:
+                system += (
+                    "\n用户消息里有 %d 个链接，服务端已直读第一个：%s。"
+                    "正文已附在下面；只依据该页面回答，不要调用工具或搜索整条原文，"
+                    "不要提无关仓库、视频或搜索命中。"
+                    % (len(urls), urls[0])
+                )
+            else:
+                system += (
+                    "\n用户消息里有 %d 个链接，最多读取前 3 个：%s。"
+                    "必须先调用 deepseek_read_url 读取页面；"
+                    "禁止把整条消息或 URL 当搜索词，也不要在读到页面前改用网页搜索。"
+                    % (len(urls), "、".join(urls))
+                )
+            if len(extract_urls(text, 99)) > 3:
+                system += "\n其余链接不要读取。"
+        elif urls:
+            system += (
+                "\n用户消息里有链接，但当前未开启联网；不要编造页面内容，"
+                "明确说明本次没有联网读取。"
+            )
+        if web_expected:
+            system += (
+                "\n使用联网结果时，回答最后必须单独一行写「来源：<完整URL>」，"
+                "URL 必须来自本次实际读取/搜索结果；没有实际来源就不要写「来源：」，不要编造来源。"
+            )
+            if urls:
+                system += (
+                    "\n如果这是 GitHub 链接，先用一句话说明项目名称与定位"
+                    "（从页面标题/仓库简介提取），再列 2-3 条版本要点；不要说查不到。"
+                    "\n只依据实际读到的这个页面回答，不要提无关仓库、视频或搜索命中。"
+                )
         if extra_prompt:
             system += "\n\n会话专属要求：" + extra_prompt
-        weather_used = False
         try:
             from .weather import guess_city, wants_weather, weather_report
 
             if wants_weather(text):
-                weather_used = True
                 city = guess_city(text)
                 report = await weather_report(city) if city else ""
                 if report:
@@ -301,38 +936,17 @@ class AutoReply:
                     )
         except Exception:
             logger.debug("weather tool failed", exc_info=True)
-        web_sources: list[dict] = []
-        use_web = bool(getattr(self._settings, "web_search", False))
-        bot_cfg = bot.get("config") or {}
-        if isinstance(bot_cfg.get("web_search"), bool):
-            use_web = bool(bot_cfg["web_search"])
-        if use_web and not weather_used and (force_web or needs_web(text)):
-            try:
-                result = await research(text, budget_seconds=8.0, api_key=key, api_base=base)
-                system += build_web_context(result)
-                web_sources = list(result.get("sources") or [])
-                await self._ingest.emit(
-                    [
-                        {
-                            "ts": now_ms(),
-                            "bot_id": bot["id"],
-                            "platform": bot.get("platform") or "qq",
-                            "kind": "web.search",
-                            "session_id": "",
-                            "level": "info",
-                            "payload": {
-                                "query": str(result.get("query") or "")[:120],
-                                "ok": bool(result.get("ok")),
-                                "engine": result.get("engine") or "",
-                                "sources": len(result.get("sources") or []),
-                                "elapsed_ms": result.get("elapsed_ms"),
-                                "error": result.get("error") or "",
-                            },
-                        }
-                    ]
-                )
-            except Exception:
-                logger.exception("web research failed")
+        if direct_ok:
+            system += (
+                "\n\n【已直读用户链接】\n标题："
+                + str(direct.get("title") or "")
+                + "\nURL："
+                + str(direct.get("url") or urls[0])
+                + "\n正文摘录：\n"
+                + str(direct.get("body") or "")[:3000]
+                + "\n\n回答要求：只依据以上页面内容；先用一句话说明项目/页面是什么，"
+                "再给 2-3 条要点；不要提无关仓库、视频或搜索命中；不要再说查不到。"
+            )
         messages = [{"role": "system", "content": system}]
         for row in history[-self._settings.ai_history :]:
             role = "assistant" if row.get("role") == "assistant" else "user"
@@ -341,49 +955,282 @@ class AutoReply:
                 messages.append({"role": role, "content": content})
         messages.append({"role": "user", "content": text})
 
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            resp = await client.post(
-                f"{base}/chat/completions",
-                headers={
-                    "content-type": "application/json",
-                    "authorization": f"Bearer {key}",
-                },
-                json={
-                    "model": model,
-                    "messages": messages,
-                    "temperature": 0.8,
-                    "max_tokens": self._settings.ai_max_tokens,
-                },
-            )
-            resp.raise_for_status()
-            data = resp.json()
-        choice = (data.get("choices") or [{}])[0]
-        reply = str((choice.get("message") or {}).get("content") or "").strip()
-        usage = data.get("usage") or {}
-        import time as _time
+        payload: dict = {
+            "model": model,
+            "messages": messages,
+            "temperature": 0.8,
+            "max_tokens": self._settings.ai_max_tokens,
+        }
+        if web_expected and not direct_ok:
+            # 服务端直读失败时才让模型补读；有 URL 时只下发直读工具并强制调用，
+            # 模型没有“把整条原文当搜索词”的机会。
+            payload["tools"] = list(READ_URL_TOOLS if urls else SERVER_TOOLS)
+            if urls:
+                payload["tool_choice"] = "required"
+        started = time.monotonic()
+        research_result: dict | None = None
+        web_mode = "direct" if direct_ok else "none"
+        calls: list[dict] = [direct_call] if direct_call else []
+        read_ok = direct_ok
+        fetch_error = ""
+        data: dict = {}
+        logger.debug("chat posting tools=%d messages=%d", len(payload.get("tools") or []), len(payload.get("messages") or []))
+        try:
+            data = await self._post_chat(base, key, payload)
+            logger.debug("chat posted id=%s", data.get("id"))
+        except httpx.HTTPStatusError as exc:
+            if not web_expected or exc.response.status_code != 400:
+                raise
+            if payload.pop("tool_choice", None) is not None:
+                # 老网关不认 tool_choice：去掉强制后再试一次，仍走“直读/按名搜索”判定。
+                logger.warning("deepseek tool_choice rejected (400); retry without force")
+                data = await self._post_chat(base, key, payload)
+                logger.info("chat posted id=%s", data.get("id"))
+            else:
+                logger.warning("deepseek server tools rejected (400); fallback to websurf")
+                payload.pop("tools", None)
+                research_result = narrow_research(
+                    await research(query, budget_seconds=4.0, api_key=key, api_base=base),
+                    urls,
+                )
+                if urls and not research_result.get("sources"):
+                    fetch_error = "server_tools_400;search:" + str(
+                        research_result.get("error") or "no_results"
+                    )
+                    reply = url_fetch_failed(fetch_error)
+                    elapsed_ms = int((time.monotonic() - started) * 1000)
+                    await self._emit_web_events(
+                        bot=bot,
+                        query=query,
+                        calls=[],
+                        sources=[],
+                        elapsed_ms=elapsed_ms,
+                        research_result=research_result,
+                        expect_direct=True,
+                        read_ok=False,
+                        error=fetch_error,
+                        fallback_used=True,
+                    )
+                    self.last_call = self._last_call_payload(
+                        base=base, model=model, data=data, reply=reply,
+                        latency_ms=elapsed_ms, calls=[], web_mode="failed",
+                    )
+                    self.last_web = {
+                        "mode": "failed",
+                        "query": query,
+                        "tool_calls": [],
+                        "sources": [],
+                        "error": fetch_error,
+                        "elapsed_ms": elapsed_ms,
+                    }
+                    return reply, 0, 0
+                context = (
+                    strict_source_block(query, list(research_result.get("sources") or []))
+                    if urls
+                    else build_web_context(research_result)
+                )
+                system += "\n\n" + context
+                payload["messages"] = [{"role": "system", "content": system}] + messages[1:]
+                payload["temperature"] = 0.3
+                data = await self._post_chat(base, key, payload)
+                web_mode = "fallback"
 
-        self.last_call = {
-            "ts": int(_time.time() * 1000),
-            "reply": reply[:80],
-            "base": base,
-            "request_model": model,
-            "response_model": data.get("model"),
-            "response_id": data.get("id"),
-            "system_fingerprint": data.get("system_fingerprint"),
-            "latency_ms": None,
+        choice = (data.get("choices") or [{}])[0]
+        message = choice.get("message") or {}
+        reply = str(message.get("content") or "").strip()
+        parsed_calls = parse_server_tool_calls(message)
+        calls = ([direct_call] if direct_call else []) + parsed_calls
+        read_ok = bool(successful_reads(calls, urls)) if urls else False
+        logger.info(
+            "llm response id=%s reply_chars=%d calls=%s read_ok=%s",
+            data.get("id"),
+            len(reply),
+            [str(call.get("kind") or call.get("type") or "") + ":" + str(call.get("status") or "") for call in calls],
+            read_ok,
+        )
+        if direct_ok:
+            web_mode = "direct"
+        elif read_ok:
+            web_mode = "tools"
+
+        # 模型没读链接就作答：先按仓库名/标题搜，搜到只喂目标结果；连搜索也没有就明确报抓取失败。
+        if urls and not read_ok and web_mode != "fallback":
+            logger.info("url present but no read_link; fallback search query=%s", query)
+            research_result = narrow_research(
+                await research(query, budget_seconds=4.0, api_key=key, api_base=base),
+                urls,
+            )
+            logger.info(
+                "url fallback search query=%s ok=%s sources=%d error=%s",
+                query,
+                research_result.get("ok"),
+                len(research_result.get("sources") or []),
+                research_result.get("error"),
+            )
+            if research_result.get("sources"):
+                context = strict_source_block(query, list(research_result["sources"]))
+                retry_system = (
+                    system
+                    + "\n\n"
+                    + context
+                    + "\n必须只依据以上检索结果回答，并在最后单独一行写出「来源：<URL>」。"
+                )
+                retry_payload = dict(payload)
+                retry_payload.pop("tools", None)
+                retry_payload["messages"] = [
+                    {"role": "system", "content": retry_system}
+                ] + messages[1:]
+                retry_payload["temperature"] = 0.2
+                data2 = await self._post_chat(base, key, retry_payload)
+                reply2 = str(
+                    ((data2.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+                ).strip()
+                if reply2:
+                    data = data2
+                    reply = reply2
+                    calls2 = parse_server_tool_calls(
+                        (data2.get("choices") or [{}])[0].get("message") or {}
+                    )
+                    if calls2:
+                        calls.extend(calls2)
+                web_mode = "fallback"
+            else:
+                fetch_error = "direct_read_failed;search:" + str(
+                    research_result.get("error") or "no_results"
+                )
+                reply = url_fetch_failed(fetch_error)
+                web_mode = "failed"
+
+        # 读到了页面但模型仍说“查不到”：带页面标题再给一次机会，禁止用查不到糊过去。
+        if urls and read_ok and looks_like_fetch_failure(reply):
+            read_call = successful_reads(calls, urls)[0]
+            title = str(read_call.get("title") or read_call.get("url") or "")
+            logger.info("read succeeded but reply looks failed; retry once title=%s", title)
+            retry_system = (
+                system
+                + "\n\n注意：deepseek_read_url 已成功读取目标页面（标题："
+                + title
+                + "）。必须基于该页面内容回答；禁止说查不到，禁止改用搜索。"
+            )
+            retry_payload = dict(payload)
+            retry_payload["messages"] = [
+                {"role": "system", "content": retry_system}
+            ] + messages[1:]
+            retry_payload["temperature"] = 0.2
+            data3 = await self._post_chat(base, key, retry_payload)
+            reply3 = str(
+                ((data3.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+            ).strip()
+            if reply3:
+                data = data3
+                reply = reply3
+                calls3 = parse_server_tool_calls(
+                    (data3.get("choices") or [{}])[0].get("message") or {}
+                )
+                if calls3:
+                    calls.extend(calls3)
+            if looks_like_fetch_failure(reply):
+                reply = (
+                    "页面已经读到（标题："
+                    + title
+                    + "），但这次没整理出内容。你再问一次，或直接看页面。"
+                )
+                fetch_error = "model_no_summary_after_read"
+
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        if urls:
+            read_sources = (
+                sources_from_tool_calls(successful_reads(calls, urls), reply, targets=urls)
+                if read_ok
+                else []
+            )
+            if read_sources:
+                sources = read_sources
+            elif research_result is not None:
+                sources = sources_from_research(research_result, reply, targets=urls)
+                if not sources and research_result.get("sources") and web_mode == "fallback":
+                    sources = list(research_result["sources"])[:1]
+            else:
+                sources = []
+        elif calls:
+            sources = sources_from_tool_calls(calls, reply)
+        elif research_result is not None:
+            sources = sources_from_research(research_result, reply)
+        else:
+            sources = []
+        if web_expected:
+            reply = strip_source_lines(reply)
+            if sources and not proactive:
+                reply = append_sources(reply, sources)
+        await self._emit_web_events(
+            bot=bot,
+            query=query,
+            calls=calls,
+            sources=sources,
+            elapsed_ms=elapsed_ms,
+            research_result=research_result,
+            expect_direct=bool(urls),
+            read_ok=read_ok,
+            error=fetch_error,
+            fallback_used=web_mode == "fallback",
+        )
+        usage = data.get("usage") or {}
+        self.last_call = self._last_call_payload(
+            base=base, model=model, data=data, reply=reply,
+            latency_ms=elapsed_ms, calls=calls, web_mode=web_mode,
+            query=query, read_ok=read_ok,
+        )
+        self.last_web = {
+            "mode": web_mode,
+            "query": query,
+            "read_ok": read_ok,
+            "tool_calls": calls,
+            "sources": sources,
+            "error": fetch_error,
+            "elapsed_ms": elapsed_ms,
         }
         logger.info(
-            "llm call base=%s request_model=%s response_model=%s id=%s",
+            "llm call base=%s request_model=%s response_model=%s id=%s tools=%d web_mode=%s direct_read=%s query=%s",
             base,
             model,
             data.get("model"),
             data.get("id"),
+            len(calls),
+            web_mode,
+            read_ok,
+            query[:80],
         )
-        if web_sources and reply:
-            urls = [str(item.get("url") or "") for item in web_sources[:2] if item.get("url")]
-            if urls and not any(url in reply for url in urls):
-                reply = reply.rstrip() + "\n来源：" + " ".join(urls)
         return reply, int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
+
+    def _last_call_payload(
+        self,
+        *,
+        base: str,
+        model: str,
+        data: dict,
+        reply: str,
+        latency_ms: int,
+        calls: list[dict],
+        web_mode: str,
+        query: str = "",
+        read_ok: bool = False,
+    ) -> dict:
+        usage = (data or {}).get("usage") or {}
+        return {
+            "ts": int(time.time() * 1000),
+            "reply": reply[:80],
+            "base": base,
+            "request_model": model,
+            "response_model": (data or {}).get("model"),
+            "response_id": (data or {}).get("id"),
+            "system_fingerprint": (data or {}).get("system_fingerprint"),
+            "latency_ms": latency_ms,
+            "tool_calls": len(calls),
+            "web_mode": web_mode,
+            "query": query[:120],
+            "direct_read": bool(read_ok),
+            "server_tool_use": usage.get("server_tool_use") or {},
+        }
 
 
     # ---------------------------------------------------------- proactive
@@ -393,7 +1240,7 @@ class AutoReply:
         style = self._settings.ai_proactive_prompt or "先说一句自然的关心或进度询问，不要重复上一次的话。"
         text = f"{bot.get('name') or '机器人'} 现在要主动给会话发一条消息。{style}"
         try:
-            reply, _tin, _tout = await self._chat(bot, [], text, "")
+            reply, _tin, _tout = await self._chat(bot, [], text, "", proactive=True)
         except Exception:
             logger.exception("proactive generation failed")
             return None
@@ -428,7 +1275,7 @@ class AutoReply:
         if chat_prompt:
             brief = chat_prompt + "\n\n" + brief
         try:
-            reply, _tin, _tout = await self._chat(bot, [], "说一句。", brief)
+            reply, _tin, _tout = await self._chat(bot, [], "说一句。", brief, proactive=True)
         except Exception:
             logger.exception("idle topic generation failed")
             return ""

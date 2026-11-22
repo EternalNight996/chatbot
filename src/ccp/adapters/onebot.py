@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import re
 import time
 from collections import OrderedDict
 from typing import Any, Awaitable, Callable
@@ -56,6 +57,47 @@ def _text_of(message: Any) -> str:
                 parts.append(str(data.get("text") or ""))
         return "".join(parts)
     return ""
+
+
+def _bot_at_names(bot: dict) -> list[str]:
+    """机器人可被纯文本 @ 的名字：名称、昵称、显式别名、QQ 号。"""
+    cfg = (bot or {}).get("config") or {}
+    if isinstance(cfg, str):
+        try:
+            cfg = json.loads(cfg)
+        except json.JSONDecodeError:
+            cfg = {}
+    if not isinstance(cfg, dict):
+        cfg = {}
+    names = [str((bot or {}).get("name") or ""), str(cfg.get("nickname") or "")]
+    for key in ("at_names", "aliases"):
+        raw = cfg.get(key)
+        if isinstance(raw, str):
+            raw = [raw]
+        if isinstance(raw, (list, tuple, set)):
+            names.extend(str(item) for item in raw)
+    names.append(str(cfg.get("self_id") or ""))
+    out: list[str] = []
+    seen: set[str] = set()
+    for name in sorted(names, key=len, reverse=True):
+        clean = name.strip().lstrip("@＠")
+        if clean and clean.lower() not in seen:
+            seen.add(clean.lower())
+            out.append(clean)
+    return out
+
+
+def _plain_mentions(text: str, bot: dict) -> list[str]:
+    """识别 ``@小梦`` / ``＠小梦`` 这类纯文本 @（OneBot 只给 text 段时）。"""
+    raw = str(text or "")
+    if not raw:
+        return []
+    found: list[str] = []
+    for name in _bot_at_names(bot):
+        pattern = r"[@＠]\s*" + re.escape(name) + r"(?=$|[\s，。；：！？、）】》])"
+        if re.search(pattern, raw, re.I):
+            found.append(name)
+    return found
 
 
 class OneBotAdapter(Adapter):
@@ -294,8 +336,12 @@ class OneBotAdapter(Adapter):
         message_type = payload["message_type"]
         sender = payload.get("sender") or {}
         user_id = payload.get("user_id")
+        text = _text_of(payload.get("message")) or str(payload.get("raw_message") or "")
         mentions = _mentions(payload.get("message"))
-        at_me = str(self_id) in mentions
+        plain = _plain_mentions(text, bot)
+        if plain and str(self_id) not in mentions:
+            mentions = [*mentions, str(self_id)]
+        at_me = str(self_id) in mentions or bool(plain)
         if message_type == "group":
             group_id = payload.get("group_id")
             session_id = f"qq:group:{group_id}"
@@ -305,7 +351,7 @@ class OneBotAdapter(Adapter):
             chat = {"type": "private"}
         is_bot = bool(payload.get("is_bot") or sender.get("is_bot") or False)
         body = {
-            "text": _text_of(payload.get("message")) or str(payload.get("raw_message") or ""),
+            "text": text,
             "platform_msg_id": str(payload.get("message_id")),
             "at_me": at_me,
             "mentions": mentions,
