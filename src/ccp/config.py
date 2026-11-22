@@ -77,6 +77,7 @@ class Settings:
     ai_cooldown: int = 8
     ai_require_mention: bool = True
     ai_history: int = 8
+    web_search: bool = False
     mcp_allowed_hosts: list[str] = field(
         default_factory=lambda: ["127.0.0.1", "127.0.0.1:*", "localhost", "localhost:*", "::1", "[::1]"]
     )
@@ -134,6 +135,7 @@ class Settings:
             ai_cooldown=int(os.environ.get("CCP_AI_COOLDOWN", "8") or 8),
             ai_require_mention=_env_bool("CCP_AI_REQUIRE_MENTION", True),
             ai_history=int(os.environ.get("CCP_AI_HISTORY", "8") or 8),
+            web_search=_env_bool("CCP_WEB_SEARCH", False),
             mcp_allowed_hosts=[
                 h.strip()
                 for h in os.environ.get(

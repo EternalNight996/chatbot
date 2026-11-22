@@ -1,6 +1,6 @@
 [project]
 name = "chatbot-cp"
-version = "1.0.5"
+version = "1.0.6"
 description = "Chatbot Control Plane 鈥?observe, command and remember across bot platforms"
 requires-python = ">=3.12"
 dependencies = [

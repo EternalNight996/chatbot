@@ -744,7 +744,7 @@ def build_mcp(get_ctx: GetContext) -> MCPServer:
             raise ValueError("strategy_not_found")
         return item
 
-    @mcp.tool(description="给机器人绑定被动/主动策略（passive: quiet|mention|open，proactive: off|faq|ambient）。", structured_output=True)
+    @mcp.tool(description="给机器人绑定被动/主动策略（passive: quiet|mention|open，proactive: off|faq|ambient|companion）。", structured_output=True)
     async def bot_set_strategies(bot_id: str, passive: str = "", proactive: str = "") -> dict[str, Any]:
         import json as _json
 

@@ -72,15 +72,29 @@ async def _onebot_sync_loop(ctx: AppContext) -> None:
 
 
 async def _proactive_loop(ctx: AppContext) -> None:
-    """主动回复：按间隔给配置的会话发一句（默认关闭）。"""
+    """冷场主动开话题 + 兼容旧的固定间隔主动消息。"""
     import time as _time
 
+    from ..services.companion import CompanionIdle
     from ..services.messaging import send_text
 
+    idle = None
+    if ctx.ai is not None:
+        idle = CompanionIdle(
+            ai=ctx.ai,
+            db=ctx.db,
+            bots=ctx.bots,
+            settings=ctx.settings,
+            send=lambda bot, sid, text: send_text(ctx, bot, sid, text),
+            emit=ctx.ingest.emit,
+        )
     last = 0.0
     while True:
         await asyncio.sleep(30)
         try:
+            if idle is not None:
+                await idle.tick()
+
             s = ctx.settings
             if not s.ai_proactive_enabled or ctx.ai is None or not s.ai_proactive_sessions.strip():
                 continue

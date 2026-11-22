@@ -11,15 +11,19 @@
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
+import random
 import time
 from pathlib import Path
 
 import httpx
 
 from ..ids import new_id, now_ms
-from .strategies import RateLimiter, StrategyStore, decide
+from .humanize import build_segments, split_reply
+from .websurf import build_web_context, needs_web, research
+from .strategies import RateLimiter, StrategyStore, decide, is_question
 
 logger = logging.getLogger(__name__)
 
@@ -151,21 +155,29 @@ class AutoReply:
         adapter = self._adapter_getter()
         if adapter is None:
             return
+        parts = split_reply(reply) if is_group else [reply]
+        ack: dict = {}
         try:
-            args: dict = {"text": reply, "session_id": session_id}
-            if is_group and payload.get("at_me"):
-                uid = str((payload.get("user") or {}).get("id") or "")
-                if uid:
-                    args["segments"] = [
-                        {"type": "at", "data": {"qq": uid}},
-                        {"type": "text", "data": {"text": " " + reply}},
-                    ]
-            ack = await adapter.invoke(
-                "message.send",
-                bot,
-                args,
-                command_id=None,
-            )
+            for index, part in enumerate(parts):
+                at_qq = ""
+                if is_group and payload.get("at_me") and index == 0:
+                    at_qq = str((payload.get("user") or {}).get("id") or "")
+                reply_to = ""
+                if is_group and index == 0 and (payload.get("at_me") or is_question(text)):
+                    reply_to = str(payload.get("platform_msg_id") or "")
+                args: dict = {
+                    "text": part,
+                    "session_id": session_id,
+                    "segments": build_segments(part, at_qq=at_qq, reply_to=reply_to),
+                }
+                ack = await adapter.invoke(
+                    "message.send",
+                    bot,
+                    args,
+                    command_id=None,
+                )
+                if index < len(parts) - 1:
+                    await asyncio.sleep(0.8 + random.random() * 0.7)
         except Exception:
             logger.exception("ai reply send failed")
             return
@@ -243,10 +255,12 @@ class AutoReply:
         )
         if extra_prompt:
             system += "\n\n会话专属要求：" + extra_prompt
+        weather_used = False
         try:
             from .weather import guess_city, wants_weather, weather_report
 
             if wants_weather(text):
+                weather_used = True
                 city = guess_city(text)
                 report = await weather_report(city) if city else ""
                 if report:
@@ -265,6 +279,38 @@ class AutoReply:
                     )
         except Exception:
             logger.debug("weather tool failed", exc_info=True)
+        web_sources: list[dict] = []
+        use_web = bool(getattr(self._settings, "web_search", False))
+        bot_cfg = bot.get("config") or {}
+        if isinstance(bot_cfg.get("web_search"), bool):
+            use_web = bool(bot_cfg["web_search"])
+        if use_web and not weather_used and needs_web(text):
+            try:
+                result = await research(text, budget_seconds=8.0)
+                system += build_web_context(result)
+                web_sources = list(result.get("sources") or [])
+                await self._ingest.emit(
+                    [
+                        {
+                            "ts": now_ms(),
+                            "bot_id": bot["id"],
+                            "platform": bot.get("platform") or "qq",
+                            "kind": "web.search",
+                            "session_id": "",
+                            "level": "info",
+                            "payload": {
+                                "query": str(result.get("query") or "")[:120],
+                                "ok": bool(result.get("ok")),
+                                "engine": result.get("engine") or "",
+                                "sources": len(result.get("sources") or []),
+                                "elapsed_ms": result.get("elapsed_ms"),
+                                "error": result.get("error") or "",
+                            },
+                        }
+                    ]
+                )
+            except Exception:
+                logger.exception("web research failed")
         messages = [{"role": "system", "content": system}]
         for row in history[-self._settings.ai_history :]:
             role = "assistant" if row.get("role") == "assistant" else "user"
@@ -311,6 +357,10 @@ class AutoReply:
             data.get("model"),
             data.get("id"),
         )
+        if web_sources and reply:
+            urls = [str(item.get("url") or "") for item in web_sources[:2] if item.get("url")]
+            if urls and not any(url in reply for url in urls):
+                reply = reply.rstrip() + "\n来源：" + " ".join(urls)
         return reply, int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
 
 
@@ -326,3 +376,38 @@ class AutoReply:
             logger.exception("proactive generation failed")
             return None
         return reply or None
+
+    async def generate_idle_topic(
+        self,
+        bot: dict,
+        *,
+        session_id: str,
+        recent: list[str],
+        idle_min: int,
+        avoid: list[str],
+    ) -> str:
+        """冷场开场：优先接最近聊天，退回句池前先把客服腔挡掉。"""
+        if not self.enabled or bot.get("work_state") == "paused":
+            return ""
+        row = await self._db.query_one(
+            "SELECT prompt FROM chat_settings WHERE session_id = ?", [session_id]
+        )
+        chat_prompt = str((row or {}).get("prompt") or "")
+        context = "\n".join(recent[-8:]) or "（没有可用上下文）"
+        brief = (
+            f"现在群里已经安静了 {idle_min} 分钟，你要主动发一句话把话题接起来。"
+            "可以接最近聊天里的某一句，或说你自己的一个小发现，或问一个具体问题。"
+            "1-2 句，40 字内，口语；不要「大家好/在吗/有人吗」，不要总结，不要客服腔，"
+            "不要表情，只输出这句话，不要解释。"
+            f"\n最近聊天：\n{context}"
+        )
+        if avoid:
+            brief += "\n不要重复这些最近说过的话：\n" + "\n".join(f"- {x}" for x in avoid[-5:])
+        if chat_prompt:
+            brief = chat_prompt + "\n\n" + brief
+        try:
+            reply, _tin, _tout = await self._chat(bot, [], "说一句。", brief)
+        except Exception:
+            logger.exception("idle topic generation failed")
+            return ""
+        return str(reply or "").strip()

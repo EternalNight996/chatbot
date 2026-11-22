@@ -394,6 +394,9 @@ class OneBotAdapter(Adapter):
                 payload_message = segments
             else:
                 payload_message = [{"type": "text", "data": {"text": text}}]
+            reply_to = str(args.get("reply_to") or "")
+            if reply_to and not any(seg.get("type") == "reply" for seg in payload_message):
+                payload_message = [{"type": "reply", "data": {"id": reply_to}}] + payload_message
             session_id = str(args.get("session_id") or "")
             groups = list(args.get("group_ids") or config.get("groups") or [])
             users = list(args.get("user_ids") or config.get("users") or [])
