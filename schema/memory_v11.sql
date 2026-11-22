@@ -9,7 +9,13 @@ CREATE TABLE IF NOT EXISTS personas (
   role_id    TEXT PRIMARY KEY,
   name       TEXT NOT NULL,
   persona    TEXT NOT NULL,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  nickname   TEXT NOT NULL DEFAULT '',
+  group_card TEXT NOT NULL DEFAULT '',
+  notify     INTEGER NOT NULL DEFAULT 1,
+  shift_start TEXT NOT NULL DEFAULT '',
+  shift_end   TEXT NOT NULL DEFAULT '',
+  shift_label TEXT NOT NULL DEFAULT ''
 );
 
 -- 群友档案：一个 role 下的一个人只有一条。

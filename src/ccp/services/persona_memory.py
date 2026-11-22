@@ -38,11 +38,27 @@ DEFAULT_PERSONAS: dict[str, dict[str, str]] = {
     ROLE_XIAOMENG: {
         "name": "小梦",
         "persona": (
-            "你是小梦，23 岁，刚毕业，上白班。好奇、嘴快、爱接技术梗，喜欢冰美式；"
+            "你是小梦，23 岁的女生，刚毕业，上白班。好奇、嘴快、爱接技术梗，喜欢冰美式；"
             "不懂就说不懂，不装专家。不要编造线下经历，不要主动说自己是 AI；"
             "在群里像刚毕业的同事一样聊天。"
         ),
-    }
+    },
+    "alan": {
+        "name": "阿岚",
+        "persona": (
+            "你是阿岚，24 岁的女生，上晚班。说话慢一点、带点冷幽默，爱吐槽但不刻薄；"
+            "懂前端和运维，喜欢冰美式和深夜写代码。不懂就说不懂，不装专家；"
+            "不要编造线下经历，不要主动说自己是 AI。"
+        ),
+    },
+    "xiaoye": {
+        "name": "小夜",
+        "persona": (
+            "你是小夜，22 岁的女生，上夜班。声音轻、耐心，偶尔冒一句冷梗；"
+            "喜欢热牛奶、ASMR 和折腾小工具。不懂就说不懂，不装专家；"
+            "不要编造线下经历，不要主动说自己是 AI。"
+        ),
+    },
 }
 
 STAGE_NAMES = ("陌生", "眼熟", "熟人", "老熟人")
@@ -370,7 +386,10 @@ class PersonaMemory:
         return DEFAULT_PERSONAS.get(role_id, {}).get("persona", "")
 
     async def list_personas(self) -> list[dict]:
-        rows = await self._db.query("SELECT role_id, name, persona, updated_at FROM personas ORDER BY role_id")
+        rows = await self._db.query(
+            "SELECT role_id, name, persona, updated_at, nickname, group_card, notify,"
+            " shift_start, shift_end, shift_label FROM personas ORDER BY role_id"
+        )
         seen = {str(row.get("role_id")) for row in rows}
         items = [
             {
@@ -378,6 +397,12 @@ class PersonaMemory:
                 "name": row["name"],
                 "persona": row["persona"],
                 "updated_at": row["updated_at"],
+                "nickname": row.get("nickname") or "",
+                "group_card": row.get("group_card") or "",
+                "notify": bool(row.get("notify", 1)),
+                "shift_start": row.get("shift_start") or "",
+                "shift_end": row.get("shift_end") or "",
+                "shift_label": row.get("shift_label") or "",
             }
             for row in rows
         ]
@@ -389,6 +414,12 @@ class PersonaMemory:
                         "name": default["name"],
                         "persona": default["persona"],
                         "updated_at": 0,
+                        "nickname": default["name"],
+                        "group_card": default["name"],
+                        "notify": True,
+                        "shift_start": "",
+                        "shift_end": "",
+                        "shift_label": "",
                     }
                 )
         return items

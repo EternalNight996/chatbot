@@ -30,6 +30,7 @@ MEMORY_TABLES = (
     "interaction_summaries",
     "memory_extract_runs",
     "deleted_facts",
+    "role_switch_state",
 )
 
 

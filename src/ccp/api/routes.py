@@ -1102,6 +1102,23 @@ async def roles_list() -> dict:
     return {"items": ROLES}
 
 
+@router.post("/roles/switch")
+async def switch_shift_role(request: Request, body: dict) -> dict:
+    """手动切班（仅本机）；notify=false 只改名/名片，供 staging 验收。"""
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.shift_manager is None:
+        raise HTTPException(status_code=400, detail="shift_manager_not_configured")
+    role_id = str((body or {}).get("role_id") or "").strip()
+    if not role_id:
+        raise HTTPException(status_code=400, detail="role_id_required")
+    notify = bool((body or {}).get("notify", True))
+    try:
+        return await ctx.shift_manager.switch_to(role_id, notify=notify)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="role_not_found") from exc
+
+
 # ---------------------------------------------------------------- personas
 @router.get("/personas")
 async def personas_list(request: Request) -> dict:

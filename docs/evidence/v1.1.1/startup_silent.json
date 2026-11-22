@@ -1,0 +1,39 @@
+{
+  "calls": [
+    {
+      "ts": 1795356407537,
+      "order": 1,
+      "action": "/set_qq_profile",
+      "payload": {
+        "nickname": "阿岚"
+      }
+    },
+    {
+      "ts": 1795356407541,
+      "order": 2,
+      "action": "/set_group_card",
+      "payload": {
+        "group_id": 111,
+        "user_id": 10001,
+        "card": "阿岚"
+      }
+    },
+    {
+      "ts": 1795356407546,
+      "order": 3,
+      "action": "/set_group_card",
+      "payload": {
+        "group_id": 984074316,
+        "user_id": 10001,
+        "card": "阿岚"
+      }
+    }
+  ],
+  "sent_count": 0,
+  "sent": [],
+  "state": {
+    "id": 1,
+    "last_role_id": "alan",
+    "last_switch_ts": 1795356407518
+  }
+}

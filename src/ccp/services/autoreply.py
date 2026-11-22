@@ -454,13 +454,14 @@ def _read_env_key(path: str, name: str) -> str:
 
 
 class AutoReply:
-    def __init__(self, *, db, ingest, bots, settings, adapter_getter, persona_memory=None) -> None:
+    def __init__(self, *, db, ingest, bots, settings, adapter_getter, persona_memory=None, role_provider=None) -> None:
         self._db = db
         self._ingest = ingest
         self._bots = bots
         self._settings = settings
         self._adapter_getter = adapter_getter
         self._persona_memory = persona_memory
+        self._role_provider = role_provider
         self._memory_tasks: set[asyncio.Task] = set()
         self._last_reply_at: dict[str, int] = {}
         self._strategies = StrategyStore(settings.data_dir / "strategies.json")
@@ -738,8 +739,14 @@ class AutoReply:
             and getattr(self._persona_memory, "enabled", False)
         )
 
-    @staticmethod
-    def _role_id(bot: dict) -> str:
+    def _role_id(self, bot: dict) -> str:
+        if self._role_provider is not None:
+            try:
+                provided = str(self._role_provider() or "")
+                if provided:
+                    return provided
+            except Exception:
+                logger.debug("role provider failed", exc_info=True)
         cfg = (bot or {}).get("config") or {}
         if isinstance(cfg, str):
             try:

@@ -36,6 +36,7 @@ from ..services.memory import MemoryService
 from ..services.observe import ObserveService
 from ..services.onboarding import OnboardingService
 from ..services.persona_memory import PersonaMemory, scrub_sensitive
+from ..services.shift_roles import ShiftManager
 from ..writer import Writer
 from .context import AppContext
 from .mcp_server import build_mcp
@@ -43,6 +44,12 @@ from .routes import router
 from .ws import events_ws
 
 logger = logging.getLogger(__name__)
+
+
+async def _onebot_shift_bot(bots: BotService) -> dict | None:
+    items = await bots.list()
+    pool = [item for item in items if item.get("transport") == "onebot"]
+    return pool[0] if pool else None
 
 
 async def _onebot_sync_loop(ctx: AppContext) -> None:
@@ -232,6 +239,15 @@ async def lifespan(app: FastAPI):
         onebot = OneBotAdapter(ingest, db, bots, settings.onebot_url, settings.onebot_token)
         await onebot.start()
 
+    shift_manager = ShiftManager(
+        db,
+        writer,
+        adapter_getter=lambda: onebot,
+        bot_getter=lambda: _onebot_shift_bot(bots),
+        settings=settings,
+        emit=ingest.emit,
+    )
+
     watchdog: GatewayWatchdog | None = None
     if supervisor is not None:
         watchdog = GatewayWatchdog(
@@ -249,6 +265,7 @@ async def lifespan(app: FastAPI):
             settings=settings,
             adapter_getter=lambda: onebot,
             persona_memory=persona_memory,
+            role_provider=shift_manager.current_role_id,
         )
         ingest.on_message = auto_reply.handle
 
@@ -294,6 +311,7 @@ async def lifespan(app: FastAPI):
         driver=driver,
         ai=auto_reply,
         persona_memory=persona_memory,
+        shift_manager=shift_manager,
         notifier=notifier,
     )
     app.state.ctx = ctx
@@ -353,6 +371,9 @@ async def lifespan(app: FastAPI):
         health_task = asyncio.create_task(_health_loop(ctx), name="ccp-health")
 
     announce_task = asyncio.create_task(_announce_loop(announcer), name="ccp-announce")
+    shift_task: asyncio.Task | None = None
+    if onebot is not None:
+        shift_task = asyncio.create_task(shift_manager.run(), name="ccp-shift")
     silent_task: asyncio.Task | None = None
     if silent_guard is not None:
         silent_task = asyncio.create_task(
@@ -373,6 +394,8 @@ async def lifespan(app: FastAPI):
             health_task.cancel()
         if announce_task:
             announce_task.cancel()
+        if shift_task:
+            shift_task.cancel()
         if silent_task:
             silent_task.cancel()
         if mock_adapter:

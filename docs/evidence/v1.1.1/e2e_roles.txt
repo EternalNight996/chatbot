@@ -1,0 +1,271 @@
+BOT bot_d8ce186e4af7 groups=['111', '984074316'] self_id=10001
+EVIDENCE_BEGIN
+{
+  "switches": [
+    {
+      "request": {
+        "role_id": "xiaomeng",
+        "notify": true
+      },
+      "response": {
+        "ok": true,
+        "changed": true,
+        "role_id": "xiaomeng",
+        "name": "小梦",
+        "nickname": "小梦",
+        "group_card": "小梦",
+        "notify": true,
+        "silent": false,
+        "trigger": "manual",
+        "profile_ok": true,
+        "cards_ok": 2,
+        "messages_sent": 2,
+        "groups": [
+          "111",
+          "984074316"
+        ],
+        "errors": [],
+        "text": "换班了，我是小梦，白班到 18:00。有事 @ 我。",
+        "last_switch_ts": 1795356391058
+      },
+      "calls": [
+        {
+          "ts": 1795356391071,
+          "order": 1,
+          "action": "/set_qq_profile",
+          "payload": {
+            "nickname": "小梦"
+          }
+        },
+        {
+          "ts": 1795356391077,
+          "order": 2,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 111,
+            "user_id": 10001,
+            "card": "小梦"
+          }
+        },
+        {
+          "ts": 1795356391082,
+          "order": 3,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 984074316,
+            "user_id": 10001,
+            "card": "小梦"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "ts": 1795356391087,
+          "order": 4,
+          "action": "/send_group_msg",
+          "message_id": 10001,
+          "payload": {
+            "group_id": 111,
+            "message": [
+              {
+                "type": "text",
+                "data": {
+                  "text": "换班了，我是小梦，白班到 18:00。有事 @ 我。"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "ts": 1795356391093,
+          "order": 5,
+          "action": "/send_group_msg",
+          "message_id": 10002,
+          "payload": {
+            "group_id": 984074316,
+            "message": [
+              {
+                "type": "text",
+                "data": {
+                  "text": "换班了，我是小梦，白班到 18:00。有事 @ 我。"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "role_id": "xiaomeng",
+        "notify": true
+      },
+      "response": {
+        "ok": true,
+        "changed": false,
+        "role_id": "xiaomeng",
+        "reason": "same_role"
+      },
+      "calls": [],
+      "sent": []
+    },
+    {
+      "request": {
+        "role_id": "xiaoye",
+        "notify": true
+      },
+      "response": {
+        "ok": true,
+        "changed": true,
+        "role_id": "xiaoye",
+        "name": "小夜",
+        "nickname": "小夜",
+        "group_card": "小夜",
+        "notify": true,
+        "silent": false,
+        "trigger": "manual",
+        "profile_ok": true,
+        "cards_ok": 2,
+        "messages_sent": 2,
+        "groups": [
+          "111",
+          "984074316"
+        ],
+        "errors": [],
+        "text": "换班了，我是小夜，夜班到 09:00。有事 @ 我。",
+        "last_switch_ts": 1795356391715
+      },
+      "calls": [
+        {
+          "ts": 1795356391723,
+          "order": 6,
+          "action": "/set_qq_profile",
+          "payload": {
+            "nickname": "小夜"
+          }
+        },
+        {
+          "ts": 1795356391727,
+          "order": 7,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 111,
+            "user_id": 10001,
+            "card": "小夜"
+          }
+        },
+        {
+          "ts": 1795356391730,
+          "order": 8,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 984074316,
+            "user_id": 10001,
+            "card": "小夜"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "ts": 1795356391735,
+          "order": 9,
+          "action": "/send_group_msg",
+          "message_id": 10003,
+          "payload": {
+            "group_id": 111,
+            "message": [
+              {
+                "type": "text",
+                "data": {
+                  "text": "换班了，我是小夜，夜班到 09:00。有事 @ 我。"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "ts": 1795356391739,
+          "order": 10,
+          "action": "/send_group_msg",
+          "message_id": 10004,
+          "payload": {
+            "group_id": 984074316,
+            "message": [
+              {
+                "type": "text",
+                "data": {
+                  "text": "换班了，我是小夜，夜班到 09:00。有事 @ 我。"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "role_id": "xiaomeng",
+        "notify": false
+      },
+      "response": {
+        "ok": true,
+        "changed": true,
+        "role_id": "xiaomeng",
+        "name": "小梦",
+        "nickname": "小梦",
+        "group_card": "小梦",
+        "notify": false,
+        "silent": true,
+        "trigger": "manual",
+        "profile_ok": true,
+        "cards_ok": 2,
+        "messages_sent": 0,
+        "groups": [
+          "111",
+          "984074316"
+        ],
+        "errors": [],
+        "text": "",
+        "last_switch_ts": 1795356392046
+      },
+      "calls": [
+        {
+          "ts": 1795356392055,
+          "order": 11,
+          "action": "/set_qq_profile",
+          "payload": {
+            "nickname": "小梦"
+          }
+        },
+        {
+          "ts": 1795356392058,
+          "order": 12,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 111,
+            "user_id": 10001,
+            "card": "小梦"
+          }
+        },
+        {
+          "ts": 1795356392062,
+          "order": 13,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 984074316,
+            "user_id": 10001,
+            "card": "小梦"
+          }
+        }
+      ],
+      "sent": []
+    }
+  ],
+  "startup": {
+    "calls": [],
+    "sent": []
+  },
+  "hints": []
+}
+EVIDENCE_END
+PASS roles e2e

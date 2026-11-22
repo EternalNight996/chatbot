@@ -489,6 +489,10 @@ class OneBotAdapter(Adapter):
             await self._bots.set_antirevoke(bot["id"], enabled)
             return {"ok": True, "antirevoke_enabled": enabled}
 
+        if action in {"set_qq_profile", "set_group_card"}:
+            # NapCat / Lagrange 都支持这两个 action；参数原样转给协议端。
+            return await self._post(action, args)
+
         if action in {"get_friend_list", "get_group_list", "get_group_member_list", "get_group_info", "get_stranger_info"}:
             return await self._post(action, args)
 

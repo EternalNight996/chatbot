@@ -1,0 +1,7 @@
+INJECT 200 message_id=1795356494827
+REPLY_BEGIN
+还是这个页面，autokill-purge 的 v1.2.0 正式版，跨平台 + 界面重构 + 黑洞注入特效。
+要点：新增 web/platform.mjs 适配层，写死路径全清掉，win32/darwin/linux 都支持；黑洞特效带预加载，首帧约 11.5ms，真实进度到之前先平滑爬到 92%；普通和技术模式并成一套流程，补丁清单只留一份，默认皮肤换军工橙。Windows 用 win-x64 便携版 zip 解压双击 exe，起来后开 http://127.0.0.1:8792；macOS/Linux 走 npx autokill-purge。来源：https://github.com/EternalNight996/autokill-purge/releases/tag/v1.2.0
+REPLY_END
+EVIDENCE {"message_id": 1795356494827, "at_me": true, "mentions": ["10001"], "engine": "deepseek_fetch", "elapsed_ms": 1304, "sources": 1, "direct_read": true, "query": "EternalNight996/autokill-purge v1.2.0", "tool": "deepseek_fetch", "tool_status": "completed"}
+PASS url-direct e2e

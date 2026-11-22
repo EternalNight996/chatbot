@@ -28,6 +28,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 STATE = {
     "self_id": 10001,
     "sent": [],
+    "calls": [],
+    "order": 0,
     "seq": 10000,
     "token": "",
     "ccp": "",
@@ -87,6 +89,20 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         body = self._body()
 
+        if path in {"/set_qq_profile", "/set_group_card"}:
+            if not self._authed():
+                self._send(401, {"status": "failed", "retcode": 1403, "wording": "invalid_token"})
+                return
+            with LOCK:
+                STATE["order"] += 1
+                order = STATE["order"]
+                STATE["calls"].append(
+                    {"ts": int(time.time() * 1000), "order": order, "action": path, "payload": body}
+                )
+            print(f"[onebot] CALL {path}: {json.dumps(body, ensure_ascii=False)}", flush=True)
+            self._send(200, {"status": "ok", "retcode": 0, "data": {}})
+            return
+
         if path in {"/send_group_msg", "/send_private_msg"}:
             if not self._authed():
                 self._send(401, {"status": "failed", "retcode": 1403, "wording": "invalid_token"})
@@ -94,7 +110,17 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 STATE["seq"] += 1
                 message_id = STATE["seq"]
-                STATE["sent"].append({"ts": int(time.time() * 1000), "action": path, "message_id": message_id, "payload": body})
+                STATE["order"] += 1
+                order = STATE["order"]
+                STATE["sent"].append(
+                    {
+                        "ts": int(time.time() * 1000),
+                        "order": order,
+                        "action": path,
+                        "message_id": message_id,
+                        "payload": body,
+                    }
+                )
             target = body.get("group_id") or body.get("user_id")
             print(f"[onebot] OUT {path} -> {target}: {json.dumps(body.get('message'), ensure_ascii=False)}", flush=True)
             self._send(200, {"status": "ok", "retcode": 0, "data": {"message_id": message_id}})
@@ -169,6 +195,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/_sent":
             with LOCK:
                 self._send(200, {"items": STATE["sent"]})
+            return
+        if path == "/_calls":
+            with LOCK:
+                self._send(200, {"items": STATE["calls"]})
             return
         if path in {"/", "/_"}:
             self._send(200, {"ok": True, "hint": "POST /_inject_group_message | GET /_sent | POST /send_group_msg"})

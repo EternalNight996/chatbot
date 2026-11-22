@@ -84,6 +84,7 @@ def test_migration_is_idempotent_and_seeds_xiaomeng(tmp_path):
             "interaction_summaries",
             "memory_extract_runs",
             "deleted_facts",
+            "role_switch_state",
         } <= names
         persona = await db.query_one("SELECT persona FROM personas WHERE role_id = 'xiaomeng'")
         assert persona and "23 岁" in persona["persona"]
@@ -405,7 +406,7 @@ def test_personas_and_memory_api_loopback(tmp_path):
     with TestClient(app, client=("127.0.0.1", 50000)) as client:
         personas = client.get("/api/personas")
         assert personas.status_code == 200
-        assert personas.json()["items"][0]["role_id"] == "xiaomeng"
+        assert any(item["role_id"] == "xiaomeng" for item in personas.json()["items"])
         saved = client.put(
             "/api/personas",
             json={"role_id": "temp_role", "name": "临时", "persona": "你是临时角色。"},
@@ -524,6 +525,17 @@ async def test_autoreply_memory_read_write_and_persona(tmp_path, monkeypatch):
         assert "小梦，23 岁" in system
         assert "张三" in system and "杭州" in system and "豆豆" in system
         assert adapter.calls
+    finally:
+        await writer.stop()
+
+
+async def test_autoreply_role_provider_overrides_config(tmp_path):
+    reply, _service, _db, writer, bot, _ingest, _adapter = await _make_autoreply(tmp_path, True)
+    try:
+        reply._role_provider = lambda: "alan"
+        assert reply._role_id(bot) == "alan"
+        reply._role_provider = None
+        assert reply._role_id(bot) == "xiaomeng"
     finally:
         await writer.stop()
 
