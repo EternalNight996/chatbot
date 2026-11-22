@@ -87,6 +87,8 @@ class Settings:
     ops_backup_keep: int = 7
     release_app_dir: Path | None = None
     release_script: Path | None = None
+    release_spawn_mode: str = "cmd-start"
+    release_lock_timeout: float = 6.0
     mcp_allowed_hosts: list[str] = field(
         default_factory=lambda: ["127.0.0.1", "127.0.0.1:*", "localhost", "localhost:*", "::1", "[::1]"]
     )
@@ -167,6 +169,8 @@ class Settings:
             ops_backup_keep=int(os.environ.get("CCP_OPS_BACKUP_KEEP", "7") or 7),
             release_app_dir=Path(os.environ.get("CCP_RELEASE_APP_DIR", str(chatbot_root / "app"))),
             release_script=Path(os.environ.get("CCP_RELEASE_SCRIPT", str(chatbot_root / "ops" / "release.ps1"))),
+            release_spawn_mode=os.environ.get("CCP_RELEASE_SPAWN_MODE", "cmd-start").strip() or "cmd-start",
+            release_lock_timeout=float(os.environ.get("CCP_RELEASE_LOCK_TIMEOUT", "6") or 6),
             mcp_allowed_hosts=[
                 h.strip()
                 for h in os.environ.get(

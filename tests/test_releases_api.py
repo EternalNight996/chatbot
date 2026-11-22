@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -12,6 +14,9 @@ from fastapi.testclient import TestClient
 from ccp.api.app import create_app
 from ccp.config import Settings
 from ccp.services import releases
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
@@ -56,6 +61,7 @@ def _settings(tmp_path: Path, prod_repo: Path, *, port: int = 18796) -> Settings
         ops_run_dir=tmp_path / "run",
         release_app_dir=prod_repo,
         release_script=script,
+        release_spawn_mode="popen",
         mcp_allowed_hosts=["testserver"],
     )
 
@@ -219,3 +225,104 @@ def test_tests_snapshot_run_and_production_readonly(monkeypatch, tmp_path, prod_
         refused = client.post("/api/ops/tests/run", json={"kind": "pytest"})
         assert refused.status_code == 403
         assert refused.json()["detail"] == "production_read_only"
+
+
+def _wait_until(predicate, timeout: float = 15.0) -> bool:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            if predicate():
+                return True
+        except (OSError, ValueError):
+            pass
+        time.sleep(0.1)
+    return False
+
+
+def test_executor_detached_and_takeover_after_restart(monkeypatch, tmp_path, prod_repo):
+    """cmd start 拉起的执行器：第二实例被拒；清空内存后仍按同一 id/pid 接管。"""
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    monkeypatch.setenv("CCP_TEST_RUN_DIR", str(run_dir))
+    script = FIXTURES / "fake_release_executor.ps1"
+    settings = _settings(tmp_path, prod_repo)
+    settings.release_spawn_mode = "cmd-start"
+    settings.release_lock_timeout = 8
+    settings.release_script = script
+
+    result = releases.start_release(settings, tag="prod-stable-v1.0.0", dry_run=True)
+    assert result["pid"] > 0
+    assert result["executor_mode"] == "cmd-start"
+    assert releases._pid_alive(result["pid"])
+
+    launch = json.loads((run_dir / "release-launch.json").read_text(encoding="utf-8-sig"))
+    assert launch["id"] == result["id"]
+    assert launch["pid"] == result["pid"]
+    assert _wait_until(lambda: (run_dir / "release-status.json").exists())
+    status = json.loads((run_dir / "release-status.json").read_text(encoding="utf-8-sig"))
+    assert status["id"] == result["id"]
+    assert status["pid"] == result["pid"]
+
+    with pytest.raises(releases.ReleaseBusy):
+        releases.start_release(settings, tag="prod-stable-v1.0.0", dry_run=True)
+
+    # 模拟 8788 重启：进程内 _LAUNCHED 清空，只剩磁盘记录。
+    releases._LAUNCHED.clear()
+    restarted = _settings(tmp_path / "restarted", prod_repo, port=18798)
+    restarted.ops_run_dir = run_dir
+    restarted.release_spawn_mode = "cmd-start"
+    snapshot = releases.release_snapshot(restarted)
+    assert snapshot["status"]["id"] == result["id"]
+    assert snapshot["status"]["pid"] == result["pid"]
+    assert snapshot["active"] is True
+
+    assert _wait_until(
+        lambda: json.loads((run_dir / "release-status.json").read_text(encoding="utf-8-sig"))["state"] == "done",
+        timeout=20,
+    )
+    assert _wait_until(lambda: not releases._pid_alive(result["pid"]), timeout=5)
+    assert releases.release_active(restarted) is False
+
+
+def test_child_survives_parent_exit_and_keeps_writing(tmp_path, prod_repo):
+    """父进程 os._exit(0) 后，执行器继续写 release-status.json，新控制面读到同一 pid。"""
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    script = FIXTURES / "fake_release_executor.ps1"
+    parent = FIXTURES / "parent_launch_release.py"
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(ROOT / "src")
+    proc = subprocess.run(
+        [sys.executable, str(parent), str(run_dir), str(prod_repo), str(script), "prod-stable-v1.0.0"],
+        cwd=str(ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    result = json.loads((run_dir / "parent-result.json").read_text(encoding="utf-8-sig"))
+    assert result["pid"] > 0
+
+    # 父进程已经退出，子进程必须还活着并继续更新状态。
+    assert releases._pid_alive(result["pid"])
+    assert _wait_until(lambda: (run_dir / "release-status.json").exists())
+    first = json.loads((run_dir / "release-status.json").read_text(encoding="utf-8-sig"))
+    assert first["pid"] == result["pid"]
+    assert _wait_until(
+        lambda: json.loads((run_dir / "release-status.json").read_text(encoding="utf-8-sig"))["updated_at"] > first["updated_at"],
+        timeout=5,
+    )
+    second = json.loads((run_dir / "release-status.json").read_text(encoding="utf-8-sig"))
+    assert second["state"] in {"promoting", "smoke", "done"}
+    assert second["id"] == result["id"]
+
+    restarted = _settings(tmp_path / "restarted", prod_repo, port=18799)
+    restarted.ops_run_dir = run_dir
+    snapshot = releases.release_snapshot(restarted)
+    assert snapshot["status"]["id"] == result["id"]
+    assert snapshot["status"]["pid"] == result["pid"]
+    assert _wait_until(
+        lambda: json.loads((run_dir / "release-status.json").read_text(encoding="utf-8-sig"))["state"] == "done",
+        timeout=20,
+    )

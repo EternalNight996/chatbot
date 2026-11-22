@@ -1,0 +1,12 @@
+﻿taskkill_at=2026-11-23T04:30:41
+executor_started_at=2026-11-23T04:30:32
+seconds_to_kill=9
+executor_pid=40080
+executor_count_while_running=1
+second_start_http=409
+restart_ccp_pid=8328
+restart_active=true
+restart_status_id=20261123-043032
+restart_launch_id=20261123-043032
+restart_state=promoting
+final_state=done

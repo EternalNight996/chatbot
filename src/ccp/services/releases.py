@@ -23,6 +23,14 @@ TAG_RE = re.compile(r"^prod-stable-v\d+\.\d+\.\d+$")
 RUNNING_STATES = {"starting", "validated", "backup", "promoting", "smoke", "verifying"}
 TERMINAL_STATES = {"done", "rolled_back", "failed"}
 PROD_PORT = 8787
+LAUNCH_FILE = "release-launch.json"
+# Windows 进程脱离：DETACHED_PROCESS 让子进程不共享控制台，
+# CREATE_NEW_PROCESS_GROUP + CREATE_BREAKAWAY_FROM_JOB 尽量脱离父作业对象。
+DETACHED_PROCESS = 0x00000008
+CREATE_NEW_PROCESS_GROUP = 0x00000200
+CREATE_BREAKAWAY_FROM_JOB = 0x01000000
+DETACHED_FLAGS = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB
+_START_LOCK = threading.Lock()
 
 
 class ReleaseBusy(RuntimeError):
@@ -185,6 +193,96 @@ def _run_dir(settings) -> Path:
     return path
 
 
+def _launch_path(settings) -> Path:
+    return _run_dir(settings) / LAUNCH_FILE
+
+
+def read_launch(settings) -> dict | None:
+    """读取持久化的执行器记录；控制面重启后靠它接管同一 release_id/pid。"""
+    value = _read_json(_launch_path(settings))
+    return value if isinstance(value, dict) else None
+
+
+def _write_launch(settings, value: dict) -> None:
+    _write_json(_launch_path(settings), value)
+
+
+def _parse_lock_pid(lock: dict | None, spawned_at: float) -> tuple[int, str]:
+    if not lock:
+        return 0, ""
+    try:
+        pid = int(lock.get("pid") or 0)
+    except (TypeError, ValueError):
+        return 0, ""
+    started = _parse_ts(lock.get("started_at"))
+    if not _pid_alive(pid):
+        return 0, ""
+    # 只接受本次拉起后写入的锁，避免接到上一次残留。
+    if started is not None and started < spawned_at - 120:
+        return 0, ""
+    return pid, str(lock.get("id") or "")
+
+
+def _wait_for_lock(settings, spawned_at: float, timeout: float) -> tuple[int, str]:
+    deadline = time.time() + max(0.0, float(timeout))
+    while True:
+        pid, rid = _parse_lock_pid(read_lock(settings), spawned_at)
+        if pid:
+            return pid, rid
+        if time.time() >= deadline:
+            return 0, ""
+        time.sleep(0.1)
+
+
+def _spawn_executor(settings, command: list[str], cwd: str, log_path: Path) -> tuple[int, str]:
+    """启动执行器，返回 (pid, mode)。
+
+    默认在 Windows 上走 ``cmd /c start "" /b``：cmd 立即退出，真正的
+    powershell 执行器被挂到已死的 cmd 下，不再属于 8788 的进程树，
+    ``taskkill /F /T`` 杀 8788 不会带走它。pid 由 release.ps1 写入的
+    ``release.lock`` 回读，保证与执行器 ``$PID`` 一致。
+    测试/非 Windows 走 DETACHED_PROCESS 的 Popen 兜底。
+    """
+    mode = str(getattr(settings, "release_spawn_mode", "cmd-start") or "cmd-start").lower()
+    if os.name == "nt" and mode in {"cmd-start", "auto"}:
+        wrapped = ["cmd.exe", "/c", "start", "", "/b", *command]
+        log_path.touch(exist_ok=True)
+        _popen(
+            wrapped,
+            cwd=cwd,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        return 0, "cmd-start"
+
+    flags = DETACHED_FLAGS if os.name == "nt" else 0
+    log_path.touch(exist_ok=True)
+    with log_path.open("ab") as handle:
+        try:
+            process = _popen(
+                command,
+                cwd=cwd,
+                stdin=subprocess.DEVNULL,
+                stdout=handle,
+                stderr=subprocess.STDOUT,
+                creationflags=flags,
+            )
+        except OSError:
+            # 父作业对象不允许 breakaway 时退回纯 DETACHED。
+            process = _popen(
+                command,
+                cwd=cwd,
+                stdin=subprocess.DEVNULL,
+                stdout=handle,
+                stderr=subprocess.STDOUT,
+                creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP,
+            )
+    return int(process.pid), "popen"
+
+
+
 def _app_dir(settings) -> Path:
     return Path(getattr(settings, "release_app_dir", "") or r"D:\Chatbot\app")
 
@@ -217,6 +315,15 @@ def is_production(settings) -> bool:
 
 
 def release_active(settings, status: dict | None = None, lock: dict | None = None) -> bool:
+    launch = read_launch(settings)
+    if launch:
+        if _pid_alive(launch.get("pid")):
+            return True
+        # 刚拉起、pid 还没从 release.lock 回读到：短暂视为进行中，防第二个执行器。
+        if not launch.get("pid"):
+            age = _age_minutes(launch.get("started_at"))
+            if age is not None and age <= 2:
+                return True
     status = status if status is not None else read_status(settings)
     if not status or str(status.get("state") or "") not in RUNNING_STATES:
         return False
@@ -273,12 +380,42 @@ def _history(settings, limit: int = 5) -> list[dict]:
     return items
 
 
+def _effective_status(launch: dict | None, status: dict | None) -> dict | None:
+    """把持久化 launch 与 release-status.json 合成一个视图。
+
+    旧任务/新任务可能在同一个 release-status.json 上互相覆盖；以 launch.id
+    为准，id 不一致时不让另一份状态劫持当前视图。
+    """
+    if not launch:
+        return status
+    merged = dict(status or {})
+    if not status:
+        # 执行器还没写第一版 status：先用 launch 记录撑住视图，避免返回空对象。
+        for key in ("id", "tag", "dry_run", "started_at", "state"):
+            if launch.get(key) is not None:
+                merged[key] = launch[key]
+        merged["log"] = launch.get("log") or ""
+    merged["pid"] = launch.get("pid") or merged.get("pid")
+    merged["executor_mode"] = launch.get("mode") or merged.get("executor_mode") or ""
+    merged["launch_id"] = launch.get("id") or ""
+    if status and str(status.get("id") or "") != str(launch.get("id") or ""):
+        merged["status_conflict"] = str(status.get("id") or "")
+        for key in ("id", "tag", "dry_run", "started_at"):
+            if launch.get(key) is not None:
+                merged[key] = launch[key]
+        merged["log"] = launch.get("log") or merged.get("log") or ""
+        merged["state"] = str(launch.get("state") or "starting")
+    return merged
+
+
 def release_snapshot(settings) -> dict:
     status = read_status(settings)
+    launch = read_launch(settings)
     return {
         "current": git_current(_app_dir(settings)),
         "tags": git_tags(_app_dir(settings)),
-        "status": status,
+        "status": _effective_status(launch, status),
+        "launch": launch,
         "history": _history(settings),
         "active": release_active(settings, status) or _launched_active(),
         "production": is_production(settings),
@@ -302,67 +439,94 @@ def start_release(
     force_window: bool = False,
     rollback: bool = False,
 ) -> dict:
-    if release_active(settings) or _launched_active():
-        raise ReleaseBusy("release_in_progress")
-    tag = _validate_tag(settings, tag)
-    current = git_current(_app_dir(settings))
-    if rollback:
-        if tag == current.get("tag"):
-            raise ReleaseValidation("tag_is_current")
-        if not git_is_ancestor(_app_dir(settings), tag):
-            raise ReleaseValidation("target_tag_is_not_older")
-        dry_run = False
-        force_window = True
-    script_path = _script(settings)
-    if not script_path.exists():
-        raise ReleaseValidation("release_script_not_found")
-    run_dir = _run_dir(settings)
-    rid = time.strftime("%Y%m%d-%H%M%S")
-    log_path = run_dir / ("release-" + rid + ".log")
-    command = [
-        "powershell.exe",
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        str(script_path),
-        "-Tag",
-        tag,
-    ]
-    if dry_run:
-        command.append("-DryRun")
-    if force_window:
-        command.append("-ForceWindow")
-    # 子进程自己会写 release-<id>.log；控制台若占着同一路径，Windows 文件锁会让发版在 backup 前失败。
-    log_path = run_dir / ("release-" + rid + ".console.log")
-    with log_path.open("ab") as handle:
-        process = _popen(
-            command,
-            cwd=str(script_path.parent),
-            stdin=subprocess.DEVNULL,
-            stdout=handle,
-            stderr=subprocess.STDOUT,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
-    _LAUNCHED[rid] = (int(process.pid), time.time())
-    return {
-        "id": rid,
-        "tag": tag,
-        "dry_run": bool(dry_run),
-        "rollback": bool(rollback),
-        "force_window": bool(force_window),
-        "log": str(log_path),
-        "pid": int(process.pid),
-        "state": "starting",
-    }
+    # 同一控制面内串行；跨进程由 release.lock + 持久化 launch 记录兜底。
+    with _START_LOCK:
+        if release_active(settings) or _launched_active():
+            raise ReleaseBusy("release_in_progress")
+        tag = _validate_tag(settings, tag)
+        current = git_current(_app_dir(settings))
+        if rollback:
+            if tag == current.get("tag"):
+                raise ReleaseValidation("tag_is_current")
+            if not git_is_ancestor(_app_dir(settings), tag):
+                raise ReleaseValidation("target_tag_is_not_older")
+            dry_run = False
+            force_window = True
+        script_path = _script(settings)
+        if not script_path.exists():
+            raise ReleaseValidation("release_script_not_found")
+        run_dir = _run_dir(settings)
+        rid = time.strftime("%Y%m%d-%H%M%S")
+        console_log = run_dir / ("release-" + rid + ".console.log")
+        command = [
+            "powershell.exe",
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            str(script_path),
+            "-Tag",
+            tag,
+        ]
+        if dry_run:
+            command.append("-DryRun")
+        if force_window:
+            command.append("-ForceWindow")
+        launch = {
+            "id": rid,
+            "pid": 0,
+            "mode": "",
+            "state": "starting",
+            "tag": tag,
+            "dry_run": bool(dry_run),
+            "rollback": bool(rollback),
+            "force_window": bool(force_window),
+            "started_at": _iso(),
+            # 执行器自己写 release-<id>.log；控制台另开路径，避免文件锁。
+            "log": str(run_dir / ("release-" + rid + ".log")),
+            "console_log": str(console_log),
+        }
+        _write_launch(settings, launch)
+        spawned_at = time.time()
+        try:
+            pid, mode = _spawn_executor(settings, command, str(script_path.parent), console_log)
+            if mode == "cmd-start":
+                # cmd start 不返回孙进程 pid；由 release.ps1 的 release.lock 回读。
+                wait = float(getattr(settings, "release_lock_timeout", 6.0) or 0)
+                pid, executor_id = _wait_for_lock(settings, spawned_at, wait)
+                if executor_id:
+                    launch["id"] = executor_id
+                    rid = executor_id
+                    launch["log"] = str(run_dir / ("release-" + executor_id + ".log"))
+            launch["pid"] = int(pid or 0)
+            launch["mode"] = mode
+            _write_launch(settings, launch)
+        except Exception as exc:
+            launch["state"] = "failed"
+            launch["error"] = "%s: %s" % (type(exc).__name__, str(exc)[:200])
+            _write_launch(settings, launch)
+            raise
+        if pid:
+            _LAUNCHED[rid] = (int(pid), time.time())
+        return {
+            "id": rid,
+            "tag": tag,
+            "dry_run": bool(dry_run),
+            "rollback": bool(rollback),
+            "force_window": bool(force_window),
+            "log": launch["console_log"],
+            "pid": int(pid or 0),
+            "executor_mode": mode,
+            "state": "starting",
+        }
 
 
 def status_raw(settings) -> dict | None:
-    return read_status(settings)
+    return _effective_status(read_launch(settings), read_status(settings))
 
 
 def log_tail(settings, lines: int = 40) -> dict:
-    status = read_status(settings) or {}
+    status = status_raw(settings) or {}
     path_text = str(status.get("log") or "")
     path = Path(path_text) if path_text else None
     root = _run_dir(settings).resolve()

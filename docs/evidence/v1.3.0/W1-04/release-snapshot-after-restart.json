@@ -1,0 +1,64 @@
+﻿{
+    "current":  {
+                    "version":  "1.2.2",
+                    "tag":  "prod-stable-v1.2.2",
+                    "commit":  "2fa4094"
+                },
+    "tags":  [
+                 {
+                     "tag":  "prod-stable-v1.2.2",
+                     "commit":  "789b16f591c1da298ad3478c166bda05508ab300",
+                     "date":  "2026-11-23T04:25:32+08:00"
+                 }
+             ],
+    "status":  {
+                   "id":  "20261123-043032",
+                   "pid":  40080,
+                   "tag":  "prod-stable-v1.2.2",
+                   "previous":  "",
+                   "dry_run":  false,
+                   "state":  "promoting",
+                   "step":  "heartbeat",
+                   "steps":  [
+                                 {
+                                     "at":  "2026-11-23T04:30:32",
+                                     "name":  "validate",
+                                     "ok":  true,
+                                     "detail":  "drill"
+                                 },
+                                 {
+                                     "at":  "2026-11-23T04:30:34",
+                                     "name":  "promote",
+                                     "ok":  true,
+                                     "detail":  "drill"
+                                 }
+                             ],
+                   "started_at":  "2026-11-23T04:30:32",
+                   "updated_at":  "2026-11-23T04:30:52",
+                   "finished_at":  null,
+                   "exit_code":  null,
+                   "error":  "",
+                   "log":  "D:\\Chatbot\\staging\\run\\w1-04\\release-20261123-043032.log",
+                   "drill":  true,
+                   "executor_mode":  "cmd-start",
+                   "launch_id":  "20261123-043032"
+               },
+    "launch":  {
+                   "id":  "20261123-043032",
+                   "pid":  40080,
+                   "mode":  "cmd-start",
+                   "state":  "starting",
+                   "tag":  "prod-stable-v1.2.2",
+                   "dry_run":  false,
+                   "rollback":  false,
+                   "force_window":  false,
+                   "started_at":  "2026-11-23T04:30:31",
+                   "log":  "D:\\Chatbot\\staging\\run\\w1-04\\release-20261123-043032.log",
+                   "console_log":  "D:\\Chatbot\\staging\\run\\w1-04\\release-20261123-043031.console.log"
+               },
+    "history":  [
+
+                ],
+    "active":  true,
+    "production":  false
+}

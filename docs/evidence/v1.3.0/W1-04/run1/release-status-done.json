@@ -1,0 +1,50 @@
+﻿{
+    "id":  "20261123-042651",
+    "pid":  36624,
+    "tag":  "prod-stable-v1.2.2",
+    "previous":  "",
+    "dry_run":  false,
+    "state":  "done",
+    "step":  "done",
+    "steps":  [
+                  {
+                      "at":  "2026-11-23T04:26:51",
+                      "name":  "validate",
+                      "ok":  true,
+                      "detail":  "drill"
+                  },
+                  {
+                      "at":  "2026-11-23T04:26:53",
+                      "name":  "promote",
+                      "ok":  true,
+                      "detail":  "drill"
+                  },
+                  {
+                      "at":  "2026-11-23T04:27:22",
+                      "name":  "smoke",
+                      "ok":  true,
+                      "detail":  "drill"
+                  },
+                  {
+                      "at":  "2026-11-23T04:27:42",
+                      "name":  "verify",
+                      "ok":  true,
+                      "detail":  "drill"
+                  },
+                  {
+                      "at":  "2026-11-23T04:28:23",
+                      "name":  "done",
+                      "ok":  true,
+                      "detail":  "drill"
+                  }
+              ],
+    "started_at":  "2026-11-23T04:26:51",
+    "updated_at":  "2026-11-23T04:28:23",
+    "finished_at":  "2026-11-23T04:28:23",
+    "exit_code":  0,
+    "error":  "",
+    "log":  "D:\\Chatbot\\staging\\run\\w1-04\\release-20261123-042651.log",
+    "drill":  true,
+    "executor_mode":  "cmd-start",
+    "launch_id":  "20261123-042651"
+}

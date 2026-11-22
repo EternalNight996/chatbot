@@ -1,0 +1,9 @@
+﻿{
+    "ccp_pid":  4124,
+    "executor_pid":  40080,
+    "ccp_alive_after_taskkill":  false,
+    "executor_alive_after_taskkill":  true,
+    "release_id":  "20261123-043032",
+    "release_state":  "promoting",
+    "killed_at":  "2026-11-23T04:30:45"
+}
