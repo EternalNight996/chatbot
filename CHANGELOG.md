@@ -11,11 +11,11 @@
 
 - 三个固定女生角色：小梦 09:00–18:00 白班、阿岚 18:00–02:00 晚班、小夜 02:00–09:00 夜班；`personas` 增加 nickname/group_card/notify/shift_*，并提供 `persona_roles` 只读视图
 - 换班顺序固定 `set_qq_profile → set_group_card（白名单每群）→ 群消息`；名称失败只记日志，仍发通知；非白名单群零出站
-- 新增 `role_switch_state` 幂等状态；每分钟检查；真实边界 09:00/18:00/02:00 才通知；启动时角色与记录不同只静默改名/名片
+- 新增 `role_switch_state` 幂等状态；每分钟检查；真实边界 09:00/18:00/02:00 才通知；停机跨过换班点后启动补一条通知，同角色重启静默
 - 新增仅 127.0.0.1 的 `POST /api/roles/switch {"role_id","notify"}`，支持 notify=false 静默切换；手动切换覆盖到下一个真实边界，避免调度抢回
 - 记忆命名空间跟随当前班次角色（xiaomeng/alan/xiaoye 独立）
 - fake OneBot 增加 set_qq_profile / set_group_card 路由与 /_calls 调用记录
-- 新增 9 条三班倒测试 + staging 8788 e2e（顺序、白名单、幂等、notify=false、启动静默）
+- 新增 9 条三班倒测试 + staging 8788 e2e（顺序、白名单、幂等、notify=false、跨班重启补通知、同角色静默）
 
 ## v1.1.0 — 2026-11-22（MVP1：记忆持久化 + 小梦人设）
 

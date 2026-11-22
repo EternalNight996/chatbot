@@ -147,7 +147,8 @@ async def test_restart_same_role_no_repeat(tmp_path):
         await writer.stop()
 
 
-async def test_startup_different_role_silent(tmp_path):
+async def test_startup_different_role_notifies(tmp_path):
+    """停机跨过换班点：启动时补改名/名片，并补一条群通知。"""
     manager, adapter, db, writer, clock = await _make_manager(
         tmp_path, now=datetime(2026, 11, 22, 18, 5)
     )
@@ -155,11 +156,10 @@ async def test_startup_different_role_silent(tmp_path):
     try:
         result = await manager.tick()
         assert result["role_id"] == "alan"
-        assert result["silent"] is True
-        assert result["notify"] is False
-        assert result["messages_sent"] == 0
-        assert adapter.actions() == ["set_qq_profile", "set_group_card"]
-        assert "message.send" not in adapter.actions()
+        assert result["notify"] is True
+        assert result["messages_sent"] == 1
+        assert adapter.actions() == ["set_qq_profile", "set_group_card", "message.send"]
+        assert "换班了，我是阿岚" in adapter.calls[2]["args"]["text"]
         assert (await _state(db))["last_role_id"] == "alan"
     finally:
         await writer.stop()
