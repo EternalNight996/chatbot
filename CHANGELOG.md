@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.7 · 2026-11-22
+
+- 联网检索新增 5 个无需 Key/JS 的回落引擎：Sogou（移动结果页，GBK 自动识别）、360 搜索、头条搜索（JSON `dom`）、Yahoo、Brave HTML；每个引擎独立 parser，解析失败只记日志并继续回落
+- 单引擎超时 3 秒，整次检索仍为 12 秒；结果按 URL 去重（忽略 fragment 与尾斜杠）；新增来源 URL 公网校验，保留 http/https、内网/回环/`.local` 拒绝与逐跳重定向复检
+- smoke S13 改为 Start/Health 必须 enabled、Announce 只需注册（允许 disabled），消除与 S12“公告保持关闭”的矛盾
+- 测试：websurf 23 passed（含 5 个新 parser、回落顺序、解析失败隔离、单引擎超时、GBK 解码、URL 去重）
+
 ## v1.0.6 · 2026-11-21
 
 - 新增冷场主动开话题：群静默 25 分钟后按 1–2 小时随机窗开口；没人接退避 4–10、8–20、12–24 小时；23:00–08:00 不发；每群每天最多 3 条

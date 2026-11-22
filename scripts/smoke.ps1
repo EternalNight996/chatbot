@@ -146,9 +146,13 @@ foreach ($n in $taskNames) {
     if (-not $t) { $missingTasks += $n }
     elseif ($t.State -eq 'Disabled') { $disabledTasks += $n }
 }
-Add-Result 'S13' 'start/health/announce tasks registered and enabled' `
-    ($missingTasks.Count -eq 0 -and $disabledTasks.Count -eq 0) `
-    ('missing=' + ($missingTasks -join ',') + ' disabled=' + ($disabledTasks -join ','))
+# S12 要求 announce 在配置层保持关闭；计划任务存在即可，允许其被禁用，
+# 避免“任务必须 enabled”和“announce 必须 disabled”互相打架。
+$disabledRequired = @($disabledTasks | Where-Object { $_ -ne 'Chatbot-QD-Announce' })
+Add-Result 'S13' 'start/health tasks enabled; announce task registered (disabled allowed)' `
+    ($missingTasks.Count -eq 0 -and $disabledRequired.Count -eq 0) `
+    ('missing=' + ($missingTasks -join ',') + ' disabled=' + ($disabledTasks -join ',') +
+     ' allowed_disabled=Chatbot-QD-Announce')
 
 # ------------------------------------- 14) real group read-only (no messages)
 # 真实群侧只做只读探测：拉一次群列表，证明链路可读；不统计静默窗口、不发消息。

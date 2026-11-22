@@ -1,7 +1,9 @@
 """轻量联网检索（无需 API Key）。
 
-检索顺序：Bing 中国（``cn.bing.com``）→ DuckDuckGo HTML 回落。取前 3 条
-标题/URL/摘要，再抓第 1 条正文前 3000 字，返回带查询时间与来源 URL 的资料块。
+检索顺序：DeepSeek Search 主引擎 → Bing 中国（``cn.bing.com``）→ 百度 →
+DuckDuckGo HTML → Sogou → 360 搜索 → 头条搜索 → Yahoo → Brave HTML。
+取前 3 条标题/URL/摘要，再抓第 1 条正文前 3000 字，返回带查询时间与来源 URL
+的资料块。
 
 安全边界：
 * 只允许 http/https；
@@ -9,13 +11,14 @@
 * 主机名先做 DNS 解析，所有解析结果都必须是公网地址；
 * 重定向逐跳重新校验，避免 302 跳进内网。
 
-预算：整次检索最多 12 秒，单页最多读 1MB。
+预算：整次检索最多 12 秒，单引擎最多 3 秒，单页最多读 1MB。
 """
 from __future__ import annotations
 
 import asyncio
 import inspect
 import ipaddress
+import json
 import logging
 import os
 import re
@@ -25,7 +28,7 @@ from datetime import datetime
 from html import unescape
 from html.parser import HTMLParser
 from typing import Any, Awaitable, Callable
-from urllib.parse import parse_qs, quote_plus, urljoin, urlparse
+from urllib.parse import parse_qs, quote_plus, unquote, urljoin, urlparse
 
 import httpx
 
@@ -35,6 +38,7 @@ MAX_BYTES = 1024 * 1024
 BODY_CHARS = 3000
 DEFAULT_BUDGET = 12.0
 MAX_REDIRECTS = 3
+ENGINE_TIMEOUT = 3.0
 
 URL_RE = re.compile(r"https?://[^\s<>\"']+", re.I)
 WEB_WORDS = (
@@ -63,11 +67,23 @@ def needs_web(text: str) -> bool:
     return any(word in raw for word in WEB_WORDS)
 
 
-def _search_templates() -> tuple[str, str, str]:
-    bing = os.environ.get("CCP_WEB_BING_URL") or "https://cn.bing.com/search?q={q}"
-    baidu = os.environ.get("CCP_WEB_BAIDU_URL") or "https://www.baidu.com/s?wd={q}"
-    ddg = os.environ.get("CCP_WEB_DDG_URL") or "https://html.duckduckgo.com/html/?q={q}"
-    return bing, baidu, ddg
+def _engine_specs() -> tuple[tuple[str, str, Callable[[str], list[dict]]], ...]:
+    """按回落顺序返回 ``(引擎名, URL 模板, parser)``；每个引擎可单独覆盖。"""
+    defaults = (
+        ("bing", "CCP_WEB_BING_URL", "https://cn.bing.com/search?q={q}", parse_bing),
+        ("baidu", "CCP_WEB_BAIDU_URL", "https://www.baidu.com/s?wd={q}", parse_baidu),
+        ("ddg", "CCP_WEB_DDG_URL", "https://html.duckduckgo.com/html/?q={q}", parse_ddg),
+        # Sogou 桌面页会跳验证码；移动结果页同样无需 JS/Key，且稳定返回。
+        ("sogou", "CCP_WEB_SOGOU_URL", "https://m.sogou.com/web/searchList.jsp?keyword={q}", parse_sogou),
+        ("so360", "CCP_WEB_360_URL", "https://www.so.com/s?q={q}", parse_so360),
+        ("toutiao", "CCP_WEB_TOUTIAO_URL", "https://so.toutiao.com/search/?keyword={q}&format=json", parse_toutiao),
+        ("yahoo", "CCP_WEB_YAHOO_URL", "https://search.yahoo.com/search?p={q}", parse_yahoo),
+        ("brave", "CCP_WEB_BRAVE_URL", "https://search.brave.com/search?q={q}", parse_brave),
+    )
+    return tuple(
+        (name, os.environ.get(env_key) or template, parser)
+        for name, env_key, template, parser in defaults
+    )
 
 
 def _query_of(text: str) -> str:
@@ -353,7 +369,9 @@ class _TextExtractor(HTMLParser):
 
 
 def _clean(value: str) -> str:
-    return re.sub(r"\s+", " ", unescape(value or "")).strip()
+    text = unescape(value or "")
+    text = re.sub(r"[\u200b-\u200f\u202a-\u202e\ufeff]", "", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def _clean_ddg_url(href: str) -> str:
@@ -368,6 +386,77 @@ def _clean_ddg_url(href: str) -> str:
         if target:
             href = target[0]
     return href if href.startswith(("http://", "https://")) else ""
+
+
+def _decode_html(raw: bytes) -> str:
+    """按 BOM/meta 猜编码；中文站常把 GBK 页标成 utf-8，故严格解码失败再回落。"""
+    if not raw:
+        return ""
+    for bom, encoding in (
+        (b"\xef\xbb\xbf", "utf-8-sig"),
+        (b"\xff\xfe", "utf-16-le"),
+        (b"\xfe\xff", "utf-16-be"),
+    ):
+        if raw.startswith(bom):
+            return raw.decode(encoding, "ignore")
+    head = raw[:4096].decode("ascii", "ignore").lower()
+    match = re.search(r'charset=["\']?([a-z0-9_-]+)', head)
+    candidates = [match.group(1)] if match else []
+    candidates += ["utf-8", "gb18030"]
+    for encoding in candidates:
+        try:
+            return raw.decode(encoding)
+        except (UnicodeDecodeError, LookupError):
+            continue
+    return raw.decode("utf-8", "ignore")
+
+
+def _strip_tags(value: str) -> str:
+    return _clean(re.sub(r"<[^>]+>", " ", value or ""))
+
+
+def _source_url(value: str) -> str:
+    """结果 URL 只留 http/https 公网地址，挡掉解析器被投毒到内网的情况。"""
+    url = unescape(str(value or "")).strip()
+    if url.startswith("//"):
+        url = "https:" + url
+    parsed = urlparse(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        return ""
+    if parsed.username or parsed.password:
+        return ""
+    try:
+        _check_host(parsed.hostname)
+    except UnsafeURL:
+        return ""
+    return url
+
+
+def _query_url(href: str) -> str:
+    """从搜索站跳转链接的 ``url=`` 参数取真实目标。"""
+    href = unescape(href or "").strip()
+    if not href:
+        return ""
+    parsed = urlparse(href)
+    target = (parse_qs(parsed.query).get("url") or [""])[0]
+    return _source_url(target) or _source_url(href)
+
+
+def _clean_yahoo_url(href: str) -> str:
+    href = unescape(href or "").strip()
+    if "search.yahoo.com" in href and "/RU=" in href:
+        tail = href.split("/RU=", 1)[1]
+        tail = re.split(r"/(?:RK|RS)=", tail, maxsplit=1)[0]
+        href = unquote(tail)
+    return _source_url(href)
+
+
+def _toutiao_url(href: str) -> str:
+    url = _query_url(href)
+    if url and (urlparse(url).hostname or "").endswith("zlink.toutiao.com"):
+        inner = parse_qs(urlparse(url).query).get("h5_url") or []
+        url = _source_url(inner[0]) if inner else url
+    return url
 
 
 def parse_bing(html_text: str) -> list[dict]:
@@ -401,6 +490,184 @@ def parse_ddg(html_text: str) -> list[dict]:
     parser.feed(html_text)
     parser.close()
     return _dedupe(parser.items)
+
+
+def parse_sogou(html_text: str) -> list[dict]:
+    """Sogou 移动结果页：标题 ``h3`` + 跳转链接里的 ``url=`` 是真实目标。"""
+    items: list[dict] = []
+    for block in str(html_text or "").split('react_card_root="1"')[1:]:
+        title_match = re.search(r"<h3[^>]*>(.*?)</h3>", block, re.S)
+        if not title_match:
+            continue
+        title = _strip_tags(title_match.group(1))
+        if not title:
+            continue
+        url = ""
+        for anchor in re.finditer(r'<a[^>]+href="([^"]+)"', block):
+            url = _query_url(anchor.group(1))
+            if url:
+                break
+        if not url:
+            continue
+        snippet_match = re.search(
+            r'<div[^>]*class="[^"]*card_normal_result__clamp2[^"]*"[^>]*>(.*?)</div>',
+            block,
+            re.S,
+        )
+        if not snippet_match:
+            snippet_match = re.search(
+                r'<div[^>]*class="[^"]*text__saText[^"]*"[^>]*>(.*?)</div>', block, re.S
+            )
+        items.append(
+            {
+                "title": title,
+                "url": url,
+                "snippet": _strip_tags(snippet_match.group(1))[:300] if snippet_match else "",
+            }
+        )
+    return _dedupe(items)
+
+
+def parse_so360(html_text: str) -> list[dict]:
+    """360 搜索结果：``li.res-list`` 块，优先取 ``data-mdurl`` 的真实地址。"""
+    items: list[dict] = []
+    for block in str(html_text or "").split('<li class="res-list"')[1:]:
+        title_match = re.search(
+            r'<h3[^>]*class="[^"]*res-title[^"]*"[^>]*>(.*?)</h3>', block, re.S
+        )
+        if not title_match:
+            continue
+        title = _strip_tags(title_match.group(1))
+        if not title:
+            continue
+        direct = re.search(r'data-mdurl="(https?://[^"]+)"', title_match.group(1))
+        if not direct:
+            direct = re.search(r'data-mdurl="(https?://[^"]+)"', block)
+        if direct:
+            url = _source_url(direct.group(1))
+        else:
+            anchor = re.search(r'<a[^>]+href="([^"]+)"', title_match.group(1))
+            url = _source_url(anchor.group(1)) if anchor else ""
+        if not url:
+            continue
+        snippet_match = re.search(r'<p class="res-desc">(.*?)</p>', block, re.S)
+        items.append(
+            {
+                "title": title,
+                "url": url,
+                "snippet": _strip_tags(snippet_match.group(1))[:300] if snippet_match else "",
+            }
+        )
+    return _dedupe(items)
+
+
+def parse_toutiao(html_text: str) -> list[dict]:
+    """头条搜索 JSON（``dom`` 字段）或 HTML；标题在 ``cr-params`` 里。"""
+    text = str(html_text or "")
+    try:
+        payload = json.loads(text)
+    except (TypeError, ValueError):
+        payload = None
+    if isinstance(payload, dict) and isinstance(payload.get("dom"), str):
+        text = payload["dom"]
+    items: list[dict] = []
+    for block in text.split('<div class="result-content"')[1:]:
+        params: dict = {}
+        params_match = re.search(r'cr-params="([^"]+)"', block, re.S)
+        if params_match:
+            try:
+                loaded = json.loads(unescape(params_match.group(1)))
+                if isinstance(loaded, dict):
+                    params = loaded
+            except (TypeError, ValueError):
+                params = {}
+        title = _strip_tags(str(params.get("title") or ""))
+        gid = str(params.get("gid") or "")
+        url = _source_url(str(params.get("url") or ""))
+        if not title:
+            title_match = re.search(
+                r'<div[^>]*class="[^"]*l-card-title[^"]*"[^>]*>(.*?)</div>', block, re.S
+            )
+            title = _strip_tags(title_match.group(1)) if title_match else ""
+        if not url:
+            anchor = re.search(r'<a[^>]+href="([^"]*/search/jump\?[^"]+)"', block)
+            if anchor:
+                url = _toutiao_url(anchor.group(1))
+        if not url and gid.isdigit():
+            url = "https://toutiao.com/group/%s/" % gid
+        if not title or not url:
+            continue
+        snippet_match = re.search(
+            r'<div[^>]*class="[^"]*(?:abstract|summary)[^"]*"[^>]*>(.*?)</div>', block, re.S
+        )
+        items.append(
+            {
+                "title": title,
+                "url": url,
+                "snippet": _strip_tags(snippet_match.group(1))[:300] if snippet_match else "",
+            }
+        )
+    return _dedupe(items)
+
+
+def parse_yahoo(html_text: str) -> list[dict]:
+    """Yahoo 结果：``h3.title > a``；真实地址在 ``/RU=<encoded>`` 段。"""
+    items: list[dict] = []
+    text = str(html_text or "")
+    for block in re.split(r'<div class="(?:dd )?algo', text)[1:]:
+        title_match = re.search(
+            r'<h3[^>]*class="[^"]*title[^"]*"[^>]*>(.*?)</h3>', block, re.S
+        )
+        if not title_match:
+            continue
+        anchor = re.search(r'<a[^>]+href="([^"]+)"', title_match.group(1))
+        url = _clean_yahoo_url(anchor.group(1)) if anchor else ""
+        title = _strip_tags(title_match.group(1))
+        if not title or not url:
+            continue
+        snippet_match = re.search(
+            r'<div[^>]*class="[^"]*compText[^"]*"[^>]*>(.*?)</div>', block, re.S
+        )
+        if not snippet_match:
+            snippet_match = re.search(r'<p[^>]*class="[^"]*lh-16[^"]*"[^>]*>(.*?)</p>', block, re.S)
+        items.append(
+            {
+                "title": title,
+                "url": url,
+                "snippet": _strip_tags(snippet_match.group(1))[:300] if snippet_match else "",
+            }
+        )
+    return _dedupe(items)
+
+
+def parse_brave(html_text: str) -> list[dict]:
+    """Brave HTML 结果：``data-type="web"`` 卡片，标题/摘要各一个 class。"""
+    items: list[dict] = []
+    text = str(html_text or "")
+    for block in re.split(r'<div[^>]+data-type="web"', text)[1:]:
+        anchor = re.search(r'<a[^>]+href="([^"]+)"', block)
+        url = _source_url(anchor.group(1)) if anchor else ""
+        title_match = re.search(
+            r'<div[^>]*class="[^"]*(?:snippet-title|snippet__title|title)[^"]*"[^>]*>(.*?)</div>',
+            block,
+            re.S,
+        )
+        title = _strip_tags(title_match.group(1)) if title_match else ""
+        if not title:
+            title = _strip_tags(block[:300])
+        if not title or not url:
+            continue
+        snippet_match = re.search(
+            r'<div[^>]*class="[^"]*snippet-description[^"]*"[^>]*>(.*?)</div>', block, re.S
+        )
+        items.append(
+            {
+                "title": title,
+                "url": url,
+                "snippet": _strip_tags(snippet_match.group(1))[:300] if snippet_match else "",
+            }
+        )
+    return _dedupe(items)
 
 
 _STOP_TOKENS = {
@@ -443,13 +710,17 @@ def _relevant(item: dict, query: str) -> bool:
 
 
 def _dedupe(items: list[dict]) -> list[dict]:
+    """按 URL 去重（忽略 ``#fragment`` 与末尾斜杠），最多保留 3 条。"""
     seen: set[str] = set()
     out: list[dict] = []
     for item in items:
         url = str(item.get("url") or "")
-        if not url or url in seen:
+        if not url:
             continue
-        seen.add(url)
+        key = url.split("#", 1)[0].rstrip("/")
+        if key in seen:
+            continue
+        seen.add(key)
         out.append(item)
         if len(out) >= 3:
             break
@@ -555,6 +826,16 @@ async def _deepseek_search(
     return (strong or items)[:3]
 
 
+def _engine_timeout() -> float:
+    raw = os.environ.get("CCP_WEB_ENGINE_TIMEOUT")
+    if raw:
+        try:
+            return max(0.5, float(raw))
+        except ValueError:
+            pass
+    return ENGINE_TIMEOUT
+
+
 async def _search(
     client: httpx.AsyncClient,
     query: str,
@@ -562,24 +843,43 @@ async def _search(
     resolver: Resolver | None,
     deadline: float,
 ) -> tuple[list[dict], str, str]:
-    bing_tpl, baidu_tpl, ddg_tpl = _search_templates()
     errors: list[str] = []
-    attempts = (
-        ("bing", bing_tpl.replace("{q}", quote_plus(query)), parse_bing),
-        ("baidu", baidu_tpl.replace("{q}", quote_plus(query)), parse_baidu),
-        ("ddg", ddg_tpl.replace("{q}", quote_plus(query)), parse_ddg),
-    )
-    for engine, url, parser in attempts:
+    encoded = quote_plus(query)
+    for engine, template, parser in _engine_specs():
+        remaining = deadline - time.monotonic()
+        if remaining <= 0.25:
+            errors.append("%s:budget" % engine)
+            break
+        url = template.replace("{q}", encoded)
+        engine_deadline = min(deadline, time.monotonic() + _engine_timeout())
         try:
-            raw, _final = await _fetch_bytes(
-                client, url, resolver=resolver, deadline=deadline
+            raw, _final = await asyncio.wait_for(
+                _fetch_bytes(client, url, resolver=resolver, deadline=engine_deadline),
+                timeout=max(0.25, engine_deadline - time.monotonic()),
             )
-            items = [item for item in parser(raw.decode("utf-8", "ignore")) if _relevant(item, query)]
-            if items:
-                return items[:3], engine, ""
-            errors.append("%s:empty" % engine)
+        except (asyncio.TimeoutError, TimeoutError):
+            logger.debug("web engine %s timed out after %.1fs", engine, _engine_timeout())
+            errors.append("%s:timeout" % engine)
+            continue
         except Exception as exc:  # noqa: BLE001 - 单个引擎失败走回落
+            logger.debug("web engine %s failed: %s", engine, type(exc).__name__)
             errors.append("%s:%s" % (engine, type(exc).__name__))
+            continue
+        try:
+            parsed = parser(_decode_html(raw))
+        except Exception as exc:  # noqa: BLE001 - 解析失败只记错误，不中断回落
+            logger.warning("web parser %s failed: %s", engine, type(exc).__name__)
+            errors.append("%s:parse:%s" % (engine, type(exc).__name__))
+            continue
+        try:
+            items = [item for item in parsed if _relevant(item, query)]
+        except Exception as exc:  # noqa: BLE001 - 坏结果条目不能拖垮整条链
+            logger.warning("web filter %s failed: %s", engine, type(exc).__name__)
+            errors.append("%s:filter:%s" % (engine, type(exc).__name__))
+            continue
+        if items:
+            return _dedupe(items), engine, ""
+        errors.append("%s:empty" % engine)
     return [], "", ";".join(errors)
 
 
