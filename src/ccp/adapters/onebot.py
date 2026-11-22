@@ -493,6 +493,11 @@ class OneBotAdapter(Adapter):
             # NapCat / Lagrange 都支持这两个 action；参数原样转给协议端。
             return await self._post(action, args)
 
+        if action in {"_send_group_notice", "_get_group_notice"}:
+            # 群公告（NapCat 扩展 action）：写入用 group_id/content/type/pinned，
+            # 读回用 group_id；参数原样透传，返回协议端原始回执供逐字比对。
+            return await self._post(action, args)
+
         if action in {"get_friend_list", "get_group_list", "get_group_member_list", "get_group_info", "get_stranger_info"}:
             return await self._post(action, args)
 

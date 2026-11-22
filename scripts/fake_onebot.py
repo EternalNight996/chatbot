@@ -39,6 +39,9 @@ STATE = {
     "profile": {"nickname": "FakeOneBot"},
     "cards": {},
     "messages": {},
+    # 群公告：每个群只保留当前一条（v1.1.2 换班覆盖公告）。
+    "notices": {},
+    "notice_seq": 70000,
 }
 LOCK = threading.Lock()
 
@@ -118,6 +121,55 @@ class Handler(BaseHTTPRequestHandler):
                 )
             print(f"[onebot] CALL {path}: {json.dumps(body, ensure_ascii=False)}", flush=True)
             self._send(200, {"status": "ok", "retcode": 0, "data": {}})
+            return
+
+        if path == "/_send_group_notice":
+            if not self._authed():
+                self._send(401, {"status": "failed", "retcode": 1403, "wording": "invalid_token"})
+                return
+            group_key = str(body.get("group_id") or "")
+            content = body.get("content")
+            if not group_key or not isinstance(content, str) or not content:
+                self._send(400, {"status": "failed", "retcode": 1400, "wording": "group_id_and_content_required"})
+                return
+            with LOCK:
+                STATE["notice_seq"] += 1
+                notice_id = STATE["notice_seq"]
+                STATE["order"] += 1
+                order = STATE["order"]
+                notice = {
+                    "notice_id": notice_id,
+                    "sender_id": STATE["self_id"],
+                    "publish_time": int(time.time()),
+                    "content": content,
+                    "type": int(body.get("type") or 1),
+                    "pinned": int(body.get("pinned") or 0),
+                }
+                STATE["notices"][group_key] = notice
+                STATE["calls"].append(
+                    {"ts": int(time.time() * 1000), "order": order, "action": path, "payload": body}
+                )
+            print(f"[onebot] NOTICE group={group_key} len={len(content)}", flush=True)
+            self._send(200, {"status": "ok", "retcode": 0, "data": {"notice_id": notice_id}})
+            return
+
+        if path == "/_get_group_notice":
+            if not self._authed():
+                self._send(401, {"status": "failed", "retcode": 1403, "wording": "invalid_token"})
+                return
+            group_key = str(body.get("group_id") or "")
+            with LOCK:
+                notice = STATE["notices"].get(group_key)
+                items = [] if notice is None else [dict(notice)]
+                STATE["order"] += 1
+                order = STATE["order"]
+                STATE["calls"].append(
+                    {"ts": int(time.time() * 1000), "order": order, "action": path, "payload": body}
+                )
+            for item in items:
+                # NapCat 常见结构是 message.text；同时保留 content 便于直接比对。
+                item["message"] = {"text": item["content"]}
+            self._send(200, {"status": "ok", "retcode": 0, "data": items})
             return
 
         if path in {"/send_group_msg", "/send_private_msg"}:
@@ -279,6 +331,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/_calls":
             with LOCK:
                 self._send(200, {"items": STATE["calls"]})
+            return
+        if path == "/_notices":
+            with LOCK:
+                self._send(200, {"items": STATE["notices"]})
             return
         if path in {"/", "/_"}:
             self._send(200, {"ok": True, "hint": "POST /_inject_group_message | GET /_sent | POST /send_group_msg"})

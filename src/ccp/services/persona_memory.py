@@ -1,4 +1,4 @@
-"""v1.1.0 记忆持久化（MVP1：单角色小梦）。
+"""v1.1.2 记忆持久化 + 四班人设（人设由代码/schema 固定）。
 
 职责边界：
 - 回复前：按 role+person 读档案、top5 事实、最近 8 条对话，压成 <=800 字注入 system；
@@ -22,10 +22,12 @@ import httpx
 from ..db import Database
 from ..ids import now_ms
 from ..writer import Writer
+from .personas_v112 import FINAL_PERSONAS
 
 logger = logging.getLogger(__name__)
 
 ROLE_XIAOMENG = "xiaomeng"
+SHIFT_ROLE_IDS: tuple[str, ...] = ("xiaozao", "xiaolv", "xiaomeng", "xiaofen")
 MAX_CONTEXT_CHARS = 800
 HOURLY_PER_GROUP = 40
 DAILY_PER_GROUP = 300
@@ -34,67 +36,18 @@ MAX_FACTS_READ = 5
 MAX_RECENT_TURNS = 8
 MAX_FACT_ROWS = 40
 
+_ROLE_NAMES = {
+    "xiaozao": "小早",
+    "xiaolv": "小绿",
+    "xiaomeng": "小梦",
+    "xiaofen": "小粉",
+}
+
+# v1.1.2 四班最终人设：原文照录，不再从生产 bot persona 派生改写。
 DEFAULT_PERSONAS: dict[str, dict[str, str]] = {
-    ROLE_XIAOMENG: {
-        "name": "小梦",
-        "persona": (
-            "你是小梦，23 岁的女生，刚毕业，上白班。好奇、嘴快、爱接技术梗，喜欢冰美式；"
-            "不懂就说不懂，不装专家。不要编造线下经历，不要主动说自己是 AI；"
-            "在群里像刚毕业的同事一样聊天。"
-        ),
-    },
-    "alan": {
-        "name": "阿岚",
-        "persona": (
-            "你是阿岚，24 岁的女生，上晚班。说话慢一点、带点冷幽默，爱吐槽但不刻薄；"
-            "懂前端和运维，喜欢冰美式和深夜写代码。不懂就说不懂，不装专家；"
-            "不要编造线下经历，不要主动说自己是 AI。"
-        ),
-    },
-    "xiaoye": {
-        "name": "小夜",
-        "persona": (
-            "你是小夜，22 岁的女生，上夜班。声音轻、耐心，偶尔冒一句冷梗；"
-            "喜欢热牛奶、ASMR 和折腾小工具。不懂就说不懂，不装专家；"
-            "不要编造线下经历，不要主动说自己是 AI。"
-        ),
-    },
+    role_id: {"name": _ROLE_NAMES[role_id], "persona": FINAL_PERSONAS[role_id]}
+    for role_id in SHIFT_ROLE_IDS
 }
-
-# v1.1.0 曾用过的小梦短默认；seed 只认这些默认，人工改过的一律不动。
-_OLD_XIAOMENG_DEFAULTS = (
-    "你是小梦，23 岁，刚毕业，上白班。好奇、嘴快、爱接技术梗，喜欢冰美式；"
-    "不懂就说不懂，不装专家。不要编造线下经历，不要主动说自己是 AI；"
-    "在群里像刚毕业的同事一样聊天。",
-    "你是小梦，23 岁的女生，刚毕业，上白班。好奇、嘴快、爱接技术梗，喜欢冰美式；"
-    "不懂就说不懂，不装专家。不要编造线下经历，不要主动说自己是 AI；"
-    "在群里像刚毕业的同事一样聊天。",
-)
-
-_PROD_IDENTITY = "你是小梦，这个 QQ 群的常驻成员，不是客服。"
-_ROLE_IDENTITY = {
-    "xiaomeng": (
-        _PROD_IDENTITY + "23 岁的女生，刚毕业，上白班（09:00–18:00）。"
-        "下午三点前一杯冰美式，养了盆老忘浇水的薄荷。"
-    ),
-    "alan": (
-        "你是阿岚，这个 QQ 群的常驻成员，不是客服。24 岁的女生，上晚班（18:00–02:00），"
-        "说话慢半拍、带点冷幽默，爱吐槽但不刻薄。凌晨两点一杯冰美式，养了只黑猫叫煤球。"
-    ),
-    "xiaoye": (
-        "你是小夜，这个 QQ 群的常驻成员，不是客服。22 岁的女生，上夜班（02:00–09:00），"
-        "声音轻、耐心、话少一点，偶尔冒一句冷梗。凌晨三点一杯热牛奶，看《孤独的美食家》下饭。"
-    ),
-}
-
-
-def derive_prod_persona(base: str, role_id: str) -> str:
-    """把生产 588 字人设的首段身份句替换成当前角色；其余段落原样保留。"""
-    text = str(base or "")
-    replacement = _ROLE_IDENTITY.get(str(role_id or ""))
-    if not replacement or _PROD_IDENTITY not in text:
-        return ""
-    return text.replace(_PROD_IDENTITY, replacement, 1)
 
 STAGE_NAMES = ("陌生", "眼熟", "熟人", "老熟人")
 STAGE_TONES = (
@@ -462,115 +415,24 @@ class PersonaMemory:
         return name
 
     async def seed_from_bot_personas(self) -> dict:
-        """一次性、可重复：从当前 bot 的 memories persona 派生三角色长人设。
+        """v1.1.2 起四班人设由代码/schema 固定，不再从生产 bot persona 派生。
 
-        只在 personas 行仍是默认短文案时更新；无 bot persona、短文案或人工改过的行
-        一律不动。启动时调用，不需要额外部署脚本。
+        保留方法名供启动流程调用；返回 no-op，避免把 FINAL_PERSONAS 覆盖成
+        v1.1.1 的生产长人设（那是旧三班方案）。
         """
-        if not self.enabled:
-            return {"ok": True, "seeded": [], "reason": "memory_disabled"}
-        row = await self._db.query_one(
-            """
-            SELECT m.bot_id, m.current_revision, r.content
-            FROM memories m
-            JOIN memory_revisions r ON r.memory_id = m.id AND r.revision = m.current_revision
-            WHERE m.kind = 'persona' AND m.key = 'persona'
-            ORDER BY m.updated_at DESC, m.current_revision DESC
-            LIMIT 1
-            """
-        )
-        if row is None:
-            return {"ok": True, "seeded": [], "reason": "no_bot_persona", "base_chars": 0}
-        try:
-            content = json.loads(str(row.get("content") or "{}"))
-            base = str(content.get("text") or "")
-        except (TypeError, ValueError):
-            base = ""
-        if (
-            len(base) < 300
-            or _PROD_IDENTITY not in base
-            or "40 字" not in base
-            or "80 字" not in base
-        ):
-            # staging / 新库的短 persona 不能拿来派生，否则会把长规则冲掉。
-            return {
-                "ok": True,
-                "seeded": [],
-                "reason": "base_not_full",
-                "base_chars": len(base),
-            }
-
-        defaults = {text.strip() for text in _OLD_XIAOMENG_DEFAULTS}
-        seeded: list[dict] = []
-        skipped: list[str] = []
-        now = int(self._now())
-        for role_id, default in DEFAULT_PERSONAS.items():
-            allowed = {default["persona"].strip()}
-            if role_id == ROLE_XIAOMENG:
-                allowed |= defaults
-            row_persona = await self._db.query_one(
-                "SELECT persona FROM personas WHERE role_id = ?", [role_id]
-            )
-            if row_persona is None:
-                skipped.append(f"{role_id}:missing")
-                continue
-            current = str(row_persona.get("persona") or "")
-            if current.strip() not in allowed:
-                skipped.append(f"{role_id}:edited")
-                continue
-            derived = derive_prod_persona(base, role_id)
-            if not derived:
-                skipped.append(f"{role_id}:no_identity")
-                continue
-            changed = await self._writer.execute(
-                "UPDATE personas SET persona = ?, updated_at = ?"
-                " WHERE role_id = ? AND persona = ?",
-                [derived, now, role_id, current],
-            )
-            if not changed:
-                skipped.append(f"{role_id}:race")
-                continue
-            self._role_names.pop(role_id, None)
-            seeded.append(
-                {
-                    "role_id": role_id,
-                    "chars": len(derived),
-                    "has_40": "40 字" in derived,
-                    "has_80": "80 字" in derived,
-                }
-            )
-        result = {
+        return {
             "ok": True,
-            "bot_id": row.get("bot_id"),
-            "revision": row.get("current_revision"),
-            "base_chars": len(base),
-            "seeded": seeded,
-            "skipped": skipped,
+            "seeded": [],
+            "reason": "fixed_shift_personas_v112",
+            "roles": list(SHIFT_ROLE_IDS),
         }
-        if seeded:
-            logger.info("persona seed applied: %s", seeded)
-            await self._emit_event(
-                {
-                    "ts": now_ms(),
-                    "bot_id": row.get("bot_id"),
-                    "platform": "qq",
-                    "kind": "persona.seeded",
-                    "session_id": None,
-                    "trace_id": "",
-                    "level": "info",
-                    "payload": {
-                        "base_chars": len(base),
-                        "revision": row.get("current_revision"),
-                        "seeded": seeded,
-                    },
-                }
-            )
-        return result
 
     async def list_personas(self) -> list[dict]:
         rows = await self._db.query(
             "SELECT role_id, name, persona, updated_at, nickname, group_card, notify,"
-            " shift_start, shift_end, shift_label FROM personas ORDER BY role_id"
+            " shift_start, shift_end, shift_label FROM personas"
+            " WHERE role_id IN ('xiaozao','xiaolv','xiaomeng','xiaofen')"
+            " ORDER BY role_id"
         )
         seen = {str(row.get("role_id")) for row in rows}
         items = [

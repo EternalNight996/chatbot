@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.1.2 — 2026-11-22（四班倒 + 群公告 + 交班话术）
+
+- 四班固定角色（本机时区）：早班 06:00–12:00 小早 `xiaozao`（tarot）、中班 12:00–18:00 小绿 `xiaolv`（fortune）、晚班 18:00–24:00 小梦 `xiaomeng`（cyber-gf 合并版）、夜班 00:00–06:00 小粉 `xiaofen`（waifu-nsfw）；`alan`/`xiaoye` 不再排班
+- 四份最终人设按老板规格原文落库（`personas_v112.py` + `roles_v112.sql`），`/api/personas` 与 `/api/roles/state` 只输出四个新角色
+- 换班顺序改为 `set_qq_profile → set_group_card → _send_group_notice → _get_group_notice 读回逐字比对 → 群消息`；公告失败 `notice_ok=false` 但不阻断消息
+- 交班群消息固定为系统拼接、≤50 字符（39/36/41/34），代码导入时断言；公告按规格第 3 节原文写入
+- `notify=false` 只改昵称/名片，0 公告、0 消息；首次启动/跨班重启补当前班次公告+通知，同角色重启不重复
+- fake OneBot 新增 `_send_group_notice` / `_get_group_notice` 持久化、严格 UTF-8 与 `/_notices` 证据接口
+- 新增 e2e：四角色两轮连跑、公告读回、白名单隔离、notify=false、重启补发/静默
+
 ## v1.1.1-p0 — 2026-11-22（生产人设 seed + 角色标签）
 
 - `PersonaMemory` 启动时从当前 bot 的 `memories` persona 派生三角色长人设；只更新仍是默认短文案的行，保留 40/80 字规则和身份边界，人工改过的不动

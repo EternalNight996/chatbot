@@ -1,0 +1,20 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0 -- D:\Chatbot\staging\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Chatbot\staging
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 23 items / 14 deselected / 9 selected
+
+tests/test_shift_roles.py::test_four_boundaries_before_and_at[when0-xiaofen] PASSED [ 11%]
+tests/test_shift_roles.py::test_four_boundaries_before_and_at[when1-xiaozao] PASSED [ 22%]
+tests/test_shift_roles.py::test_four_boundaries_before_and_at[when2-xiaozao] PASSED [ 33%]
+tests/test_shift_roles.py::test_four_boundaries_before_and_at[when3-xiaolv] PASSED [ 44%]
+tests/test_shift_roles.py::test_four_boundaries_before_and_at[when4-xiaolv] PASSED [ 55%]
+tests/test_shift_roles.py::test_four_boundaries_before_and_at[when5-xiaomeng] PASSED [ 66%]
+tests/test_shift_roles.py::test_four_boundaries_before_and_at[when6-xiaomeng] PASSED [ 77%]
+tests/test_shift_roles.py::test_four_boundaries_before_and_at[when7-xiaofen] PASSED [ 88%]
+tests/test_shift_roles.py::test_four_boundaries_each_once_in_order PASSED [100%]
+
+====================== 9 passed, 14 deselected in 0.12s =======================

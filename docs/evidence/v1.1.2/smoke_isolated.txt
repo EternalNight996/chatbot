@@ -1,0 +1,17 @@
+S01 PASS  isolated control plane listens  [port=8790]
+S02 PASS  isolated control plane bound to loopback  [addr=127.0.0.1:8790]
+S03 PASS  GET /openapi.json returns a spec  [http=http://127.0.0.1:8790]
+S04 PASS  isolated instance identity and db  [version=1.1.2 mock=False db=C:\Users\ADMINI~1\AppData\Local\Temp\ccp-smoke-22m26qwd\ccp.db]
+S05 PASS  MCP rejects request without token  [status=401]
+S06 PASS  MCP initialize 200 and tools >= 81  [tools=81]
+S07 PASS  fake OneBot login probe  [self_id_present=True]
+S08 PASS  fake OneBot bound to loopback  [addr=127.0.0.1:3011]
+S09 PASS  isolated ports avoid production  [ccp=8790 onebot=3011]
+S10 PASS  synced bot is readable and state is valid  [bots=1 state=working]
+S11 PASS  group allow-list is a list  [groups=0]
+S12 PASS  announce is disabled on a fresh isolated bot  [enabled=None]
+S13 PASS  both isolated processes are alive  [ccp=None fake=None]
+INFO  real-group messages: before=91 after=91 delta=0 (read-only)
+S14 PASS  fake OneBot round-trip (send + receive)  [send=200 outbound=True inbound=True prod_delta=0]
+
+SMOKE 14/14 passed

@@ -1,0 +1,6 @@
+xiaomeng equal= True len= 998 shift= 18:00 24:00 name= 小梦
+xiaolv equal= True len= 980 shift= 12:00 18:00 name= 小绿
+xiaozao equal= True len= 1052 shift= 06:00 12:00 name= 小早
+xiaofen equal= True len= 846 shift= 00:00 06:00 name= 小粉
+old_rows= [('alan',), ('xiaoye',)]
+scheduled_view= [('xiaofen',), ('xiaolv',), ('xiaomeng',), ('xiaozao',)]

@@ -1102,6 +1102,40 @@ async def roles_list() -> dict:
     return {"items": ROLES}
 
 
+@router.get("/roles/state")
+async def roles_state(request: Request) -> dict:
+    """当前值班角色 + 四班排班；alan/xiaoye 等历史行不出现在这里。"""
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    from ..services.shift_roles import ROLE_BY_ID, SHIFT_ROLES, role_for_time
+
+    manager = ctx.shift_manager
+    role_id = manager.current_role_id() if manager is not None else role_for_time().role_id
+    role = ROLE_BY_ID.get(role_id) or role_for_time()
+    last = await ctx.db.query_one(
+        "SELECT last_role_id, last_switch_ts FROM role_switch_state WHERE id = 1"
+    ) or {}
+    return {
+        "role_id": role.role_id,
+        "name": role.name,
+        "shift_start": role.shift_start,
+        "shift_end": role.shift_end,
+        "shift_label": role.shift_label,
+        "last_role_id": last.get("last_role_id"),
+        "last_switch_ts": last.get("last_switch_ts"),
+        "roles": [
+            {
+                "role_id": item.role_id,
+                "name": item.name,
+                "shift_start": item.shift_start,
+                "shift_end": item.shift_end,
+                "shift_label": item.shift_label,
+            }
+            for item in SHIFT_ROLES
+        ],
+    }
+
+
 @router.post("/roles/switch")
 async def switch_shift_role(request: Request, body: dict) -> dict:
     """手动切班（仅本机）；notify=false 只改名/名片，供 staging 验收。"""

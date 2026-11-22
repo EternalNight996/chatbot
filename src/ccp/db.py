@@ -34,9 +34,11 @@ class Database:
                 # 但没有任何读写路径，行为与 v1.0.10 一致。
                 conn.executescript(memory_sql.read_text(encoding="utf-8"))
             self._ensure_columns(conn)
-            roles_sql = self.schema_dir / "roles_v111.sql"
-            if roles_sql.exists():
-                conn.executescript(roles_sql.read_text(encoding="utf-8"))
+            # v1.1.2 起不再执行 v1.1.1 的三班迁移：它会无条件把 xiaomeng 的
+            # 班次改回 09:00–18:00，并在每次启动时覆盖四班人设。
+            roles_v112 = self.schema_dir / "roles_v112.sql"
+            if roles_v112.exists():
+                conn.executescript(roles_v112.read_text(encoding="utf-8"))
             conn.execute(
                 "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('schema_version', '2')"
             )
@@ -44,7 +46,7 @@ class Database:
                 "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('memory_schema_version', '1')"
             )
             conn.execute(
-                "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('roles_schema_version', '1')"
+                "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('roles_schema_version', '2')"
             )
             conn.commit()
         finally:

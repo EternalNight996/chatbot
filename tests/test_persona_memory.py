@@ -457,9 +457,9 @@ async def _make_autoreply(tmp_path, memory_enabled: bool):
     return reply, service, db, writer, bot, ingest, adapter
 
 
-async def test_prepare_role_headers_for_alan_and_xiaoye(memory):
+async def test_prepare_role_headers_for_xiaolv_and_xiaozao(memory):
     service, db, writer = memory
-    for role_id, name, person in (("alan", "阿岚", "40001"), ("xiaoye", "小夜", "40002")):
+    for role_id, name, person in (("xiaolv", "小绿", "40001"), ("xiaozao", "小早", "40002")):
         await service._touch_profile(role_id, person, "张三", 1_700_000_000_000)
         block, meta = await service.prepare(
             role_id=role_id,
@@ -479,16 +479,16 @@ def test_extractor_prompt_uses_current_role_name():
             {"role": "user", "content": "我叫张三"},
             {"role": "assistant", "content": "记住了"},
         ],
-        "阿岚",
+        "小绿",
     )
-    assert "阿岚的回复" in prompt
+    assert "小绿的回复" in prompt
     assert "小梦的回复" not in prompt
 
 
 def test_humanize_strips_all_shift_prefixes():
     from ccp.services.humanize import sanitize_opener
 
-    for prefix in ("小梦", "阿岚", "小夜", "助手", "机器人"):
+    for prefix in ("小早", "小绿", "小梦", "小粉", "阿岚", "小夜", "助手", "机器人"):
         assert sanitize_opener(f"{prefix}：你来了") == "你来了"
 
 
@@ -559,7 +559,7 @@ async def test_autoreply_memory_read_write_and_persona(tmp_path, monkeypatch):
         await reply.handle(event("我叫什么？在哪？猫叫啥？", "m2"))
         system = captured_systems[-1]
         assert "【小梦的记忆】" in system
-        assert "小梦，23 岁" in system
+        assert "你是小梦" in system and "赛博女友" in system
         assert "张三" in system and "杭州" in system and "豆豆" in system
         assert adapter.calls
     finally:
@@ -569,8 +569,8 @@ async def test_autoreply_memory_read_write_and_persona(tmp_path, monkeypatch):
 async def test_autoreply_role_provider_overrides_config(tmp_path):
     reply, _service, _db, writer, bot, _ingest, _adapter = await _make_autoreply(tmp_path, True)
     try:
-        reply._role_provider = lambda: "alan"
-        assert reply._role_id(bot) == "alan"
+        reply._role_provider = lambda: "xiaolv"
+        assert reply._role_id(bot) == "xiaolv"
         reply._role_provider = None
         assert reply._role_id(bot) == "xiaomeng"
     finally:
