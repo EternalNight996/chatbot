@@ -933,3 +933,18 @@ def test_unreachable_claim_detection():
 
     assert claims_unreachable("打不开，返回 404")
     assert not claims_unreachable("这是 v1.2.0 的更新内容")
+
+
+def test_sanitize_reply_strips_safety_block():
+    from ccp.services.autoreply import sanitize_reply
+
+    assert sanitize_reply("正常回答<ds_safety>[分类]其他") == "正常回答"
+    assert sanitize_reply("正常回答") == "正常回答"
+
+
+def test_promise_detection():
+    from ccp.services.autoreply import looks_like_promise
+
+    assert looks_like_promise("先读下你发的链接。")
+    assert looks_like_promise("我查一下再回你")
+    assert not looks_like_promise("这是 autokill-purge 的发布页")

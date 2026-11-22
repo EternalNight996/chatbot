@@ -79,6 +79,18 @@ _FOLLOWUP_HINTS = (
 )
 _OFFTARGET_MARKERS = ("ok-wuthering-waves", "ok-wuthering-wave", "bilibili", "b23.tv")
 _UNREACHABLE_RE = re.compile(r"(404|页面不存在|仓库不存在|打不开|链接失效)")
+_SAFETY_RE = re.compile(r"<ds_safety>[\s\S]*$")
+_PROMISE_RE = re.compile(r"(先读|读下|我读|读一下|查一下|我去看|等我看|稍等|马上看|这就去)")
+
+
+def sanitize_reply(reply: str) -> str:
+    """去掉模型偶发带出的安全分类块，避免漏到群里。"""
+    return _SAFETY_RE.sub("", str(reply or "")).strip()
+
+
+def looks_like_promise(reply: str) -> bool:
+    """只说“我去读/查一下”但没有结果，属于空头承诺。"""
+    return bool(_PROMISE_RE.search(str(reply or "")))
 
 
 def recent_url_from_history(history: list[dict], text: str) -> str:
@@ -922,7 +934,10 @@ class AutoReply:
                 (direct or {}).get("error"),
             )
             if not (direct and direct.get("ok")):
-                fetched = await deepseek_fetch(urls[0], key, base, timeout=5.0)
+                fetched = await deepseek_fetch(urls[0], key, base, timeout=8.0)
+                if not fetched.get("ok") and "timeout" in str(fetched.get("error") or ""):
+                    logger.info("deepseek fetch timeout; retry once url=%s", urls[0])
+                    fetched = await deepseek_fetch(urls[0], key, base, timeout=8.0)
                 logger.info(
                     "deepseek fetch url=%s ok=%s chars=%d error=%s",
                     urls[0],
@@ -1272,6 +1287,10 @@ class AutoReply:
             sources = sources_from_research(research_result, reply)
         else:
             sources = []
+        reply = sanitize_reply(reply)
+        if web_expected and not read_ok and not sources and looks_like_promise(reply):
+            logger.warning("dropped empty promise reply: %s", reply[:60])
+            reply = url_fetch_failed(fetch_error or "direct_read_failed")
         if web_expected:
             reply = strip_source_lines(reply)
             if sources and not proactive:
