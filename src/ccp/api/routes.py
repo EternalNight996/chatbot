@@ -3,6 +3,8 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import secrets
+import time
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -207,6 +209,247 @@ async def list_bots(request: Request) -> dict:
     return {"items": items, "total": len(items)}
 
 
+_BULK_TOKENS: dict[str, dict] = {}
+_BULK_ACTIONS = {"start", "stop", "shift", "announce"}
+
+
+def _bot_self_id(bot: dict) -> str:
+    cfg = bot.get("config") or {}
+    return str(cfg.get("self_id") or cfg.get("uin") or "")
+
+
+def _bot_is_bound(bot: dict) -> bool:
+    return bot.get("transport") == "onebot" and bool(_bot_self_id(bot))
+
+
+async def _ensure_self_id_unique(ctx, *, bot_id: str, config: dict | None) -> None:
+    """一个 QQ 只能绑定一个 bot；返回 409 qq_already_bound。"""
+    if not isinstance(config, dict):
+        return
+    self_id = str(config.get("self_id") or config.get("uin") or "")
+    if not self_id:
+        return
+    for item in await ctx.bots.list():
+        if item.get("id") == bot_id:
+            continue
+        if _bot_self_id(item) == self_id:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "qq_already_bound",
+                    "bot_id": item.get("id"),
+                    "bot_name": item.get("name"),
+                },
+            )
+
+
+@router.get("/fleet/overview")
+async def fleet_overview(request: Request) -> dict:
+    """v1.3.0 全量矩阵；行数 = bots 数，异常行排前。"""
+    ctx = get_ctx(request)
+    bots = await ctx.bots.list()
+    now = now_ms()
+    local_midnight = int(
+        datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000
+    )
+    rows: list[dict] = []
+    for bot in bots:
+        bot_id = str(bot.get("id") or "")
+        cfg = bot.get("config") or {}
+        groups = cfg.get("groups") or []
+        today = await ctx.db.query_one(
+            "SELECT COUNT(*) AS n FROM messages WHERE bot_id = ? AND ts >= ?",
+            [bot_id, local_midnight],
+        )
+        errors = await ctx.db.query_one(
+            "SELECT COUNT(*) AS n FROM events WHERE bot_id = ? AND level = 'error' AND ts >= ?",
+            [bot_id, now - 300_000],
+        )
+        role = str(cfg.get("role_id") or "")
+        last_switch = None
+        try:
+            state = await ctx.db.query_one(
+                "SELECT last_role_id, last_switch_ts FROM role_switch_state WHERE bot_id = ?",
+                [bot_id],
+            )
+            if state:
+                role = str(state.get("last_role_id") or role)
+                last_switch = state.get("last_switch_ts")
+        except Exception:
+            pass
+        online = bot.get("status") == "online" and bot.get("work_state") != "stopped"
+        bound = _bot_is_bound(bot)
+        anomaly = (not bound) or (not online)
+        rows.append(
+            {
+                "bot_id": bot_id,
+                "name": bot.get("name") or "",
+                "platform": bot.get("platform") or "qq",
+                "online": bool(online),
+                "gateway_ready": bool(bound and online),
+                "group_count": len(groups),
+                "current_role": role,
+                "today_messages": int((today or {}).get("n") or 0),
+                "errors_5m": int((errors or {}).get("n") or 0),
+                "last_switch_at": last_switch,
+                "last_seen": bot.get("last_seen_at"),
+                "status": bot.get("status") or "unknown",
+                "anomaly": bool(anomaly),
+            }
+        )
+    rows.sort(key=lambda item: (not item["anomaly"], item["name"]))
+    return {
+        "updated_at": now,
+        "anomaly_count": sum(1 for item in rows if item["anomaly"]),
+        "items": rows,
+    }
+
+
+async def _bulk_preview(ctx, body: dict) -> dict:
+    action = str(body.get("action") or "").strip().lower()
+    if action not in _BULK_ACTIONS:
+        raise HTTPException(status_code=400, detail={"code": "invalid_action"})
+    raw_ids = body.get("bot_ids") or []
+    if not isinstance(raw_ids, list) or not raw_ids:
+        raise HTTPException(status_code=400, detail={"code": "no_bots_selected"})
+    by_id = {str(item["id"]): item for item in await ctx.bots.list()}
+    bot_ids = [str(item) for item in raw_ids]
+    affected: list[str] = []
+    skipped_unbound = 0
+    skipped_offline = 0
+    missing = 0
+    group_ids: set[int] = set()
+    work_state_before: dict[str, str] = {}
+    for bot_id in bot_ids:
+        bot = by_id.get(bot_id)
+        if bot is None:
+            missing += 1
+            continue
+        work_state_before[bot_id] = str(bot.get("work_state") or "")
+        if not _bot_is_bound(bot):
+            skipped_unbound += 1
+            continue
+        if bot.get("status") == "offline":
+            skipped_offline += 1
+            continue
+        affected.append(bot_id)
+        for group in (bot.get("config") or {}).get("groups") or []:
+            try:
+                group_ids.add(int(group))
+            except (TypeError, ValueError):
+                continue
+    skipped = skipped_unbound + skipped_offline + missing
+    if not affected and skipped_unbound:
+        # 只选未接入 bot 时直接 400；A+B 混合选择仍按 AC-07 跳过 B。
+        raise HTTPException(status_code=400, detail={"code": "bot_unbound"})
+    confirm_word = f"{action.upper()} {len(bot_ids)}"
+    token = secrets.token_hex(16)
+    ttl = body.get("ttl_seconds", 300)
+    try:
+        ttl_seconds = max(0.05, min(300.0, float(ttl)))
+    except (TypeError, ValueError):
+        ttl_seconds = 300.0
+    data = {
+        "ok": True,
+        "action": action,
+        "selected": len(bot_ids),
+        "affected_bots": len(affected),
+        "affected_groups": len(group_ids),
+        "skipped": skipped,
+        "skipped_unbound": skipped_unbound,
+        "skipped_offline": skipped_offline,
+        "selected_bot_ids": bot_ids,
+        "affected_bot_ids": affected,
+        "affected_group_ids": sorted(group_ids),
+        "requires_confirm": True,
+        "preview_token": token,
+        "confirm_word": confirm_word,
+        "work_state_unchanged": True,
+        "work_state_before": work_state_before,
+    }
+    _BULK_TOKENS[token] = {
+        "action": action,
+        "bot_ids": bot_ids,
+        "affected": affected,
+        "group_ids": sorted(group_ids),
+        "confirm_word": confirm_word,
+        "expires_at": time.time() + ttl_seconds,
+        "used": False,
+    }
+    data["preview"] = dict(data)
+    return data
+
+
+@router.post("/fleet/bulk/preview")
+async def fleet_bulk_preview(request: Request, body: dict | None = None) -> dict:
+    return await _bulk_preview(get_ctx(request), body or {})
+
+
+@router.post("/fleet/bulk/execute")
+async def fleet_bulk_execute(request: Request, body: dict | None = None) -> dict:
+    ctx = get_ctx(request)
+    body = body or {}
+    token = str(body.get("preview_token") or "")
+    stored = _BULK_TOKENS.get(token)
+    if stored is None or stored.get("used"):
+        raise HTTPException(status_code=400, detail={"code": "token_invalid"})
+    if time.time() > float(stored.get("expires_at") or 0):
+        raise HTTPException(status_code=400, detail={"code": "token_invalid"})
+    if str(body.get("confirm") or "") != str(stored.get("confirm_word") or ""):
+        raise HTTPException(status_code=400, detail={"code": "confirm_mismatch"})
+    stored["used"] = True
+    results: list[dict] = []
+    executed = 0
+    skipped = 0
+    action = str(stored.get("action") or "")
+    for bot_id in stored.get("affected") or []:
+        try:
+            if action == "stop":
+                await ctx.bots.set_work(bot_id, False)
+            elif action == "start":
+                await ctx.bots.set_work(bot_id, True)
+            else:
+                raise ValueError("unsupported_action")
+            executed += 1
+            results.append({"bot_id": bot_id, "state": "executed"})
+        except Exception as exc:
+            skipped += 1
+            results.append({"bot_id": bot_id, "state": "skipped", "reason": type(exc).__name__})
+    skipped += int(
+        max(0, len(stored.get("bot_ids") or []) - len(stored.get("affected") or []))
+    )
+    data = {
+        "ok": True,
+        "action": action,
+        "affected_group_ids": list(stored.get("group_ids") or []),
+        "executed": executed,
+        "skipped": skipped,
+        "results": results,
+        "requires_confirm": True,
+        "preview_token": token,
+        "confirm_word": stored.get("confirm_word"),
+    }
+    data["execute"] = dict(data)
+    try:
+        await ctx.ingest.emit(
+            [
+                {
+                    "ts": now_ms(),
+                    "bot_id": None,
+                    "platform": "qq",
+                    "kind": "fleet.bulk.executed",
+                    "session_id": None,
+                    "trace_id": "",
+                    "level": "info",
+                    "payload": data,
+                }
+            ]
+        )
+    except Exception:
+        pass
+    return data
+
+
 @router.post("/fleet/sync")
 async def fleet_sync(request: Request, body: dict | None = None) -> dict:
     from ..services.onebot_sync import sync_account
@@ -305,6 +548,7 @@ async def get_bot(request: Request, bot_id: str) -> dict:
 @router.post("/bots", response_model=BotOut)
 async def create_bot(request: Request, body: CreateBotIn) -> dict:
     ctx = get_ctx(request)
+    await _ensure_self_id_unique(ctx, bot_id="", config=body.config)
     try:
         bot = await ctx.bots.create(
             platform=body.platform,
@@ -369,6 +613,7 @@ async def delete_bot(request: Request, bot_id: str) -> dict:
 @router.patch("/bots/{bot_id}", response_model=BotOut)
 async def patch_bot(request: Request, bot_id: str, body: PatchBotIn) -> dict:
     ctx = get_ctx(request)
+    await _ensure_self_id_unique(ctx, bot_id=bot_id, config=body.config)
     try:
         updated = await ctx.bots.update(bot_id, body.model_dump(exclude_unset=True))
     except Exception as exc:

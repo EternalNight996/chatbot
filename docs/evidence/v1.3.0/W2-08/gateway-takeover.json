@@ -1,0 +1,41 @@
+﻿{
+    "before":  {
+                   "nodes":  41,
+                   "status":  {
+                                  "provider":  "embedded",
+                                  "onebot_url":  null,
+                                  "mode":  "embedded",
+                                  "running":  true,
+                                  "ready":  true,
+                                  "adopted":  true,
+                                  "pid":  null,
+                                  "http_port":  3000,
+                                  "ws_port":  3001,
+                                  "command":  "node index.mjs",
+                                  "cwd":  "C:\\Users\\Administrator\\.mengbot\\task-workspaces\\40029621-80d8-4d5e-9001-3d421d303d09\\00413ec8-6d0f-4521-8a2b-e1688cb87bff\\v130-gw-data\\driver\\snowluma",
+                                  "log_tail":  [
+
+                                               ]
+                              }
+               },
+    "after":  {
+                  "nodes":  39,
+                  "status":  {
+                                 "provider":  "embedded",
+                                 "onebot_url":  null,
+                                 "mode":  "embedded",
+                                 "running":  true,
+                                 "ready":  true,
+                                 "adopted":  true,
+                                 "pid":  null,
+                                 "http_port":  3000,
+                                 "ws_port":  3001,
+                                 "command":  "node index.mjs",
+                                 "cwd":  "C:\\Users\\Administrator\\.mengbot\\task-workspaces\\40029621-80d8-4d5e-9001-3d421d303d09\\00413ec8-6d0f-4521-8a2b-e1688cb87bff\\v130-gw-data\\driver\\snowluma",
+                                 "log_tail":  [
+
+                                              ]
+                             }
+              },
+    "listener":  30192
+}

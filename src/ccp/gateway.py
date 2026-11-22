@@ -147,18 +147,22 @@ class GatewaySupervisor:
         self._log_file = None
         self._ready = False
         self.started = False
+        self._adopted = False
         self._flag = (log_path.parent / "gateway.enabled") if log_path else None
 
     @property
     def running(self) -> bool:
+        if self._ready:
+            return True
         if self._task_name:
-            return self._ready
+            return False
         return self._proc is not None and self._proc.returncode is None
 
     def status(self) -> dict:
         return {
             "running": self.running,
             "ready": self._ready,
+            "adopted": self._adopted,
             "pid": self._proc.pid if self._proc else None,
             "http_port": self._http_port,
             "ws_port": self._ws_port,
@@ -176,7 +180,16 @@ class GatewaySupervisor:
     async def start(self, wait: bool = True) -> bool:
         if not self._command and not self._task_name:
             return False
+        # D17：先 HTTP 探测。3000 上已有可用网关时只接管，绝不 kill / spawn
+        # 第二个 node，也不改它的配置。
+        if await self._probe_http():
+            self.started = True
+            self._ready = True
+            self._adopted = True
+            logger.info("gateway: adopted existing external gateway at %s", self._ready_url)
+            return True
         self.started = True
+        self._adopted = False
         if self._flag is not None:
             try:
                 self._flag.write_text("1", encoding="utf-8")
@@ -223,11 +236,33 @@ class GatewaySupervisor:
             logger.warning("gateway: not ready after %.0fs", self._boot_timeout)
         return self._ready
 
+    async def _probe_http(self) -> bool:
+        """单次 HTTP 探测；不检查子进程，外部网关可用也算就绪。"""
+        if not self._ready_url:
+            return False
+        headers = {"content-type": "application/json"}
+        if self._token:
+            headers["authorization"] = f"Bearer {self._token}"
+        try:
+            async with httpx.AsyncClient(timeout=3.0, trust_env=False) as client:
+                resp = await client.post(self._ready_url, json={}, headers=headers)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    return bool(data.get("status") == "ok" or data.get("retcode") == 0)
+        except Exception:
+            return False
+        return False
+
     async def probe(self) -> bool:
-        """单次探测就绪状态（看护用，不阻塞）。"""
-        ready = await self._wait_ready(attempts=1, timeout=4.0)
-        self._ready = ready
-        return ready
+        """HTTP 优先；HTTP 不通才看子进程是否已经退出。"""
+        ready = await self._probe_http()
+        if ready:
+            self._ready = True
+            return True
+        self._ready = False
+        if self._proc is not None and self._proc.returncode is not None:
+            logger.error("gateway: child exited and HTTP is down code=%s", self._proc.returncode)
+        return False
 
     async def _wait_ready(self, attempts: int | None = None, timeout: float | None = None) -> bool:
         if not self._ready_url:
@@ -237,14 +272,11 @@ class GatewaySupervisor:
             headers["authorization"] = f"Bearer {self._token}"
         deadline = asyncio.get_running_loop().time() + (timeout if timeout is not None else self._boot_timeout)
         tries = 0
-        async with httpx.AsyncClient(timeout=3.0) as client:
+        async with httpx.AsyncClient(timeout=3.0, trust_env=False) as client:
             while asyncio.get_running_loop().time() < deadline:
                 if attempts is not None and tries >= attempts:
                     return False
                 tries += 1
-                if self._proc and self._proc.returncode is not None:
-                    logger.error("gateway: exited early code=%s", self._proc.returncode)
-                    return False
                 try:
                     resp = await client.post(self._ready_url, json={}, headers=headers)
                     if resp.status_code == 200:
@@ -253,6 +285,10 @@ class GatewaySupervisor:
                             return True
                 except Exception:
                     pass
+                # HTTP 已失败，再看子进程是否提前退出，避免空等 boot_timeout。
+                if self._proc and self._proc.returncode is not None:
+                    logger.error("gateway: exited early code=%s", self._proc.returncode)
+                    return False
                 await asyncio.sleep(1.0)
         return False
 
@@ -289,8 +325,17 @@ class GatewaySupervisor:
             logger.debug("gateway: node cleanup failed", exc_info=True)
 
     async def stop(self) -> None:
+        adopted = self._adopted
         self.started = False
         self._ready = False
+        self._adopted = False
+        if adopted:
+            # 接管的进程不属于本实例，stop 只释放接管状态，不 kill 外部 node。
+            logger.info("gateway: release adopted external gateway (no kill)")
+            if self._log_file:
+                self._log_file.close()
+                self._log_file = None
+            return
         if self._flag is not None:
             try:
                 self._flag.unlink(missing_ok=True)

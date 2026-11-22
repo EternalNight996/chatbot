@@ -1,0 +1,13 @@
+W2-08 verify_v130 子命令验收（8791 两 bot 夹具）
+
+fleet     exit=0  base=http://127.0.0.1:8791  db=<fixture>/ccp.db
+bulk      exit=0  base=http://127.0.0.1:8791  db=<fixture>/ccp.db
+isolation exit=0  base=http://127.0.0.1:8791  db=<v1.3.0 migrated copy>
+binding   exit=0  base=http://127.0.0.1:8791  db=<v1.3.0 migrated copy>（SQL unique 检查）
+schema    exit=0  db=<v1.3.0 migrated copy>
+
+说明：
+- 8791 runtime 仍是 v1.2.3；isolation/binding 的 bot_id 隔离与 bots.self_id UNIQUE
+  需要 v1.3.0 表结构，故 DB 检查使用同一两 bot 夹具的 v1.3.0 迁移副本。
+- fleet/bulk 直接跑在 8791 运行实例上；A/B id 与 self_id 与原夹具一致。
+- 全量 pytest：238 passed，0 failed。

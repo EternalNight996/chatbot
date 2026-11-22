@@ -39,9 +39,15 @@ class Database:
             roles_v112 = self.schema_dir / "roles_v112.sql"
             if roles_v112.exists():
                 conn.executescript(roles_v112.read_text(encoding="utf-8"))
-            conn.execute(
-                "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('schema_version', '2')"
-            )
+            # v1.3.0 迁移后的库会把版本写成 1.3.0；普通的启动迁移不能把它
+            # 回写成兼容版本 "2"，否则 verify --check 会误报。
+            current = conn.execute(
+                "SELECT value FROM schema_meta WHERE key = 'schema_version'"
+            ).fetchone()
+            if not current or str(current[0]) != "1.3.0":
+                conn.execute(
+                    "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('schema_version', '2')"
+                )
             conn.execute(
                 "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('memory_schema_version', '1')"
             )

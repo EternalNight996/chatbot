@@ -100,6 +100,30 @@ def v122_db(tmp_path: Path) -> Path:
     return db
 
 
+def test_startup_migrate_preserves_v130_schema_version(tmp_path: Path):
+    db_path = tmp_path / "preserve.db"
+    Database(db_path, ROOT / "schema").migrate()
+    conn = _connect(db_path)
+    try:
+        conn.execute(
+            "UPDATE schema_meta SET value='1.3.0' WHERE key='schema_version'"
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    Database(db_path, ROOT / "schema").migrate()
+
+    conn = _connect(db_path)
+    try:
+        value = conn.execute(
+            "SELECT value FROM schema_meta WHERE key='schema_version'"
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    assert value == "1.3.0"
+
+
 def _counts(db: Path) -> dict[str, int]:
     conn = _connect(db)
     try:

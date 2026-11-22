@@ -1,0 +1,44 @@
+{
+  "ok": true,
+  "command": "isolation",
+  "db": "C:\\Users\\Administrator\\.mengbot\\task-workspaces\\40029621-80d8-4d5e-9001-3d421d303d09\\00413ec8-6d0f-4521-8a2b-e1688cb87bff\\v130-fixture-v130.db",
+  "scope": [
+    "memory",
+    "persona",
+    "prompt",
+    "role"
+  ],
+  "checks": [
+    {
+      "name": "schema.bot_id",
+      "ok": true,
+      "detail": "missing=[]"
+    },
+    {
+      "name": "isolation.persona.roundtrip",
+      "ok": true,
+      "detail": "A='QA-ISO-A-PERSONA' B='QA-ISO-B-PERSONA'"
+    },
+    {
+      "name": "isolation.memory.roundtrip",
+      "ok": true,
+      "detail": "A='QA-ISO-A-FACT' B='QA-ISO-B-FACT'"
+    },
+    {
+      "name": "isolation.role.roundtrip",
+      "ok": true,
+      "detail": "A='QA-ISO-A-ROLE' B='QA-ISO-B-ROLE'"
+    },
+    {
+      "name": "isolation.prompt.roundtrip",
+      "ok": true,
+      "detail": "A='QA-ISO-A-P19' B='QA-ISO-B-P19'"
+    },
+    {
+      "name": "isolation.leaks",
+      "ok": true,
+      "detail": "leaks=0"
+    }
+  ],
+  "leaks": 0
+}
