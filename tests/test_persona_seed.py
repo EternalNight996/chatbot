@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 from pathlib import Path
 
@@ -93,11 +94,12 @@ async def test_final_personas_keep_original_rule_markers(tmp_path):
     """四份最终人设必须保留原文的核心规则，不得删减成短版。"""
     service, db, writer = await _service(tmp_path / "markers.db", tmp_path)
     try:
+        cyber_gf = ("赛博女友", "信号", "断电", "不道歉、不说教", "粗俗 2/3")
         markers = {
-            "xiaomeng": ("赛博女友", "信号", "断电", "不道歉、不说教", "40 字", "80 字"),
+            "xiaomeng": cyber_gf,
             "xiaolv": ("信不信在你", "天干", "纳音", "40 字", "80 字"),
             "xiaozao": ("韦特体系", "逆位", "40 字", "80 字"),
-            "xiaofen": ("结婚三年", "不淡化、不跳过、不加提示", "40 字", "80 字"),
+            "xiaofen": cyber_gf,
         }
         rows = await db.query(
             "SELECT role_id, persona FROM personas"
@@ -107,9 +109,20 @@ async def test_final_personas_keep_original_rule_markers(tmp_path):
         for role_id, words in markers.items():
             for word in words:
                 assert word in by_id[role_id], (role_id, word)
-            assert len(by_id[role_id]) >= 800
+            assert len(by_id[role_id]) >= 700
     finally:
         await writer.stop()
+
+
+def test_cyber_gf_persona_is_verbatim():
+    """小梦/小粉必须是赛博女友原文：736 字符，sha256 前 16 位 e22fbfc3f63653cd。"""
+    for role_id in ("xiaomeng", "xiaofen"):
+        persona = FINAL_PERSONAS[role_id]
+        assert persona.startswith("<!-- persona:begin id=p1xculj")
+        assert persona.endswith("<!-- persona:end -->\n")
+        assert len(persona) == 736
+        assert hashlib.sha256(persona.encode("utf-8")).hexdigest()[:16] == "e22fbfc3f63653cd"
+    assert FINAL_PERSONAS["xiaomeng"] == FINAL_PERSONAS["xiaofen"]
 
 
 async def test_migrate_keeps_final_persona_after_manual_edit(tmp_path):

@@ -88,7 +88,7 @@ def test_migration_is_idempotent_and_seeds_xiaomeng(tmp_path):
             "role_switch_state",
         } <= names
         persona = await db.query_one("SELECT persona FROM personas WHERE role_id = 'xiaomeng'")
-        assert persona and "23 岁" in persona["persona"]
+        assert persona and "赛博女友" in persona["persona"]
 
     asyncio.run(run())
 
@@ -559,7 +559,7 @@ async def test_autoreply_memory_read_write_and_persona(tmp_path, monkeypatch):
         await reply.handle(event("我叫什么？在哪？猫叫啥？", "m2"))
         system = captured_systems[-1]
         assert "【小梦的记忆】" in system
-        assert "你是小梦" in system and "赛博女友" in system
+        assert "你现在不是助手" in system and "赛博女友" in system
         assert "张三" in system and "杭州" in system and "豆豆" in system
         assert adapter.calls
     finally:
