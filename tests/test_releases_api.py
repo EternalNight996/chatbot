@@ -168,7 +168,7 @@ def test_status_and_log_endpoints(tmp_path, prod_repo):
     app = create_app(settings)
     with TestClient(app, client=("127.0.0.1", 50000)) as client:
         status = client.get("/api/ops/releases/status").json()
-        assert status["status"]["id"] == "demo"
+        assert status["id"] == "demo"
         tail = client.get("/api/ops/releases/log?lines=2").json()
         assert tail["lines"] == ["line2", "line3"]
 

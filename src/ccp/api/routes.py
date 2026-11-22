@@ -1999,12 +1999,12 @@ async def ops_release_start(request: Request, body: dict) -> JSONResponse:
 
 
 @router.get("/ops/releases/status")
-async def ops_release_status(request: Request) -> dict:
+async def ops_release_status(request: Request):
     _require_loopback(request)
     ctx = get_ctx(request)
     from ..services.releases import status_raw
 
-    return {"status": await asyncio.to_thread(status_raw, ctx.settings)}
+    return await asyncio.to_thread(status_raw, ctx.settings)
 
 
 @router.get("/ops/releases/log")
