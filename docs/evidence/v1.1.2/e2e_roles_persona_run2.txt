@@ -1,0 +1,2900 @@
+SYSTEM {"db_path": "D:\\Chatbot\\staging\\data\\ccp.db", "mcp_endpoint": "/mcp", "mock": false, "name": "chatbot-cp", "server_time": 1795361246174, "started_at": 1795361150598, "version": "1.1.2", "web_version": "1795262754-73613"}
+ROLES_STATE {"current": "xiaomeng", "roles": [{"role_id": "xiaozao", "name": "小早", "shift_start": "06:00", "shift_end": "12:00", "shift_label": "早班"}, {"role_id": "xiaolv", "name": "小绿", "shift_start": "12:00", "shift_end": "18:00", "shift_label": "中班"}, {"role_id": "xiaomeng", "name": "小梦", "shift_start": "18:00", "shift_end": "24:00", "shift_label": "晚班"}, {"role_id": "xiaofen", "name": "小粉", "shift_start": "00:00", "shift_end": "06:00", "shift_label": "夜班"}], "persona_ids": ["xiaofen", "xiaolv", "xiaomeng", "xiaozao"]}
+BOT bot_d8ce186e4af7 groups=['984074316'] self_id=10001
+RUN_META {"current_role_at_start": "xiaomeng", "prep": null}
+PASS1 role=xiaozao text_len=39 notice_len=96 notice_ok=True calls=4 sent=1
+CALLS [{"ts": 1795361246219, "order": 151, "action": "/set_qq_profile", "payload": {"nickname": "小早"}}, {"ts": 1795361246224, "order": 152, "action": "/set_group_card", "payload": {"group_id": 984074316, "user_id": 10001, "card": "小早"}}, {"ts": 1795361246227, "order": 153, "action": "/_send_group_notice", "payload": {"group_id": 984074316, "content": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。", "type": 1, "pinned": 1}}, {"ts": 1795361246231, "order": 154, "action": "/_get_group_notice", "payload": {"group_id": 984074316}}]
+SENT [{"ts": 1795361246235, "order": 155, "action": "/send_group_msg", "message_id": 10025, "payload": {"group_id": 984074316, "message": [{"type": "text", "data": {"text": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。"}}]}}]
+READBACK {"profile": {"nickname": "小早", "want": "小早"}, "members": [{"group_id": "984074316", "nickname": "小早", "card": "小早", "want": "小早"}], "messages": [{"message_id": 10025, "expected": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。", "readback": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。"}]}
+NOTICE_READBACK [{"group_id": "984074316", "expected": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。", "readback": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。", "equal": true, "utf8_equal": true, "len_equal": true}]
+PASS1 role=xiaolv text_len=36 notice_len=93 notice_ok=True calls=4 sent=1
+CALLS [{"ts": 1795361246557, "order": 157, "action": "/set_qq_profile", "payload": {"nickname": "小绿"}}, {"ts": 1795361246560, "order": 158, "action": "/set_group_card", "payload": {"group_id": 984074316, "user_id": 10001, "card": "小绿"}}, {"ts": 1795361246563, "order": 159, "action": "/_send_group_notice", "payload": {"group_id": 984074316, "content": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。", "type": 1, "pinned": 1}}, {"ts": 1795361246566, "order": 160, "action": "/_get_group_notice", "payload": {"group_id": 984074316}}]
+SENT [{"ts": 1795361246571, "order": 161, "action": "/send_group_msg", "message_id": 10026, "payload": {"group_id": 984074316, "message": [{"type": "text", "data": {"text": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。"}}]}}]
+READBACK {"profile": {"nickname": "小绿", "want": "小绿"}, "members": [{"group_id": "984074316", "nickname": "小绿", "card": "小绿", "want": "小绿"}], "messages": [{"message_id": 10026, "expected": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。", "readback": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。"}]}
+NOTICE_READBACK [{"group_id": "984074316", "expected": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。", "readback": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。", "equal": true, "utf8_equal": true, "len_equal": true}]
+PASS1 role=xiaomeng text_len=41 notice_len=97 notice_ok=True calls=4 sent=1
+CALLS [{"ts": 1795361246901, "order": 163, "action": "/set_qq_profile", "payload": {"nickname": "小梦"}}, {"ts": 1795361246906, "order": 164, "action": "/set_group_card", "payload": {"group_id": 984074316, "user_id": 10001, "card": "小梦"}}, {"ts": 1795361246911, "order": 165, "action": "/_send_group_notice", "payload": {"group_id": 984074316, "content": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。", "type": 1, "pinned": 1}}, {"ts": 1795361246915, "order": 166, "action": "/_get_group_notice", "payload": {"group_id": 984074316}}]
+SENT [{"ts": 1795361246919, "order": 167, "action": "/send_group_msg", "message_id": 10027, "payload": {"group_id": 984074316, "message": [{"type": "text", "data": {"text": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"}}]}}]
+READBACK {"profile": {"nickname": "小梦", "want": "小梦"}, "members": [{"group_id": "984074316", "nickname": "小梦", "card": "小梦", "want": "小梦"}], "messages": [{"message_id": 10027, "expected": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。", "readback": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"}]}
+NOTICE_READBACK [{"group_id": "984074316", "expected": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。", "readback": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。", "equal": true, "utf8_equal": true, "len_equal": true}]
+PASS1 role=xiaofen text_len=34 notice_len=91 notice_ok=True calls=4 sent=1
+CALLS [{"ts": 1795361247244, "order": 169, "action": "/set_qq_profile", "payload": {"nickname": "小粉"}}, {"ts": 1795361247248, "order": 170, "action": "/set_group_card", "payload": {"group_id": 984074316, "user_id": 10001, "card": "小粉"}}, {"ts": 1795361247252, "order": 171, "action": "/_send_group_notice", "payload": {"group_id": 984074316, "content": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。", "type": 1, "pinned": 1}}, {"ts": 1795361247255, "order": 172, "action": "/_get_group_notice", "payload": {"group_id": 984074316}}]
+SENT [{"ts": 1795361247259, "order": 173, "action": "/send_group_msg", "message_id": 10028, "payload": {"group_id": 984074316, "message": [{"type": "text", "data": {"text": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。"}}]}}]
+READBACK {"profile": {"nickname": "小粉", "want": "小粉"}, "members": [{"group_id": "984074316", "nickname": "小粉", "card": "小粉", "want": "小粉"}], "messages": [{"message_id": 10028, "expected": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。", "readback": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。"}]}
+NOTICE_READBACK [{"group_id": "984074316", "expected": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。", "readback": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。", "equal": true, "utf8_equal": true, "len_equal": true}]
+PASS_RUN pass=1 [{"role_id": "xiaozao", "name": "小早", "changed": true, "notice_ok": true, "messages": 1, "notices": 1, "text_len": 39, "notice_len": 96, "notice_equal": true, "utf8_equal": true}, {"role_id": "xiaolv", "name": "小绿", "changed": true, "notice_ok": true, "messages": 1, "notices": 1, "text_len": 36, "notice_len": 93, "notice_equal": true, "utf8_equal": true}, {"role_id": "xiaomeng", "name": "小梦", "changed": true, "notice_ok": true, "messages": 1, "notices": 1, "text_len": 41, "notice_len": 97, "notice_equal": true, "utf8_equal": true}, {"role_id": "xiaofen", "name": "小粉", "changed": true, "notice_ok": true, "messages": 1, "notices": 1, "text_len": 34, "notice_len": 91, "notice_equal": true, "utf8_equal": true}]
+PASS2 role=xiaozao text_len=39 notice_len=96 notice_ok=True calls=4 sent=1
+CALLS [{"ts": 1795361247584, "order": 175, "action": "/set_qq_profile", "payload": {"nickname": "小早"}}, {"ts": 1795361247587, "order": 176, "action": "/set_group_card", "payload": {"group_id": 984074316, "user_id": 10001, "card": "小早"}}, {"ts": 1795361247591, "order": 177, "action": "/_send_group_notice", "payload": {"group_id": 984074316, "content": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。", "type": 1, "pinned": 1}}, {"ts": 1795361247594, "order": 178, "action": "/_get_group_notice", "payload": {"group_id": 984074316}}]
+SENT [{"ts": 1795361247599, "order": 179, "action": "/send_group_msg", "message_id": 10029, "payload": {"group_id": 984074316, "message": [{"type": "text", "data": {"text": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。"}}]}}]
+READBACK {"profile": {"nickname": "小早", "want": "小早"}, "members": [{"group_id": "984074316", "nickname": "小早", "card": "小早", "want": "小早"}], "messages": [{"message_id": 10029, "expected": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。", "readback": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。"}]}
+NOTICE_READBACK [{"group_id": "984074316", "expected": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。", "readback": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。", "equal": true, "utf8_equal": true, "len_equal": true}]
+PASS2 role=xiaolv text_len=36 notice_len=93 notice_ok=True calls=4 sent=1
+CALLS [{"ts": 1795361247924, "order": 181, "action": "/set_qq_profile", "payload": {"nickname": "小绿"}}, {"ts": 1795361247928, "order": 182, "action": "/set_group_card", "payload": {"group_id": 984074316, "user_id": 10001, "card": "小绿"}}, {"ts": 1795361247932, "order": 183, "action": "/_send_group_notice", "payload": {"group_id": 984074316, "content": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。", "type": 1, "pinned": 1}}, {"ts": 1795361247937, "order": 184, "action": "/_get_group_notice", "payload": {"group_id": 984074316}}]
+SENT [{"ts": 1795361247942, "order": 185, "action": "/send_group_msg", "message_id": 10030, "payload": {"group_id": 984074316, "message": [{"type": "text", "data": {"text": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。"}}]}}]
+READBACK {"profile": {"nickname": "小绿", "want": "小绿"}, "members": [{"group_id": "984074316", "nickname": "小绿", "card": "小绿", "want": "小绿"}], "messages": [{"message_id": 10030, "expected": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。", "readback": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。"}]}
+NOTICE_READBACK [{"group_id": "984074316", "expected": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。", "readback": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。", "equal": true, "utf8_equal": true, "len_equal": true}]
+PASS2 role=xiaomeng text_len=41 notice_len=97 notice_ok=True calls=4 sent=1
+CALLS [{"ts": 1795361248266, "order": 187, "action": "/set_qq_profile", "payload": {"nickname": "小梦"}}, {"ts": 1795361248271, "order": 188, "action": "/set_group_card", "payload": {"group_id": 984074316, "user_id": 10001, "card": "小梦"}}, {"ts": 1795361248276, "order": 189, "action": "/_send_group_notice", "payload": {"group_id": 984074316, "content": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。", "type": 1, "pinned": 1}}, {"ts": 1795361248280, "order": 190, "action": "/_get_group_notice", "payload": {"group_id": 984074316}}]
+SENT [{"ts": 1795361248285, "order": 191, "action": "/send_group_msg", "message_id": 10031, "payload": {"group_id": 984074316, "message": [{"type": "text", "data": {"text": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"}}]}}]
+READBACK {"profile": {"nickname": "小梦", "want": "小梦"}, "members": [{"group_id": "984074316", "nickname": "小梦", "card": "小梦", "want": "小梦"}], "messages": [{"message_id": 10031, "expected": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。", "readback": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"}]}
+NOTICE_READBACK [{"group_id": "984074316", "expected": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。", "readback": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。", "equal": true, "utf8_equal": true, "len_equal": true}]
+PASS2 role=xiaofen text_len=34 notice_len=91 notice_ok=True calls=4 sent=1
+CALLS [{"ts": 1795361248611, "order": 193, "action": "/set_qq_profile", "payload": {"nickname": "小粉"}}, {"ts": 1795361248614, "order": 194, "action": "/set_group_card", "payload": {"group_id": 984074316, "user_id": 10001, "card": "小粉"}}, {"ts": 1795361248617, "order": 195, "action": "/_send_group_notice", "payload": {"group_id": 984074316, "content": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。", "type": 1, "pinned": 1}}, {"ts": 1795361248620, "order": 196, "action": "/_get_group_notice", "payload": {"group_id": 984074316}}]
+SENT [{"ts": 1795361248625, "order": 197, "action": "/send_group_msg", "message_id": 10032, "payload": {"group_id": 984074316, "message": [{"type": "text", "data": {"text": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。"}}]}}]
+READBACK {"profile": {"nickname": "小粉", "want": "小粉"}, "members": [{"group_id": "984074316", "nickname": "小粉", "card": "小粉", "want": "小粉"}], "messages": [{"message_id": 10032, "expected": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。", "readback": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。"}]}
+NOTICE_READBACK [{"group_id": "984074316", "expected": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。", "readback": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。", "equal": true, "utf8_equal": true, "len_equal": true}]
+PASS_RUN pass=2 [{"role_id": "xiaozao", "name": "小早", "changed": true, "notice_ok": true, "messages": 1, "notices": 1, "text_len": 39, "notice_len": 96, "notice_equal": true, "utf8_equal": true}, {"role_id": "xiaolv", "name": "小绿", "changed": true, "notice_ok": true, "messages": 1, "notices": 1, "text_len": 36, "notice_len": 93, "notice_equal": true, "utf8_equal": true}, {"role_id": "xiaomeng", "name": "小梦", "changed": true, "notice_ok": true, "messages": 1, "notices": 1, "text_len": 41, "notice_len": 97, "notice_equal": true, "utf8_equal": true}, {"role_id": "xiaofen", "name": "小粉", "changed": true, "notice_ok": true, "messages": 1, "notices": 1, "text_len": 34, "notice_len": 91, "notice_equal": true, "utf8_equal": true}]
+SAME_ROLE {"response": {"ok": true, "changed": false, "role_id": "xiaofen", "reason": "same_role"}, "calls": [], "sent": []}
+SILENT {"request": {"role_id": "xiaomeng", "notify": false}, "response": {"ok": true, "changed": true, "role_id": "xiaomeng", "name": "小梦", "nickname": "小梦", "group_card": "小梦", "notify": false, "silent": true, "trigger": "manual", "profile_ok": true, "cards_ok": 1, "notices_sent": 0, "notices_readback_ok": 0, "notice_ok": null, "notice_readback": [], "messages_sent": 0, "groups": ["984074316"], "errors": [], "text": "", "notice_text": "", "last_switch_ts": 1795361249258}, "calls": [{"ts": 1795361249268, "order": 199, "action": "/set_qq_profile", "payload": {"nickname": "小梦"}}, {"ts": 1795361249272, "order": 200, "action": "/set_group_card", "payload": {"group_id": 984074316, "user_id": 10001, "card": "小梦"}}], "sent": [], "notices_before": {"984074316": {"notice_id": 70032, "sender_id": 10001, "publish_time": 1795361248, "content": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。", "type": 1, "pinned": 1}}, "notices_after": {"984074316": {"notice_id": 70032, "sender_id": 10001, "publish_time": 1795361248, "content": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。", "type": 1, "pinned": 1}}}
+EVIDENCE_BEGIN
+{
+  "switches": [
+    {
+      "request": {
+        "role_id": "xiaozao",
+        "notify": true
+      },
+      "response": {
+        "ok": true,
+        "changed": true,
+        "role_id": "xiaozao",
+        "name": "小早",
+        "nickname": "小早",
+        "group_card": "小早",
+        "notify": true,
+        "silent": false,
+        "trigger": "manual",
+        "profile_ok": true,
+        "cards_ok": 1,
+        "notices_sent": 1,
+        "notices_readback_ok": 1,
+        "notice_ok": true,
+        "notice_readback": [
+          {
+            "group_id": "984074316",
+            "expected": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+            "actual": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+            "equal": true
+          }
+        ],
+        "messages_sent": 1,
+        "groups": [
+          "984074316"
+        ],
+        "errors": [],
+        "text": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。",
+        "notice_text": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+        "last_switch_ts": 1795361246209
+      },
+      "calls": [
+        {
+          "ts": 1795361246219,
+          "order": 151,
+          "action": "/set_qq_profile",
+          "payload": {
+            "nickname": "小早"
+          }
+        },
+        {
+          "ts": 1795361246224,
+          "order": 152,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 984074316,
+            "user_id": 10001,
+            "card": "小早"
+          }
+        },
+        {
+          "ts": 1795361246227,
+          "order": 153,
+          "action": "/_send_group_notice",
+          "payload": {
+            "group_id": 984074316,
+            "content": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+            "type": 1,
+            "pinned": 1
+          }
+        },
+        {
+          "ts": 1795361246231,
+          "order": 154,
+          "action": "/_get_group_notice",
+          "payload": {
+            "group_id": 984074316
+          }
+        }
+      ],
+      "sent": [
+        {
+          "ts": 1795361246235,
+          "order": 155,
+          "action": "/send_group_msg",
+          "message_id": 10025,
+          "payload": {
+            "group_id": 984074316,
+            "message": [
+              {
+                "type": "text",
+                "data": {
+                  "text": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "readback": {
+        "profile": {
+          "nickname": "小早",
+          "want": "小早"
+        },
+        "members": [
+          {
+            "group_id": "984074316",
+            "nickname": "小早",
+            "card": "小早",
+            "want": "小早"
+          }
+        ],
+        "messages": [
+          {
+            "message_id": 10025,
+            "expected": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。",
+            "readback": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。"
+          }
+        ]
+      },
+      "notice_readback": [
+        {
+          "group_id": "984074316",
+          "expected": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+          "readback": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+          "equal": true,
+          "utf8_equal": true,
+          "len_equal": true
+        }
+      ]
+    },
+    {
+      "request": {
+        "role_id": "xiaolv",
+        "notify": true
+      },
+      "response": {
+        "ok": true,
+        "changed": true,
+        "role_id": "xiaolv",
+        "name": "小绿",
+        "nickname": "小绿",
+        "group_card": "小绿",
+        "notify": true,
+        "silent": false,
+        "trigger": "manual",
+        "profile_ok": true,
+        "cards_ok": 1,
+        "notices_sent": 1,
+        "notices_readback_ok": 1,
+        "notice_ok": true,
+        "notice_readback": [
+          {
+            "group_id": "984074316",
+            "expected": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+            "actual": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+            "equal": true
+          }
+        ],
+        "messages_sent": 1,
+        "groups": [
+          "984074316"
+        ],
+        "errors": [],
+        "text": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。",
+        "notice_text": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+        "last_switch_ts": 1795361246549
+      },
+      "calls": [
+        {
+          "ts": 1795361246557,
+          "order": 157,
+          "action": "/set_qq_profile",
+          "payload": {
+            "nickname": "小绿"
+          }
+        },
+        {
+          "ts": 1795361246560,
+          "order": 158,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 984074316,
+            "user_id": 10001,
+            "card": "小绿"
+          }
+        },
+        {
+          "ts": 1795361246563,
+          "order": 159,
+          "action": "/_send_group_notice",
+          "payload": {
+            "group_id": 984074316,
+            "content": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+            "type": 1,
+            "pinned": 1
+          }
+        },
+        {
+          "ts": 1795361246566,
+          "order": 160,
+          "action": "/_get_group_notice",
+          "payload": {
+            "group_id": 984074316
+          }
+        }
+      ],
+      "sent": [
+        {
+          "ts": 1795361246571,
+          "order": 161,
+          "action": "/send_group_msg",
+          "message_id": 10026,
+          "payload": {
+            "group_id": 984074316,
+            "message": [
+              {
+                "type": "text",
+                "data": {
+                  "text": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "readback": {
+        "profile": {
+          "nickname": "小绿",
+          "want": "小绿"
+        },
+        "members": [
+          {
+            "group_id": "984074316",
+            "nickname": "小绿",
+            "card": "小绿",
+            "want": "小绿"
+          }
+        ],
+        "messages": [
+          {
+            "message_id": 10026,
+            "expected": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。",
+            "readback": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。"
+          }
+        ]
+      },
+      "notice_readback": [
+        {
+          "group_id": "984074316",
+          "expected": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+          "readback": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+          "equal": true,
+          "utf8_equal": true,
+          "len_equal": true
+        }
+      ]
+    },
+    {
+      "request": {
+        "role_id": "xiaomeng",
+        "notify": true
+      },
+      "response": {
+        "ok": true,
+        "changed": true,
+        "role_id": "xiaomeng",
+        "name": "小梦",
+        "nickname": "小梦",
+        "group_card": "小梦",
+        "notify": true,
+        "silent": false,
+        "trigger": "manual",
+        "profile_ok": true,
+        "cards_ok": 1,
+        "notices_sent": 1,
+        "notices_readback_ok": 1,
+        "notice_ok": true,
+        "notice_readback": [
+          {
+            "group_id": "984074316",
+            "expected": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+            "actual": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+            "equal": true
+          }
+        ],
+        "messages_sent": 1,
+        "groups": [
+          "984074316"
+        ],
+        "errors": [],
+        "text": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。",
+        "notice_text": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+        "last_switch_ts": 1795361246889
+      },
+      "calls": [
+        {
+          "ts": 1795361246901,
+          "order": 163,
+          "action": "/set_qq_profile",
+          "payload": {
+            "nickname": "小梦"
+          }
+        },
+        {
+          "ts": 1795361246906,
+          "order": 164,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 984074316,
+            "user_id": 10001,
+            "card": "小梦"
+          }
+        },
+        {
+          "ts": 1795361246911,
+          "order": 165,
+          "action": "/_send_group_notice",
+          "payload": {
+            "group_id": 984074316,
+            "content": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+            "type": 1,
+            "pinned": 1
+          }
+        },
+        {
+          "ts": 1795361246915,
+          "order": 166,
+          "action": "/_get_group_notice",
+          "payload": {
+            "group_id": 984074316
+          }
+        }
+      ],
+      "sent": [
+        {
+          "ts": 1795361246919,
+          "order": 167,
+          "action": "/send_group_msg",
+          "message_id": 10027,
+          "payload": {
+            "group_id": 984074316,
+            "message": [
+              {
+                "type": "text",
+                "data": {
+                  "text": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "readback": {
+        "profile": {
+          "nickname": "小梦",
+          "want": "小梦"
+        },
+        "members": [
+          {
+            "group_id": "984074316",
+            "nickname": "小梦",
+            "card": "小梦",
+            "want": "小梦"
+          }
+        ],
+        "messages": [
+          {
+            "message_id": 10027,
+            "expected": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。",
+            "readback": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"
+          }
+        ]
+      },
+      "notice_readback": [
+        {
+          "group_id": "984074316",
+          "expected": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+          "readback": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+          "equal": true,
+          "utf8_equal": true,
+          "len_equal": true
+        }
+      ]
+    },
+    {
+      "request": {
+        "role_id": "xiaofen",
+        "notify": true
+      },
+      "response": {
+        "ok": true,
+        "changed": true,
+        "role_id": "xiaofen",
+        "name": "小粉",
+        "nickname": "小粉",
+        "group_card": "小粉",
+        "notify": true,
+        "silent": false,
+        "trigger": "manual",
+        "profile_ok": true,
+        "cards_ok": 1,
+        "notices_sent": 1,
+        "notices_readback_ok": 1,
+        "notice_ok": true,
+        "notice_readback": [
+          {
+            "group_id": "984074316",
+            "expected": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+            "actual": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+            "equal": true
+          }
+        ],
+        "messages_sent": 1,
+        "groups": [
+          "984074316"
+        ],
+        "errors": [],
+        "text": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。",
+        "notice_text": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+        "last_switch_ts": 1795361247234
+      },
+      "calls": [
+        {
+          "ts": 1795361247244,
+          "order": 169,
+          "action": "/set_qq_profile",
+          "payload": {
+            "nickname": "小粉"
+          }
+        },
+        {
+          "ts": 1795361247248,
+          "order": 170,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 984074316,
+            "user_id": 10001,
+            "card": "小粉"
+          }
+        },
+        {
+          "ts": 1795361247252,
+          "order": 171,
+          "action": "/_send_group_notice",
+          "payload": {
+            "group_id": 984074316,
+            "content": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+            "type": 1,
+            "pinned": 1
+          }
+        },
+        {
+          "ts": 1795361247255,
+          "order": 172,
+          "action": "/_get_group_notice",
+          "payload": {
+            "group_id": 984074316
+          }
+        }
+      ],
+      "sent": [
+        {
+          "ts": 1795361247259,
+          "order": 173,
+          "action": "/send_group_msg",
+          "message_id": 10028,
+          "payload": {
+            "group_id": 984074316,
+            "message": [
+              {
+                "type": "text",
+                "data": {
+                  "text": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "readback": {
+        "profile": {
+          "nickname": "小粉",
+          "want": "小粉"
+        },
+        "members": [
+          {
+            "group_id": "984074316",
+            "nickname": "小粉",
+            "card": "小粉",
+            "want": "小粉"
+          }
+        ],
+        "messages": [
+          {
+            "message_id": 10028,
+            "expected": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。",
+            "readback": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。"
+          }
+        ]
+      },
+      "notice_readback": [
+        {
+          "group_id": "984074316",
+          "expected": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+          "readback": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+          "equal": true,
+          "utf8_equal": true,
+          "len_equal": true
+        }
+      ]
+    },
+    {
+      "request": {
+        "role_id": "xiaozao",
+        "notify": true
+      },
+      "response": {
+        "ok": true,
+        "changed": true,
+        "role_id": "xiaozao",
+        "name": "小早",
+        "nickname": "小早",
+        "group_card": "小早",
+        "notify": true,
+        "silent": false,
+        "trigger": "manual",
+        "profile_ok": true,
+        "cards_ok": 1,
+        "notices_sent": 1,
+        "notices_readback_ok": 1,
+        "notice_ok": true,
+        "notice_readback": [
+          {
+            "group_id": "984074316",
+            "expected": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+            "actual": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+            "equal": true
+          }
+        ],
+        "messages_sent": 1,
+        "groups": [
+          "984074316"
+        ],
+        "errors": [],
+        "text": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。",
+        "notice_text": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+        "last_switch_ts": 1795361247575
+      },
+      "calls": [
+        {
+          "ts": 1795361247584,
+          "order": 175,
+          "action": "/set_qq_profile",
+          "payload": {
+            "nickname": "小早"
+          }
+        },
+        {
+          "ts": 1795361247587,
+          "order": 176,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 984074316,
+            "user_id": 10001,
+            "card": "小早"
+          }
+        },
+        {
+          "ts": 1795361247591,
+          "order": 177,
+          "action": "/_send_group_notice",
+          "payload": {
+            "group_id": 984074316,
+            "content": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+            "type": 1,
+            "pinned": 1
+          }
+        },
+        {
+          "ts": 1795361247594,
+          "order": 178,
+          "action": "/_get_group_notice",
+          "payload": {
+            "group_id": 984074316
+          }
+        }
+      ],
+      "sent": [
+        {
+          "ts": 1795361247599,
+          "order": 179,
+          "action": "/send_group_msg",
+          "message_id": 10029,
+          "payload": {
+            "group_id": 984074316,
+            "message": [
+              {
+                "type": "text",
+                "data": {
+                  "text": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "readback": {
+        "profile": {
+          "nickname": "小早",
+          "want": "小早"
+        },
+        "members": [
+          {
+            "group_id": "984074316",
+            "nickname": "小早",
+            "card": "小早",
+            "want": "小早"
+          }
+        ],
+        "messages": [
+          {
+            "message_id": 10029,
+            "expected": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。",
+            "readback": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。"
+          }
+        ]
+      },
+      "notice_readback": [
+        {
+          "group_id": "984074316",
+          "expected": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+          "readback": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+          "equal": true,
+          "utf8_equal": true,
+          "len_equal": true
+        }
+      ]
+    },
+    {
+      "request": {
+        "role_id": "xiaolv",
+        "notify": true
+      },
+      "response": {
+        "ok": true,
+        "changed": true,
+        "role_id": "xiaolv",
+        "name": "小绿",
+        "nickname": "小绿",
+        "group_card": "小绿",
+        "notify": true,
+        "silent": false,
+        "trigger": "manual",
+        "profile_ok": true,
+        "cards_ok": 1,
+        "notices_sent": 1,
+        "notices_readback_ok": 1,
+        "notice_ok": true,
+        "notice_readback": [
+          {
+            "group_id": "984074316",
+            "expected": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+            "actual": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+            "equal": true
+          }
+        ],
+        "messages_sent": 1,
+        "groups": [
+          "984074316"
+        ],
+        "errors": [],
+        "text": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。",
+        "notice_text": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+        "last_switch_ts": 1795361247914
+      },
+      "calls": [
+        {
+          "ts": 1795361247924,
+          "order": 181,
+          "action": "/set_qq_profile",
+          "payload": {
+            "nickname": "小绿"
+          }
+        },
+        {
+          "ts": 1795361247928,
+          "order": 182,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 984074316,
+            "user_id": 10001,
+            "card": "小绿"
+          }
+        },
+        {
+          "ts": 1795361247932,
+          "order": 183,
+          "action": "/_send_group_notice",
+          "payload": {
+            "group_id": 984074316,
+            "content": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+            "type": 1,
+            "pinned": 1
+          }
+        },
+        {
+          "ts": 1795361247937,
+          "order": 184,
+          "action": "/_get_group_notice",
+          "payload": {
+            "group_id": 984074316
+          }
+        }
+      ],
+      "sent": [
+        {
+          "ts": 1795361247942,
+          "order": 185,
+          "action": "/send_group_msg",
+          "message_id": 10030,
+          "payload": {
+            "group_id": 984074316,
+            "message": [
+              {
+                "type": "text",
+                "data": {
+                  "text": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "readback": {
+        "profile": {
+          "nickname": "小绿",
+          "want": "小绿"
+        },
+        "members": [
+          {
+            "group_id": "984074316",
+            "nickname": "小绿",
+            "card": "小绿",
+            "want": "小绿"
+          }
+        ],
+        "messages": [
+          {
+            "message_id": 10030,
+            "expected": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。",
+            "readback": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。"
+          }
+        ]
+      },
+      "notice_readback": [
+        {
+          "group_id": "984074316",
+          "expected": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+          "readback": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+          "equal": true,
+          "utf8_equal": true,
+          "len_equal": true
+        }
+      ]
+    },
+    {
+      "request": {
+        "role_id": "xiaomeng",
+        "notify": true
+      },
+      "response": {
+        "ok": true,
+        "changed": true,
+        "role_id": "xiaomeng",
+        "name": "小梦",
+        "nickname": "小梦",
+        "group_card": "小梦",
+        "notify": true,
+        "silent": false,
+        "trigger": "manual",
+        "profile_ok": true,
+        "cards_ok": 1,
+        "notices_sent": 1,
+        "notices_readback_ok": 1,
+        "notice_ok": true,
+        "notice_readback": [
+          {
+            "group_id": "984074316",
+            "expected": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+            "actual": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+            "equal": true
+          }
+        ],
+        "messages_sent": 1,
+        "groups": [
+          "984074316"
+        ],
+        "errors": [],
+        "text": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。",
+        "notice_text": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+        "last_switch_ts": 1795361248256
+      },
+      "calls": [
+        {
+          "ts": 1795361248266,
+          "order": 187,
+          "action": "/set_qq_profile",
+          "payload": {
+            "nickname": "小梦"
+          }
+        },
+        {
+          "ts": 1795361248271,
+          "order": 188,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 984074316,
+            "user_id": 10001,
+            "card": "小梦"
+          }
+        },
+        {
+          "ts": 1795361248276,
+          "order": 189,
+          "action": "/_send_group_notice",
+          "payload": {
+            "group_id": 984074316,
+            "content": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+            "type": 1,
+            "pinned": 1
+          }
+        },
+        {
+          "ts": 1795361248280,
+          "order": 190,
+          "action": "/_get_group_notice",
+          "payload": {
+            "group_id": 984074316
+          }
+        }
+      ],
+      "sent": [
+        {
+          "ts": 1795361248285,
+          "order": 191,
+          "action": "/send_group_msg",
+          "message_id": 10031,
+          "payload": {
+            "group_id": 984074316,
+            "message": [
+              {
+                "type": "text",
+                "data": {
+                  "text": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "readback": {
+        "profile": {
+          "nickname": "小梦",
+          "want": "小梦"
+        },
+        "members": [
+          {
+            "group_id": "984074316",
+            "nickname": "小梦",
+            "card": "小梦",
+            "want": "小梦"
+          }
+        ],
+        "messages": [
+          {
+            "message_id": 10031,
+            "expected": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。",
+            "readback": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"
+          }
+        ]
+      },
+      "notice_readback": [
+        {
+          "group_id": "984074316",
+          "expected": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+          "readback": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+          "equal": true,
+          "utf8_equal": true,
+          "len_equal": true
+        }
+      ]
+    },
+    {
+      "request": {
+        "role_id": "xiaofen",
+        "notify": true
+      },
+      "response": {
+        "ok": true,
+        "changed": true,
+        "role_id": "xiaofen",
+        "name": "小粉",
+        "nickname": "小粉",
+        "group_card": "小粉",
+        "notify": true,
+        "silent": false,
+        "trigger": "manual",
+        "profile_ok": true,
+        "cards_ok": 1,
+        "notices_sent": 1,
+        "notices_readback_ok": 1,
+        "notice_ok": true,
+        "notice_readback": [
+          {
+            "group_id": "984074316",
+            "expected": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+            "actual": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+            "equal": true
+          }
+        ],
+        "messages_sent": 1,
+        "groups": [
+          "984074316"
+        ],
+        "errors": [],
+        "text": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。",
+        "notice_text": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+        "last_switch_ts": 1795361248601
+      },
+      "calls": [
+        {
+          "ts": 1795361248611,
+          "order": 193,
+          "action": "/set_qq_profile",
+          "payload": {
+            "nickname": "小粉"
+          }
+        },
+        {
+          "ts": 1795361248614,
+          "order": 194,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 984074316,
+            "user_id": 10001,
+            "card": "小粉"
+          }
+        },
+        {
+          "ts": 1795361248617,
+          "order": 195,
+          "action": "/_send_group_notice",
+          "payload": {
+            "group_id": 984074316,
+            "content": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+            "type": 1,
+            "pinned": 1
+          }
+        },
+        {
+          "ts": 1795361248620,
+          "order": 196,
+          "action": "/_get_group_notice",
+          "payload": {
+            "group_id": 984074316
+          }
+        }
+      ],
+      "sent": [
+        {
+          "ts": 1795361248625,
+          "order": 197,
+          "action": "/send_group_msg",
+          "message_id": 10032,
+          "payload": {
+            "group_id": 984074316,
+            "message": [
+              {
+                "type": "text",
+                "data": {
+                  "text": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "readback": {
+        "profile": {
+          "nickname": "小粉",
+          "want": "小粉"
+        },
+        "members": [
+          {
+            "group_id": "984074316",
+            "nickname": "小粉",
+            "card": "小粉",
+            "want": "小粉"
+          }
+        ],
+        "messages": [
+          {
+            "message_id": 10032,
+            "expected": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。",
+            "readback": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。"
+          }
+        ]
+      },
+      "notice_readback": [
+        {
+          "group_id": "984074316",
+          "expected": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+          "readback": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+          "equal": true,
+          "utf8_equal": true,
+          "len_equal": true
+        }
+      ]
+    },
+    {
+      "request": {
+        "role_id": "xiaomeng",
+        "notify": false
+      },
+      "response": {
+        "ok": true,
+        "changed": true,
+        "role_id": "xiaomeng",
+        "name": "小梦",
+        "nickname": "小梦",
+        "group_card": "小梦",
+        "notify": false,
+        "silent": true,
+        "trigger": "manual",
+        "profile_ok": true,
+        "cards_ok": 1,
+        "notices_sent": 0,
+        "notices_readback_ok": 0,
+        "notice_ok": null,
+        "notice_readback": [],
+        "messages_sent": 0,
+        "groups": [
+          "984074316"
+        ],
+        "errors": [],
+        "text": "",
+        "notice_text": "",
+        "last_switch_ts": 1795361249258
+      },
+      "calls": [
+        {
+          "ts": 1795361249268,
+          "order": 199,
+          "action": "/set_qq_profile",
+          "payload": {
+            "nickname": "小梦"
+          }
+        },
+        {
+          "ts": 1795361249272,
+          "order": 200,
+          "action": "/set_group_card",
+          "payload": {
+            "group_id": 984074316,
+            "user_id": 10001,
+            "card": "小梦"
+          }
+        }
+      ],
+      "sent": [],
+      "readback": {
+        "profile": {
+          "nickname": "小梦",
+          "want": "小梦"
+        },
+        "members": [
+          {
+            "group_id": "984074316",
+            "nickname": "小梦",
+            "card": "小梦",
+            "want": "小梦"
+          }
+        ],
+        "messages": []
+      }
+    }
+  ],
+  "passes": [
+    {
+      "pass": 1,
+      "role_id": "xiaozao",
+      "summary": {
+        "role_id": "xiaozao",
+        "name": "小早",
+        "changed": true,
+        "notice_ok": true,
+        "messages": 1,
+        "notices": 1,
+        "text_len": 39,
+        "notice_len": 96,
+        "notice_equal": true,
+        "utf8_equal": true
+      }
+    },
+    {
+      "pass": 1,
+      "role_id": "xiaolv",
+      "summary": {
+        "role_id": "xiaolv",
+        "name": "小绿",
+        "changed": true,
+        "notice_ok": true,
+        "messages": 1,
+        "notices": 1,
+        "text_len": 36,
+        "notice_len": 93,
+        "notice_equal": true,
+        "utf8_equal": true
+      }
+    },
+    {
+      "pass": 1,
+      "role_id": "xiaomeng",
+      "summary": {
+        "role_id": "xiaomeng",
+        "name": "小梦",
+        "changed": true,
+        "notice_ok": true,
+        "messages": 1,
+        "notices": 1,
+        "text_len": 41,
+        "notice_len": 97,
+        "notice_equal": true,
+        "utf8_equal": true
+      }
+    },
+    {
+      "pass": 1,
+      "role_id": "xiaofen",
+      "summary": {
+        "role_id": "xiaofen",
+        "name": "小粉",
+        "changed": true,
+        "notice_ok": true,
+        "messages": 1,
+        "notices": 1,
+        "text_len": 34,
+        "notice_len": 91,
+        "notice_equal": true,
+        "utf8_equal": true
+      }
+    },
+    {
+      "pass": 2,
+      "role_id": "xiaozao",
+      "summary": {
+        "role_id": "xiaozao",
+        "name": "小早",
+        "changed": true,
+        "notice_ok": true,
+        "messages": 1,
+        "notices": 1,
+        "text_len": 39,
+        "notice_len": 96,
+        "notice_equal": true,
+        "utf8_equal": true
+      }
+    },
+    {
+      "pass": 2,
+      "role_id": "xiaolv",
+      "summary": {
+        "role_id": "xiaolv",
+        "name": "小绿",
+        "changed": true,
+        "notice_ok": true,
+        "messages": 1,
+        "notices": 1,
+        "text_len": 36,
+        "notice_len": 93,
+        "notice_equal": true,
+        "utf8_equal": true
+      }
+    },
+    {
+      "pass": 2,
+      "role_id": "xiaomeng",
+      "summary": {
+        "role_id": "xiaomeng",
+        "name": "小梦",
+        "changed": true,
+        "notice_ok": true,
+        "messages": 1,
+        "notices": 1,
+        "text_len": 41,
+        "notice_len": 97,
+        "notice_equal": true,
+        "utf8_equal": true
+      }
+    },
+    {
+      "pass": 2,
+      "role_id": "xiaofen",
+      "summary": {
+        "role_id": "xiaofen",
+        "name": "小粉",
+        "changed": true,
+        "notice_ok": true,
+        "messages": 1,
+        "notices": 1,
+        "text_len": 34,
+        "notice_len": 91,
+        "notice_equal": true,
+        "utf8_equal": true
+      }
+    }
+  ],
+  "hints": [],
+  "startup": {
+    "calls": [
+      {
+        "ts": 1795361160717,
+        "order": 1,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小早"
+        }
+      },
+      {
+        "ts": 1795361160721,
+        "order": 2,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小早"
+        }
+      },
+      {
+        "ts": 1795361160724,
+        "order": 3,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361160727,
+        "order": 4,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361161042,
+        "order": 6,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361161053,
+        "order": 7,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小绿"
+        }
+      },
+      {
+        "ts": 1795361161057,
+        "order": 8,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小绿"
+        }
+      },
+      {
+        "ts": 1795361161060,
+        "order": 9,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361161063,
+        "order": 10,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361161379,
+        "order": 12,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361161390,
+        "order": 13,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小梦"
+        }
+      },
+      {
+        "ts": 1795361161393,
+        "order": 14,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小梦"
+        }
+      },
+      {
+        "ts": 1795361161396,
+        "order": 15,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361161398,
+        "order": 16,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361161717,
+        "order": 18,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361161727,
+        "order": 19,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小粉"
+        }
+      },
+      {
+        "ts": 1795361161730,
+        "order": 20,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小粉"
+        }
+      },
+      {
+        "ts": 1795361161733,
+        "order": 21,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361161735,
+        "order": 22,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361162050,
+        "order": 24,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361162062,
+        "order": 25,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小早"
+        }
+      },
+      {
+        "ts": 1795361162064,
+        "order": 26,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小早"
+        }
+      },
+      {
+        "ts": 1795361162067,
+        "order": 27,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361162071,
+        "order": 28,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361162384,
+        "order": 30,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361162395,
+        "order": 31,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小绿"
+        }
+      },
+      {
+        "ts": 1795361162398,
+        "order": 32,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小绿"
+        }
+      },
+      {
+        "ts": 1795361162402,
+        "order": 33,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361162405,
+        "order": 34,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361162727,
+        "order": 36,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361162759,
+        "order": 37,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小梦"
+        }
+      },
+      {
+        "ts": 1795361162765,
+        "order": 38,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小梦"
+        }
+      },
+      {
+        "ts": 1795361162772,
+        "order": 39,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361162780,
+        "order": 40,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361163100,
+        "order": 42,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361163117,
+        "order": 43,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小粉"
+        }
+      },
+      {
+        "ts": 1795361163122,
+        "order": 44,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小粉"
+        }
+      },
+      {
+        "ts": 1795361163129,
+        "order": 45,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361163136,
+        "order": 46,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361163454,
+        "order": 48,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361163778,
+        "order": 49,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小梦"
+        }
+      },
+      {
+        "ts": 1795361163782,
+        "order": 50,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小梦"
+        }
+      },
+      {
+        "ts": 1795361168597,
+        "order": 51,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小早"
+        }
+      },
+      {
+        "ts": 1795361168600,
+        "order": 52,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小早"
+        }
+      },
+      {
+        "ts": 1795361168605,
+        "order": 53,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361168608,
+        "order": 54,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361168928,
+        "order": 56,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361168944,
+        "order": 57,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小绿"
+        }
+      },
+      {
+        "ts": 1795361168950,
+        "order": 58,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小绿"
+        }
+      },
+      {
+        "ts": 1795361168955,
+        "order": 59,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361168960,
+        "order": 60,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361169281,
+        "order": 62,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361169299,
+        "order": 63,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小梦"
+        }
+      },
+      {
+        "ts": 1795361169304,
+        "order": 64,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小梦"
+        }
+      },
+      {
+        "ts": 1795361169308,
+        "order": 65,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361169312,
+        "order": 66,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361169633,
+        "order": 68,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361169646,
+        "order": 69,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小粉"
+        }
+      },
+      {
+        "ts": 1795361169649,
+        "order": 70,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小粉"
+        }
+      },
+      {
+        "ts": 1795361169653,
+        "order": 71,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361169658,
+        "order": 72,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361169977,
+        "order": 74,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361169993,
+        "order": 75,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小早"
+        }
+      },
+      {
+        "ts": 1795361169998,
+        "order": 76,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小早"
+        }
+      },
+      {
+        "ts": 1795361170002,
+        "order": 77,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361170007,
+        "order": 78,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361170323,
+        "order": 80,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361170336,
+        "order": 81,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小绿"
+        }
+      },
+      {
+        "ts": 1795361170342,
+        "order": 82,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小绿"
+        }
+      },
+      {
+        "ts": 1795361170346,
+        "order": 83,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361170349,
+        "order": 84,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361170670,
+        "order": 86,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361170685,
+        "order": 87,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小梦"
+        }
+      },
+      {
+        "ts": 1795361170689,
+        "order": 88,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小梦"
+        }
+      },
+      {
+        "ts": 1795361170696,
+        "order": 89,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361170699,
+        "order": 90,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361171016,
+        "order": 92,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361171029,
+        "order": 93,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小粉"
+        }
+      },
+      {
+        "ts": 1795361171032,
+        "order": 94,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小粉"
+        }
+      },
+      {
+        "ts": 1795361171035,
+        "order": 95,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361171038,
+        "order": 96,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361171352,
+        "order": 98,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361171673,
+        "order": 99,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小梦"
+        }
+      },
+      {
+        "ts": 1795361171676,
+        "order": 100,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小梦"
+        }
+      },
+      {
+        "ts": 1795361242153,
+        "order": 101,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小早"
+        }
+      },
+      {
+        "ts": 1795361242156,
+        "order": 102,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小早"
+        }
+      },
+      {
+        "ts": 1795361242160,
+        "order": 103,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361242163,
+        "order": 104,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361242476,
+        "order": 106,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361242488,
+        "order": 107,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小绿"
+        }
+      },
+      {
+        "ts": 1795361242491,
+        "order": 108,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小绿"
+        }
+      },
+      {
+        "ts": 1795361242495,
+        "order": 109,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361242498,
+        "order": 110,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361242812,
+        "order": 112,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361242826,
+        "order": 113,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小梦"
+        }
+      },
+      {
+        "ts": 1795361242829,
+        "order": 114,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小梦"
+        }
+      },
+      {
+        "ts": 1795361242832,
+        "order": 115,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361242835,
+        "order": 116,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361243150,
+        "order": 118,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361243162,
+        "order": 119,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小粉"
+        }
+      },
+      {
+        "ts": 1795361243165,
+        "order": 120,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小粉"
+        }
+      },
+      {
+        "ts": 1795361243168,
+        "order": 121,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361243172,
+        "order": 122,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361243487,
+        "order": 124,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361243498,
+        "order": 125,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小早"
+        }
+      },
+      {
+        "ts": 1795361243502,
+        "order": 126,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小早"
+        }
+      },
+      {
+        "ts": 1795361243505,
+        "order": 127,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小早 · 早班 06:00–12:00\n职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n下一班：小绿 12:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361243509,
+        "order": 128,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361243825,
+        "order": 130,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361243838,
+        "order": 131,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小绿"
+        }
+      },
+      {
+        "ts": 1795361243842,
+        "order": 132,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小绿"
+        }
+      },
+      {
+        "ts": 1795361243845,
+        "order": 133,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小绿 · 中班 12:00–18:00\n职责：解卦、排八字、看流年，回答群里的问题。\n风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n下一班：小梦 18:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361243849,
+        "order": 134,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361244163,
+        "order": 136,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361244179,
+        "order": 137,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小梦"
+        }
+      },
+      {
+        "ts": 1795361244183,
+        "order": 138,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小梦"
+        }
+      },
+      {
+        "ts": 1795361244186,
+        "order": 139,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小梦 · 晚班 18:00–24:00\n职责：陪聊、接技术梗、答疑，记住群里的人和事。\n风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n下一班：小粉 00:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361244189,
+        "order": 140,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361244505,
+        "order": 142,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361244517,
+        "order": 143,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小粉"
+        }
+      },
+      {
+        "ts": 1795361244521,
+        "order": 144,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小粉"
+        }
+      },
+      {
+        "ts": 1795361244525,
+        "order": 145,
+        "action": "/_send_group_notice",
+        "payload": {
+          "group_id": 984074316,
+          "content": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+          "type": 1,
+          "pinned": 1
+        }
+      },
+      {
+        "ts": 1795361244528,
+        "order": 146,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361244843,
+        "order": 148,
+        "action": "/_get_group_notice",
+        "payload": {
+          "group_id": 984074316
+        }
+      },
+      {
+        "ts": 1795361245169,
+        "order": 149,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小梦"
+        }
+      },
+      {
+        "ts": 1795361245173,
+        "order": 150,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小梦"
+        }
+      }
+    ],
+    "sent": [
+      {
+        "ts": 1795361160731,
+        "order": 5,
+        "action": "/send_group_msg",
+        "message_id": 10001,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361161067,
+        "order": 11,
+        "action": "/send_group_msg",
+        "message_id": 10002,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361161402,
+        "order": 17,
+        "action": "/send_group_msg",
+        "message_id": 10003,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361161739,
+        "order": 23,
+        "action": "/send_group_msg",
+        "message_id": 10004,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361162075,
+        "order": 29,
+        "action": "/send_group_msg",
+        "message_id": 10005,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361162409,
+        "order": 35,
+        "action": "/send_group_msg",
+        "message_id": 10006,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361162787,
+        "order": 41,
+        "action": "/send_group_msg",
+        "message_id": 10007,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361163143,
+        "order": 47,
+        "action": "/send_group_msg",
+        "message_id": 10008,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361168613,
+        "order": 55,
+        "action": "/send_group_msg",
+        "message_id": 10009,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361168967,
+        "order": 61,
+        "action": "/send_group_msg",
+        "message_id": 10010,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361169319,
+        "order": 67,
+        "action": "/send_group_msg",
+        "message_id": 10011,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361169663,
+        "order": 73,
+        "action": "/send_group_msg",
+        "message_id": 10012,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361170013,
+        "order": 79,
+        "action": "/send_group_msg",
+        "message_id": 10013,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361170354,
+        "order": 85,
+        "action": "/send_group_msg",
+        "message_id": 10014,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361170704,
+        "order": 91,
+        "action": "/send_group_msg",
+        "message_id": 10015,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361171043,
+        "order": 97,
+        "action": "/send_group_msg",
+        "message_id": 10016,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361242167,
+        "order": 105,
+        "action": "/send_group_msg",
+        "message_id": 10017,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361242501,
+        "order": 111,
+        "action": "/send_group_msg",
+        "message_id": 10018,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361242839,
+        "order": 117,
+        "action": "/send_group_msg",
+        "message_id": 10019,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361243176,
+        "order": 123,
+        "action": "/send_group_msg",
+        "message_id": 10020,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361243514,
+        "order": 129,
+        "action": "/send_group_msg",
+        "message_id": 10021,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361243853,
+        "order": 135,
+        "action": "/send_group_msg",
+        "message_id": 10022,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361244193,
+        "order": 141,
+        "action": "/send_group_msg",
+        "message_id": 10023,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1795361244532,
+        "order": 147,
+        "action": "/send_group_msg",
+        "message_id": 10024,
+        "payload": {
+          "group_id": 984074316,
+          "message": [
+            {
+              "type": "text",
+              "data": {
+                "text": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "current_role_at_start": "xiaomeng",
+  "same_role": {
+    "response": {
+      "ok": true,
+      "changed": false,
+      "role_id": "xiaofen",
+      "reason": "same_role"
+    },
+    "calls": [],
+    "sent": []
+  },
+  "silent": {
+    "request": {
+      "role_id": "xiaomeng",
+      "notify": false
+    },
+    "response": {
+      "ok": true,
+      "changed": true,
+      "role_id": "xiaomeng",
+      "name": "小梦",
+      "nickname": "小梦",
+      "group_card": "小梦",
+      "notify": false,
+      "silent": true,
+      "trigger": "manual",
+      "profile_ok": true,
+      "cards_ok": 1,
+      "notices_sent": 0,
+      "notices_readback_ok": 0,
+      "notice_ok": null,
+      "notice_readback": [],
+      "messages_sent": 0,
+      "groups": [
+        "984074316"
+      ],
+      "errors": [],
+      "text": "",
+      "notice_text": "",
+      "last_switch_ts": 1795361249258
+    },
+    "calls": [
+      {
+        "ts": 1795361249268,
+        "order": 199,
+        "action": "/set_qq_profile",
+        "payload": {
+          "nickname": "小梦"
+        }
+      },
+      {
+        "ts": 1795361249272,
+        "order": 200,
+        "action": "/set_group_card",
+        "payload": {
+          "group_id": 984074316,
+          "user_id": 10001,
+          "card": "小梦"
+        }
+      }
+    ],
+    "sent": [],
+    "notices_before": {
+      "984074316": {
+        "notice_id": 70032,
+        "sender_id": 10001,
+        "publish_time": 1795361248,
+        "content": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+        "type": 1,
+        "pinned": 1
+      }
+    },
+    "notices_after": {
+      "984074316": {
+        "notice_id": 70032,
+        "sender_id": 10001,
+        "publish_time": 1795361248,
+        "content": "【当前班次】小粉 · 夜班 00:00–06:00\n职责：夜里陪聊、接住情绪，记住你说过的事。\n风格：婚后直白亲密，群里点到为止，私聊按你的程度走。\n下一班：小早 06:00 接班。",
+        "type": 1,
+        "pinned": 1
+      }
+    }
+  }
+}
+EVIDENCE_END
+PASS roles e2e v1.1.2 (2 rounds x 4 roles)
