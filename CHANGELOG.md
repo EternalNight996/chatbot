@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.1.0 — 2026-11-22（MVP1：记忆持久化 + 小梦人设）
+
+- 新增 `CCP_MEMORY` 开关（默认 0）：开启后回复前读档案/top5 事实/最近 8 条对话，压缩到 800 字注入 system；关闭时行为与 v1.0.10 一致
+- 新增 SQLite 表：personas / person_profiles / person_facts / group_facts / interaction_summaries / memory_extract_runs / deleted_facts；只新增不改旧表，迁移脚本先备份、可重复执行
+- 回复发出后异步抽取严格 JSON（nickname / person_facts / group_facts / relationship_delta / todo），不阻塞回复；每群每小时 40 次、每天 300 次硬限流，失败只记日志
+- 事实按 role+person+fact_key 去重，字符重叠 >0.8 合并；明确陈述 confidence=0.9、推断 0.5
+- 敏感过滤覆盖手机号、身份证、银行卡、密码、精确门牌；开启记忆时入站 messages/events 落库前也脱敏
+- 删除事实写墓碑并从最近对话中剔除相关句子，避免“事实删了、模型还从历史复述”
+- 新增仅 127.0.0.1 可访问的管理 API：GET/PUT /api/personas、GET /api/memory/persons、GET /api/memory/facts、DELETE /api/memory/facts/{id}
+- 新增 15 条记忆专项测试 + staging 8788 真机 e2e（3 次、重启持久化、删除、敏感、延迟）
+
 ## v1.0.10 — 2026-11-22
 
 - 过滤模型偶发带出的 `<ds_safety>` 安全分类块，绝不再漏到群里

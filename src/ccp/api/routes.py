@@ -48,6 +48,13 @@ def get_ctx(request: Request) -> AppContext:
     return request.app.state.ctx
 
 
+def _require_loopback(request: Request) -> None:
+    """管理 API 只允许本机回环访问；公网/局域网来源一律 403。"""
+    host = (request.client.host if request.client else "") or ""
+    if host not in {"127.0.0.1", "::1", "localhost"}:
+        raise HTTPException(status_code=403, detail="loopback_only")
+
+
 def _raise(exc: Exception) -> None:
     text = str(exc)
     if isinstance(exc, RevisionConflict):
@@ -1093,6 +1100,104 @@ async def roles_list() -> dict:
     from ..services.roles import ROLES
 
     return {"items": ROLES}
+
+
+# ---------------------------------------------------------------- personas
+@router.get("/personas")
+async def personas_list(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.persona_memory is None:
+        return {"enabled": False, "items": []}
+    return {
+        "enabled": bool(ctx.persona_memory.enabled),
+        "items": await ctx.persona_memory.list_personas(),
+    }
+
+
+@router.put("/personas")
+async def personas_put(request: Request, body: dict) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.persona_memory is None:
+        raise HTTPException(status_code=400, detail="memory_not_configured")
+    raw_items = (body or {}).get("items")
+    items = raw_items if isinstance(raw_items, list) else [body or {}]
+    saved: list[dict] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        role_id = str(item.get("role_id") or "").strip()
+        persona = str(item.get("persona") or item.get("text") or "").strip()
+        name = str(item.get("name") or "").strip()
+        if not role_id or not persona:
+            raise HTTPException(status_code=400, detail="role_id_and_persona_required")
+        try:
+            saved.append(
+                await ctx.persona_memory.upsert_persona(
+                    role_id=role_id, name=name, persona=persona
+                )
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not saved:
+        raise HTTPException(status_code=400, detail="no_valid_items")
+    return {"ok": True, "items": saved, "enabled": bool(ctx.persona_memory.enabled)}
+
+
+# ------------------------------------------------------------------ memory
+@router.get("/memory/persons")
+async def memory_persons(
+    request: Request,
+    role_id: str = "",
+    limit: int = Query(100, ge=1, le=500),
+) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.persona_memory is None:
+        return {"enabled": False, "items": []}
+    return {
+        "enabled": bool(ctx.persona_memory.enabled),
+        "items": await ctx.persona_memory.list_profiles(role_id=role_id, limit=limit),
+    }
+
+
+@router.get("/memory/facts")
+async def memory_facts(
+    request: Request,
+    role_id: str = "",
+    person_id: str = "",
+    group_id: str = "",
+    limit: int = Query(200, ge=1, le=500),
+) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.persona_memory is None:
+        return {"enabled": False, "items": [], "group_items": []}
+    result = await ctx.persona_memory.list_facts(
+        role_id=role_id, person_id=person_id, group_id=group_id, limit=limit
+    )
+    return {
+        "enabled": bool(ctx.persona_memory.enabled),
+        "items": result["items"],
+        "group_items": result["group_items"],
+    }
+
+
+@router.delete("/memory/facts/{fact_id}")
+async def memory_fact_delete(
+    request: Request,
+    fact_id: int,
+    kind: str = Query("person", pattern="^(person|group)$"),
+) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.persona_memory is None:
+        raise HTTPException(status_code=400, detail="memory_not_configured")
+    deleted = await ctx.persona_memory.delete_fact(fact_id, kind=kind)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="fact_not_found")
+    return {"ok": True, "deleted": int(deleted), "id": fact_id, "kind": kind}
 
 
 @router.post("/fleet/bots/{bot_id}/role")

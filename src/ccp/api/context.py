@@ -36,6 +36,7 @@ class AppContext:
     official: Any = None
     driver: Any = None
     ai: Any = None
+    persona_memory: Any = None
     notifier: Any = None
     started_at: int = 0
 

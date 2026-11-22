@@ -35,6 +35,7 @@ from ..services.fleet import FleetService
 from ..services.memory import MemoryService
 from ..services.observe import ObserveService
 from ..services.onboarding import OnboardingService
+from ..services.persona_memory import PersonaMemory, scrub_sensitive
 from ..writer import Writer
 from .context import AppContext
 from .mcp_server import build_mcp
@@ -180,10 +181,14 @@ async def lifespan(app: FastAPI):
     notifier = Notifier(data_dir=settings.data_dir)
     bus = EventBus()
     ingest = Ingest(writer, bus)
+    if settings.memory_enabled:
+        # 关闭 CCP_MEMORY 时绝不改变 v1.0.10 的落库行为。
+        ingest.redactor = scrub_sensitive
 
     fleet = FleetService(db)
     observe = ObserveService(db)
     memory = MemoryService(db, writer)
+    persona_memory = PersonaMemory(db, writer, settings, emit=ingest.emit)
     bots = BotService(db, writer, ingest, memory)
     onboarding = OnboardingService()
     antirevoke = AntirevokeService(db, writer, ingest)
@@ -243,6 +248,7 @@ async def lifespan(app: FastAPI):
             bots=bots,
             settings=settings,
             adapter_getter=lambda: onebot,
+            persona_memory=persona_memory,
         )
         ingest.on_message = auto_reply.handle
 
@@ -287,6 +293,7 @@ async def lifespan(app: FastAPI):
         official=official,
         driver=driver,
         ai=auto_reply,
+        persona_memory=persona_memory,
         notifier=notifier,
     )
     app.state.ctx = ctx

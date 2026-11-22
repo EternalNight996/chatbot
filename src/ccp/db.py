@@ -29,8 +29,16 @@ class Database:
                 conn.executescript(init_sql)
             conn.executescript(schema_sql)
             self._ensure_columns(conn)
+            memory_sql = self.schema_dir / "memory_v11.sql"
+            if memory_sql.exists():
+                # v1.1.0 只新增表/索引，重复执行幂等；CCP_MEMORY=0 时也先建好空表，
+                # 但没有任何读写路径，行为与 v1.0.10 一致。
+                conn.executescript(memory_sql.read_text(encoding="utf-8"))
             conn.execute(
                 "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('schema_version', '2')"
+            )
+            conn.execute(
+                "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('memory_schema_version', '1')"
             )
             conn.commit()
         finally:

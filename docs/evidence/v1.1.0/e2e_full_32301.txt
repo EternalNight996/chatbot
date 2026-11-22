@@ -1,0 +1,52 @@
+RUN user=32301 group=984074316
+REPLY1_BEGIN
+ 你好张三，那以后就叫你张三啦。杭州前端加一只豆豆，听着挺惬意。
+REPLY1_END
+FACTS_BEGIN
+[
+  {
+    "id": 46,
+    "role_id": "xiaomeng",
+    "person_id": "32301",
+    "fact": "叫张三",
+    "fact_key": "name",
+    "tags_json": "[\"姓名\"]",
+    "confidence": 0.9,
+    "source_msg_id": "1795355578534001",
+    "created_at": 1795355579704,
+    "last_hit_at": null,
+    "hit_count": 0
+  },
+  {
+    "id": 47,
+    "role_id": "xiaomeng",
+    "person_id": "32301",
+    "fact": "在杭州做前端",
+    "fact_key": "city_job",
+    "tags_json": "[\"城市\", \"职业\"]",
+    "confidence": 0.9,
+    "source_msg_id": "1795355578534001",
+    "created_at": 1795355579704,
+    "last_hit_at": null,
+    "hit_count": 0
+  },
+  {
+    "id": 48,
+    "role_id": "xiaomeng",
+    "person_id": "32301",
+    "fact": "养了一只猫叫豆豆",
+    "fact_key": "pet_cat_name",
+    "tags_json": "[\"宠物\"]",
+    "confidence": 0.9,
+    "source_msg_id": "1795355578534001",
+    "created_at": 1795355579704,
+    "last_hit_at": null,
+    "hit_count": 0
+  }
+]
+FACTS_END
+REPLY2_BEGIN
+ 你叫张三，在杭州做前端，猫叫豆豆。
+REPLY2_END
+MEMORY_META {"recent": [{"ts": 1795355591415, "latency_ms": 998, "memory_ms": 13, "memory": {"facts": 3, "recent": 2, "chars": 227, "stage": 0, "elapsed_ms": 12, "fact_ids": [48, 46, 47], "suppressed_terms": []}}]}
+PASS memory full user=32301

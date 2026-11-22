@@ -67,6 +67,7 @@ class Settings:
     official_qr_url: str = "https://q.qq.com/qqbot/{appid}"
     qr_mode: str = "login"
     ai_enabled: bool = False
+    memory_enabled: bool = False
     llm_base: str = "https://api.teamorouter.cn/v1"
     llm_model: str = "deepseek-v4-flash"
     llm_key: str = ""
@@ -126,6 +127,7 @@ class Settings:
             official_qr_url=os.environ.get("CCP_OFFICIAL_QR_URL", "https://q.qq.com/qqbot/{appid}").strip(),
             qr_mode=os.environ.get("CCP_QR_MODE", "login").strip(),
             ai_enabled=_env_bool("CCP_AI_ENABLED", False),
+            memory_enabled=_env_bool("CCP_MEMORY", False),
             llm_base=os.environ.get("CCP_LLM_BASE", "https://api.teamorouter.cn/v1").strip(),
             llm_model=os.environ.get("CCP_LLM_MODEL", "deepseek-v4-flash").strip(),
             llm_key=os.environ.get("CCP_LLM_KEY", "").strip(),

@@ -454,12 +454,14 @@ def _read_env_key(path: str, name: str) -> str:
 
 
 class AutoReply:
-    def __init__(self, *, db, ingest, bots, settings, adapter_getter) -> None:
+    def __init__(self, *, db, ingest, bots, settings, adapter_getter, persona_memory=None) -> None:
         self._db = db
         self._ingest = ingest
         self._bots = bots
         self._settings = settings
         self._adapter_getter = adapter_getter
+        self._persona_memory = persona_memory
+        self._memory_tasks: set[asyncio.Task] = set()
         self._last_reply_at: dict[str, int] = {}
         self._strategies = StrategyStore(settings.data_dir / "strategies.json")
         self._limiter = RateLimiter()
@@ -529,6 +531,32 @@ class AutoReply:
         )
         if not allowed:
             return
+        role_id = self._role_id(bot)
+        person_id = str((payload.get("user") or {}).get("id") or "")
+        nickname = str((payload.get("user") or {}).get("name") or "")
+        current_msg_id = str(payload.get("platform_msg_id") or "")
+        memory_meta: dict = {}
+        memory_ms = 0
+        bot_for_chat = bot
+        if self._memory_enabled() and person_id:
+            started_memory = time.monotonic()
+            try:
+                persona_text = await self._persona_memory.persona(role_id)
+                block, memory_meta = await self._persona_memory.prepare(
+                    role_id=role_id,
+                    person_id=person_id,
+                    session_id=session_id,
+                    nickname=nickname,
+                    query=text,
+                    current_msg_id=current_msg_id,
+                )
+                if persona_text:
+                    bot_for_chat = {**bot, "persona": persona_text}
+                if block:
+                    chat_prompt = (chat_prompt + "\n\n" + block).strip()
+            except Exception:
+                logger.warning("memory context build failed", exc_info=True)
+            memory_ms = int((time.monotonic() - started_memory) * 1000)
         self._last_reply_at[session_id] = now_ms()
         try:
             await self._ingest.emit([
@@ -546,17 +574,23 @@ class AutoReply:
         except Exception:
             logger.debug("strategy.hit emit failed", exc_info=True)
         history = await self._db.query(
-            "SELECT role, sender, content FROM messages WHERE session_id = ?"
+            "SELECT role, sender, content, platform_msg_id, meta FROM messages WHERE session_id = ?"
             " ORDER BY ts DESC LIMIT ?",
             [session_id, self._settings.ai_history],
         )
         history.reverse()
+        if self._memory_enabled():
+            history = self._persona_memory.filter_person_history(history, person_id, nickname)
+            if memory_meta.get("suppressed_terms"):
+                history = self._persona_memory.filter_history(
+                    history, list(memory_meta.get("suppressed_terms") or [])
+                )
 
         started = time.monotonic()
         web_expected = self._web_expected(bot, text)
         passive = (not is_group) or bool(payload.get("at_me")) or is_question(text)
         token = _CURRENT_SESSION.set(session_id)
-        chat_task = asyncio.create_task(self._chat(bot, history, text, chat_prompt))
+        chat_task = asyncio.create_task(self._chat(bot_for_chat, history, text, chat_prompt))
         logger.debug("chat task created session=%s history=%d", session_id, len(history))
         try:
             done, _pending = await asyncio.wait({chat_task}, timeout=WEB_NOTICE_SECONDS)
@@ -632,6 +666,18 @@ class AutoReply:
             logger.exception("ai reply send failed")
             return
 
+        event_payload = {
+            "model": self._settings.llm_model,
+            "meta": getattr(self, "last_call", None) or {},
+            "latency_ms": latency_ms,
+            "tokens_in": tokens_in,
+            "tokens_out": tokens_out,
+            "reply": reply[:200],
+            "sent": ack.get("sent") if isinstance(ack, dict) else None,
+        }
+        if memory_meta:
+            event_payload["memory_ms"] = memory_ms
+            event_payload["memory"] = memory_meta
         await self._ingest.emit(
             [
                 {
@@ -642,19 +688,14 @@ class AutoReply:
                     "session_id": session_id,
                     "trace_id": new_id("tr"),
                     "level": "info",
-                    "payload": {
-                        "model": self._settings.llm_model,
-                        "meta": getattr(self, "last_call", None) or {},
-                        "latency_ms": latency_ms,
-                        "tokens_in": tokens_in,
-                        "tokens_out": tokens_out,
-                        "reply": reply[:200],
-                        "sent": ack.get("sent") if isinstance(ack, dict) else None,
-                    },
+                    "payload": event_payload,
                 }
             ]
         )
         try:
+            assistant_meta = {"model": self._settings.llm_model}
+            if self._memory_enabled():
+                assistant_meta["person_id"] = person_id
             await self._ingest._writer.sql(
                 """
                 INSERT INTO messages
@@ -668,11 +709,63 @@ class AutoReply:
                     bot.get("name"),
                     reply,
                     now_ms(),
-                    json.dumps({"model": self._settings.llm_model}, ensure_ascii=False),
+                    json.dumps(assistant_meta, ensure_ascii=False),
                 ],
             )
         except Exception:
             logger.debug("store assistant message failed", exc_info=True)
+
+        if self._memory_enabled() and person_id:
+            # 只把当前用户这条消息交给抽取器：小梦的回复、历史里其他人的话
+            # 都不能成为事实来源，否则会自我强化/跨人串记忆。
+            transcript = [{"role": "user", "content": text}]
+            self._spawn_memory_extract(
+                role_id=role_id,
+                person_id=person_id,
+                group_id=self._group_id(session_id),
+                session_id=session_id,
+                nickname=nickname,
+                source_msg_id=current_msg_id,
+                transcript=transcript,
+                llm_cfg=self._llm_cfg_for(bot),
+                bot_id=bot["id"],
+                platform=bot.get("platform") or "qq",
+            )
+
+    def _memory_enabled(self) -> bool:
+        return bool(
+            self._persona_memory is not None
+            and getattr(self._persona_memory, "enabled", False)
+        )
+
+    @staticmethod
+    def _role_id(bot: dict) -> str:
+        cfg = (bot or {}).get("config") or {}
+        if isinstance(cfg, str):
+            try:
+                cfg = json.loads(cfg)
+            except json.JSONDecodeError:
+                cfg = {}
+        return str((cfg or {}).get("role_id") or "xiaomeng")
+
+    @staticmethod
+    def _group_id(session_id: str) -> str:
+        text = str(session_id or "")
+        if text.startswith("qq:group:"):
+            return text.rsplit(":", 1)[-1]
+        return ""
+
+    def _spawn_memory_extract(self, **kwargs) -> None:
+        task = asyncio.create_task(self._run_memory_extract(**kwargs))
+        self._memory_tasks.add(task)
+        task.add_done_callback(self._memory_tasks.discard)
+
+    async def _run_memory_extract(self, **kwargs) -> None:
+        try:
+            await self._persona_memory.extract_and_store(**kwargs)
+        except Exception:
+            # 抽取是旁路，任何失败只记日志，不影响回复链路。
+            logger.warning("memory extract task failed", exc_info=True)
 
     def _llm_cfg_for(self, bot: dict | None) -> tuple[str, str, str]:
         cfg = (bot or {}).get("config") or {}
