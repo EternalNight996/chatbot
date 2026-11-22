@@ -61,6 +61,38 @@ DEFAULT_PERSONAS: dict[str, dict[str, str]] = {
     },
 }
 
+# v1.1.0 曾用过的小梦短默认；seed 只认这些默认，人工改过的一律不动。
+_OLD_XIAOMENG_DEFAULTS = (
+    "你是小梦，23 岁，刚毕业，上白班。好奇、嘴快、爱接技术梗，喜欢冰美式；"
+    "不懂就说不懂，不装专家。不要编造线下经历，不要主动说自己是 AI；"
+    "在群里像刚毕业的同事一样聊天。",
+    "你是小梦，23 岁的女生，刚毕业，上白班。好奇、嘴快、爱接技术梗，喜欢冰美式；"
+    "不懂就说不懂，不装专家。不要编造线下经历，不要主动说自己是 AI；"
+    "在群里像刚毕业的同事一样聊天。",
+)
+
+_PROD_IDENTITY = "你是小梦，这个 QQ 群的常驻成员，不是客服。"
+_ROLE_IDENTITY = {
+    "xiaomeng": _PROD_IDENTITY + "23 岁，刚毕业，上白班（09:00–18:00）。",
+    "alan": (
+        "你是阿岚，这个 QQ 群的常驻成员，不是客服。24 岁，上晚班（18:00–02:00），"
+        "说话慢半拍、带点冷幽默，爱吐槽但不刻薄。"
+    ),
+    "xiaoye": (
+        "你是小夜，这个 QQ 群的常驻成员，不是客服。22 岁，上夜班（02:00–09:00），"
+        "声音轻、耐心、话少一点，偶尔冒一句冷梗。"
+    ),
+}
+
+
+def derive_prod_persona(base: str, role_id: str) -> str:
+    """把生产 588 字人设的首段身份句替换成当前角色；其余段落原样保留。"""
+    text = str(base or "")
+    replacement = _ROLE_IDENTITY.get(str(role_id or ""))
+    if not replacement or _PROD_IDENTITY not in text:
+        return ""
+    return text.replace(_PROD_IDENTITY, replacement, 1)
+
 STAGE_NAMES = ("陌生", "眼熟", "熟人", "老熟人")
 STAGE_TONES = (
     "第一次聊，自然一点，别太热络，先确认怎么称呼。",
@@ -285,6 +317,30 @@ def _loads(raw: Any, default: Any) -> Any:
         return default
 
 
+def _extractor_prompt(transcript: list[dict], role_name: str = "小梦") -> str:
+    assistant_name = str(role_name or "助手")
+    lines = []
+    for row in transcript:
+        role = assistant_name if row.get("role") == "assistant" else "群友"
+        lines.append(f"{role}：{row.get('content')}")
+    return (
+        "从下面的【当前用户消息】里抽取关于当前群友的稳定记忆。"
+        "只输出一个 JSON 对象，不要 Markdown、不要解释。\n"
+        '格式：{"nickname":"", "person_facts":[{"fact":"","fact_key":"","tags":[],"confidence":0.9}],'
+        ' "group_facts":[{"fact":"","fact_key":"","tags":[],"confidence":0.9}],'
+        ' "relationship_delta":0, "todo":[]}\n'
+        "规则：\n"
+        "1. 只抽当前用户明确说出的稳定事实（姓名、城市、职业、宠物、偏好、计划等）；"
+        "明确陈述 confidence=0.9，推断 confidence=0.5。\n"
+        "2. " + assistant_name + "的回复、历史消息、其他人的话都不是事实来源；没有就返回空数组。\n"
+        "3. 不要抽取手机号、身份证、银行卡、密码、精确门牌；不要复述这些内容。\n"
+        "4. fact 用第三人称短句，如「在杭州做前端」「养了一只猫叫豆豆」；"
+        "fact_key 用稳定英文标识，如 name、city_job、pet_cat_name。\n"
+        "5. 不要编造；用户只是在提问（如「我叫什么」）时不要生成事实。\n\n"
+        "当前用户消息：\n" + "\n".join(lines)
+    )
+
+
 def _render_context(
     *,
     nickname: str,
@@ -293,11 +349,13 @@ def _render_context(
     facts: list[dict],
     recent: list[dict],
     has_deleted: bool = False,
+    role_name: str = "小梦",
 ) -> str:
     stage = max(0, min(3, int(stage)))
     who = nickname.strip()[:24] or "群友"
+    assistant_name = str(role_name or "助手")
     head = [
-        "【小梦的记忆】",
+        f"【{assistant_name}的记忆】",
         f"当前群友：{who}（关系：{STAGE_NAMES[stage]}）",
         "语气：" + STAGE_TONES[stage],
     ]
@@ -318,7 +376,7 @@ def _render_context(
         fact_lines = []
     recent_lines = []
     for row in recent:
-        role = "小梦" if str(row.get("role") or "") == "assistant" else "群友"
+        role = assistant_name if str(row.get("role") or "") == "assistant" else "群友"
         text = str(row.get("content") or "").replace("\n", " ").strip()
         if text:
             recent_lines.append(f"- {role}：{text[:40]}")
@@ -370,6 +428,7 @@ class PersonaMemory:
         self._settings = settings
         self._emit = emit
         self._now = now_fn
+        self._role_names: dict[str, str] = {}
 
     @property
     def enabled(self) -> bool:
@@ -384,6 +443,126 @@ class PersonaMemory:
         if row and str(row.get("persona") or "").strip():
             return str(row["persona"]).strip()
         return DEFAULT_PERSONAS.get(role_id, {}).get("persona", "")
+
+    async def _role_name(self, role_id: str) -> str:
+        role_id = str(role_id or ROLE_XIAOMENG)
+        cached = self._role_names.get(role_id)
+        if cached:
+            return cached
+        row = await self._db.query_one(
+            "SELECT name FROM personas WHERE role_id = ?", [role_id]
+        )
+        name = str((row or {}).get("name") or "").strip()
+        if not name:
+            name = str(DEFAULT_PERSONAS.get(role_id, {}).get("name") or "助手")
+        self._role_names[role_id] = name
+        return name
+
+    async def seed_from_bot_personas(self) -> dict:
+        """一次性、可重复：从当前 bot 的 memories persona 派生三角色长人设。
+
+        只在 personas 行仍是默认短文案时更新；无 bot persona、短文案或人工改过的行
+        一律不动。启动时调用，不需要额外部署脚本。
+        """
+        if not self.enabled:
+            return {"ok": True, "seeded": [], "reason": "memory_disabled"}
+        row = await self._db.query_one(
+            """
+            SELECT m.bot_id, m.current_revision, r.content
+            FROM memories m
+            JOIN memory_revisions r ON r.memory_id = m.id AND r.revision = m.current_revision
+            WHERE m.kind = 'persona' AND m.key = 'persona'
+            ORDER BY m.updated_at DESC, m.current_revision DESC
+            LIMIT 1
+            """
+        )
+        if row is None:
+            return {"ok": True, "seeded": [], "reason": "no_bot_persona", "base_chars": 0}
+        try:
+            content = json.loads(str(row.get("content") or "{}"))
+            base = str(content.get("text") or "")
+        except (TypeError, ValueError):
+            base = ""
+        if (
+            len(base) < 300
+            or _PROD_IDENTITY not in base
+            or "40 字" not in base
+            or "80 字" not in base
+        ):
+            # staging / 新库的短 persona 不能拿来派生，否则会把长规则冲掉。
+            return {
+                "ok": True,
+                "seeded": [],
+                "reason": "base_not_full",
+                "base_chars": len(base),
+            }
+
+        defaults = {text.strip() for text in _OLD_XIAOMENG_DEFAULTS}
+        seeded: list[dict] = []
+        skipped: list[str] = []
+        now = int(self._now())
+        for role_id, default in DEFAULT_PERSONAS.items():
+            allowed = {default["persona"].strip()}
+            if role_id == ROLE_XIAOMENG:
+                allowed |= defaults
+            row_persona = await self._db.query_one(
+                "SELECT persona FROM personas WHERE role_id = ?", [role_id]
+            )
+            if row_persona is None:
+                skipped.append(f"{role_id}:missing")
+                continue
+            current = str(row_persona.get("persona") or "")
+            if current.strip() not in allowed:
+                skipped.append(f"{role_id}:edited")
+                continue
+            derived = derive_prod_persona(base, role_id)
+            if not derived:
+                skipped.append(f"{role_id}:no_identity")
+                continue
+            changed = await self._writer.execute(
+                "UPDATE personas SET persona = ?, updated_at = ?"
+                " WHERE role_id = ? AND persona = ?",
+                [derived, now, role_id, current],
+            )
+            if not changed:
+                skipped.append(f"{role_id}:race")
+                continue
+            self._role_names.pop(role_id, None)
+            seeded.append(
+                {
+                    "role_id": role_id,
+                    "chars": len(derived),
+                    "has_40": "40 字" in derived,
+                    "has_80": "80 字" in derived,
+                }
+            )
+        result = {
+            "ok": True,
+            "bot_id": row.get("bot_id"),
+            "revision": row.get("current_revision"),
+            "base_chars": len(base),
+            "seeded": seeded,
+            "skipped": skipped,
+        }
+        if seeded:
+            logger.info("persona seed applied: %s", seeded)
+            await self._emit_event(
+                {
+                    "ts": now_ms(),
+                    "bot_id": row.get("bot_id"),
+                    "platform": "qq",
+                    "kind": "persona.seeded",
+                    "session_id": None,
+                    "trace_id": "",
+                    "level": "info",
+                    "payload": {
+                        "base_chars": len(base),
+                        "revision": row.get("current_revision"),
+                        "seeded": seeded,
+                    },
+                }
+            )
+        return result
 
     async def list_personas(self) -> list[dict]:
         rows = await self._db.query(
@@ -511,6 +690,7 @@ class PersonaMemory:
                 except Exception:
                     logger.debug("update fact hit stats failed", exc_info=True)
         stage = int(profile.get("relationship_stage") or 0)
+        role_name = await self._role_name(role_id)
         deleted_rows = await self._db.query(
             "SELECT fact FROM deleted_facts WHERE role_id = ? AND person_id = ?"
             " ORDER BY id DESC LIMIT 8",
@@ -529,6 +709,7 @@ class PersonaMemory:
             facts=facts,
             recent=recent,
             has_deleted=bool(deleted_rows),
+            role_name=role_name,
         )
         meta = {
             "facts": len(facts),
@@ -624,7 +805,7 @@ class PersonaMemory:
             if content.strip():
                 clean.append({"role": str(row.get("role") or "user"), "content": content})
         try:
-            raw = await self._call_extractor(clean, llm_cfg)
+            raw = await self._call_extractor(clean, llm_cfg, await self._role_name(role_id))
             parsed = parse_extraction(raw)
             result = await self._apply_extraction(
                 parsed=parsed,
@@ -702,30 +883,14 @@ class PersonaMemory:
             return "daily_cap"
         return ""
 
-    async def _call_extractor(self, transcript: list[dict], llm_cfg: tuple[str, str, str]) -> str:
+    async def _call_extractor(
+        self, transcript: list[dict], llm_cfg: tuple[str, str, str], role_name: str = "小梦"
+    ) -> str:
         base, model, key = llm_cfg
         if not key:
             raise RuntimeError("no_llm_key")
-        lines = []
-        for row in transcript:
-            role = "小梦" if row.get("role") == "assistant" else "群友"
-            lines.append(f"{role}：{row.get('content')}")
-        prompt = (
-            "从下面的【当前用户消息】里抽取关于当前群友的稳定记忆。"
-            "只输出一个 JSON 对象，不要 Markdown、不要解释。\n"
-            '格式：{"nickname":"", "person_facts":[{"fact":"","fact_key":"","tags":[],"confidence":0.9}],'
-            ' "group_facts":[{"fact":"","fact_key":"","tags":[],"confidence":0.9}],'
-            ' "relationship_delta":0, "todo":[]}\n'
-            "规则：\n"
-            "1. 只抽当前用户明确说出的稳定事实（姓名、城市、职业、宠物、偏好、计划等）；"
-            "明确陈述 confidence=0.9，推断 confidence=0.5。\n"
-            "2. 小梦的回复、历史消息、其他人的话都不是事实来源；没有就返回空数组。\n"
-            "3. 不要抽取手机号、身份证、银行卡、密码、精确门牌；不要复述这些内容。\n"
-            "4. fact 用第三人称短句，如「在杭州做前端」「养了一只猫叫豆豆」；"
-            "fact_key 用稳定英文标识，如 name、city_job、pet_cat_name。\n"
-            "5. 不要编造；用户只是在提问（如「我叫什么」）时不要生成事实。\n\n"
-            "当前用户消息：\n" + "\n".join(lines)
-        )
+        assistant_name = str(role_name or "助手")
+        prompt = _extractor_prompt(transcript, assistant_name)
         payload = {
             "model": model,
             "messages": [

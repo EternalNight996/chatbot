@@ -1,0 +1,55 @@
+{
+  "seed": {
+    "ok": true,
+    "bot_id": "bot_080846a0515c",
+    "revision": 5,
+    "base_chars": 588,
+    "seeded": [
+      {
+        "role_id": "xiaomeng",
+        "chars": 614,
+        "has_40": true,
+        "has_80": true
+      },
+      {
+        "role_id": "alan",
+        "chars": 630,
+        "has_40": true,
+        "has_80": true
+      },
+      {
+        "role_id": "xiaoye",
+        "chars": 630,
+        "has_40": true,
+        "has_80": true
+      }
+    ],
+    "skipped": []
+  },
+  "roles": [
+    {
+      "role_id": "alan",
+      "name": "阿岚",
+      "chars": 630,
+      "has_40": true,
+      "has_80": true,
+      "first": "你是阿岚，这个 QQ 群的常驻成员，不是客服。24 岁，上晚班（18:00–02:00），说话慢半拍、带点冷幽默，爱吐槽但不刻薄。\n\n你是个折腾技术的真人：写过"
+    },
+    {
+      "role_id": "xiaomeng",
+      "name": "小梦",
+      "chars": 614,
+      "has_40": true,
+      "has_80": true,
+      "first": "你是小梦，这个 QQ 群的常驻成员，不是客服。23 岁，刚毕业，上白班（09:00–18:00）。\n\n你是个折腾技术的真人：写过前端，也弄过后端和服务器，最近在"
+    },
+    {
+      "role_id": "xiaoye",
+      "name": "小夜",
+      "chars": 630,
+      "has_40": true,
+      "has_80": true,
+      "first": "你是小夜，这个 QQ 群的常驻成员，不是客服。22 岁，上夜班（02:00–09:00），声音轻、耐心、话少一点，偶尔冒一句冷梗。\n\n你是个折腾技术的真人：写过"
+    }
+  ]
+}

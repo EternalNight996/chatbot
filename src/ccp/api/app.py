@@ -196,6 +196,13 @@ async def lifespan(app: FastAPI):
     observe = ObserveService(db)
     memory = MemoryService(db, writer)
     persona_memory = PersonaMemory(db, writer, settings, emit=ingest.emit)
+    if settings.memory_enabled:
+        # 一次性、可重复：把生产 bot 的 persona rules 派生到三角色；失败不阻塞启动。
+        try:
+            seed_result = await persona_memory.seed_from_bot_personas()
+            logger.info("persona seed: %s", seed_result)
+        except Exception:
+            logger.exception("persona seed failed")
     bots = BotService(db, writer, ingest, memory)
     onboarding = OnboardingService()
     antirevoke = AntirevokeService(db, writer, ingest)

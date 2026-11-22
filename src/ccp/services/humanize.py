@@ -20,7 +20,7 @@ BANNED_PHRASES = (
     "如有疑问随时联系",
 )
 
-_OPENING_RE = re.compile(r"^(?:小梦|助手|机器人)\s*[:：]\s*")
+_OPENING_RE = re.compile(r"^(?:小梦|阿岚|小夜|助手|机器人)\s*[:：]\s*")
 _SENTENCE_RE = re.compile(r"[^。！？!?；;\n]+[。！？!?；;]?")
 
 

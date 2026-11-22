@@ -22,6 +22,7 @@ from ccp.services.persona_memory import (
     DEFAULT_PERSONAS,
     MAX_CONTEXT_CHARS,
     PersonaMemory,
+    _extractor_prompt,
     parse_extraction,
     scrub_sensitive,
     sensitive_reason,
@@ -456,14 +457,50 @@ async def _make_autoreply(tmp_path, memory_enabled: bool):
     return reply, service, db, writer, bot, ingest, adapter
 
 
+async def test_prepare_role_headers_for_alan_and_xiaoye(memory):
+    service, db, writer = memory
+    for role_id, name, person in (("alan", "阿岚", "40001"), ("xiaoye", "小夜", "40002")):
+        await service._touch_profile(role_id, person, "张三", 1_700_000_000_000)
+        block, meta = await service.prepare(
+            role_id=role_id,
+            person_id=person,
+            session_id=f"qq:group:{role_id}",
+            nickname="张三",
+            query="在吗",
+        )
+        assert f"【{name}的记忆】" in block
+        assert "【小梦的记忆】" not in block
+        assert meta["chars"] <= MAX_CONTEXT_CHARS
+
+
+def test_extractor_prompt_uses_current_role_name():
+    prompt = _extractor_prompt(
+        [
+            {"role": "user", "content": "我叫张三"},
+            {"role": "assistant", "content": "记住了"},
+        ],
+        "阿岚",
+    )
+    assert "阿岚的回复" in prompt
+    assert "小梦的回复" not in prompt
+
+
+def test_humanize_strips_all_shift_prefixes():
+    from ccp.services.humanize import sanitize_opener
+
+    for prefix in ("小梦", "阿岚", "小夜", "助手", "机器人"):
+        assert sanitize_opener(f"{prefix}：你来了") == "你来了"
+
+
 async def test_autoreply_memory_read_write_and_persona(tmp_path, monkeypatch):
     reply, service, db, writer, bot, ingest, adapter = await _make_autoreply(tmp_path, True)
     monkeypatch.setattr(autoreply_module, "decide", lambda **kwargs: (True, "at_reply"))
     captured_systems: list[str] = []
     extracted_inputs: list[list[dict]] = []
 
-    async def fake_call_extractor(transcript, llm_cfg):
+    async def fake_call_extractor(transcript, llm_cfg, role_name="小梦"):
         extracted_inputs.append(list(transcript))
+        assert role_name == "小梦"
         return json.dumps(
             {
                 "nickname": "张三",

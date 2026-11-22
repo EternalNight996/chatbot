@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import random
 import re
 import time
@@ -553,6 +554,12 @@ class AutoReply:
                 )
                 if persona_text:
                     bot_for_chat = {**bot, "persona": persona_text}
+                    logger.info(
+                        "memory persona role=%s chars=%d head=%s",
+                        role_id,
+                        len(persona_text),
+                        persona_text[:80],
+                    )
                 if block:
                     chat_prompt = (chat_prompt + "\n\n" + block).strip()
             except Exception:
@@ -1109,6 +1116,20 @@ class AutoReply:
                 )
         if extra_prompt:
             system += "\n\n会话专属要求：" + extra_prompt
+        if self._memory_enabled():
+            logger.debug(
+                "memory system prompt role=%s chars=%d: %s",
+                self._role_id(bot),
+                len(system),
+                system[:1200],
+            )
+            if os.environ.get("CCP_DEBUG_PROMPT") == "1":
+                logger.info(
+                    "memory system prompt role=%s chars=%d head=%s",
+                    self._role_id(bot),
+                    len(system),
+                    system[:1200],
+                )
         try:
             from .weather import guess_city, wants_weather, weather_report
 

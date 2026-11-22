@@ -235,7 +235,7 @@ class CompanionIdle:
         for row in reversed(rows):
             text = str(row.get("content") or "").strip()
             if text:
-                out.append(("小梦：" if row.get("role") == "assistant" else "群友：") + text[:80])
+                out.append(("我：" if row.get("role") == "assistant" else "群友：") + text[:80])
         return out
 
     async def tick(self) -> None:

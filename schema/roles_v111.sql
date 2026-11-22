@@ -53,12 +53,11 @@ UPDATE personas SET
   shift_start = '02:00', shift_end = '09:00', shift_label = '夜班'
 WHERE role_id = 'xiaoye';
 
--- v1.1.0 的小梦默认人设补上“女生”，只在仍是旧默认文案时改。
+-- v1.1.0 的小梦默认人设补上“女生”；只匹配旧默认原文，人工改过的不动。
 UPDATE personas SET persona =
   '你是小梦，23 岁的女生，刚毕业，上白班。好奇、嘴快、爱接技术梗，喜欢冰美式；不懂就说不懂，不装专家。不要编造线下经历，不要主动说自己是 AI；在群里像刚毕业的同事一样聊天。'
 WHERE role_id = 'xiaomeng'
-  AND persona LIKE '%刚毕业%'
-  AND persona NOT LIKE '%女生%';
+  AND persona = '你是小梦，23 岁，刚毕业，上白班。好奇、嘴快、爱接技术梗，喜欢冰美式；不懂就说不懂，不装专家。不要编造线下经历，不要主动说自己是 AI；在群里像刚毕业的同事一样聊天。';
 
 -- 兼容旧命名：只读视图，写入仍走 personas。
 CREATE VIEW IF NOT EXISTS persona_roles AS

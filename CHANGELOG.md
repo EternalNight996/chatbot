@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.1.1-p0 — 2026-11-22（生产人设 seed + 角色标签）
+
+- `PersonaMemory` 启动时从当前 bot 的 `memories` persona 派生三角色长人设；只更新仍是默认短文案的行，保留 40/80 字规则和身份边界，人工改过的不动
+- 生产副本 rev5 原文 588 字，派生后小梦 614 / 阿岚 630 / 小夜 630；无 bot persona 或短文案时保持默认
+- 记忆注入头、assistant 标签、抽取 prompt 改成当前角色名；companion 历史标签改「我：」；humanize 前缀覆盖小梦/阿岚/小夜/助手/机器人
+- 修复 `roles_v111.sql` 在重启时把已派生小梦长人设改回短默认的问题
+
 ## v1.1.1 — 2026-11-22（三班倒 + 换班通知）
 
 - 三个固定女生角色：小梦 09:00–18:00 白班、阿岚 18:00–02:00 晚班、小夜 02:00–09:00 夜班；`personas` 增加 nickname/group_card/notify/shift_*，并提供 `persona_roles` 只读视图
