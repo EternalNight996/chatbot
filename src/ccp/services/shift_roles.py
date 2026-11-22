@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import html
+import httpx
 import json
 import logging
 import re
@@ -279,6 +280,31 @@ def summarize_shift_messages(rows: list[dict]) -> dict:
     return {"replies": replies, "topics": topics}
 
 
+def clean_shift_summary(text: str) -> str:
+    """把模型摘要压成一句话；过长或含敏感词就丢弃。"""
+    value = " ".join(str(text or "").replace("\n", " ").split())
+    if not value or len(value) > 120:
+        return ""
+    if any(word in value for word in _SENSITIVE_TOPIC_WORDS):
+        return ""
+    return value
+
+
+def build_shift_summary_prompt(role: ShiftRole, rows: list[dict]) -> str:
+    lines = []
+    for row in reversed(rows[:40]):
+        who = "群友" if str(row.get("role") or "") == "user" else role.name
+        text = re.sub(r"\[CQ:[^\]]+\]", " ", str(row.get("content") or "")).replace("\n", " ").strip()
+        if text:
+            lines.append(who + "：" + text[:60])
+    head = (
+        "这是" + role.name + "（" + role.shift_label + " " + role.shift_start + "–" + role.shift_end
+        + "）值班期间的群聊片段。用一句中文、40 字内概括这一班做了什么："
+        + "帮谁处理了什么、拒了什么。只输出这句话，不要解释。\n\n"
+    )
+    return head + "\n".join(lines[-30:])
+
+
 class ShiftManager:
     def __init__(
         self,
@@ -458,8 +484,37 @@ class ShiftManager:
                 self._manual_until = next_boundary(now)
             return result
 
+    async def _llm_shift_summary(self, role: ShiftRole, rows: list[dict]) -> str:
+        """换班时用一次小模型把上一班压成一句话；任何失败返回空字符串，由调用方回退到片段。"""
+        try:
+            base = str(getattr(self._settings, "llm_base", "") or "").rstrip("/")
+            model = str(getattr(self._settings, "llm_model", "") or "")
+            keys = getattr(self._settings, "provider_keys", {}) or {}
+            provider = str(getattr(self._settings, "llm_provider", "") or "")
+            key = str(keys.get(provider) or getattr(self._settings, "llm_key", "") or "")
+            if not (base and model and key and rows):
+                return ""
+            prompt = build_shift_summary_prompt(role, rows)
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                resp = await client.post(
+                    base + "/chat/completions",
+                    headers={"Authorization": "Bearer " + key},
+                    json={
+                        "model": model,
+                        "messages": [{"role": "user", "content": prompt}],
+                        "temperature": 0.3,
+                        "max_tokens": 120,
+                    },
+                )
+            data = resp.json()
+            text = str(data["choices"][0]["message"]["content"] or "")
+            return clean_shift_summary(text)
+        except Exception:
+            logger.warning("shift llm summary failed", exc_info=True)
+            return ""
+
     async def _journal_shift(self, role_id: str, since_ms: int, until_ms: int) -> None:
-        """换班时把上一班的活动写成群级记忆，供下一班知道同事最近做了什么。"""
+        """换班时写两条：同事动态（共享）+ 本班日记（只给同一角色下次上班看）。"""
         role = ROLE_BY_ID.get(role_id)
         if role is None or since_ms <= 0 or until_ms <= since_ms + 60_000:
             return
@@ -477,20 +532,33 @@ class ShiftManager:
         bot = await self._bot_getter()
         groups = self._groups(bot or {})
         group_id = groups[0] if groups else ""
-        fact = "%s（%s %s–%s）值班回了 %d 条" % (
-            role.name,
-            role.shift_label,
-            role.shift_start,
-            role.shift_end,
-            summary["replies"],
-        )
-        if summary["topics"]:
-            fact += "，聊到" + "、".join("「%s」" % item for item in summary["topics"])
+        digest = await self._llm_shift_summary(role, rows)
+        if digest:
+            fact = "%s（%s %s–%s）：%s" % (
+                role.name, role.shift_label, role.shift_start, role.shift_end, digest,
+            )
+        else:
+            fact = "%s（%s %s–%s）值班回了 %d 条" % (
+                role.name,
+                role.shift_label,
+                role.shift_start,
+                role.shift_end,
+                summary["replies"],
+            )
+            if summary["topics"]:
+                fact += "，聊到" + "、".join("「%s」" % item for item in summary["topics"])
         await self._writer.sql(
             "INSERT INTO group_facts (group_id, fact, fact_key, tags_json, confidence, created_at, last_hit_at)"
             " VALUES (?,?,?,?,?,?,?)",
             [group_id, fact, fact_key, '["班次"]', 0.9, until_ms, until_ms],
         )
+        diary_key = "diary.%s.%d" % (role_id, since_ms)
+        if not await self._db.query_one("SELECT id FROM group_facts WHERE fact_key = ?", [diary_key]):
+            await self._writer.sql(
+                "INSERT INTO group_facts (group_id, fact, fact_key, tags_json, confidence, created_at, last_hit_at)"
+                " VALUES (?,?,?,?,?,?,?)",
+                [group_id, fact, diary_key, '["班次日记"]', 0.9, until_ms, until_ms],
+            )
 
     async def _apply(
         self,

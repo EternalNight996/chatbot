@@ -307,6 +307,7 @@ def _render_context(
     has_deleted: bool = False,
     role_name: str = "小梦",
     colleagues: list[str] | None = None,
+    own_last: str = "",
 ) -> str:
     stage = max(0, min(3, int(stage)))
     who = nickname.strip()[:24] or "群友"
@@ -322,6 +323,8 @@ def _render_context(
         head.append("摘要：" + str(summary)[:80])
     if colleagues:
         head.append("同事最近：" + "；".join(str(item) for item in colleagues if str(item).strip()))
+    if own_last:
+        head.append("我上一班：" + str(own_last)[:120])
     if facts:
         head.append("已知事实（只依据这些；不足就说记不清，不要编）：")
         fact_lines = []
@@ -583,6 +586,15 @@ class PersonaMemory:
                     break
         except Exception:
             logger.debug("shift colleague lookup failed", exc_info=True)
+        own_last = ""
+        try:
+            diary = await self._db.query_one(
+                "SELECT fact FROM group_facts WHERE fact_key LIKE ? ORDER BY id DESC LIMIT 1",
+                ["diary.%s.%%" % role_id],
+            )
+            own_last = str((diary or {}).get("fact") or "").strip()
+        except Exception:
+            logger.debug("shift diary lookup failed", exc_info=True)
         deleted_rows = await self._db.query(
             "SELECT fact FROM deleted_facts WHERE role_id = ? AND person_id = ?"
             " ORDER BY id DESC LIMIT 8",
@@ -603,6 +615,7 @@ class PersonaMemory:
             has_deleted=bool(deleted_rows),
             role_name=role_name,
             colleagues=colleague_lines,
+            own_last=own_last,
         )
         meta = {
             "facts": len(facts),
