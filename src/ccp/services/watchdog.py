@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
+from pathlib import Path
 
 import httpx
 
@@ -22,6 +24,11 @@ RESTART_BACKOFF_BASE = 30.0
 RESTART_BACKOFF_MAX = 600.0
 # 稳定运行 5 分钟后清零退避计数。
 HEALTHY_RESET_SECONDS = 300.0
+# 循环熔断：连续重启这么多次仍未就绪，就停下来等人工（通常是需要扫码登录）。
+# 重启会把驱动会话一起杀掉，永远不会自己登上来，无限重启只会把 QQ 登录打成死循环。
+MAX_CONSECUTIVE_RESTARTS = 3
+# 熔断/暂停时的提示节流（秒）
+NAG_INTERVAL_SECONDS = 3600.0
 
 
 class GatewayWatchdog:
@@ -51,8 +58,57 @@ class GatewayWatchdog:
         self._last_start_at = 0.0
         self._next_restart_at = 0.0
         self._healthy_since = 0.0
+        self._gave_up = False
+        self._last_nag_at = 0.0
+
+    # ------------------------------------------------------------------ 闸门
+    def _run_dir(self) -> Path:
+        env = os.environ.get("CCP_RUN_DIR", "").strip()
+        if env:
+            return Path(env)
+        try:
+            return Path(self._settings.data_dir).parent / "run"
+        except Exception:  # pragma: no cover - 配置异常时退化为当前目录
+            return Path("run")
+
+    def _gate(self) -> str:
+        """返回本轮是否应该动手：'' 可以动，'pause' 人工暂停，'gaveup' 熔断。"""
+        try:
+            if (self._run_dir() / "gateway.pause").exists():
+                return "pause"
+        except OSError:
+            pass
+        return "gaveup" if self._restarts >= MAX_CONSECUTIVE_RESTARTS else ""
+
+    def _nag(self, reason: str, detail: str) -> None:
+        now = self._clock()
+        if now - self._last_nag_at < NAG_INTERVAL_SECONDS:
+            return
+        self._last_nag_at = now
+        logger.warning("watchdog: restart suppressed (%s) - %s", reason, detail)
+
+    def _mark_login_required(self) -> None:
+        try:
+            marker = self._run_dir() / "login-required"
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            if not marker.exists():
+                marker.write_text(
+                    "driver not ready: open http://127.0.0.1:5099 and scan QR\n",
+                    encoding="utf-8",
+                )
+        except OSError:
+            pass
+
+    def _clear_login_required(self) -> None:
+        try:
+            (self._run_dir() / "login-required").unlink(missing_ok=True)
+        except OSError:
+            pass
 
     def start(self) -> None:
+        if os.environ.get("CCP_WATCHDOG_DISABLED", "").strip() in ("1", "true", "yes"):
+            logger.warning("watchdog: disabled by CCP_WATCHDOG_DISABLED")
+            return
         if self._task is None:
             self._task = asyncio.create_task(self._run(), name="ccp-watchdog")
 
@@ -87,6 +143,7 @@ class GatewayWatchdog:
             if self._not_ready and self._notifier is not None:
                 await self._notifier.recover("watchdog_restart", "网关已恢复就绪")
             self._not_ready = 0
+            self._clear_login_required()
             if not self._healthy_since:
                 self._healthy_since = now
             elif now - self._healthy_since >= HEALTHY_RESET_SECONDS and self._restarts:
@@ -96,6 +153,18 @@ class GatewayWatchdog:
         else:
             self._healthy_since = 0.0
             self._not_ready += 1
+            gate = self._gate()
+            if gate == "pause":
+                self._nag("pause", "run/gateway.pause 存在，看门狗本轮只看不动手")
+                return
+            if gate == "gaveup":
+                self._nag(
+                    "gaveup",
+                    "已连续重启 %s 次仍未就绪，停止自动重启：请到 http://127.0.0.1:5099 扫码登录"
+                    % self._restarts,
+                )
+                self._mark_login_required()
+                return
             in_grace = (now - self._last_start_at) < RESTART_GRACE_SECONDS
             if self._not_ready < PROBE_MISSES_REQUIRED:
                 logger.debug("watchdog: gateway not ready (miss %s/%s), waiting",
