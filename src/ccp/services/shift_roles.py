@@ -2,7 +2,7 @@
 
 顺序固定：set_qq_profile → set_group_card（白名单每个群）→ 群消息。
 - 真实边界 09:00 / 18:00 / 02:00 才通知；
-- 启动时记录角色与当前不同（停机跨过换班点）补一条通知；同角色重启静默；全新库静默；
+- 启动时记录角色与当前不同（含首次启动）补一条通知；同角色重启静默；
 - role_switch_state 记录 last_role_id，重启/同角色不重复；
 - 名称接口失败只记日志，仍继续群名片和通知。
 """
@@ -236,11 +236,9 @@ class ShiftManager:
                     "role_id": role.role_id,
                     "reason": "same_role",
                 }
-            # 记录里的角色与当前不同，说明换班发生在停机期间：补一条通知。
-            # 全新库（没有记录）才静默，避免首次启动刷群。
-            missed_handoff = bool(last) and last != role.role_id
+            # 角色与记录不同（含首次启动）都要通知；同角色 tick 已在上方返回。
             meta = await self._role_meta(role)
-            notify = meta["notify"] and (self._bootstrapped or missed_handoff)
+            notify = meta["notify"]
             result = await self._apply(
                 role, now=now, notify=notify, silent=not notify, trigger="schedule"
             )
