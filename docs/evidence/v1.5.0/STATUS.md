@@ -2,7 +2,7 @@
 
 > 由 `scripts/channel_accept.py` 自动更新；状态只允许 **PASS / FAIL / 未执行**。
 > BLOCKED（后端未就绪、缺 token、8790 未起）一律记“未执行”，不得写成 PASS。
-> 最近更新：2026-11-23T17:12:24+08:00
+> 最近更新：2026-11-23T17:32:53+08:00
 > harness：1.0.0；base：`http://127.0.0.1:8790`；db：`data/channel.db`
 
 | 项 | 状态 | 最近运行 | 证据 | 说明 |
@@ -25,9 +25,9 @@
 | AC-16 | 未执行 |  |  | P0 后段 / P1，未纳入本轮 |
 | AC-17 | 未执行 |  |  | P0 后段 / P1，未纳入本轮 |
 | AC-18 | 未执行 |  |  | P0 后段 / P1，未纳入本轮 |
-| AC-19 | PASS | 2026-11-23 17:12:24 | docs/evidence/v1.5.0/AC-19/run-20261123-171220 | PASS：HEAD/status/PID/启动时间/DB size+mtime/schema 与基线一致；在线库不比逻辑 SHA |
+| AC-19 | PASS | 2026-11-23 17:32:53 | docs/evidence/v1.5.0/AC-19/run-20261123-173248 | PASS：HEAD/status/PID/启动时间/DB size+mtime/schema 与基线一致；在线库不比逻辑 SHA |
 | AC-20 | 未执行 |  |  | P0 后段 / P1，未纳入本轮 |
-| SMOKE | PASS | 2026-11-23 16:14:08 | docs/evidence/v1.5.0/SMOKE/run-20261123-161335 | smoke 14/14 PASS；S11 使用独立 429 实例 8793 |
+| SMOKE | PASS | 2026-11-23 17:32:44 | docs/evidence/v1.5.0/SMOKE/run-20261123-173211 | smoke 14/14 PASS；S11 使用独立 429 实例 8793 |
 | UAT | 未执行 |  |  | 等老板授权；P0.5 |
 
 ## 判定口径

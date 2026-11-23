@@ -1,0 +1,36 @@
+{
+  "items": [
+    {
+      "artifact_id": "art_9oi2uddzi4dr4tk3",
+      "type": "text",
+      "name": "publish.txt",
+      "sha256": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+      "bytes": 56,
+      "preview_url": "/api/channel/artifacts/art_9oi2uddzi4dr4tk3",
+      "expires_at": null
+    },
+    {
+      "artifact_id": "art_qc39c1ghkzk3li44",
+      "type": "readback",
+      "name": "readback.json",
+      "sha256": "d8075359d914e4ffabffa999215e8e71d0fdb2190d1a9cd43017cc074b24f7d5",
+      "bytes": 135,
+      "preview_url": "/api/channel/artifacts/art_qc39c1ghkzk3li44",
+      "expires_at": null
+    }
+  ],
+  "details": [
+    {
+      "artifact_id": "art_9oi2uddzi4dr4tk3",
+      "expected": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+      "actual": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+      "source": "GET /api/channel/artifacts/art_9oi2uddzi4dr4tk3"
+    },
+    {
+      "artifact_id": "art_qc39c1ghkzk3li44",
+      "expected": "d8075359d914e4ffabffa999215e8e71d0fdb2190d1a9cd43017cc074b24f7d5",
+      "actual": "d8075359d914e4ffabffa999215e8e71d0fdb2190d1a9cd43017cc074b24f7d5",
+      "source": "GET /api/channel/artifacts/art_qc39c1ghkzk3li44"
+    }
+  ]
+}

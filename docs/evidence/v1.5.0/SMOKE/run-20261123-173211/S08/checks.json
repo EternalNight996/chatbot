@@ -1,0 +1,26 @@
+[
+  {
+    "name": "S8-work-id",
+    "status": "PASS",
+    "detail": "readback.work_id='fake_work_1'",
+    "data": {}
+  },
+  {
+    "name": "S8-share-url",
+    "status": "PASS",
+    "detail": "readback.share_url='https://example.invalid/fake/1'",
+    "data": {}
+  },
+  {
+    "name": "S8-readback",
+    "status": "PASS",
+    "detail": "get_work work_id='fake_work_1'",
+    "data": {}
+  },
+  {
+    "name": "S8-url",
+    "status": "PASS",
+    "detail": "share_url 与 readback 一致",
+    "data": {}
+  }
+]

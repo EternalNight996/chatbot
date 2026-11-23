@@ -1,0 +1,8 @@
+[
+  {
+    "name": "S11-attempts",
+    "status": "PASS",
+    "detail": "attempts=3，平台调用 3 次，最终 succeeded",
+    "data": {}
+  }
+]

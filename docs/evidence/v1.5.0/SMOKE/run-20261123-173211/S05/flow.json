@@ -1,0 +1,24 @@
+{
+  "args": {
+    "account_id": "acct_dy_001",
+    "type": "image",
+    "title": "P0 验收",
+    "text": "S5 未审批发布任务（应停在 waiting_approval）",
+    "images": [
+      {
+        "url": "https://example.invalid/p0/s05-20261123173212-01d31b.png"
+      }
+    ],
+    "idempotency_key": "s05-20261123173212-01d31b",
+    "dry_run": false
+  },
+  "response": {
+    "task_id": "tsk_v8j45dcwm88y",
+    "state": "waiting_approval",
+    "approval_required": true,
+    "estimated_start_at": null,
+    "deduplicated": false,
+    "content_sha256": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+    "wait_reason": "content_approval"
+  }
+}
