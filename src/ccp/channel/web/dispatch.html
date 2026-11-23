@@ -37,6 +37,12 @@
   </nav>
 
   <div class="top-right">
+    <label class="approver" for="approverToken" title="审批 token 仅保存在当前标签页会话，关闭即失效">
+      <span class="approver-cap">审批 token</span>
+      <input id="approverToken" type="password" name="approver_token" placeholder="approver token"
+        autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="审批 token（approver token）">
+      <span class="approver-hint" aria-hidden="true">仅本机会话</span>
+    </label>
     <span id="sourceBadge" class="source-badge" data-source="loading">连接中</span>
     <span id="connState" class="conn" data-state="syncing">
       <i aria-hidden="true"></i><span id="connText">正在同步</span>
@@ -53,7 +59,7 @@
     <div class="hero-text">
       <p class="eyebrow">DISPATCH / 总调度</p>
       <h1 id="pageTitle">任务看板</h1>
-      <p class="hero-sub">#/dispatch · 只读看板。审批在本页仅做 hash 校验，不发起写请求。</p>
+      <p class="hero-sub">#/dispatch · 任务看板；批准可提交（需 approver token），其余只读。</p>
     </div>
     <div class="kpis" id="kpis" role="group" aria-label="任务统计"></div>
   </section>
@@ -71,7 +77,7 @@
   <section id="taskList" class="task-list" aria-live="polite" aria-busy="true"></section>
 
   <footer class="page-foot">
-    <span>只读视图 · 数据来自 <code>GET /api/channel/tasks?limit=20</code></span>
+    <span>任务看板 · 批准需 approver token，其余只读 · 数据来自 <code>GET /api/channel/tasks?limit=20</code></span>
     <span id="lastSync" class="page-foot-time">尚未同步</span>
   </footer>
 </main>

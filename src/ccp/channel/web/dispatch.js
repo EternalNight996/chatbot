@@ -1,7 +1,9 @@
 /* ==========================================================================
-   CCP Channel · 调度台（P0 只读看板）
+   CCP Channel · 调度台（任务看板）
    - 数据：GET /api/channel/tasks?limit=20；接口未就绪时用内置样例并标记“演示数据”
-   - 不发起任何写请求：审批按钮只做 content_sha256 前 6 位本地校验
+   - 批准：content_sha256 前 6 位匹配后启用；POST /api/channel/tasks/{id}/approve
+     携带 approver token（仅 sessionStorage，不写 URL / 持久存储 / 控制台）
+   - 只读 / 离线 / 演示态不发起写请求
    - 无外链、无 CDN、无 console 输出
    ========================================================================== */
 (function () {
@@ -9,6 +11,8 @@
 
   var API_URL = '/api/channel/tasks?limit=20';
   var CACHE_KEY = 'ccp.dispatch.snapshot.v1';
+  var APPROVER_KEY = 'ccp.dispatch.approver.v1';
+  var APPROVE_TIMEOUT = 10000;
   var MAX_CACHE = 20;
 
   var MANUAL_REASONS = ['manual_captcha', 'account_risk', 'verify_required'];
@@ -321,6 +325,112 @@
     } catch (err) {
       /* sessionStorage 不可用时不影响页面 */
     }
+  }
+
+  /* -------------------------------------------------------- approver token */
+  function readApproverToken() {
+    try {
+      return window.sessionStorage.getItem(APPROVER_KEY) || '';
+    } catch (err) {
+      return '';
+    }
+  }
+
+  function saveApproverToken(value) {
+    try {
+      if (value) window.sessionStorage.setItem(APPROVER_KEY, value);
+      else window.sessionStorage.removeItem(APPROVER_KEY);
+    } catch (err) {
+      /* 会话存储不可用时仅保留在当前页面输入框 */
+    }
+  }
+
+  function approverToken() {
+    if (els.approver && typeof els.approver.value === 'string') {
+      return els.approver.value.trim();
+    }
+    return readApproverToken().trim();
+  }
+
+  /* ------------------------------------------------------------- approval */
+  function setApproveBusy(btn, busy) {
+    if (!btn) return;
+    if (busy) {
+      btn.dataset.busy = '1';
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      btn.textContent = '提交中…';
+    } else {
+      delete btn.dataset.busy;
+      btn.removeAttribute('aria-busy');
+      btn.textContent = '批准';
+      btn.disabled = false;
+    }
+  }
+
+  function approveErrorInfo(err) {
+    var payload = err && err.payload && typeof err.payload === 'object' ? err.payload : {};
+    var code = payload.code || payload.error;
+    var message = payload.message || payload.detail || payload.error_message;
+    if (!code && err && err.name === 'AbortError') code = 'timeout';
+    if (!code && err && err.status) code = 'http_' + err.status;
+    if (!code) code = 'network';
+    if (!message && err && err.name === 'AbortError') message = '请求超时（10 秒）';
+    if (!message && err && err.message) message = err.message;
+    return {
+      code: String(code),
+      message: typeof message === 'string' ? message : ''
+    };
+  }
+
+  function postApproval(taskId, hash, confirmWord, token) {
+    var url = '/api/channel/tasks/' + encodeURIComponent(taskId) + '/approve';
+    var controller = new AbortController();
+    var timer = window.setTimeout(function () { controller.abort(); }, APPROVE_TIMEOUT);
+    return fetch(url, {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + token,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        decision: 'approve',
+        content_sha256: hash,
+        confirm_word: confirmWord,
+        reason: 'dispatch page approve'
+      }),
+      cache: 'no-store',
+      signal: controller.signal
+    }).then(function (res) {
+      return res.text().then(function (body) {
+        var payload = null;
+        if (body) {
+          try { payload = JSON.parse(body); } catch (err) { payload = null; }
+        }
+        if (!res.ok) {
+          var error = new Error('HTTP ' + res.status);
+          error.status = res.status;
+          error.payload = payload;
+          throw error;
+        }
+        return payload && typeof payload === 'object' ? payload : {};
+      });
+    }).finally(function () {
+      clearTimeout(timer);
+    });
+  }
+
+  function refreshAfterApproval() {
+    if (!S.loading) return loadTasks();
+    return new Promise(function (resolve) {
+      var started = Date.now();
+      (function wait() {
+        if (!S.loading) { resolve(loadTasks()); return; }
+        if (Date.now() - started > 8000) { resolve(null); return; }
+        window.setTimeout(wait, 150);
+      })();
+    });
   }
 
   /* ------------------------------------------------------------- loading */
@@ -1008,25 +1118,27 @@
       hint.textContent = '离线只读：审批输入与写按钮已禁用。';
     } else if (!hash) {
       hint.textContent = '缺少 content_sha256，无法启用批准。';
+    } else if (S.source === 'demo') {
+      hint.textContent = '演示数据：hash 可校验，但不会提交审批。';
     } else {
-      hint.textContent = '批准按钮默认禁用；hash 匹配后仅本地启用，不提交写请求。';
+      hint.textContent = '批准默认禁用；hash 匹配后启用，提交需顶栏 approver token。';
     }
     wrap.appendChild(hint);
 
     var actions = el('div', { class: 'verify-actions' });
     actions.appendChild(el('button', {
       type: 'button', class: 'btn', disabled: true,
-      title: 'P0 只读，审批写接口未接入', text: '拒绝'
+      title: '本轮未接入，保持禁用', text: '拒绝'
     }));
     actions.appendChild(el('button', {
       type: 'button', class: 'btn', disabled: true,
-      title: 'P0 只读，审批写接口未接入', text: '要求修改'
+      title: '本轮未接入，保持禁用', text: '要求修改'
     }));
     wrap.appendChild(actions);
 
     wrap.appendChild(el('div', {
       class: 'verify-ro',
-      text: readonly ? '离线只读：审批输入与写按钮已禁用。' : 'P0 只读演练：不产生真实写操作。'
+      text: readonly ? '离线只读：审批输入与写按钮已禁用。' : '批准提交需顶栏 approver token；其余操作只读。'
     }));
 
     return wrap;
@@ -1296,6 +1408,13 @@
 
   /* --------------------------------------------------------------- events */
   function bindEvents() {
+    if (els.approver) {
+      els.approver.value = readApproverToken();
+      els.approver.addEventListener('input', function () {
+        saveApproverToken(els.approver.value);
+      });
+    }
+
     els.refresh.addEventListener('click', function () {
       loadTasks({ toast: true });
     });
@@ -1342,17 +1461,74 @@
 
       var approve = event.target.closest('[data-approve]');
       if (approve) {
-        if (approve.disabled) return;
+        if (approve.disabled || approve.dataset.busy === '1') return;
         var card = approve.closest('[data-task-id]');
+        if (!card) return;
+        var input = card.querySelector('[data-verify-input]');
+        var hint = card.querySelector('[data-verify-hint]');
+        var hash = String(card.dataset.hash || '');
+        var confirmWord = input ? input.value.trim().toLowerCase() : '';
+
         if (S.readOnly || S.source === 'offline') {
-          showToast('离线只读，审批已禁用', 'warn');
+          showToast('只读状态不可提交审批', 'warn');
           return;
         }
-        showToast('本地 hash 校验通过；P0 只读，未提交审批。', 'warn');
-        approve.textContent = '已校验（未提交）';
-        window.setTimeout(function () {
-          approve.textContent = '批准';
-        }, 2400);
+        if (S.source === 'demo') {
+          if (hint) {
+            hint.textContent = '演示数据：不会发起写请求。';
+            hint.classList.remove('is-ok');
+            hint.classList.add('is-bad');
+          }
+          showToast('演示数据不可提交审批', 'warn');
+          return;
+        }
+
+        var token = approverToken();
+        if (!token) {
+          if (hint) {
+            hint.textContent = '未配置审批 token：请在顶栏输入 approver token（仅本机会话）。';
+            hint.classList.remove('is-ok');
+            hint.classList.add('is-bad');
+          }
+          showToast('未配置审批 token', 'warn');
+          if (els.approver) els.approver.focus();
+          return;
+        }
+
+        if (!hash || confirmWord.length !== 6) {
+          showToast('请先输入完整的 6 位 hash', 'warn');
+          return;
+        }
+
+        setApproveBusy(approve, true);
+        postApproval(card.dataset.taskId, hash, confirmWord, token).then(function () {
+          if (input) input.value = '';
+          if (hint) {
+            hint.textContent = '已提交，正在按服务端状态刷新。';
+            hint.classList.remove('is-bad');
+            hint.classList.add('is-ok');
+          }
+          showToast('已批准，正在刷新');
+          return refreshAfterApproval();
+        }).then(function () {
+          if (S.source !== 'live') {
+            showToast('已批准，但任务列表刷新失败，请手动刷新', 'warn');
+          }
+        }).catch(function (err) {
+          var info = approveErrorInfo(err);
+          setApproveBusy(approve, false);
+          if (input) {
+            var current = input.value.trim().toLowerCase();
+            var stillValid = /^[0-9a-f]{6}$/.test(current) && hash.slice(0, 6) === current;
+            approve.disabled = !stillValid;
+          }
+          if (hint) {
+            hint.textContent = '错误码 ' + info.code + (info.message ? ' · ' + info.message : '');
+            hint.classList.remove('is-ok');
+            hint.classList.add('is-bad');
+          }
+          showToast('批准失败：' + info.code, 'bad');
+        });
         return;
       }
 
@@ -1417,9 +1593,13 @@
     hint.classList.toggle('is-bad', !valid && value.length >= 6);
 
     if (!value) {
-      hint.textContent = '批准按钮默认禁用；hash 匹配后仅本地启用，不提交写请求。';
+      hint.textContent = S.source === 'demo'
+        ? '演示数据：hash 可校验，但不会提交审批。'
+        : '批准默认禁用；hash 匹配后启用，提交需顶栏 approver token。';
     } else if (valid) {
-      hint.textContent = '校验通过：前 6 位匹配（仅本地启用，未提交）。';
+      hint.textContent = S.source === 'demo'
+        ? '校验通过：演示数据不会提交审批。'
+        : '校验通过：前 6 位匹配；点击批准将提交（需 approver token）。';
     } else {
       hint.textContent = value.length < 6
         ? '需输入 6 位十六进制（当前 ' + value.length + '/6）。'
@@ -1792,6 +1972,7 @@
     els.conn = $('#connState');
     els.connText = $('#connText');
     els.refresh = $('#btnRefresh');
+    els.approver = $('#approverToken');
     els.kpis = $('#kpis');
     els.banners = $('#banners');
     els.filters = $('#filters');

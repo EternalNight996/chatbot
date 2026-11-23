@@ -1,0 +1,27 @@
+﻿{
+    "status":  "ok",
+    "ok":  true,
+    "service":  "ccp-channel-mcp",
+    "version":  "1.5.0-p0",
+    "schema_version":  1,
+    "db":  "D:\\Chatbot\\staging\\tmp\\lead-selftest-final\\selftest.db",
+    "db_ok":  true,
+    "tools":  28,
+    "tokens":  [
+                   {
+                       "role":  "collector",
+                       "configured":  true
+                   },
+                   {
+                       "role":  "publisher",
+                       "configured":  true
+                   },
+                   {
+                       "role":  "approver",
+                       "configured":  true
+                   }
+               ],
+    "queue_depth":  0,
+    "failed_24h":  0,
+    "ts":  1795429567024
+}

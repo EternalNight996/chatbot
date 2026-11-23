@@ -1,0 +1,28 @@
+task tsk_hp6zgofn436c
+approvals 1 (used 1)
+approval_token_hash_stored True
+approval_token_plaintext_in_db False
+audit_by_action:
+  http.write    ok=3 forbidden=2 not_found=1
+  http.execute  ok=1 forbidden=2
+  task.create   ok=1
+  task.approve  ok=1
+  task.approval_token.used ok=1
+  tools/call    ok=2 not_found=1
+task_states succeeded=1
+leak_scan:
+  rawdb_publisher False
+  audit_publisher False
+  log_publisher   False
+  rawdb_approver  False
+  audit_approver  False
+  log_approver    False
+  rawdb_collector False
+  audit_collector False
+  log_collector   False
+  rawdb_approval  False
+  audit_approval  False
+  log_approval    False
+  rawdb_chp_prefix False
+  audit_chp_prefix False
+  log_chp_prefix   False

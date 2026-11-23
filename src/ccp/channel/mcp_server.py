@@ -4,6 +4,7 @@
 - ``POST/GET /mcp/``         Streamable HTTP JSON-RPC（Bearer 强制）
 - ``GET  /healthz``          健康检查（无鉴权）
 - ``GET  /api/channel/tasks`` / ``/{id}``   P0 只读
+- ``POST /api/channel/tasks`` / ``/{id}/(approve|execute|cancel|retry|rollback)``  写路由
 - ``GET  /dispatch``         静态调度页（``src/ccp/channel/web/``）
 - ``GET  /_fake/calls``      假适配器调用计数
 
@@ -34,7 +35,7 @@ from fastapi.responses import (
 from . import CHANNEL_SCHEMA_VERSION, SERVER_NAME
 from .migrate import default_db_path, ensure_schema
 from .service import ChannelError, ChannelService, DEFAULT_TOOLSET, ToolCatalog
-from .store import ChannelStore, new_id, now_ms
+from .store import ChannelStore, InvalidTransition, new_id, now_ms
 from .tokens import (
     TokenRegistry,
     describe_tokens,
@@ -417,6 +418,217 @@ def create_app(
             return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
         artifact = store.get_artifact(artifact_id) or {}
         return FileResponse(path, media_type=artifact.get("mime") or "application/octet-stream")
+
+    # ----------------------------------------------------------------- write
+    # 8790 的写入口统一走这里：scope 由 service.dispatch 按 toolset 校验；
+    # 每条写请求（含失败）都在 finally 落 ``http.write`` 审计，绝不记录 body/token。
+    def _audit_http(
+        *,
+        principal,
+        action: str,
+        route: str,
+        status: int | None = None,
+        task_id: str | None = None,
+        result_code: str = "ok",
+        detail: dict[str, Any] | None = None,
+    ) -> None:
+        try:
+            if principal is not None:
+                actor_type, actor_id = principal.actor_type, principal.actor_id
+            else:
+                actor_type, actor_id = "system", "anonymous"
+            store.append_audit(
+                actor_type=actor_type,
+                actor_id=actor_id,
+                action=action,
+                task_id=task_id,
+                result_code=result_code,
+                detail=detail if detail is not None else {"route": route, "status": status},
+            )
+        except Exception:  # noqa: BLE001 - audit failure must not break the response
+            LOG.exception("http audit append failed: %s", action)
+
+    def _channel_error_body(exc: ChannelError) -> dict[str, Any]:
+        body: dict[str, Any] = {
+            "ok": False,
+            "code": exc.error,
+            "error": exc.error,
+            "rpc_code": exc.code,
+            "message": exc.message,
+        }
+        body.update(exc.data())
+        return body
+
+    async def _read_json(request: Request, *, allow_empty: bool = False) -> dict[str, Any]:
+        raw = await request.body()
+        if not raw.strip():
+            if allow_empty:
+                return {}
+            raise ChannelError(-32602, "invalid_params", "JSON body is required")
+        try:
+            body = json.loads(raw)
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise ChannelError(-32602, "invalid_params", "invalid JSON body") from exc
+        if not isinstance(body, dict):
+            raise ChannelError(-32602, "invalid_params", "JSON body must be an object")
+        return body
+
+    async def _write_route(
+        request: Request,
+        route: str,
+        path_task_id: str | None,
+        handler,
+        *,
+        allow_empty_body: bool = False,
+        execute_audit: bool = False,
+    ) -> Response:
+        principal = None
+        task_id = path_task_id
+        status = 500
+        result_code = "internal_error"
+        try:
+            try:
+                principal = principal_or_401(request)
+            except _Unauthorized:
+                status, result_code = 401, "unauthorized"
+                return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+            body = await _read_json(request, allow_empty=allow_empty_body)
+            payload, status, task_id = handler(principal, body)
+            result_code = "ok"
+            return JSONResponse(payload, status_code=status)
+        except ChannelError as exc:
+            status, result_code = exc.http_status, exc.error
+            return JSONResponse(_channel_error_body(exc), status_code=status)
+        except InvalidTransition as exc:
+            status, result_code = 409, "invalid_transition"
+            return JSONResponse(
+                {
+                    "ok": False,
+                    "code": "invalid_transition",
+                    "error": "invalid_transition",
+                    "rpc_code": -32602,
+                    "message": str(exc)[:300],
+                },
+                status_code=409,
+            )
+        except Exception as exc:  # noqa: BLE001 - never leak a traceback to callers
+            status, result_code = 500, "internal_error"
+            LOG.exception("http write failed: %s", route)
+            return JSONResponse(
+                {
+                    "ok": False,
+                    "code": "internal_error",
+                    "error": "internal_error",
+                    "message": str(exc)[:300],
+                },
+                status_code=500,
+            )
+        finally:
+            _audit_http(
+                principal=principal,
+                action="http.write",
+                route=route,
+                status=status,
+                task_id=task_id,
+                result_code=result_code,
+            )
+            if execute_audit:
+                _audit_http(
+                    principal=principal,
+                    action="http.execute",
+                    route=route,
+                    task_id=task_id,
+                    result_code=result_code,
+                    detail={"route": route},
+                )
+
+    @app.post("/api/channel/tasks")
+    async def create_task(request: Request) -> Response:
+        def action(principal, body: dict[str, Any]):
+            if not body.get("idempotency_key"):
+                header = (request.headers.get("idempotency-key") or "").strip()
+                if header:
+                    body["idempotency_key"] = header
+            result, _meta = service.dispatch(principal, "dispatch.create_task", body)
+            return result, 201, result.get("task_id")
+
+        return await _write_route(request, "POST /api/channel/tasks", None, action)
+
+    @app.post("/api/channel/tasks/{task_id}/approve")
+    async def approve_task(task_id: str, request: Request) -> Response:
+        route = f"POST /api/channel/tasks/{task_id}/approve"
+
+        def action(principal, body: dict[str, Any]):
+            body["task_id"] = task_id  # path 覆盖 body
+            result, _meta = service.dispatch(principal, "dispatch.approve", body)
+            task = store.get_task(task_id) or {}
+            payload = dict(result)
+            payload["task_id"] = task_id
+            payload["state"] = task.get("state")
+            return payload, 200, task_id
+
+        return await _write_route(request, route, task_id, action)
+
+    @app.post("/api/channel/tasks/{task_id}/execute")
+    async def execute_task(task_id: str, request: Request) -> Response:
+        route = f"POST /api/channel/tasks/{task_id}/execute"
+
+        def action(principal, body: dict[str, Any]):
+            if not principal.can("dispatch:write"):
+                raise ChannelError(
+                    -32003,
+                    "forbidden",
+                    "missing scope for dispatch.execute",
+                    hint="required: dispatch:write",
+                    http_status=403,
+                )
+            token = body.get("approval_token")
+            if not isinstance(token, str) or not token.strip():
+                raise ChannelError(-32602, "invalid_params", "approval_token is required")
+            task = store.get_task(task_id)
+            if not task:
+                raise ChannelError(-32004, "not_found", f"task not found: {task_id}")
+            result = service._execute_with_token(task, token.strip(), principal)
+            current = store.get_task(task_id) or {}
+            payload = dict(result)
+            payload["task_id"] = task_id
+            payload["state"] = current.get("state")
+            return payload, 200, task_id
+
+        return await _write_route(request, route, task_id, action, execute_audit=True)
+
+    @app.post("/api/channel/tasks/{task_id}/cancel")
+    async def cancel_task(task_id: str, request: Request) -> Response:
+        route = f"POST /api/channel/tasks/{task_id}/cancel"
+
+        def action(principal, body: dict[str, Any]):
+            body["task_id"] = task_id
+            result, _meta = service.dispatch(principal, "dispatch.cancel", body)
+            return result, 200, task_id
+
+        return await _write_route(request, route, task_id, action)
+
+    @app.post("/api/channel/tasks/{task_id}/retry")
+    async def retry_task(task_id: str, request: Request) -> Response:
+        route = f"POST /api/channel/tasks/{task_id}/retry"
+
+        def action(principal, body: dict[str, Any]):
+            body["task_id"] = task_id
+            result, _meta = service.dispatch(principal, "dispatch.retry", body)
+            return result, 200, task_id
+
+        return await _write_route(request, route, task_id, action, allow_empty_body=True)
+
+    @app.post("/api/channel/tasks/{task_id}/rollback")
+    async def rollback_task(task_id: str, request: Request) -> Response:
+        route = f"POST /api/channel/tasks/{task_id}/rollback"
+
+        def action(principal, body: dict[str, Any]):
+            body["task_id"] = task_id
+            result, _meta = service.dispatch(principal, "dispatch.rollback", body)
+            return result, 200, task_id
+
+        return await _write_route(request, route, task_id, action)
 
     @app.get("/_fake/calls")
     async def fake_calls() -> dict[str, Any]:
