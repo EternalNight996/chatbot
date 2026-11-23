@@ -1,0 +1,13 @@
+{
+  "task_id": "tsk_exnialgfajri",
+  "execute_state": "queued",
+  "execute_wait_reason": "quota",
+  "db": {
+    "state": "queued",
+    "wait_reason": "quota",
+    "next_retry_at": 1795449900000
+  },
+  "publish_delta": 0,
+  "bucket": "quota:acct_dy_001:publish:2026-11-23"
+}
+PASS

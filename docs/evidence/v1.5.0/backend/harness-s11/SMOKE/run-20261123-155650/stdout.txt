@@ -1,0 +1,12 @@
+[PASS] S11: PASS：attempts=3，最终 succeeded，不重发
+{
+  "run": "D:\\Chatbot\\staging\\docs\\evidence\\v1.5.0\\backend\\harness-s11\\SMOKE\\run-20261123-155650",
+  "items": {
+    "S11": "PASS"
+  },
+  "pass": 1,
+  "fail": 0,
+  "blocked": 0,
+  "total": 1,
+  "conclusion": "未达 14/14"
+}

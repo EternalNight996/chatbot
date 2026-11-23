@@ -1,0 +1,19 @@
+{
+  "response": {
+    "task_id": "tsk_e3zu20ch0hkq",
+    "state": "succeeded",
+    "approval_required": false,
+    "estimated_start_at": null,
+    "deduplicated": true,
+    "content_sha256": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+    "work_id": "fake_work_3",
+    "share_url": "https://example.invalid/fake/3",
+    "readback": {
+      "work_id": "fake_work_3",
+      "share_url": "https://example.invalid/fake/3",
+      "readback_ok": true
+    }
+  },
+  "rows": 1,
+  "delta": 0
+}

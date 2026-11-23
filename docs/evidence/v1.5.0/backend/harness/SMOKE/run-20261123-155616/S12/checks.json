@@ -1,0 +1,8 @@
+[
+  {
+    "name": "S12-exception",
+    "status": "BLOCKED",
+    "detail": "ValueError: dictionary update sequence element #0 has length 36; 2 is required",
+    "data": {}
+  }
+]

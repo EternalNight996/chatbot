@@ -1,0 +1,1 @@
+.\.venv\Scripts\python.exe tmp\verify_channel_p0.py

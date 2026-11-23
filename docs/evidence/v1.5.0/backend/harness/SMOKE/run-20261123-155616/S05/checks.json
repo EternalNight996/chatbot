@@ -1,0 +1,22 @@
+[
+  {
+    "name": "S5-waiting",
+    "status": "PASS",
+    "detail": "state=waiting_approval",
+    "data": {
+      "task_id": "tsk_e3zu20ch0hkq"
+    }
+  },
+  {
+    "name": "S5-steps",
+    "status": "PASS",
+    "detail": "channel_task_steps=0",
+    "data": {}
+  },
+  {
+    "name": "S5-calls",
+    "status": "PASS",
+    "detail": "publish 调用增量=0",
+    "data": {}
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "run": "D:\\Chatbot\\staging\\docs\\evidence\\v1.5.0\\backend\\harness\\SMOKE\\run-20261123-155616",
+  "items": {
+    "S01": "PASS",
+    "S02": "PASS",
+    "S03": "PASS",
+    "S04": "PASS",
+    "S05": "PASS",
+    "S06": "PASS",
+    "S07": "PASS",
+    "S08": "PASS",
+    "S09": "FAIL",
+    "S10": "PASS",
+    "S11": "BLOCKED",
+    "S12": "BLOCKED",
+    "S13": "BLOCKED",
+    "S14": "FAIL"
+  },
+  "pass": 9,
+  "fail": 2,
+  "blocked": 3,
+  "total": 14,
+  "conclusion": "未达 14/14"
+}
