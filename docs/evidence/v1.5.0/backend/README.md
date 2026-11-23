@@ -1,7 +1,7 @@
 # v1.5.0 渠道 P0 后端证据（阿拓）
 
 > 分支：`feat/v150-channel-p0`（基线 `bb269ba`，未 push、未合并 main）
-> 提交：`eb4f3a6`
+> 提交：`af93bb1`（代码与证据；本 README 的后续修正见 `git log`）
 > 范围：staging only；生产 `D:\Chatbot\app`、8787/8788、`D:\Chatbot\data\ccp.db` 未改动。
 
 ## 结论
