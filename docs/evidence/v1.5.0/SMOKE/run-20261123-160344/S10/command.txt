@@ -1,0 +1,1 @@
+D:\Chatbot\staging\.venv\Scripts\python.exe scripts/channel_accept.py --smoke --smoke-id S10

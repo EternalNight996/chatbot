@@ -1,0 +1,8 @@
+[
+  {
+    "name": "S11-attempts",
+    "status": "BLOCKED",
+    "detail": "8790 未以 CCP_FAKE_429_TIMES=2 启动（attempts=1, attempts_delta=1）",
+    "data": {}
+  }
+]

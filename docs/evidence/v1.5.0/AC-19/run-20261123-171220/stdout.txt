@@ -1,0 +1,7 @@
+app HEAD=ca01d3f9bcb5b8f115976696b87f56d4cdf3b488
+app status 11 行 sha256=62ef63032f0e91aa779c36063c6a69b54c04c7309c5107cd08fb0c7dbd4ba500
+8787 PID=38252 start=2026-11-23 14:37:00 path=D:\Chatbot\app\.venv\Scripts\chatbot-ccp.exe
+ccp.db size=823296 mtime=2026-11-23 14:37:01 schema_meta=schema_version=2; memory_schema_version=1; roles_schema_version=2
+wal={'path': 'D:\\Chatbot\\data\\ccp.db-wal', 'size': 1540912, 'mtime': '2026-11-23 17:11:22'}
+
+PASS：HEAD/status/PID/启动时间/DB size+mtime/schema 与基线一致；在线库不比逻辑 SHA

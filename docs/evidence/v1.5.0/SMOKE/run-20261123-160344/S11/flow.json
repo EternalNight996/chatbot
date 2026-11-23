@@ -1,0 +1,77 @@
+{
+  "task": {
+    "task_id": "tsk_l3ejr4uuyury",
+    "parent_task_id": null,
+    "title": "P0 验收",
+    "intent": "publish",
+    "platform": "douyin",
+    "account_id": "acct_dy_002",
+    "channel_mode": "official",
+    "target_ref": "{}",
+    "content_artifact_id": "art_rs7e4nny45ymni53",
+    "content_sha256": "c3bf24cba66044436a0867716dcf7a9b2ceb67331600136f1529fe8c9fdc96ef",
+    "args_json": "{\"_action\":\"publish\",\"_platform\":\"douyin\",\"_quota\":\"publish\",\"_tool\":\"douyin.publish\",\"account_id\":\"acct_dy_002\",\"dry_run\":false,\"idempotency_key\":\"s11-20261123160346-c3785e\",\"images\":[{\"url\":\"https://example.invalid/p0/s11-20261123160346-c3785e.png\"}],\"text\":\"S11 429 退避：前 2 次 429，第 3 次成功\",\"title\":\"P0 验收\",\"type\":\"image\"}",
+    "args_hash": "04a72e989c38817df359a80c6caa17e46766807f5ff37b81f7ce7bc4651ce4b7",
+    "steps_json": "[{\"adapter\":\"douyin-official\",\"name\":\"preflight_account\"},{\"adapter\":\"douyin-official\",\"name\":\"preflight_content\"},{\"adapter\":\"douyin-official\",\"name\":\"publish_image\"},{\"adapter\":\"douyin-official\",\"name\":\"readback_work\"},{\"adapter\":\"core\",\"name\":\"emit_artifact\"}]",
+    "state": "succeeded",
+    "wait_reason": null,
+    "risk": "high",
+    "priority": "P2",
+    "attempts": 1,
+    "max_attempts": 3,
+    "next_retry_at": null,
+    "scheduled_at": null,
+    "approval_id": "apv_vp2fy9pv243y",
+    "idempotency_key": "s11-20261123160346-c3785e",
+    "dedupe_key": "a1b3a2210e2a07a9b5a3c92fc03c902789a7dcd2c9c1b3f4dda784ecb758a0e2",
+    "created_by_type": "mengbot",
+    "created_by_id": "mengbot:publisher:pub_…d46e1bd6",
+    "bot_id": null,
+    "thread_id": null,
+    "room_id": null,
+    "trace_id": "req_8lfy67toc538rlms",
+    "error_code": null,
+    "error_message": null,
+    "result_json": "{\"artifact_id\":\"art_0cp45idcc1g2vr5k\",\"ok\":true,\"readback_ok\":true,\"share_url\":\"https://example.invalid/fake/2\",\"work_id\":\"fake_work_2\"}",
+    "created_at": 1795421026372,
+    "started_at": 1795421026438,
+    "finished_at": 1795421026457,
+    "updated_at": 1795421026457
+  },
+  "execution": {
+    "response": {
+      "task_id": "tsk_l3ejr4uuyury",
+      "state": "succeeded",
+      "approval_required": false,
+      "estimated_start_at": null,
+      "deduplicated": false,
+      "content_sha256": "c3bf24cba66044436a0867716dcf7a9b2ceb67331600136f1529fe8c9fdc96ef",
+      "work_id": "fake_work_2",
+      "share_url": "https://example.invalid/fake/2",
+      "readback": {
+        "work_id": "fake_work_2",
+        "share_url": "https://example.invalid/fake/2",
+        "readback_ok": true
+      }
+    },
+    "final": {
+      "task_id": "tsk_l3ejr4uuyury",
+      "state": "succeeded",
+      "approval_required": false,
+      "estimated_start_at": null,
+      "deduplicated": false,
+      "content_sha256": "c3bf24cba66044436a0867716dcf7a9b2ceb67331600136f1529fe8c9fdc96ef",
+      "work_id": "fake_work_2",
+      "share_url": "https://example.invalid/fake/2",
+      "readback": {
+        "work_id": "fake_work_2",
+        "share_url": "https://example.invalid/fake/2",
+        "readback_ok": true
+      }
+    },
+    "state": "succeeded",
+    "task_id": "tsk_l3ejr4uuyury"
+  },
+  "publish_delta": 1,
+  "attempts_delta": 1
+}

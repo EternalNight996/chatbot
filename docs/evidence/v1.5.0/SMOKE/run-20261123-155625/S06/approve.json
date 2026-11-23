@@ -1,0 +1,25 @@
+{
+  "approve": {
+    "tried": [],
+    "used": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+    "response": {
+      "approval_id": "apv_vn0hxyslam0z",
+      "expires_at": 1795421186191,
+      "approval_token": "<redacted-approval-token>"
+    }
+  },
+  "db_row": {
+    "approval_id": "apv_vn0hxyslam0z",
+    "task_id": "tsk_tqszpmybi92u",
+    "decision": "approve",
+    "approved_by": "human:approver:app_…faeba2e7",
+    "content_sha256": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+    "args_hash": "a8c66e1422cd7f42f27ee63634cafee926576334c11daf8a393de5faa427c6a4",
+    "scope_json": "{\"account_id\":\"acct_dy_001\",\"args_hash\":\"a8c66e1422cd7f42f27ee63634cafee926576334c11daf8a393de5faa427c6a4\",\"content_sha256\":\"155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4\",\"platform\":\"douyin\",\"task_id\":\"tsk_tqszpmybi92u\"}",
+    "token_hash": "db617ff72bf276db6d33127e06342ae2881367ba3b818294b1399974a3cea890",
+    "expires_at": 1795421186191,
+    "used_at": null,
+    "reason": "P0 假适配器验收：内容与账号已确认",
+    "created_at": 1795420586191
+  }
+}

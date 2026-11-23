@@ -1,0 +1,3 @@
+AC-06 key=ac06-20261123161058-02977d task=tsk_f69ypfk5okja st1=waiting_approval dedupe=True final=succeeded delta=1
+
+PASS：同 task_id / 1 行 / 1 次适配器 / deduplicated=true / succeeded

@@ -1,0 +1,12 @@
+[PASS] S14: PASS：12 组字段；hash 未确认时批准 disabled；无 console error
+{
+  "run": "D:\\Chatbot\\staging\\docs\\evidence\\v1.5.0\\SMOKE\\run-20261123-160330",
+  "items": {
+    "S14": "PASS"
+  },
+  "pass": 1,
+  "fail": 0,
+  "blocked": 0,
+  "total": 1,
+  "conclusion": "未达 14/14"
+}

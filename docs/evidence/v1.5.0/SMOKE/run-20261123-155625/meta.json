@@ -1,0 +1,9 @@
+{
+  "schema": "channel-accept/smoke/1",
+  "base": "http://127.0.0.1:8790",
+  "db": "D:\\Chatbot\\staging\\data\\channel.db",
+  "operator": "Administrator",
+  "python": "D:\\Chatbot\\staging\\.venv\\Scripts\\python.exe",
+  "staging_head": "bb269baef390a04bb6d364490dbc7c497e940bef",
+  "harness_version": "1.0.0"
+}

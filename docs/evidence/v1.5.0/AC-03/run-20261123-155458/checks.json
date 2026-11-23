@@ -1,0 +1,17 @@
+[
+  {
+    "name": "AC-03-code",
+    "status": "PASS",
+    "detail": "期望 -32003，实际 {'code': -32003, 'message': 'missing scope for douyin.publish', 'http_status': 200}",
+    "data": {}
+  },
+  {
+    "name": "AC-03-tasks",
+    "status": "PASS",
+    "detail": "channel_tasks 0 -> 0（期望新增 0）",
+    "data": {
+      "before": 0,
+      "after": 0
+    }
+  }
+]

@@ -1,0 +1,51 @@
+[
+  {
+    "name": "S1-tables",
+    "status": "PASS",
+    "detail": "8 张渠道表齐全",
+    "data": {
+      "missing": []
+    }
+  },
+  {
+    "name": "S1-version",
+    "status": "PASS",
+    "detail": "channel_schema_version='1'",
+    "data": {}
+  },
+  {
+    "name": "S1-idempotent",
+    "status": "PASS",
+    "detail": "两次迁移后行数一致",
+    "data": {
+      "counts": [
+        {
+          "channel_accounts": 6,
+          "channel_approvals": 0,
+          "channel_artifacts": 0,
+          "channel_audit": 0,
+          "channel_devices": 2,
+          "channel_rate_buckets": 0,
+          "channel_task_steps": 0,
+          "channel_tasks": 0
+        },
+        {
+          "channel_accounts": 6,
+          "channel_approvals": 0,
+          "channel_artifacts": 0,
+          "channel_audit": 0,
+          "channel_devices": 2,
+          "channel_rate_buckets": 0,
+          "channel_task_steps": 0,
+          "channel_tasks": 0
+        }
+      ]
+    }
+  },
+  {
+    "name": "S1-ccp",
+    "status": "PASS",
+    "detail": "ccp.db mtime 未变",
+    "data": {}
+  }
+]

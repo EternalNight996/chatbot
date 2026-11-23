@@ -1,0 +1,26 @@
+[
+  {
+    "name": "S14-http",
+    "status": "PASS",
+    "detail": "GET /dispatch HTTP 200",
+    "data": {}
+  },
+  {
+    "name": "S14-fields",
+    "status": "PASS",
+    "detail": "12 组字段齐全",
+    "data": {}
+  },
+  {
+    "name": "S14-hash-disabled",
+    "status": "PASS",
+    "detail": "hash 校验与 disabled 逻辑存在",
+    "data": {}
+  },
+  {
+    "name": "S14-review",
+    "status": "PASS",
+    "detail": "浏览器复核 console_errors=0, fields=12",
+    "data": {}
+  }
+]

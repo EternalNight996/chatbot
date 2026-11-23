@@ -1,0 +1,14 @@
+[
+  {
+    "name": "S7-state",
+    "status": "PASS",
+    "detail": "最终 state=succeeded，attempts=1",
+    "data": {}
+  },
+  {
+    "name": "S7-calls",
+    "status": "PASS",
+    "detail": "publish 调用增量=1（期望 1）",
+    "data": {}
+  }
+]

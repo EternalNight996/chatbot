@@ -1,0 +1,89 @@
+# AC-19 生产零改动基线
+
+- captured_at: 2026-11-23 15:41:16 +08:00
+- captured_by: 阿策（PM）
+- purpose: v1.5.0 P0 开工基线；AC-19 收尾时逐项比对
+- note: `ccp.db` 被 8787 占用，SHA256 通过 SQLite 只读 backup 到临时文件计算，临时文件已删除；未写生产库
+
+## 1. 仓库
+
+| 项 | 值 |
+|---|---|
+| app HEAD | `ca01d3f9bcb5b8f115976696b87f56d4cdf3b488` |
+| app branch | `HEAD`（detached） |
+| app version（pyproject） | `version = "1.2.2"` |
+| app 工作区改动数 | 11 行（8 修改 + 3 未跟踪） |
+| app status SHA256 | `62ef63032f0e91aa779c36063c6a69b54c04c7309c5107cd08fb0c7dbd4ba500` |
+| staging HEAD | `bb269baef390a04bb6d364490dbc7c497e940bef` |
+| staging branch | `fix/v130-w1-migration-executor` |
+
+## 2. app 工作区（基线全文，必须逐字一致）
+
+```text
+ M src/ccp/adapters/onebot.py
+ M src/ccp/gateway.py
+ M src/ccp/services/persona_memory.py
+ M src/ccp/services/shift_roles.py
+ M src/ccp/web/index.html
+ M tests/test_console_api.py
+ M tests/test_persona_seed.py
+ M tests/test_shift_roles.py
+?? _acl-recovery/
+?? scripts/qa_pytest_wintmp.py
+?? src/ccp/web/live.js
+```
+
+> 这是阿拓多 QQ 收尾的未提交改动，不是本轮 P0 产生的；AC-19 比对的是“开工基线”，不是“干净工作区”。
+
+## 3. 生产进程
+
+| 项 | 值 |
+|---|---|
+| 8787 监听 | `127.0.0.1:8787` |
+| PID | `38252` |
+| 可执行文件 | `D:\Chatbot\app\.venv\Scripts\chatbot-ccp.exe` |
+| 启动时间 | `2026-11-23 14:37:00` |
+
+## 4. 生产数据库
+
+| 项 | 值 |
+|---|---|
+| 路径 | `D:\Chatbot\data\ccp.db` |
+| 大小 | `823296` bytes |
+| mtime | `2026-11-23 14:37:01` |
+| SHA256 | `763bf82b97d60e49fe198c585bf37a237f112a22a5a9035b56f2eeff010e3977`（历史采集值，不再作为在线库判据，见 §7） |
+| schema_meta | `schema_version=2; memory_schema_version=1; roles_schema_version=2` |
+
+## 5. 采集命令
+
+```powershell
+git -C D:\Chatbot\app rev-parse HEAD
+git -C D:\Chatbot\app rev-parse --abbrev-ref HEAD
+git -C D:\Chatbot\app status --porcelain
+git -C D:\Chatbot\staging rev-parse HEAD
+Get-NetTCPConnection -LocalPort 8787 -State Listen
+Get-Process -Id 38252 | Select-Object Path,StartTime
+Get-Item D:\Chatbot\data\ccp.db | Select-Object Length,LastWriteTime
+python -c "import sqlite3,hashlib; ... backup ..."
+```
+
+## 6. AC-19 判定
+
+收尾时重跑第 5 节命令，要求：
+
+1. app HEAD 不变；
+2. app `git status --porcelain` 的 11 行逐字一致、SHA256 一致；
+3. 8787 PID 仍为 38252（若因外部原因重启，需记录原因并由小梦确认，不自动判过）；
+4. `ccp.db` 主文件大小/mtime 不变；`schema_meta` 三版本不变；**在线库不比逻辑 SHA256**（见 §7）；
+5. staging 只多出 `docs/design/v1.5.0-channel/`、`docs/evidence/v1.5.0/`、`src/ccp/channel/`、`scripts/channel_accept.py`、`tests/test_channel_accept.py`，且 `git status` 可逐项解释。
+
+任一项不符 → AC-19 FAIL，先查原因再继续，不覆盖本基线。
+
+## 7. 在线库 SHA 口径（2026-11-23 修订）
+
+8787 运行时会持续写 WAL，逻辑库 SHA256 随正常业务变化，不能作为“生产被改”的判据。AC-19 改为：
+
+- 比主文件 `size` + `mtime`（WAL 未 checkpoint 回主文件时不变）；
+- 比 `schema_meta` 的 `schema_version` / `memory_schema_version` / `roles_schema_version`；
+- **不比在线库逻辑 SHA256**；若要验内容，另用 `VACUUM INTO` 取快照并排除 `messages`/`events`/`work_state` 等运行期表，单独定义 AC。
+- 2026-11-23 15:41 记录的 SHA256 仅作历史采集值，不再是 PASS/FAIL 条件。

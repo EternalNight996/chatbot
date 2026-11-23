@@ -1,0 +1,22 @@
+{
+  "reviewer": "阿验",
+  "reviewed_at": "2026-11-23T16:03:10+08:00",
+  "url": "http://127.0.0.1:8790/dispatch",
+  "page_title": "调度台 · CCP Channel",
+  "tasks_rendered": 5,
+  "fields": 12,
+  "field_names": ["身份", "目标", "内容", "状态", "执行", "审批", "产物", "证据", "配额", "错误", "时间", "关联"],
+  "approval_initial_disabled": true,
+  "wrong_hash_disabled": true,
+  "correct_hash_enabled": true,
+  "correct_hash_prefix": "b064a3",
+  "clicked_approve": false,
+  "console_errors": 0,
+  "failed_resources": [],
+  "page_reported": [
+    "www.google.com:443 blocked: a reserved address (browser probe, not page JS)"
+  ],
+  "screenshot": "docs/evidence/v1.5.0/AC-15/s14-dispatch-full.png",
+  "screenshot_sha256": "356f5d0f6db45f98073cc61fb059455c0d339b4514fe21d5b507f50b65db1d69",
+  "notes": "P0 只读演练：未点击批准、未提交写请求。初始禁用；错误 hash ffffff 仍禁用；正确 hash b064a3 仅本地启用。页面无 JS error、无失败资源。"
+}

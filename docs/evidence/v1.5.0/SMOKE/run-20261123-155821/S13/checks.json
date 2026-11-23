@@ -1,0 +1,14 @@
+[
+  {
+    "name": "S13-verify",
+    "status": "PASS",
+    "detail": "audit --verify 退出码 0",
+    "data": {}
+  },
+  {
+    "name": "S13-precondition",
+    "status": "BLOCKED",
+    "detail": "channel_audit 无可篡改行",
+    "data": {}
+  }
+]

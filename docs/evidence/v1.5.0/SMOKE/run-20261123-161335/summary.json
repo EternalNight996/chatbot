@@ -1,0 +1,26 @@
+{
+  "run": "D:\\Chatbot\\staging\\docs\\evidence\\v1.5.0\\SMOKE\\run-20261123-161335",
+  "items": {
+    "S01": "PASS",
+    "S02": "PASS",
+    "S03": "PASS",
+    "S04": "PASS",
+    "S05": "PASS",
+    "S06": "PASS",
+    "S07": "PASS",
+    "S08": "PASS",
+    "S09": "PASS",
+    "S10": "PASS",
+    "S11": "PASS",
+    "S12": "PASS",
+    "S13": "PASS",
+    "S14": "PASS"
+  },
+  "pass": 14,
+  "fail": 0,
+  "blocked": 0,
+  "total": 14,
+  "s11_base": "http://127.0.0.1:8793",
+  "s11_note": "S11 使用独立 8793 实例（CCP_FAKE_429_TIMES=2）；其余项使用 8790。",
+  "conclusion": "14/14 PASS"
+}

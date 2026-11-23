@@ -1,0 +1,14 @@
+[
+  {
+    "name": "S6-token",
+    "status": "PASS",
+    "detail": "approval_token 长度=47",
+    "data": {}
+  },
+  {
+    "name": "S6-hash-only",
+    "status": "PASS",
+    "detail": "DB 仅存 token_hash",
+    "data": {}
+  }
+]
