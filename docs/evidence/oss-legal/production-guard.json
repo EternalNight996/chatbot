@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-11-24T15:12:05.699Z",
+  "port8787": 22776,
+  "processName": "chatbot-ccp",
+  "processStartTime": "2026-11-24T16:30:36.7080954+08:00",
+  "appIndexExists": true,
+  "appIndexLastWrite": "2026-11-24T19:11:09.3730893+08:00",
+  "appIndexSha256": "6A5234AB3B3B0350965870D65F62CC2D21D52A536A1EE6D6713A9C834CD0D543",
+  "staging8788Pid": null,
+  "staging8788Stopped": true,
+  "port8788Listening": false
+}

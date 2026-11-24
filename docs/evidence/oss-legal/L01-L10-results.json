@@ -1,0 +1,118 @@
+{
+  "at": "2026-11-24T15:07:06.841Z",
+  "version": "2026-11-24-v1",
+  "storageKey": "ccp.legal.acceptance.v1",
+  "L01": {
+    "pass": true,
+    "gateVisible": true,
+    "appChildren": 0,
+    "agreeDisabled": true,
+    "apiBeforeConsent": 0,
+    "role": "dialog",
+    "ariaModal": "true",
+    "ariaLabelledby": "legalTitle",
+    "legalTextMatches": true,
+    "centerInGate": true
+  },
+  "L02": {
+    "pass": true,
+    "agreeDisabled": true,
+    "recordRaw": null,
+    "appChildren": 0
+  },
+  "L03": {
+    "pass": true,
+    "oneCharDisabled": true,
+    "blankDisabled": true,
+    "twoCharsDisabled": false,
+    "errorOne": "签署姓名至少需要 2 个字符（不能为空白）。",
+    "errorBlank": "签署姓名至少需要 2 个字符（不能为空白）。"
+  },
+  "L04": {
+    "pass": true,
+    "record": {
+      "version": "2026-11-24-v1",
+      "name": "张三",
+      "acceptedAt": "2026-11-24T15:06:57.107Z",
+      "appVersion": "1.4.0"
+    },
+    "gateHiddenAfter": true,
+    "appChildrenAfter": 1,
+    "splashGoneAfterAccept": true,
+    "splashGoneAfterReload": true,
+    "appShellVisible": true,
+    "refreshGateHidden": true,
+    "refreshAppChildren": 1
+  },
+  "L05": {
+    "pass": true,
+    "blockedVisible": true,
+    "gateHidden": true,
+    "appChildren": 0,
+    "bodyText": "跳到主内容\n已拒绝，业务功能已阻断\n\n你未同意法律声明与使用承诺，本软件不会进入业务界面。\n请关闭此页面；重新打开客户端可再次阅读并签署。"
+  },
+  "L06": {
+    "pass": true,
+    "gateVisible": true,
+    "appChildren": 0,
+    "record": {
+      "version": "2026-11-23-v0",
+      "name": "张三",
+      "acceptedAt": "2026-11-24T15:06:57.107Z",
+      "appVersion": "1.4.0"
+    }
+  },
+  "L07": {
+    "pass": true,
+    "gateVisible": true,
+    "appChildren": 0,
+    "exceptionsBefore": 0,
+    "exceptionsAfter": 0,
+    "recordRaw": "{bad"
+  },
+  "L08": {
+    "pass": true,
+    "apiBeforeConsent": 0,
+    "clientApiRequests": [],
+    "serverLog": "_server/server.out.log"
+  },
+  "L09": {
+    "pass": true,
+    "tabOrder": [
+      "legalText",
+      "legalAck",
+      "legalName",
+      "legalAgree",
+      "legalReject",
+      "legalText",
+      "legalReject"
+    ],
+    "afterEscGateVisible": true,
+    "afterOutsideFocus": {
+      "id": "legalText",
+      "tag": "PRE"
+    },
+    "aria": {
+      "role": "dialog",
+      "ariaModal": "true",
+      "ariaLabelledby": "legalTitle",
+      "labelledByText": "法律声明与使用承诺"
+    }
+  },
+  "L10": {
+    "pass": true,
+    "desktop": {
+      "file": "L10-gate-1280x720.png",
+      "bytes": 114145,
+      "width": 1280,
+      "height": 720
+    },
+    "mobile": {
+      "file": "L10-gate-375x812.png",
+      "bytes": 60096,
+      "width": 375,
+      "height": 812
+    }
+  },
+  "allPass": true
+}

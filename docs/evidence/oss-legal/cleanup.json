@@ -1,0 +1,11 @@
+{
+    "at":  "2026-11-24T23:10:48.7660291+08:00",
+    "port8787_pid":  22776,
+    "port8787_process":  "chatbot-ccp",
+    "port8787_start":  "2026-11-24T16:30:36.7080954+08:00",
+    "port8788_listening_now":  false,
+    "port8788_stopped":  true,
+    "chrome_profiles_removed":  false,
+    "chrome_profile_leftover":  "_chrome3 (4.6 MB; file lock held by a non-Chrome process, no chrome.exe under this profile remains)",
+    "temp_db_removed":  true
+}

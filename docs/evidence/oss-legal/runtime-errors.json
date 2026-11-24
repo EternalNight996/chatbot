@@ -1,0 +1,12 @@
+{
+  "exceptions": [],
+  "consoleErrors": [],
+  "logs": [
+    {
+      "at": "2026-11-24T15:07:05.226Z",
+      "level": "warning",
+      "text": "Scripts may close only the windows that were opened by them.",
+      "url": "http://127.0.0.1:8788/"
+    }
+  ]
+}

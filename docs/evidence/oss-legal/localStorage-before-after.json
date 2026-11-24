@@ -1,0 +1,37 @@
+{
+  "firstRun": {
+    "recordRaw": null,
+    "record": null
+  },
+  "afterAccept": {
+    "recordRaw": "{\"version\":\"2026-11-24-v1\",\"name\":\"张三\",\"acceptedAt\":\"2026-11-24T15:06:57.107Z\",\"appVersion\":\"1.4.0\"}",
+    "record": {
+      "version": "2026-11-24-v1",
+      "name": "张三",
+      "acceptedAt": "2026-11-24T15:06:57.107Z",
+      "appVersion": "1.4.0"
+    }
+  },
+  "afterRefresh": {
+    "recordRaw": "{\"version\":\"2026-11-24-v1\",\"name\":\"张三\",\"acceptedAt\":\"2026-11-24T15:06:57.107Z\",\"appVersion\":\"1.4.0\"}",
+    "record": {
+      "version": "2026-11-24-v1",
+      "name": "张三",
+      "acceptedAt": "2026-11-24T15:06:57.107Z",
+      "appVersion": "1.4.0"
+    }
+  },
+  "versionMismatch": {
+    "recordRaw": "{\"version\":\"2026-11-23-v0\",\"name\":\"张三\",\"acceptedAt\":\"2026-11-24T15:06:57.107Z\",\"appVersion\":\"1.4.0\"}",
+    "record": {
+      "version": "2026-11-23-v0",
+      "name": "张三",
+      "acceptedAt": "2026-11-24T15:06:57.107Z",
+      "appVersion": "1.4.0"
+    }
+  },
+  "corrupt": {
+    "recordRaw": "{bad",
+    "record": "PARSE_ERROR"
+  }
+}
