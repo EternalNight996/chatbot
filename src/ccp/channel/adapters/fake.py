@@ -5,6 +5,9 @@
 - ``CCP_FAKE_429_TIMES=2``：前 2 次 publish 抛 ``rate_limited``。
 - ``CCP_FAKE_CAPTCHA=1``：publish 抛 ``manual_captcha``；值为 ``rpa``/``personal``
   时只对 RPA 账号生效。
+- ``CCP_CHANNEL_RPA=1``：PRD/AC-09 的统一开关。未显式设置 ``CCP_FAKE_CAPTCHA``
+  时，等价于 ``CCP_FAKE_CAPTCHA=rpa``，只对 RPA 账号触发验证码；显式
+  ``CCP_FAKE_CAPTCHA`` 优先，便于单测覆盖非 RPA 场景。
 - ``/_fake/calls`` 返回调用计数与最近参数摘要（只存 digest / 长度，不含正文）。
 """
 
@@ -66,6 +69,11 @@ class FakeAdapter:
             except ValueError:
                 self._remaining_429 = 0
         self._captcha = (captcha if captcha is not None else os.environ.get("CCP_FAKE_CAPTCHA", "")).strip().lower()
+        if not self._captcha:
+            # 开关统一：AC-09 只设 CCP_CHANNEL_RPA=1 也要能触发 RPA 验证码分支。
+            rpa_switch = (os.environ.get("CCP_CHANNEL_RPA") or "").strip().lower()
+            if rpa_switch in _TRUTHY:
+                self._captcha = "rpa"
         self._load()
         self._seed_demo_works()
 

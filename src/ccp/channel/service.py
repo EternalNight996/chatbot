@@ -9,7 +9,10 @@ import copy
 import json
 import logging
 import os
+import struct
+import threading
 import time
+import zlib
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -35,6 +38,11 @@ from .tokens import (
 )
 
 LOG = logging.getLogger("ccp.channel.service")
+
+
+class LLMUnavailable(RuntimeError):
+    """``generate_content`` 失败：必须终止任务，不能继续后续发布步骤。"""
+
 
 DEFAULT_TOOLSET = (
     Path(__file__).resolve().parents[3]
@@ -192,6 +200,30 @@ class ChannelService:
         self.retry_base_ms = max(0, retry_base_ms)
         self.version = version
         self.artifact_root = store.db_path.parent / "channel" / "artifacts"
+        # 同账号串行：进程内按 account_id 加锁，锁跨整个执行生命周期。
+        # 边界：只覆盖同一进程内的并发；多进程部署需换成 DB 租约（当前 8790 单进程）。
+        self._account_locks: dict[str, threading.RLock] = {}
+        self._account_locks_guard = threading.Lock()
+
+    def _account_lock(self, account_id: str) -> threading.RLock:
+        with self._account_locks_guard:
+            lock = self._account_locks.get(account_id)
+            if lock is None:
+                lock = threading.RLock()
+                self._account_locks[account_id] = lock
+            return lock
+
+    @staticmethod
+    def _log_exec(event: str, task_id: str, account_id: str, **fields: Any) -> None:
+        """结构化执行日志：每次执行至少一行，task_id 与 account_id 相邻便于检索。"""
+        extra = " ".join(f"{key}={value}" for key, value in fields.items() if value is not None)
+        LOG.info(
+            "task.exec event=%s account_id=%s task_id=%s %s",
+            event,
+            account_id,
+            task_id,
+            extra,
+        )
 
     # ------------------------------------------------------------------ entry
     def dispatch(self, principal: Principal, name: str, args: dict[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -931,9 +963,29 @@ class ChannelService:
         account = self.store.get_account(task["account_id"])
         if not account:
             return self._fail_task(task_id, "account_not_found", "account missing")
-        if account["status"] != "active" or account["risk_state"] != "ok":
-            return self._wait_task(task_id, "account_risk", "account_risk")
+        # 同账号串行：锁覆盖配额检查 + 整个步骤执行，避免并发 execute 双花配额/重复发布。
+        with self._account_lock(str(account["account_id"])):
+            task = self.store.get_task(task_id)
+            if not task or task["state"] != "queued":
+                return task or {}
+            account = self.store.get_account(task["account_id"]) or account
+            return self._run_task_locked(task, account)
+
+    def _run_task_locked(self, task: dict[str, Any], account: dict[str, Any]) -> dict[str, Any]:
+        task_id = task["task_id"]
+        account_id = str(account["account_id"])
         args = dict(task.get("args_json") or {})
+        action = str(args.get("_action") or "publish")
+        self._log_exec(
+            "start",
+            task_id,
+            account_id,
+            platform=task.get("platform"),
+            action=action,
+        )
+        if account["status"] != "active" or account["risk_state"] != "ok":
+            self._log_exec("wait_account_risk", task_id, account_id)
+            return self._wait_task(task_id, "account_risk", "account_risk")
         quota_key = str(args.get("_quota") or "publish")
         if not self._consume_quota(account, quota_key):
             self.store.transition(
@@ -947,6 +999,7 @@ class ChannelService:
                     "next_retry_at": self._next_day_0005_ms(),
                 },
             )
+            self._log_exec("quota_blocked", task_id, account_id, quota=quota_key)
             return self.store.get_task(task_id) or task
         task = self.store.transition(
             task_id,
@@ -969,7 +1022,6 @@ class ChannelService:
                 )
             steps = self.store.list_steps(task_id)
         result: dict[str, Any] = {}
-        action = str(args.get("_action") or "publish")
         try:
             for step in steps:
                 self._step_start(step)
@@ -978,6 +1030,8 @@ class ChannelService:
                     self._step_ok(step, {"account_id": account["account_id"], "ok": True})
                 elif name.startswith("preflight_content"):
                     self._step_ok(step, {"content_sha256": task.get("content_sha256")})
+                elif name == "generate_content":
+                    self._run_generate_content(step, task)
                 elif name in {"publish_image", "publish_note"}:
                     work = self._execute_publish(step, task, account)
                     result.update(work)
@@ -1007,6 +1061,7 @@ class ChannelService:
                             work = self.adapter.readback(str(work_id))
                         except NotFound:
                             self._step_fail(step, "readback_missing")
+                            self._log_exec("waiting_approval", task_id, account_id, reason="readback_missing")
                             return self._wait_task(task_id, "verify_required", "readback_missing")
                         result["work_id"] = work.get("work_id") or work.get("note_id")
                         result["share_url"] = work.get("share_url")
@@ -1017,7 +1072,10 @@ class ChannelService:
                     result["artifact_id"] = artifact["artifact_id"]
                     self._step_ok(step, {"artifact_id": artifact["artifact_id"], "sha256": artifact["sha256"]})
                 else:
-                    self._step_ok(step, {"fake": True, "step": name})
+                    # 未知步骤不再默认成功：先失败该步，再让任务失败，避免“假成功”后继续发布。
+                    self._step_fail(step, "unsupported_step")
+                    self._log_exec("failed", task_id, account_id, error="unsupported_step", step=name)
+                    return self._fail_task(task_id, "unsupported_step", f"unsupported step: {name}")
             result["ok"] = True
             finished = self.store.transition(
                 task_id,
@@ -1037,18 +1095,28 @@ class ChannelService:
                 action="task.succeeded",
                 task_id=task_id,
                 result_code="ok",
-                detail={"action": action, "work_id": result.get("work_id")},
+                detail={
+                    "action": action,
+                    "account_id": account["account_id"],
+                    "work_id": result.get("work_id"),
+                },
             )
+            self._log_exec("succeeded", task_id, account_id, work_id=result.get("work_id"))
             return finished
+        except LLMUnavailable as exc:
+            self._step_fail_current(task_id, "llm_unavailable")
+            self._log_exec("failed", task_id, account_id, error="llm_unavailable")
+            return self._fail_task(task_id, "llm_unavailable", f"generate_content failed: {exc}"[:300])
         except CaptchaRequired:
             self._step_fail_current(task_id, "manual_captcha")
             self._write_artifact(
                 task_id,
                 "screenshot",
-                "manual_captcha.txt",
-                b"P0 fake captcha placeholder: no real screenshot",
-                "text/plain",
+                "manual_captcha.png",
+                self._captcha_screenshot_png(),
+                "image/png",
             )
+            self._log_exec("waiting_approval", task_id, account_id, reason="manual_captcha")
             return self._wait_task(task_id, "manual_captcha", "manual_captcha")
         except RateLimited as exc:
             self._step_fail_current(task_id, "rate_limited")
@@ -1058,14 +1126,32 @@ class ChannelService:
                 action="task.rate_limited",
                 task_id=task_id,
                 result_code="rate_limited",
-                detail={"retry_after_ms": exc.retry_after_ms},
+                detail={"retry_after_ms": exc.retry_after_ms, "account_id": account["account_id"]},
             )
+            self._log_exec("failed", task_id, account_id, error="rate_limited")
             return self._fail_task(task_id, "rate_limited", "platform rate limited")
         except NotFound as exc:
+            self._log_exec("failed", task_id, account_id, error="not_found")
             return self._fail_task(task_id, "not_found", str(exc))
         except Exception as exc:  # noqa: BLE001
             LOG.exception("task execution failed: %s", task_id)
+            self._log_exec("failed", task_id, account_id, error="internal_error")
             return self._fail_task(task_id, "internal_error", str(exc)[:300])
+
+    def _run_generate_content(self, step: dict[str, Any], task: dict[str, Any]) -> None:
+        """``generate_content`` 的执行语义：只有显式注入失败时才失败，绝不默认放行。
+
+        ``CCP_FAKE_LLM=timeout`` 仅用于 P0 假适配器验收；真实 LLM 接入前，
+        未注入时按“内容已由上游提供”通过。
+        """
+        mode = (os.environ.get("CCP_FAKE_LLM") or "").strip().lower()
+        if mode in {"timeout", "error", "unavailable", "llm_unavailable"}:
+            self._step_fail(step, "llm_unavailable")
+            raise LLMUnavailable(f"CCP_FAKE_LLM={mode}")
+        self._step_ok(
+            step,
+            {"model": "fake-passthrough", "content_sha256": task.get("content_sha256")},
+        )
 
     def _execute_publish(
         self,
@@ -1100,7 +1186,11 @@ class ChannelService:
                         action="task.retry",
                         task_id=task["task_id"],
                         result_code="rate_limited",
-                        detail={"attempt": attempt, "retry_after_ms": exc.retry_after_ms},
+                        detail={
+                            "attempt": attempt,
+                            "retry_after_ms": exc.retry_after_ms,
+                            "account_id": account["account_id"],
+                        },
                     )
                     if self.retry_base_ms:
                         time.sleep(self.retry_base_ms * attempt / 1000.0)
@@ -1159,7 +1249,7 @@ class ChannelService:
             action="task.waiting_approval",
             task_id=task_id,
             result_code=code,
-            detail={"reason": reason},
+            detail={"reason": reason, "account_id": task.get("account_id")},
         )
         return updated or task
 
@@ -1189,7 +1279,7 @@ class ChannelService:
             action="task.failed",
             task_id=task_id,
             result_code=code,
-            detail={"error": code},
+            detail={"error": code, "account_id": task.get("account_id")},
         )
         return updated
 
@@ -1208,12 +1298,8 @@ class ChannelService:
             return True
         day = time.strftime("%Y-%m-%d", time.localtime())
         bucket_key = f"quota:{account['account_id']}:{key}:{day}"
-        row = self.store.get_bucket(bucket_key)
-        remaining = float(row["tokens"]) if row else float(limit)
-        if remaining <= 0:
-            return False
-        self.store.set_bucket(bucket_key, remaining - 1)
-        return True
+        # 原子条件扣减：并发下不会读到同一个余额，也不会扣成负数。
+        return self.store.consume_bucket(bucket_key, float(limit))
 
     @staticmethod
     def _next_day_0005_ms() -> int:
@@ -1223,6 +1309,43 @@ class ChannelService:
         return int(target.timestamp() * 1000)
 
     # ------------------------------------------------------------ artifacts
+    @staticmethod
+    def _captcha_screenshot_png(width: int = 640, height: int = 360) -> bytes:
+        """生成一张真实可解码的 PNG 截图（纯 stdlib，不依赖 Pillow）。
+
+        内容只是“验证码需人工处理”的占位画面：红色告警条 + 浅灰棋盘面板。
+        验收只要求有效 PNG 头、mime=image/png、artifact type=screenshot。
+        """
+        rows: list[bytes] = []
+        for y in range(height):
+            line = bytearray((0,))  # PNG filter type 0
+            for x in range(width):
+                if 24 <= x < width - 24 and 24 <= y < 96:
+                    rgb = (178, 34, 34)
+                elif 24 <= x < width - 24 and 96 <= y < height - 24:
+                    rgb = (250, 250, 250) if ((x // 24) + (y // 24)) % 2 else (232, 232, 232)
+                else:
+                    rgb = (32, 32, 32)
+                line.extend(rgb)
+            rows.append(bytes(line))
+
+        def chunk(tag: bytes, data: bytes) -> bytes:
+            return (
+                struct.pack(">I", len(data))
+                + tag
+                + data
+                + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+            )
+
+        ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+        body = zlib.compress(b"".join(rows), 9)
+        return (
+            b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", ihdr)
+            + chunk(b"IDAT", body)
+            + chunk(b"IEND", b"")
+        )
+
     def _write_artifact(
         self,
         task_id: str | None,

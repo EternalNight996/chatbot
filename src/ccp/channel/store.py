@@ -694,6 +694,26 @@ class ChannelStore:
                 (bucket_key, float(tokens), updated_at or now_ms()),
             )
 
+    def consume_bucket(self, bucket_key: str, limit: float) -> bool:
+        """原子扣减一次配额；余额不足返回 False，余额不会扣成负数。
+
+        初始化与扣减在同一事务内：``UPDATE ... WHERE tokens>=1`` 是条件写，
+        并发调用只会有一个成功。单进程内 ``_write`` 锁保证原子；多进程时
+        SQLite 的写事务串行化，仍不会双花。
+        """
+        with self._write() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO channel_rate_buckets(bucket_key, tokens, updated_at) "
+                "VALUES (?, ?, ?)",
+                (bucket_key, float(limit), now_ms()),
+            )
+            cursor = conn.execute(
+                "UPDATE channel_rate_buckets SET tokens=tokens-1, updated_at=? "
+                "WHERE bucket_key=? AND tokens>=1",
+                (now_ms(), bucket_key),
+            )
+            return cursor.rowcount == 1
+
     def health_snapshot(self) -> dict[str, Any]:
         now = now_ms()
         with self._lock:
