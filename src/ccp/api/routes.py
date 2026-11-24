@@ -690,6 +690,10 @@ async def create_bot(request: Request, body: CreateBotIn) -> dict:
     except Exception as exc:
         _raise(exc)
         raise
+    if ctx.groups is not None:
+        # 新建时若仍带旧 config.groups，立即迁进群授权表，避免两套白名单并存。
+        await ctx.groups.migrate_legacy()
+        bot = await ctx.bots.get(bot["id"]) or bot
     if body.transport == "official" and ctx.official is not None:
         # config 带 app_secret 时立刻建立该 bot 的独立官方连接；
         # 只有 app_id 的旧建号流程会等到 PUT /api/official/config 再连。
@@ -794,6 +798,8 @@ async def patch_bot(request: Request, bot_id: str, body: PatchBotIn) -> dict:
     except Exception as exc:
         _raise(exc)
         raise
+    if ctx.groups is not None and isinstance(body.config, dict) and "groups" in body.config:
+        await ctx.groups.migrate_legacy()
     if updated.get("transport") == "official" and ctx.official is not None:
         changed_secret = any(
             key in (body.config or {}) for key in ("app_secret", "client_secret", "secret")
@@ -1587,7 +1593,12 @@ async def chat_send(request: Request, body: dict) -> dict:
         raise HTTPException(status_code=400, detail="onebot_bot_not_found")
     from ..services.messaging import send_text
 
-    return await send_text(ctx, bot, session_id, text)
+    try:
+        return await send_text(ctx, bot, session_id, text)
+    except ValueError as exc:
+        if str(exc) == "group_not_allowed":
+            raise HTTPException(status_code=403, detail="group_not_allowed") from exc
+        raise
 
 
 @router.get("/ai/status")
@@ -2516,3 +2527,211 @@ async def ops_tests_run(request: Request, body: dict) -> JSONResponse:
     except Exception as exc:
         raise HTTPException(status_code=500, detail="test_start_failed: %s" % str(exc)[:400]) from exc
     return JSONResponse(status_code=202, content={"ok": True, **result})
+
+
+# ---------------------------------------------------------------- R1 groups
+@router.get("/groups")
+async def list_groups(request: Request, bot_id: str = "", enabled: str = "") -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.groups is None:
+        raise HTTPException(status_code=503, detail="groups_unavailable")
+    enabled_value = None
+    if enabled in {"0", "1"}:
+        enabled_value = int(enabled)
+    items = await ctx.groups.list(bot_id=bot_id, enabled=enabled_value)
+    return {"items": items, "total": len(items)}
+
+
+@router.get("/groups/{group_id}")
+async def get_group(request: Request, group_id: str) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    item = await ctx.groups.get(group_id) if ctx.groups is not None else None
+    if item is None:
+        raise HTTPException(status_code=404, detail="group_not_found")
+    return item
+
+
+@router.post("/groups")
+async def create_group(request: Request, body: dict) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.groups is None:
+        raise HTTPException(status_code=503, detail="groups_unavailable")
+    try:
+        return await ctx.groups.upsert(str((body or {}).get("group_id") or ""), body or {})
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.put("/groups/{group_id}")
+async def update_group(request: Request, group_id: str, body: dict) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.groups is None:
+        raise HTTPException(status_code=503, detail="groups_unavailable")
+    try:
+        return await ctx.groups.upsert(group_id, body or {})
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.delete("/groups/{group_id}")
+async def delete_group(request: Request, group_id: str, bot_id: str = "") -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.groups is None:
+        raise HTTPException(status_code=503, detail="groups_unavailable")
+    deleted = await ctx.groups.delete(group_id, bot_id=bot_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="group_not_found")
+    return {"ok": True, "deleted": group_id, "bot_id": bot_id}
+
+
+@router.post("/groups/migrate")
+async def migrate_groups(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.groups is None:
+        raise HTTPException(status_code=503, detail="groups_unavailable")
+    return await ctx.groups.migrate_legacy()
+
+
+# ------------------------------------------------------- R1 memory-eternal
+@router.get("/memory/eternal/health")
+async def eternal_health(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.eternal_memory is None:
+        raise HTTPException(status_code=503, detail="eternal_unavailable")
+    data = await ctx.eternal_memory.health()
+    data.update(
+        {
+            "url": ctx.settings.memory_eternal_url,
+            "db_name": ctx.settings.memory_eternal_db,
+            "vault": ctx.settings.memory_eternal_vault,
+            "enabled": ctx.settings.memory_eternal_enabled,
+        }
+    )
+    return data
+
+
+@router.get("/memory/eternal/cards")
+async def eternal_cards(
+    request: Request, host: str = "", memtype: str = "", limit: int = 200
+) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.eternal_memory is None:
+        raise HTTPException(status_code=503, detail="eternal_unavailable")
+    items = await ctx.eternal_memory.cards(host=host, memtype=memtype, limit=limit)
+    items.sort(key=lambda item: str(item.get("updated_at") or item.get("created_at") or ""), reverse=True)
+    return {"items": items, "total": len(items)}
+
+
+@router.post("/memory/eternal/cards")
+async def eternal_write(request: Request, body: dict) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.eternal_memory is None:
+        raise HTTPException(status_code=503, detail="eternal_unavailable")
+    host = str((body or {}).get("host") or "").strip()
+    text = str((body or {}).get("text") or "").strip()
+    if not host or not text:
+        raise HTTPException(status_code=400, detail="host_and_text_required")
+    return await ctx.eternal_memory.write(
+        host=host,
+        text=text,
+        title=str((body or {}).get("title") or ""),
+        memtype=str((body or {}).get("memtype") or ""),
+        source="chatbot:manual",
+        core=bool((body or {}).get("core")),
+    )
+
+
+@router.post("/memory/eternal/search")
+async def eternal_search(request: Request, body: dict) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.eternal_memory is None:
+        raise HTTPException(status_code=503, detail="eternal_unavailable")
+    host = str((body or {}).get("host") or "").strip()
+    query = str((body or {}).get("query") or "").strip()
+    if not host or not query:
+        raise HTTPException(status_code=400, detail="host_and_query_required")
+    hits = await ctx.eternal_memory.recall(query, host=host, limit=int((body or {}).get("limit") or 6))
+    return {"items": hits, "total": len(hits)}
+
+
+@router.post("/memory/eternal/core")
+async def eternal_set_core(request: Request, body: dict) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.eternal_memory is None:
+        raise HTTPException(status_code=503, detail="eternal_unavailable")
+    path = str((body or {}).get("path") or "").strip()
+    if not path:
+        raise HTTPException(status_code=400, detail="path_required")
+    return await ctx.eternal_memory.set_core(path, core=bool((body or {}).get("core", True)))
+
+
+# ------------------------------------------------------------- R1 product
+@router.get("/recommend/config")
+async def get_recommend_config(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.recommendation is None:
+        raise HTTPException(status_code=503, detail="recommend_unavailable")
+    return ctx.recommendation.config()
+
+
+@router.put("/recommend/config")
+async def put_recommend_config(request: Request, body: dict) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.recommendation is None:
+        raise HTTPException(status_code=503, detail="recommend_unavailable")
+    return ctx.recommendation.save(body or {})
+
+
+@router.get("/recruit/config")
+async def get_recruit_config(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.recruit is None:
+        raise HTTPException(status_code=503, detail="recruit_unavailable")
+    return ctx.recruit.config()
+
+
+@router.put("/recruit/config")
+async def put_recruit_config(request: Request, body: dict) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.recruit is None:
+        raise HTTPException(status_code=503, detail="recruit_unavailable")
+    patch = body or {}
+    text = " ".join(str(patch.get(k) or "") for k in ("profile_note", "group_line"))
+    violations = ctx.recruit.audit_text(text)
+    if violations:
+        raise HTTPException(status_code=400, detail={"error": "compliance_violation", "rules": violations})
+    return ctx.recruit.save(patch)
+
+
+@router.post("/recruit/profile")
+async def apply_recruit_profile(request: Request, body: dict) -> dict:
+    """显式把招募信息写进 QQ 个人资料；不群发、不私聊。"""
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.recruit is None or ctx.onebot is None:
+        raise HTTPException(status_code=503, detail="recruit_or_onebot_unavailable")
+    bot_id = str((body or {}).get("bot_id") or "").strip()
+    bot = await ctx.bots.get(bot_id) if bot_id else None
+    if bot is None:
+        raise HTTPException(status_code=404, detail="bot_not_found")
+    fields = ctx.recruit.profile_fields()
+    violations = ctx.recruit.audit_text(" ".join(str(v) for v in fields.values()))
+    if violations:
+        raise HTTPException(status_code=400, detail={"error": "compliance_violation", "rules": violations})
+    ack = await ctx.onebot.invoke("set_qq_profile", bot, fields, command_id=None)
+    return {"ok": True, "bot_id": bot_id, "fields": fields, "ack": ack}

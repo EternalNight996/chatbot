@@ -197,12 +197,16 @@ def build_mcp(get_ctx: GetContext) -> MCPServer:
         except Exception:
             cfg = {}
         names = cfg.get("group_names") or {}
-        allowed = {str(g) for g in (cfg.get("groups") or [])}
+        allowed = {
+            str(item.get("group_id"))
+            for item in (await ctx.groups.list(bot_id=bot["id"]) if ctx.groups is not None else [])
+            if item.get("enabled")
+        }
         items = []
         seen = set()
         for r in rows:
             sid = r["session_id"] or ""
-            if sid.startswith("qq:group:") and allowed and sid.rsplit(":", 1)[-1] not in allowed:
+            if sid.startswith("qq:group:") and sid.rsplit(":", 1)[-1] not in allowed:
                 continue
             seen.add(sid)
             items.append(
@@ -422,6 +426,12 @@ def build_mcp(get_ctx: GetContext) -> MCPServer:
             bot = pool[0] if pool else None
         if bot is None:
             raise ValueError("onebot_bot_not_found")
+        if str(session_id).startswith("qq:group:"):
+            from ..services.groups import effective_policy
+
+            gid = str(session_id).rsplit(":", 1)[-1]
+            if await effective_policy(ctx.groups, bot, gid) is None:
+                raise ValueError("group_not_allowed")
         from ..services.messaging import send_text
 
         return await send_text(ctx, bot, session_id, text)
@@ -444,9 +454,15 @@ def build_mcp(get_ctx: GetContext) -> MCPServer:
         except Exception:
             cfg = {}
         names = cfg.get("group_names") or {}
+        rows = await ctx.groups.list(bot_id=bot["id"]) if ctx.groups is not None else []
         items = [
-            {"group_id": int(gid), "name": names.get(str(gid), str(gid))}
-            for gid in cfg.get("groups") or []
+            {
+                "group_id": int(item["group_id"]),
+                "name": names.get(str(item["group_id"]), item.get("name") or str(item["group_id"])),
+                "enabled": bool(item.get("enabled")),
+            }
+            for item in rows
+            if str(item.get("group_id") or "").isdigit()
         ]
         return {"items": items, "total": len(items)}
 

@@ -32,10 +32,14 @@ from ..services.antirevoke import AntirevokeService
 from ..services.bots import BotService
 from ..services.commands import CommandService
 from ..services.fleet import FleetService
+from ..services.groups import GroupRegistry
 from ..services.memory import MemoryService
 from ..services.observe import ObserveService
 from ..services.onboarding import OnboardingService
 from ..services.persona_memory import PersonaMemory, scrub_sensitive
+from ..services.recommend import RecommendationService
+from ..services.recruit import RecruitService
+from ..services.eternal_memory import from_settings as eternal_from_settings
 from ..services.shift_roles import ShiftManager
 from ..services.shift_v2 import BotShiftScheduler
 from ..writer import Writer
@@ -205,6 +209,22 @@ async def lifespan(app: FastAPI):
         except Exception:
             logger.exception("persona seed failed")
     bots = BotService(db, writer, ingest, memory)
+    groups = GroupRegistry(db, writer)
+    try:
+        migrated = await groups.migrate_legacy()
+        if migrated.get("inserted") or migrated.get("cleaned_bots"):
+            logger.info("group legacy migration: %s", migrated)
+    except Exception:
+        logger.exception("group legacy migration failed")
+    try:
+        persona_migrated = await bots.ensure_persona_per_bot(persona_memory)
+        if persona_migrated.get("migrated"):
+            logger.info("persona per-bot migration: %s", persona_migrated)
+    except Exception:
+        logger.exception("persona per-bot migration failed")
+    eternal_memory = eternal_from_settings(settings)
+    recommendation = RecommendationService(settings.data_dir, db, writer)
+    recruit = RecruitService(settings.data_dir)
     onboarding = OnboardingService()
     antirevoke = AntirevokeService(db, writer, ingest)
     commands = CommandService(db, writer, ingest, bots)
@@ -286,6 +306,10 @@ async def lifespan(app: FastAPI):
             role_provider=lambda bot=None: str(
                 (bot or {}).get("persona_role_id") or ""
             ),
+            groups=groups,
+            eternal=eternal_memory,
+            recommend=recommendation,
+            recruit=recruit,
         )
         ingest.on_message = auto_reply.handle
 
@@ -345,6 +369,10 @@ async def lifespan(app: FastAPI):
         persona_memory=persona_memory,
         shift_manager=shift_manager,
         notifier=notifier,
+        groups=groups,
+        eternal_memory=eternal_memory,
+        recommendation=recommendation,
+        recruit=recruit,
     )
     app.state.ctx = ctx
 
@@ -447,6 +475,7 @@ async def lifespan(app: FastAPI):
                 channel_app.state.store.close()
             except Exception:  # pragma: no cover - channel.db 关闭失败不阻塞主应用退出
                 logger.warning("channel store close failed", exc_info=True)
+        await eternal_memory.close()
         await writer.stop()
         logger.info("chatbot-cp stopped")
 
@@ -518,6 +547,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         @app.get("/host", include_in_schema=False)
         async def host_harness() -> FileResponse:
             return FileResponse(settings.web_dir / "host.html")
+
+        @app.get("/memory-eternal", include_in_schema=False)
+        async def memory_eternal_page() -> FileResponse:
+            return FileResponse(settings.web_dir / "memory-eternal.html")
+
+        @app.get("/groups", include_in_schema=False)
+        async def groups_page() -> FileResponse:
+            return FileResponse(settings.web_dir / "groups.html")
 
     mcp = build_mcp(lambda: app.state.ctx)
     app.state.mcp = mcp

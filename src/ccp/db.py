@@ -37,6 +37,10 @@ class Database:
                 # v1.1.0 只新增表/索引，重复执行幂等；CCP_MEMORY=0 时也先建好空表，
                 # 但没有任何读写路径，行为与 v1.0.10 一致。
                 conn.executescript(memory_sql.read_text(encoding="utf-8"))
+            # v1.6.0 R1：群授权表与推荐台账。只新增表/索引，可重复执行。
+            r1_sql = self.schema_dir / "r1_groups.sql"
+            if r1_sql.exists():
+                conn.executescript(r1_sql.read_text(encoding="utf-8"))
             self._ensure_columns(conn)
             # v1.1.2 起不再执行 v1.1.1 的三班迁移：它会无条件把 xiaomeng 的
             # 班次改回 09:00–18:00，并在每次启动时覆盖四班人设。

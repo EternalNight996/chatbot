@@ -78,8 +78,7 @@ async def sync_account(
             config={
                 "self_id": self_id,
                 "nickname": nickname,
-                # groups 是人工维护的回复白名单；自动同步只记录发现到的群，不写入白名单。
-                "groups": [],
+                # groups 已迁到 group_channels；自动同步只记录发现到的群，不写白名单。
                 "discovered_groups": group_ids,
                 "group_names": group_names,
                 "users": [],
@@ -107,7 +106,7 @@ async def sync_account(
             "group_names": group_names,
         }
     )
-    cfg.setdefault("groups", [])
+    # 迁移期：旧 config.groups 原样保留（由启动迁移收走），这里不再新建/清空该键。
     cfg["auto"] = auto
     patch: dict = {"config": cfg}
     # 自动建的员工：昵称以真实 QQ 昵称为准

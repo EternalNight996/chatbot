@@ -39,6 +39,10 @@ class AppContext:
     persona_memory: Any = None
     shift_manager: Any = None
     notifier: Any = None
+    groups: Any = None
+    eternal_memory: Any = None
+    recommendation: Any = None
+    recruit: Any = None
     started_at: int = 0
 
     def __post_init__(self) -> None:

@@ -482,6 +482,18 @@ class OneBotAdapter(Adapter):
             session_id = str(args.get("session_id") or "")
             groups = list(args.get("group_ids") or config.get("groups") or [])
             users = list(args.get("user_ids") or config.get("users") or [])
+            if not groups and not users:
+                # v1.6.0：群白名单唯一来源 group_channels；命令未显式给目标时
+                # 用该 bot 已授权的群作为默认目标。
+                try:
+                    rows = await self._db.query(
+                        "SELECT group_id FROM group_channels WHERE bot_id = ? AND enabled = 1"
+                        " ORDER BY group_id",
+                        [bot["id"]],
+                    )
+                    groups = [str(row.get("group_id")) for row in rows if row.get("group_id")]
+                except Exception:
+                    groups = []
             if session_id.startswith("qq:group:"):
                 groups = [int(session_id.rsplit(":", 1)[-1])]
                 users = []

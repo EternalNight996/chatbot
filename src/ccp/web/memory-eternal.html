@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>记忆库 · memory-eternal 0.54</title>
+<style>
+:root{--bg:#090d12;--surface:#111923;--surface-2:#16212d;--line:#22303f;--text:#e9eff7;--muted:#a9b8c9;--faint:#7f92a8;--accent:#6aa7ff;--ok:#3ddba4;--warn:#f3b64d;--bad:#ff7d72;--info:#b79bff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+a{color:var(--accent);text-decoration:none}
+header{display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0d131b,#090d12)}
+header h1{font-size:17px;margin:0}
+header .sub{color:var(--faint);font-size:12px}
+.spacer{flex:1}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--muted)}
+.badge.ok{color:var(--ok);border-color:rgba(61,219,164,.35);background:rgba(61,219,164,.08)}
+.badge.bad{color:var(--bad);border-color:rgba(255,125,114,.35);background:rgba(255,125,114,.08)}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 26px 60px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
+.card-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.card-head h2{font-size:14px;margin:0}
+.card-body{padding:16px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,textarea,button{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+input:focus,select:focus,textarea:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+button{cursor:pointer;background:var(--surface-2);transition:border-color .15s}
+button:hover{border-color:var(--accent)}
+button.primary{background:rgba(106,167,255,.16);border-color:rgba(106,167,255,.45);color:var(--text)}
+button.sm{padding:3px 8px;font-size:12px}
+.chip{display:inline-flex;gap:4px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted);cursor:pointer;background:transparent}
+.chip.on{color:var(--text);border-color:var(--accent);background:rgba(106,167,255,.12)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--faint);font-weight:500;font-size:12px}
+td.mono{font-family:Consolas,monospace;font-size:12px;color:var(--muted)}
+.empty{padding:34px;text-align:center;color:var(--faint)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat b{display:block;font-size:20px}
+.stat span{color:var(--faint);font-size:12px}
+.status{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line)}
+.pill.core{color:var(--warn);border-color:rgba(243,182,77,.4);background:rgba(243,182,77,.08)}
+.pill.knowledge{color:var(--info);border-color:rgba(183,155,255,.35);background:rgba(183,155,255,.08)}
+.pill.daily{color:var(--ok);border-color:rgba(61,219,164,.35);background:rgba(61,219,164,.08)}
+.rowline{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.rowline label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--faint)}
+.rowline input,.rowline select{min-width:150px}
+#toast{position:fixed;right:20px;bottom:20px;padding:10px 14px;border-radius:8px;background:#16212d;border:1px solid var(--line);color:var(--text);display:none;max-width:420px}
+.hint{color:var(--faint);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>记忆库 <span class="sub">memory-eternal 0.54 · 独立端口 / 独立库</span></h1>
+    <div class="sub" id="healthLine">读取服务状态…</div>
+  </div>
+  <div class="spacer"></div>
+  <a class="badge" href="/">← 返回控制面</a>
+</header>
+<div class="wrap">
+  <div class="grid" id="stats"></div>
+
+  <section class="card" style="margin-top:16px">
+    <div class="card-head"><h2>筛选</h2><span class="spacer"></span><span class="hint" id="scopeHint"></span></div>
+    <div class="card-body">
+      <div class="toolbar">
+        <select id="host"><option value="">全部宿主</option></select>
+        <button class="chip on" data-type="">全部</button>
+        <button class="chip" data-type="knowledge">共享知识</button>
+        <button class="chip" data-type="daily">日常记忆</button>
+        <button class="chip" data-core="1">只看核心</button>
+        <span class="spacer"></span>
+        <button id="refresh">刷新</button>
+      </div>
+      <div class="hint" style="margin-top:8px">日常记忆只在本宿主可见；共享知识跨机器人可见；核心记忆只注入本宿主，并参与检索加权。</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>写入一条记忆</h2><span class="spacer"></span><span class="hint">知识类可标核心，核心需人工确认</span></div>
+    <div class="card-body">
+      <div class="rowline">
+        <label>宿主 <select id="newHost"></select></label>
+        <label>类型 <select id="newType"><option value="knowledge">knowledge</option><option value="daily">daily</option></select></label>
+        <label style="flex:1;min-width:280px">正文 <input id="newText" placeholder="例如：老板要求所有群主动消息每小时不超过 5 条"></label>
+        <label style="flex-direction:row;align-items:center;gap:6px;padding-bottom:8px"><input type="checkbox" id="newCore" style="width:auto"> 核心记忆</label>
+        <button class="primary" id="add">写入</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>记忆卡片</h2><span class="spacer"></span><span class="hint" id="count"></span></div>
+    <div id="list"></div>
+  </section>
+</div>
+<div id="toast"></div>
+<script>
+(function(){
+  var state={items:[],type:'',coreOnly:false,hosts:[]};
+  function $(id){return document.getElementById(id)}
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function toast(msg,bad){var t=$('toast');t.textContent=msg;t.style.display='block';t.style.borderColor=bad?'#ff7d72':'#22303f';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},3600)}
+  function api(path,opt){return fetch(path,opt).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.detail&&JSON.stringify(j.detail)||('HTTP '+r.status));return j})})}
+  function tagsOf(c){var t=c.tags;if(Array.isArray(t))return t;try{return JSON.parse(t||'[]')}catch(e){return []}}
+  function metaOf(c){var host='',type='knowledge';tagsOf(c).forEach(function(t){if(String(t).indexOf('host:')===0)host=String(t).slice(5);if(String(t).indexOf('memtype:')===0)type=String(t).slice(8)});return {host:host||'—',type:type,core:c.kind==='core'}}
+  function filtered(){return state.items.filter(function(c){var m=metaOf(c);if(state.type&&m.type!==state.type)return false;if(state.coreOnly&&!m.core)return false;return true})}
+  function render(){
+    var arr=filtered();
+    $('count').textContent=arr.length+' / '+state.items.length+' 条';
+    if(!arr.length){$('list').innerHTML='<div class="empty">没有匹配的记忆。<br><span class="hint">先在 memory-eternal 或个人资料里写入一条，或切换筛选。</span></div>';return}
+    $('list').innerHTML='<table><thead><tr><th style="width:44%">内容</th><th>类型</th><th>宿主</th><th>状态</th><th style="width:140px"></th></tr></thead><tbody>'+arr.map(function(c){var m=metaOf(c);return '<tr><td><b>'+esc(c.title||'(无标题)')+'</b><div class="hint">'+esc((c.summary||c.excerpt||'').slice(0,220))+'</div></td><td><span class="pill '+m.type+'">'+esc(m.type)+'</span></td><td class="mono">'+esc(m.host)+'</td><td>'+(m.core?'<span class="pill core">核心</span>':'<span class="hint">普通</span>')+'</td><td><button class="sm" data-core="'+(m.core?'0':'1')+'" data-path="'+esc(c.path)+'">'+(m.core?'取消核心':'标为核心')+'</button></td></tr>'}).join('')+'</tbody></table>';
+  }
+  function loadHealth(){
+    api('/api/memory/eternal/health').then(function(h){
+      var ok=h.ok&&h.version;
+      $('healthLine').innerHTML='<span class="badge '+(ok?'ok':'bad')+'">'+(ok?'服务在线':'服务离线')+'</span> '+(h.version?'v'+esc(h.version):'')+' · '+esc(h.db||'—');
+    }).catch(function(e){$('healthLine').innerHTML='<span class="badge bad">服务离线</span> '+esc(e.message)})
+  }
+  function loadBots(){
+    return api('/api/fleet/bots').then(function(d){
+      state.hosts=(d.items||[]).map(function(b){return {id:b.id,name:b.name}});
+      var opts='<option value="">全部宿主</option>'+state.hosts.map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.name)+' · '+esc(b.id.slice(0,8))+'</option>'}).join('');
+      $('host').innerHTML=opts;
+      $('newHost').innerHTML=state.hosts.map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>'}).join('')||'<option value="">（先建机器人）</option>';
+    }).catch(function(){})
+  }
+  function loadCards(){
+    var host=$('host').value;
+    var q='/api/memory/eternal/cards?limit=500'+(host?'&host='+encodeURIComponent(host):'');
+    api(q).then(function(d){state.items=d.items||[];render()}).catch(function(e){$('list').innerHTML='<div class="empty">读取失败：'+esc(e.message)+'</div>'})
+  }
+  document.querySelectorAll('[data-type]').forEach(function(btn){btn.addEventListener('click',function(){document.querySelectorAll('[data-type]').forEach(function(b){b.classList.remove('on')});btn.classList.add('on');state.type=btn.getAttribute('data-type');render()})});
+  document.querySelector('[data-core]').addEventListener('click',function(){var b=this;state.coreOnly=!state.coreOnly;b.classList.toggle('on',state.coreOnly);render()});
+  $('host').addEventListener('change',loadCards);
+  $('refresh').addEventListener('click',function(){loadHealth();loadCards()});
+  $('list').addEventListener('click',function(ev){var b=ev.target.closest('button[data-path]');if(!b)return;var core=b.getAttribute('data-core')==='1';b.disabled=true;api('/api/memory/eternal/core',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({path:b.getAttribute('data-path'),core:core})}).then(function(r){if(!r.ok)throw new Error(r.error||'失败');toast(core?'已标为核心记忆':'已取消核心');return loadCards()}).catch(function(e){toast('操作失败：'+e.message,true)}).finally(function(){b.disabled=false})});
+  $('add').addEventListener('click',function(){
+    var host=$('newHost').value,text=$('newText').value.trim();
+    if(!host||!text){toast('宿主和正文都要填',true);return}
+    var body={host:host,text:text,memtype:$('newType').value,core:$('newCore').checked};
+    api('/api/memory/eternal/cards',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error(r.error||'写入失败');$('newText').value='';$('newCore').checked=false;toast('已写入');return loadCards()}).catch(function(e){toast('写入失败：'+e.message,true)})
+  });
+  loadHealth();loadBots().then(loadCards);loadCards();
+})();
+</script>
+</body>
+</html>

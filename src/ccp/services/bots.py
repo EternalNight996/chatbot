@@ -485,6 +485,43 @@ class BotService:
         assert updated is not None
         return updated
 
+    async def ensure_persona_per_bot(self, persona_memory) -> dict:
+        """一次性把旧的共享角色人设复制到每个 bot 自己的人设槽。
+
+        之后回复只读 bot.persona，不再每次从 personas 表取一份共享人设。
+        幂等：已有非空人设的 bot 不覆盖。
+        """
+        migrated = 0
+        for bot in await self.list():
+            if str(bot.get("persona") or "").strip():
+                continue
+            cfg = bot.get("config") or {}
+            role_id = str(cfg.get("role_id") or "xiaomeng")
+            try:
+                text = await persona_memory.persona(role_id)
+            except Exception:
+                text = ""
+            if not str(text or "").strip():
+                continue
+            await self.set_persona(bot["id"], str(text), source="migration")
+            migrated += 1
+        if migrated:
+            await self._ingest.emit(
+                [
+                    {
+                        "ts": now_ms(),
+                        "bot_id": None,
+                        "platform": "system",
+                        "kind": "persona.migrated",
+                        "session_id": None,
+                        "trace_id": new_id("tr"),
+                        "level": "info",
+                        "payload": {"bots": migrated},
+                    }
+                ]
+            )
+        return {"migrated": migrated}
+
     async def set_persona(self, bot_id: str, text: str, *, base_revision: int | None = None, source: str = "human") -> dict:
         bot = await self.get(bot_id)
         if bot is None:
