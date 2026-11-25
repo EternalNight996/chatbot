@@ -29,7 +29,7 @@ def create_working_bot(client: TestClient) -> dict:
             "config": {"groups": [111, 222]},
         },
     )
-    assert response.status_code == 200, response.text
+    assert response.status_code == 201, response.text
     return response.json()
 
 

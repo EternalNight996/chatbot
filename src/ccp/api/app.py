@@ -37,6 +37,7 @@ from ..services.observe import ObserveService
 from ..services.onboarding import OnboardingService
 from ..services.persona_memory import PersonaMemory, scrub_sensitive
 from ..services.shift_roles import ShiftManager
+from ..services.shift_v2 import BotShiftScheduler
 from ..writer import Writer
 from .context import AppContext
 from .mcp_server import build_mcp
@@ -257,6 +258,13 @@ async def lifespan(app: FastAPI):
         settings=settings,
         emit=ingest.emit,
     )
+    # v1.5.1 起真正跑的是 per-bot 固定班次调度：只改 shift_active + 审计，
+    # 不在 bot 内换人格。ShiftManager 仅保留给 /api/roles/* 旧读数和手动入口。
+    shift_scheduler = BotShiftScheduler(
+        db,
+        writer,
+        emit=ingest.emit,
+    )
 
     watchdog: GatewayWatchdog | None = None
     if supervisor is not None:
@@ -275,7 +283,9 @@ async def lifespan(app: FastAPI):
             settings=settings,
             adapter_getter=lambda: onebot,
             persona_memory=persona_memory,
-            role_provider=shift_manager.current_role_id,
+            role_provider=lambda bot=None: str(
+                (bot or {}).get("persona_role_id") or ""
+            ),
         )
         ingest.on_message = auto_reply.handle
 
@@ -395,7 +405,9 @@ async def lifespan(app: FastAPI):
     announce_task = asyncio.create_task(_announce_loop(announcer), name="ccp-announce")
     shift_task: asyncio.Task | None = None
     if onebot is not None:
-        shift_task = asyncio.create_task(shift_manager.run(), name="ccp-shift")
+        shift_task = asyncio.create_task(
+            shift_scheduler.run(), name="ccp-shift-v2"
+        )
     silent_task: asyncio.Task | None = None
     if silent_guard is not None:
         silent_task = asyncio.create_task(

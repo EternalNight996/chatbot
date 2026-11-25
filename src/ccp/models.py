@@ -35,10 +35,17 @@ class BotOut(BaseModel):
     duty: str = ""
     duty_since: int | None = None
     mode: str = "official"
+    shift_id: str = ""
+    shift_start: str = ""
+    shift_end: str = ""
+    shift_label: str = ""
+    shift_active: bool = False
     created_at: int | None = None
     last_seen_at: int | None = None
     persona: str = ""
     persona_revision: int = 0
+    persona_role_id: str = ""
+    persona_name: str = ""
     capabilities: list[CapabilityOut] = []
     stats: BotStats = BotStats()
 

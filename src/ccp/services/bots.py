@@ -7,6 +7,8 @@ from ..ids import new_id, now_ms
 from ..ingest import Ingest
 from ..writer import Writer
 from .memory import MemoryService, RevisionConflict
+from .personas_v112 import FINAL_PERSONAS
+from .shift_v2 import DEFAULT_SHIFTS, normalize_shift, shift_from_row
 
 PLATFORM_META = {
     "qq": {"name": "QQ", "color": "#12B7F5"},
@@ -77,6 +79,10 @@ class BotService:
         endpoint: str | None = None,
         config: dict | None = None,
         mode: str = "official",
+        shift_id: str = "",
+        shift_start: str = "",
+        shift_end: str = "",
+        shift_label: str = "",
         actor: str = "human",
     ) -> dict:
         if platform not in PLATFORM_META:
@@ -85,6 +91,15 @@ class BotService:
         if not name:
             raise ValueError("name_required")
 
+        cfg = config or {}
+        role_id = str(cfg.get("role_id") or "") if isinstance(cfg, dict) else ""
+        shift = normalize_shift(
+            shift_id=shift_id,
+            shift_start=shift_start,
+            shift_end=shift_end,
+            shift_label=shift_label,
+            role_id=role_id,
+        )
         bot_id = new_id("bot")
         now = now_ms()
         color = PLATFORM_META[platform]["color"]
@@ -93,8 +108,9 @@ class BotService:
             """
             INSERT INTO bots
               (id, name, platform, adapter, transport, endpoint, status, title, work_state,
-               antirevoke_enabled, avatar_color, tags, config, description, last_seen_at, created_at, updated_at, mode)
-            VALUES (?, ?, ?, ?, ?, ?, 'online', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               antirevoke_enabled, avatar_color, tags, config, description, last_seen_at,
+               created_at, updated_at, mode, shift_id, shift_start, shift_end, shift_label)
+            VALUES (?, ?, ?, ?, ?, ?, 'online', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 bot_id,
@@ -114,7 +130,22 @@ class BotService:
                 now,
                 now,
                 mode,
+                shift["shift_id"],
+                shift["shift_start"],
+                shift["shift_end"],
+                shift["shift_label"],
             ],
+        )
+        await self._seed_persona_row(bot_id, name, persona, shift, actor=actor)
+        await self._writer.sql(
+            """
+            INSERT INTO role_switch_state
+              (bot_id, last_role_id, last_shift_id, last_switch_ts)
+            VALUES (?, NULL, ?, NULL)
+            ON CONFLICT(bot_id) DO UPDATE SET
+              last_shift_id = excluded.last_shift_id
+            """,
+            [bot_id, shift["shift_id"]],
         )
         for capability in ALL_CAPABILITIES:
             await self._writer.sql(
@@ -156,6 +187,43 @@ class BotService:
         assert bot is not None
         return bot
 
+    async def _seed_persona_row(
+        self,
+        bot_id: str,
+        name: str,
+        persona: str,
+        shift: dict,
+        *,
+        actor: str = "human",
+    ) -> None:
+        """一个 bot 一条 active persona；正文为空时用班次模板兜底。"""
+        text = str(persona or "")
+        role_id = str(shift.get("role_id") or "")
+        label = str(name or "").strip() or role_id or bot_id
+        if not text.strip() and role_id:
+            template = await self._db.query_one(
+                "SELECT persona FROM personas"
+                " WHERE role_id = ? AND COALESCE(bot_id, '') = ''",
+                [role_id],
+            ) or {}
+            text = str(template.get("persona") or "")
+        if not text.strip():
+            text = str(FINAL_PERSONAS.get(role_id) or "")
+        if not text.strip():
+            text = "你是%s。" % label
+        await self._writer.sql(
+            """
+            INSERT INTO personas (role_id, bot_id, name, persona, updated_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(role_id) DO UPDATE SET
+              bot_id = excluded.bot_id,
+              name = excluded.name,
+              persona = excluded.persona,
+              updated_at = excluded.updated_at
+            """,
+            ["bot:" + bot_id, bot_id, label, text, now_ms()],
+        )
+
     async def get(self, bot_id: str) -> dict | None:
         row = await self._db.query_one("SELECT * FROM bots WHERE id = ?", [bot_id])
         if row is None:
@@ -191,6 +259,12 @@ class BotService:
             row["tags"] = json.loads(tags)
         except json.JSONDecodeError:
             row["tags"] = []
+        shift = shift_from_row(row)
+        bot_persona = await self._db.query_one(
+            "SELECT role_id, name, persona FROM personas"
+            " WHERE bot_id = ? ORDER BY updated_at DESC LIMIT 1",
+            [row["id"]],
+        ) or {}
         return {
             "id": row["id"],
             "name": row["name"],
@@ -209,10 +283,17 @@ class BotService:
             "duty": row["duty"] or "",
             "duty_since": row["duty_since"],
             "mode": row["mode"] or "official",
+            "shift_id": shift["shift_id"],
+            "shift_start": shift["shift_start"],
+            "shift_end": shift["shift_end"],
+            "shift_label": shift["shift_label"],
+            "shift_active": bool(row.get("shift_active") or 0),
             "last_seen_at": row["last_seen_at"],
             "created_at": row["created_at"],
-            "persona": (persona or {}).get("content", {}).get("text", ""),
+            "persona": str(bot_persona.get("persona") or (persona or {}).get("content", {}).get("text", "")),
             "persona_revision": (persona or {}).get("revision", 0),
+            "persona_role_id": str(bot_persona.get("role_id") or ""),
+            "persona_name": str(bot_persona.get("name") or row["name"]),
             "capabilities": [
                 {"capability": c["capability"], "supported": bool(c["supported"]), "source": c["source"]}
                 for c in caps
@@ -230,6 +311,43 @@ class BotService:
             raise KeyError("bot_not_found")
         fields: list[str] = []
         params: list = []
+        shift_keys = ("shift_id", "shift_start", "shift_end", "shift_label")
+        if any(key in patch for key in shift_keys):
+            raw = await self._db.query_one("SELECT * FROM bots WHERE id = ?", [bot_id]) or {}
+            current = shift_from_row(raw)
+            new_id = str(patch.get("shift_id") or current["shift_id"])
+            if (
+                "shift_id" in patch
+                and "shift_start" not in patch
+                and "shift_end" not in patch
+                and new_id in DEFAULT_SHIFTS
+            ):
+                start_text = ""
+                end_text = ""
+            else:
+                start_text = str(
+                    patch.get("shift_start", current["shift_start"]) or ""
+                )
+                end_text = str(patch.get("shift_end", current["shift_end"]) or "")
+            shift = normalize_shift(
+                shift_id=new_id,
+                shift_start=start_text,
+                shift_end=end_text,
+                shift_label=str(
+                    patch.get("shift_label", current["shift_label"]) or ""
+                ),
+            )
+            fields.extend(
+                ["shift_id = ?", "shift_start = ?", "shift_end = ?", "shift_label = ?"]
+            )
+            params.extend(
+                [
+                    shift["shift_id"],
+                    shift["shift_start"],
+                    shift["shift_end"],
+                    shift["shift_label"],
+                ]
+            )
         if "name" in patch and patch["name"]:
             fields.append("name = ?")
             params.append(str(patch["name"]).strip())
@@ -380,6 +498,20 @@ class BotService:
             source=source,
             comment="persona update",
         )
+        await self._writer.sql(
+            "UPDATE personas SET persona = ?, updated_at = ? WHERE bot_id = ?",
+            [str(text or ""), now_ms(), bot_id],
+        )
+        row = await self._db.query_one(
+            "SELECT role_id FROM personas WHERE bot_id = ? LIMIT 1", [bot_id]
+        )
+        if row is None:
+            shift = shift_from_row(
+                await self._db.query_one("SELECT * FROM bots WHERE id = ?", [bot_id]) or {}
+            )
+            await self._seed_persona_row(
+                bot_id, str(bot.get("name") or ""), str(text or ""), shift, actor=source
+            )
         await self._writer.sql(
             "UPDATE bots SET updated_at = ? WHERE id = ?", [now_ms(), bot_id]
         )

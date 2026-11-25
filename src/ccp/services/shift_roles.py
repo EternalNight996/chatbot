@@ -311,21 +311,59 @@ class ShiftManager:
         return self._current_role_id
 
     async def _read_state(self) -> dict:
-        return await self._db.query_one(
-            "SELECT last_role_id, last_switch_ts FROM role_switch_state WHERE id = 1"
-        ) or {}
+        """v1.5.1：优先读本 bot 一行；没有时回退旧的 id=1 全局行。"""
+        try:
+            bot = await self._bot_getter()
+        except Exception:
+            bot = None
+        bot_id = str((bot or {}).get("id") or "")
+        if bot_id:
+            row = await self._db.query_one(
+                "SELECT last_role_id, last_switch_ts FROM role_switch_state"
+                " WHERE bot_id = ?",
+                [bot_id],
+            )
+            if row:
+                return row
+        try:
+            return await self._db.query_one(
+                "SELECT last_role_id, last_switch_ts FROM role_switch_state WHERE id = 1"
+            ) or {}
+        except Exception:
+            return {}
 
     async def _write_state(self, role_id: str, stamp: int) -> None:
-        await self._writer.sql(
-            """
-            INSERT INTO role_switch_state (id, last_role_id, last_switch_ts)
-            VALUES (1, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-              last_role_id = excluded.last_role_id,
-              last_switch_ts = excluded.last_switch_ts
-            """,
-            [role_id, stamp],
-        )
+        try:
+            bot = await self._bot_getter()
+        except Exception:
+            bot = None
+        bot_id = str((bot or {}).get("id") or "")
+        if bot_id:
+            await self._writer.sql(
+                """
+                INSERT INTO role_switch_state
+                  (bot_id, last_role_id, last_switch_ts)
+                VALUES (?, ?, ?)
+                ON CONFLICT(bot_id) DO UPDATE SET
+                  last_role_id = excluded.last_role_id,
+                  last_switch_ts = excluded.last_switch_ts
+                """,
+                [bot_id, role_id, stamp],
+            )
+        # 兼容旧 /api/roles/state 与 v1.4.0 测试：全局 id=1 仍保留一份。
+        try:
+            await self._writer.sql(
+                """
+                INSERT INTO role_switch_state (id, last_role_id, last_switch_ts)
+                VALUES (1, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                  last_role_id = excluded.last_role_id,
+                  last_switch_ts = excluded.last_switch_ts
+                """,
+                [role_id, stamp],
+            )
+        except Exception:
+            pass
 
     @staticmethod
     def _groups(bot: dict) -> list[str]:

@@ -15,6 +15,16 @@ from ..ids import now_ms
 from ..models import BotListOut, BotOut, EventListOut, HealthListOut, OverviewOut
 from ..services.memory import RevisionConflict
 from ..services.personas_v112 import FINAL_PERSONAS
+from ..services.shift_v2 import (
+    DEFAULT_SHIFTS,
+    ShiftError,
+    coverage_for_account,
+    find_account_shift_conflict,
+    is_active_at,
+    next_change_at,
+    normalize_shift,
+    shift_from_row,
+)
 from .context import AppContext
 from .schemas import (
     CommandIn,
@@ -222,48 +232,74 @@ def _bot_is_bound(bot: dict) -> bool:
     return bot.get("transport") == "onebot" and bool(_bot_self_id(bot))
 
 
-async def _ensure_self_id_unique(ctx, *, bot_id: str, config: dict | None) -> None:
-    """一个 QQ 只能绑定一个 bot；返回 409 qq_already_bound。"""
-    if not isinstance(config, dict):
-        return
-    self_id = str(config.get("self_id") or config.get("uin") or "")
-    if not self_id:
-        return
-    for item in await ctx.bots.list():
-        if item.get("id") == bot_id:
-            continue
-        if _bot_self_id(item) == self_id:
-            raise HTTPException(
-                status_code=409,
-                detail={
-                    "code": "qq_already_bound",
-                    "bot_id": item.get("id"),
-                    "bot_name": item.get("name"),
-                },
-            )
+def _shift_from_body(body, *, fallback: dict | None = None) -> dict:
+    """把 POST/PUT 的 shift 字段规范化；非法时抛 ShiftError。"""
+    role_id = ""
+    cfg = getattr(body, "config", None)
+    if isinstance(cfg, dict):
+        role_id = str(cfg.get("role_id") or "")
+    base = fallback or {}
+    shift_id = getattr(body, "shift_id", None)
+    start = getattr(body, "shift_start", None)
+    end = getattr(body, "shift_end", None)
+    label = getattr(body, "shift_label", None)
+    if (
+        shift_id is not None
+        and start is None
+        and end is None
+        and str(shift_id) in DEFAULT_SHIFTS
+    ):
+        # 只换到日班/夜班：用该班次默认窗口，不继承旧自定义时间。
+        start = ""
+        end = ""
+    return normalize_shift(
+        shift_id=base.get("shift_id", "") if shift_id is None else shift_id,
+        shift_start=base.get("shift_start", "") if start is None else start,
+        shift_end=base.get("shift_end", "") if end is None else end,
+        shift_label=base.get("shift_label", "") if label is None else label,
+        role_id=role_id,
+    )
 
 
-async def _ensure_app_id_unique(ctx, *, bot_id: str, config: dict | None) -> None:
-    """一个官方 AppID 只能绑定一个 official bot；返回 409 app_id_already_bound。"""
-    if not isinstance(config, dict):
-        return
-    app_id = str(config.get("app_id") or "").strip()
-    if not app_id:
-        return
-    for item in await ctx.bots.list():
-        if item.get("id") == bot_id:
-            continue
-        if item.get("transport") != "official":
-            continue
-        if str((item.get("config") or {}).get("app_id") or "") == app_id:
-            raise HTTPException(
-                status_code=409,
-                detail={
-                    "code": "app_id_already_bound",
-                    "bot_id": item.get("id"),
-                    "bot_name": item.get("name"),
-                },
-            )
+async def _emit_shift_reject(ctx, bot_id: str, conflict: dict, shift: dict) -> None:
+    """冲突也要留审计；不能因为写事件失败改变 409 结果。"""
+    payload = dict(conflict)
+    payload.update(
+        {
+            "bot_id": bot_id or None,
+            "shift_start": shift.get("shift_start"),
+            "shift_end": shift.get("shift_end"),
+        }
+    )
+    try:
+        await ctx.ingest.emit(
+            [
+                {
+                    "ts": now_ms(),
+                    "bot_id": bot_id or None,
+                    "platform": "qq",
+                    "kind": "bot.shift.reject",
+                    "session_id": None,
+                    "trace_id": "",
+                    "level": "warn",
+                    "payload": payload,
+                }
+            ]
+        )
+    except Exception:
+        pass
+    try:
+        await ctx.writer.sql(
+            "INSERT INTO audit_log (ts, actor, action, target, detail)"
+            " VALUES (?, 'human', 'bot.shift.reject', ?, ?)",
+            [now_ms(), bot_id or "", json.dumps(payload, ensure_ascii=False)],
+        )
+    except Exception:
+        pass
+
+
+def _conflict_response(conflict: dict) -> JSONResponse:
+    return JSONResponse(status_code=409, content=conflict)
 
 
 @router.get("/fleet/overview")
@@ -312,6 +348,11 @@ async def fleet_overview(request: Request) -> dict:
                 "gateway_ready": bool(bound and online),
                 "group_count": len(groups),
                 "current_role": role,
+                "shift_id": bot.get("shift_id") or "",
+                "shift_label": bot.get("shift_label") or "",
+                "shift_start": bot.get("shift_start") or "",
+                "shift_end": bot.get("shift_end") or "",
+                "shift_active": bool(bot.get("shift_active")),
                 "today_messages": int((today or {}).get("n") or 0),
                 "errors_5m": int((errors or {}).get("n") or 0),
                 "last_switch_at": last_switch,
@@ -560,6 +601,48 @@ async def fleet_bot_chats(request: Request, bot_id: str) -> dict:
     return {"items": items, "total": len(items)}
 
 
+@router.get("/bots/{bot_id}/shift")
+async def get_bot_shift(request: Request, bot_id: str) -> dict:
+    """固定班次 + 当前是否当班 + 下一次切换时间；不返回可切换人格入口。"""
+    ctx = get_ctx(request)
+    bot = await ctx.bots.get(bot_id)
+    if bot is None:
+        raise HTTPException(status_code=404, detail="bot_not_found")
+    shift = shift_from_row(bot)
+    now = datetime.now()
+    state = await ctx.db.query_one(
+        "SELECT last_role_id, last_shift_id, last_switch_ts"
+        " FROM role_switch_state WHERE bot_id = ?",
+        [bot_id],
+    ) or {}
+    return {
+        "bot_id": bot_id,
+        "name": bot.get("name") or "",
+        "shift_id": shift["shift_id"],
+        "shift_start": shift["shift_start"],
+        "shift_end": shift["shift_end"],
+        "shift_label": shift["shift_label"],
+        "segments": [[a, b] for a, b in shift["segments"]],
+        "active": is_active_at(shift, now),
+        "shift_active": bool(bot.get("shift_active")),
+        "work_state": bot.get("work_state") or "working",
+        "next_change_at": int(next_change_at(shift, now).timestamp() * 1000),
+        "last_shift_id": state.get("last_shift_id"),
+        "last_switch_ts": state.get("last_switch_ts"),
+        "persona_role_id": bot.get("persona_role_id") or "",
+    }
+
+
+@router.get("/shifts/coverage")
+async def shifts_coverage(request: Request, account: str = "") -> dict:
+    """账号级 00–24 覆盖、空档与重叠；同班不同账号在前端用颜色区分。"""
+    ctx = get_ctx(request)
+    if not str(account or "").strip():
+        raise HTTPException(status_code=400, detail={"code": "account_required"})
+    bots = await ctx.bots.list()
+    return coverage_for_account(bots, account)
+
+
 @router.get("/fleet/bots/{bot_id}", response_model=BotOut)
 async def get_bot(request: Request, bot_id: str) -> dict:
     bot = await get_ctx(request).bots.get(bot_id)
@@ -568,17 +651,23 @@ async def get_bot(request: Request, bot_id: str) -> dict:
     return bot
 
 
-@router.post("/bots", response_model=BotOut)
+@router.post("/bots", response_model=BotOut, status_code=201)
 async def create_bot(request: Request, body: CreateBotIn) -> dict:
     ctx = get_ctx(request)
-    await _ensure_self_id_unique(ctx, bot_id="", config=body.config)
     try:
-        await _ensure_app_id_unique(ctx, bot_id="", config=body.config)
-    except HTTPException as exc:
-        if exc.status_code == 409 and isinstance(exc.detail, dict):
-            # 契约要求顶层 code；保留 detail 兼容现有 UI 的 apiErrText。
-            return JSONResponse(status_code=409, content={"code": exc.detail.get("code"), "detail": exc.detail})
-        raise
+        shift = _shift_from_body(body)
+    except ShiftError as exc:
+        raise HTTPException(status_code=400, detail={"code": exc.code}) from exc
+    conflict = await find_account_shift_conflict(
+        ctx,
+        bot_id="",
+        config=body.config,
+        shift=shift,
+        transport=body.transport,
+    )
+    if conflict is not None:
+        await _emit_shift_reject(ctx, "", conflict, shift)
+        return _conflict_response(conflict)
     try:
         bot = await ctx.bots.create(
             platform=body.platform,
@@ -592,6 +681,10 @@ async def create_bot(request: Request, body: CreateBotIn) -> dict:
             endpoint=body.endpoint,
             config=body.config,
             mode=body.mode,
+            shift_id=shift["shift_id"],
+            shift_start=shift["shift_start"],
+            shift_end=shift["shift_end"],
+            shift_label=shift["shift_label"],
         )
     except Exception as exc:
         _raise(exc)
@@ -649,6 +742,7 @@ async def delete_bot(request: Request, bot_id: str) -> dict:
 
 
 @router.patch("/bots/{bot_id}", response_model=BotOut)
+@router.put("/bots/{bot_id}", response_model=BotOut)
 async def patch_bot(request: Request, bot_id: str, body: PatchBotIn) -> dict:
     ctx = get_ctx(request)
     before = await ctx.bots.get(bot_id)
@@ -660,15 +754,40 @@ async def patch_bot(request: Request, bot_id: str, body: PatchBotIn) -> dict:
         # PATCH 的 config 是整块替换；official bot 需要保留 app_id / secret。
         effective_config = {**(before.get("config") or {}), **body.config}
         patch_data["config"] = effective_config
-    await _ensure_self_id_unique(
-        ctx, bot_id=bot_id, config=effective_config if effective_config is not None else body.config
-    )
     try:
-        await _ensure_app_id_unique(ctx, bot_id=bot_id, config=effective_config)
-    except HTTPException as exc:
-        if exc.status_code == 409 and isinstance(exc.detail, dict):
-            return JSONResponse(status_code=409, content={"code": exc.detail.get("code"), "detail": exc.detail})
-        raise
+        shift = _shift_from_body(
+            body,
+            fallback={
+                "shift_id": before.get("shift_id") or "",
+                "shift_start": before.get("shift_start") or "",
+                "shift_end": before.get("shift_end") or "",
+                "shift_label": before.get("shift_label") or "",
+            },
+        )
+    except ShiftError as exc:
+        raise HTTPException(status_code=400, detail={"code": exc.code}) from exc
+    conflict = await find_account_shift_conflict(
+        ctx,
+        bot_id=bot_id,
+        config=effective_config if effective_config is not None else before.get("config"),
+        shift=shift,
+        transport=str(before.get("transport") or ""),
+    )
+    if conflict is not None:
+        await _emit_shift_reject(ctx, bot_id, conflict, shift)
+        return _conflict_response(conflict)
+    if any(
+        key in patch_data
+        for key in ("shift_id", "shift_start", "shift_end", "shift_label")
+    ):
+        patch_data.update(
+            {
+                "shift_id": shift["shift_id"],
+                "shift_start": shift["shift_start"],
+                "shift_end": shift["shift_end"],
+                "shift_label": shift["shift_label"],
+            }
+        )
     try:
         updated = await ctx.bots.update(bot_id, patch_data)
     except Exception as exc:
@@ -1603,7 +1722,9 @@ async def roles_state(request: Request) -> dict:
     role_id = manager.current_role_id() if manager is not None else role_for_time().role_id
     role = ROLE_BY_ID.get(role_id) or role_for_time()
     last = await ctx.db.query_one(
-        "SELECT last_role_id, last_switch_ts FROM role_switch_state WHERE id = 1"
+        "SELECT last_role_id, last_switch_ts FROM role_switch_state"
+        " WHERE bot_id IS NOT NULL AND last_role_id IS NOT NULL"
+        " ORDER BY last_switch_ts DESC LIMIT 1"
     ) or {}
     meta_rows = await ctx.db.query(
         "SELECT role_id, nickname, group_card, notify FROM personas"

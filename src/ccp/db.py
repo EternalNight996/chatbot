@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import logging
 import sqlite3
 import sqlite3.dbapi2
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 
 class Database:
@@ -44,6 +48,11 @@ class Database:
             roles_v140 = self.schema_dir / "roles_v140.sql"
             if roles_v140.exists():
                 conn.executescript(roles_v140.read_text(encoding="utf-8"))
+            # v1.5.1 班次模型 v2：索引在 SQL，数据回填在 Python。
+            shift_v2 = self.schema_dir / "shift_v2.sql"
+            if shift_v2.exists():
+                conn.executescript(shift_v2.read_text(encoding="utf-8"))
+            self._migrate_shift_v2(conn)
             # v1.3.0 迁移后的库会把版本写成 1.3.0；普通的启动迁移不能把它
             # 回写成兼容版本 "2"，否则 verify --check 会误报。
             current = conn.execute(
@@ -58,6 +67,9 @@ class Database:
             )
             conn.execute(
                 "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('roles_schema_version', '3')"
+            )
+            conn.execute(
+                "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('shift_schema_version', '2')"
             )
             conn.commit()
         finally:
@@ -78,6 +90,11 @@ class Database:
                 "duty": "TEXT",
                 "duty_since": "INTEGER",
                 "mode": "TEXT NOT NULL DEFAULT 'official'",
+                "shift_id": "TEXT NOT NULL DEFAULT ''",
+                "shift_start": "TEXT NOT NULL DEFAULT ''",
+                "shift_end": "TEXT NOT NULL DEFAULT ''",
+                "shift_label": "TEXT NOT NULL DEFAULT ''",
+                "shift_active": "INTEGER NOT NULL DEFAULT 0",
             },
             "messages": {
                 "sender": "TEXT",
@@ -94,6 +111,7 @@ class Database:
                 "shift_start": "TEXT NOT NULL DEFAULT ''",
                 "shift_end": "TEXT NOT NULL DEFAULT ''",
                 "shift_label": "TEXT NOT NULL DEFAULT ''",
+                "bot_id": "TEXT NOT NULL DEFAULT ''",
             },
         }
         for table, columns_to_add in additions.items():
@@ -101,6 +119,220 @@ class Database:
             for name, ddl in columns_to_add.items():
                 if name not in existing:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
+
+    @staticmethod
+    def _table_sql(conn: sqlite3.Connection, table: str) -> str:
+        row = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name=?", [table]
+        ).fetchone()
+        return str((row or [""])[0] or "")
+
+    @staticmethod
+    def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
+        return {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+
+    @classmethod
+    def _migrate_shift_v2(cls, conn: sqlite3.Connection) -> None:
+        """把 v1.4.0 的全局班次状态迁到 per-bot，并回填 bots/personas/state。
+
+        幂等：每次启动只补齐缺失列、缺失行，不覆盖人工修改的人设正文。
+        """
+        from .services.shift_v2 import DEFAULT_SHIFTS, ShiftError, normalize_shift
+
+        table = "role_switch_state"
+        columns = cls._table_columns(conn, table)
+        table_sql = cls._table_sql(conn, table)
+        primary_key = {
+            row[1]: int(row[5] or 0)
+            for row in conn.execute(f"PRAGMA table_info({table})")
+        }
+        # 旧表是 id=1 单行（含 CHECK）；v1.3.0 迁移后的表只有 bot_id。
+        # v1.5.1 中间版本曾用 id 作主键，也在这里重建为 bot_id 主键。
+        needs_rebuild = (
+            ("bot_id" not in columns)
+            or ("check(id=1)" in table_sql.replace(" ", "").lower())
+            or (primary_key.get("bot_id") != 1)
+        )
+        if needs_rebuild:
+            old_rows: list[dict] = []
+            if columns:
+                wanted = [
+                    name
+                    for name in (
+                        "id",
+                        "bot_id",
+                        "last_role_id",
+                        "last_shift_id",
+                        "last_switch_ts",
+                    )
+                    if name in columns
+                ]
+                if wanted:
+                    old_rows = [
+                        dict(row)
+                        for row in conn.execute(
+                            "SELECT %s FROM role_switch_state" % ", ".join(wanted)
+                        )
+                    ]
+            conn.execute("DROP TABLE IF EXISTS role_switch_state_v1_legacy")
+            if columns:
+                conn.execute(
+                    "ALTER TABLE role_switch_state RENAME TO role_switch_state_v1_legacy"
+                )
+            conn.execute(
+                """
+                CREATE TABLE role_switch_state (
+                  bot_id         TEXT PRIMARY KEY,
+                  id             INTEGER UNIQUE,
+                  last_role_id   TEXT,
+                  last_shift_id  TEXT,
+                  last_switch_ts INTEGER
+                )
+                """
+            )
+            for item in old_rows:
+                conn.execute(
+                    "INSERT INTO role_switch_state"
+                    " (bot_id, id, last_role_id, last_shift_id, last_switch_ts)"
+                    " VALUES (?, ?, ?, ?, ?)",
+                    [
+                        item.get("bot_id"),
+                        int(item["id"]) if item.get("id") is not None else None,
+                        item.get("last_role_id"),
+                        item.get("last_shift_id"),
+                        item.get("last_switch_ts"),
+                    ],
+                )
+            columns = cls._table_columns(conn, table)
+        if "last_shift_id" not in columns:
+            conn.execute("ALTER TABLE role_switch_state ADD COLUMN last_shift_id TEXT")
+        try:
+            conn.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_role_switch_state_bot"
+                " ON role_switch_state(bot_id)"
+            )
+        except sqlite3.Error:
+            logger.warning("role_switch_state bot_id unique index skipped", exc_info=True)
+
+        # v1.3.0 迁移脚本需要一个全局 id=1 行做回读；空表时补上。
+        columns = cls._table_columns(conn, table)
+        if "id" in columns:
+            count = conn.execute("SELECT COUNT(*) FROM role_switch_state").fetchone()[0]
+            if not int(count or 0):
+                conn.execute(
+                    "INSERT INTO role_switch_state"
+                    " (id, bot_id, last_role_id, last_shift_id, last_switch_ts)"
+                    " VALUES (1, NULL, NULL, NULL, NULL)"
+                )
+
+        bot_columns = cls._table_columns(conn, "bots")
+        rows = conn.execute(
+            "SELECT * FROM bots ORDER BY created_at ASC, name ASC"
+        ).fetchall()
+        for row in rows:
+            item = dict(row)
+            config = item.get("config") or "{}"
+            try:
+                config_data = json.loads(config) if isinstance(config, str) else dict(config)
+            except (TypeError, ValueError):
+                config_data = {}
+            if not isinstance(config_data, dict):
+                config_data = {}
+            try:
+                shift = normalize_shift(
+                    shift_id=item.get("shift_id") or "",
+                    shift_start=item.get("shift_start") or "",
+                    shift_end=item.get("shift_end") or "",
+                    shift_label=item.get("shift_label") or "",
+                    role_id=config_data.get("role_id") or "",
+                )
+            except ShiftError:
+                shift = normalize_shift(
+                    shift_id="day",
+                    shift_start=DEFAULT_SHIFTS["day"]["shift_start"],
+                    shift_end=DEFAULT_SHIFTS["day"]["shift_end"],
+                    shift_label=DEFAULT_SHIFTS["day"]["shift_label"],
+                )
+            conn.execute(
+                "UPDATE bots SET shift_id = ?, shift_start = ?, shift_end = ?,"
+                " shift_label = ? WHERE id = ?",
+                [
+                    shift["shift_id"],
+                    shift["shift_start"],
+                    shift["shift_end"],
+                    shift["shift_label"],
+                    item["id"],
+                ],
+            )
+            if "shift_active" not in bot_columns:
+                conn.execute(
+                    "ALTER TABLE bots ADD COLUMN shift_active INTEGER NOT NULL DEFAULT 0"
+                )
+                bot_columns.add("shift_active")
+
+            # 每个 bot 一行班次状态；已有行只补 last_shift_id，不覆盖 last_switch_ts。
+            state = conn.execute(
+                "SELECT id FROM role_switch_state WHERE bot_id = ?", [item["id"]]
+            ).fetchone()
+            if state is None:
+                conn.execute(
+                    "INSERT INTO role_switch_state"
+                    " (bot_id, last_role_id, last_shift_id, last_switch_ts)"
+                    " VALUES (?, ?, ?, NULL)",
+                    [item["id"], shift.get("role_id") or "", shift["shift_id"]],
+                )
+            else:
+                conn.execute(
+                    "UPDATE role_switch_state SET last_shift_id = ?,"
+                    " last_role_id = COALESCE(last_role_id, ?) WHERE bot_id = ?",
+                    [shift["shift_id"], shift.get("role_id") or "", item["id"]],
+                )
+
+            cls._ensure_bot_persona(conn, item, shift)
+
+    @classmethod
+    def _ensure_bot_persona(
+        cls, conn: sqlite3.Connection, bot: dict, shift: dict
+    ) -> None:
+        """给每个 bot 建一条 active persona；已有则不动（保护人工修改）。"""
+        bot_id = str(bot.get("id") or "")
+        if not bot_id:
+            return
+        existing = conn.execute(
+            "SELECT role_id FROM personas WHERE bot_id = ? LIMIT 1", [bot_id]
+        ).fetchone()
+        if existing is not None:
+            return
+        role_id = str(shift.get("role_id") or "")
+        name = str(bot.get("name") or "").strip() or role_id or bot_id
+        text = str(bot.get("description") or "").strip()
+        if not text and role_id:
+            template = conn.execute(
+                "SELECT name, persona FROM personas WHERE role_id = ?", [role_id]
+            ).fetchone()
+            if template is not None:
+                text = str(template["persona"] or "")
+                name = str(template["name"] or name)
+        if not text:
+            try:
+                from .services.personas_v112 import FINAL_PERSONAS
+
+                text = str(FINAL_PERSONAS.get(role_id) or "")
+            except Exception:
+                text = ""
+        if not text:
+            # 没有正文也建一条，保证一个 bot 只允许一条 active persona 的约束可见。
+            text = "你是%s。" % name
+        synthetic_role = "bot:" + bot_id
+        try:
+            conn.execute(
+                "INSERT OR IGNORE INTO personas"
+                " (role_id, bot_id, name, persona, updated_at)"
+                " VALUES (?, ?, ?, ?, 0)",
+                [synthetic_role, bot_id, name, text],
+            )
+        except sqlite3.Error:
+            logger.warning("bot persona seed skipped bot=%s", bot_id, exc_info=True)
 
     def connect_write(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.path, timeout=10, check_same_thread=False)

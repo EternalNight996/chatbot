@@ -5,13 +5,15 @@
 -- 人设正文由 src/ccp/services/personas_v112.py 生成，保证与代码逐字一致。
 -- =====================================================================
 
+-- v1.5.1 起按 bot 一行；bot_id 是主键，id 仅保留给 v1.3.0 迁移脚本回读。
+-- 同一 bot 只允许一行；全局兼容行 bot_id 为 NULL，不参与账号班次。
 CREATE TABLE IF NOT EXISTS role_switch_state (
-  id             INTEGER PRIMARY KEY CHECK (id = 1),
+  bot_id         TEXT PRIMARY KEY,
+  id             INTEGER UNIQUE,
   last_role_id   TEXT,
+  last_shift_id  TEXT,
   last_switch_ts INTEGER
 );
-INSERT OR IGNORE INTO role_switch_state (id, last_role_id, last_switch_ts)
-VALUES (1, NULL, NULL);
 
 INSERT INTO personas
   (role_id, name, persona, updated_at, nickname, group_card, notify,

@@ -810,11 +810,17 @@ class AutoReply:
     def _role_id(self, bot: dict) -> str:
         if self._role_provider is not None:
             try:
-                provided = str(self._role_provider() or "")
+                try:
+                    provided = str(self._role_provider(bot) or "")
+                except TypeError:
+                    provided = str(self._role_provider() or "")
                 if provided:
                     return provided
             except Exception:
                 logger.debug("role provider failed", exc_info=True)
+            persona_role = str((bot or {}).get("persona_role_id") or "")
+            if persona_role:
+                return persona_role
         cfg = (bot or {}).get("config") or {}
         if isinstance(cfg, str):
             try:

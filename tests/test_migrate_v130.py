@@ -43,12 +43,44 @@ def _connect(path: Path) -> sqlite3.Connection:
     return conn
 
 
+def _downgrade_to_v122_schema(conn: sqlite3.Connection) -> None:
+    """v130 迁移脚本的输入必须是 v1.2.2 结构。
+
+    当前启动迁移会先加 v1.5.1 的 bot_id / shift 列；这里在测试夹具里还原成
+    历史结构，保证测的是 v130 脚本本身，而不是被新 schema 提前迁移过。
+    """
+    for index in (
+        "uq_personas_bot",
+        "idx_bots_shift",
+        "idx_bots_shift_active",
+        "uq_role_switch_state_bot",
+    ):
+        conn.execute(f"DROP INDEX IF EXISTS {index}")
+    conn.execute("ALTER TABLE role_switch_state RENAME TO role_switch_state_v151")
+    conn.execute(
+        "CREATE TABLE role_switch_state ("
+        " id INTEGER PRIMARY KEY CHECK (id = 1),"
+        " last_role_id TEXT, last_switch_ts INTEGER)"
+    )
+    conn.execute(
+        "INSERT INTO role_switch_state (id, last_role_id, last_switch_ts)"
+        " SELECT id, last_role_id, last_switch_ts FROM role_switch_state_v151"
+        " ORDER BY id LIMIT 1"
+    )
+    conn.execute("DROP TABLE role_switch_state_v151")
+    try:
+        conn.execute("ALTER TABLE personas DROP COLUMN bot_id")
+    except sqlite3.Error:
+        pass
+
+
 @pytest.fixture()
 def v122_db(tmp_path: Path) -> Path:
     db = tmp_path / "ccp.db"
     Database(db, ROOT / "schema").migrate()
     conn = _connect(db)
     try:
+        _downgrade_to_v122_schema(conn)
         conn.execute(
             "INSERT INTO bots (id, name, platform, adapter, config, created_at, updated_at)"
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
