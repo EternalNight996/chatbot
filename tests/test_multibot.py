@@ -492,8 +492,9 @@ def test_official_status_items_and_config_contract(env):
         },
     )
     assert conflict.status_code == 409, conflict.text
-    assert conflict.json()["code"] == "app_id_already_bound"
-    assert conflict.json()["detail"]["code"] == "app_id_already_bound"
+    assert conflict.json()["code"] == "account_shift_conflict"
+    assert conflict.json()["account"] == "app-aaa"
+    assert conflict.json()["existing_bot"]
 
     # registry 内每个 bot 一个独立适配器实例，token/secret 各归各。
     registry = app.state.ctx.official

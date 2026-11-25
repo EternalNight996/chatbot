@@ -22,7 +22,7 @@ from typing import Any, Callable
 from ..db import Database
 from ..ingest import Ingest
 from ..services.bots import BotService
-from ..services.shift_v2 import select_active_bot
+from ..services.shift_v2 import select_active_bot, shift_from_row, windows_overlap
 from .official import OfficialAdapter
 
 logger = logging.getLogger(__name__)
@@ -53,6 +53,14 @@ def _secret_of(cfg: dict) -> str:
         if value:
             return value
     return ""
+
+
+class OfficialBindingConflict(ValueError):
+    """同 AppID 绑定兄弟 bot 时的班次冲突；携带与 POST /api/bots 一致的错误体。"""
+
+    def __init__(self, conflict: dict) -> None:
+        self.conflict = dict(conflict)
+        super().__init__(str(conflict.get("code") or "shift_conflict"))
 
 
 class OfficialRegistry:
@@ -175,13 +183,37 @@ class OfficialRegistry:
                 if row is None:
                     raise KeyError("official_bot_not_found")
 
-        # 同一个 AppID 只能绑定一个 bot。
-        others = await self._db.query("SELECT id, name, config FROM bots WHERE transport = 'official'")
+        # 同 AppID 允许不同班次（两班倒），但同班/时间重叠必须拒绝；
+        # 错误体与 POST /api/bots 的 shift conflict 保持一致。
+        target_shift = shift_from_row(row)
+        others = await self._db.query(
+            "SELECT id, name, config, shift_id, shift_start, shift_end, shift_label"
+            " FROM bots WHERE transport = 'official'"
+        )
         for other in others:
             if other["id"] == row["id"]:
                 continue
-            if str(_config_of(other).get("app_id") or "") == app_id:
-                raise ValueError("app_id_already_bound")
+            if str(_config_of(other).get("app_id") or "") != app_id:
+                continue
+            other_shift = shift_from_row(other)
+            if other_shift["shift_id"] == target_shift["shift_id"]:
+                raise OfficialBindingConflict(
+                    {
+                        "code": "account_shift_conflict",
+                        "account": app_id,
+                        "shift_id": target_shift["shift_id"],
+                        "existing_bot": other["id"],
+                    }
+                )
+            if windows_overlap(other_shift, target_shift):
+                raise OfficialBindingConflict(
+                    {
+                        "code": "shift_overlap",
+                        "account": app_id,
+                        "shift_id": target_shift["shift_id"],
+                        "existing_bot": other["id"],
+                    }
+                )
 
         cfg = _config_of(row)
         cfg.update({"app_id": app_id, "app_secret": secret, "sandbox": bool(sandbox)})

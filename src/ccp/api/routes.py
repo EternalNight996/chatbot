@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
 from .. import __version__
+from ..adapters.official_registry import OfficialBindingConflict
 from ..ids import now_ms
 from ..models import BotListOut, BotOut, EventListOut, HealthListOut, OverviewOut
 from ..services.memory import RevisionConflict
@@ -1450,10 +1451,13 @@ async def official_config(request: Request, body: dict) -> dict:
         result = await ctx.official.configure(
             app_id=app_id, secret=secret, sandbox=sandbox, bot_id=bot_id
         )
+    except OfficialBindingConflict as exc:
+        # 与 POST /api/bots 的 shift conflict 同体：code/account/shift_id/existing_bot。
+        return JSONResponse(status_code=409, content=exc.conflict)
     except ValueError as exc:
         code = str(exc)
         if code == "app_id_already_bound":
-            # 顶层 code 是 v1.4.0 契约；detail 兼容旧 UI。
+            # 兼容旧调用方；新逻辑不再走这里。
             return JSONResponse(
                 status_code=409,
                 content={"code": code, "detail": {"code": code}},

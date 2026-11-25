@@ -1,4 +1,4 @@
-﻿# 班次模型 v2 · 后端验收证据（v1.5.1）
+# 班次模型 v2 · 后端验收证据（v1.5.1）
 
 - 日期：2026-11-25（UTC+8）
 - 分支 / worktree：`feat/v151-shift-v2` / `D:\Chatbot\worktrees\shift-v2`
@@ -8,7 +8,7 @@
 
 ## 结论
 
-AC-S1~S9 与 AC-S7 迁移全部通过；全量 `pytest -q` 为 **341 passed / 25 skipped / 0 failed**。同账号两班已按固定时钟路由到当班 bot，官方同 AppID 共用一个 adapter、一个回复者；旧 role 记忆复制到 `bot:<id>` 且重复迁移不膨胀。生产库与 8787 未触碰。
+AC-S1~S10 与 AC-S7 迁移全部通过；全量 `pytest -q` 为 **343 passed / 25 skipped / 0 failed**。同账号两班已按固定时钟路由到当班 bot，官方同 AppID 共用一个 adapter、一个回复者；旧 role 记忆复制到 `bot:<id>` 且重复迁移不膨胀。生产库与 8787 未触碰。
 
 ## 实现
 
@@ -24,6 +24,7 @@ AC-S1~S9 与 AC-S7 迁移全部通过；全量 `pytest -q` 为 **341 passed / 25
 | 调度 | `src/ccp/api/app.py` | 实际运行 `BotShiftScheduler`；只改 `shift_active` + 写审计，不写 persona |
 | 入站路由 | `src/ccp/adapters/onebot.py` | 同 `self_id` 多行按当前时间选当班；非当班仍落库并标 `skipped=off_shift` |
 | 官方连接 | `src/ccp/adapters/official.py`、`official_registry.py` | 同 AppID 共用一个 adapter/WS；入站按当班路由；非当班发送拒绝 `official_off_shift` |
+| 官方配置 | `official_registry.py::configure`、`routes.py` | 指定 bot_id 时按班次判同班/重叠；错误体与 `POST /api/bots` 一致；非重叠允许同 AppID 绑定 |
 | 记忆迁移 | `src/ccp/db.py` | `_copy_role_memory` 把旧 role 四类记忆复制到 `bot:<id>`，幂等 |
 | 测试 | `tests/test_shift_v2.py`、`test_shift_v2_runtime.py`、`test_shift_v2_memory_copy.py` | AC-S1~S9、运行态路由、官方单连接、记忆幂等 |
 | 工具 | `scripts/shift_v2_accept.py` | 隔离库上打印冲突矩阵 |
@@ -90,6 +91,29 @@ D:\Chatbot\staging\.venv\Scripts\python.exe -m pytest tests\test_shift_v2_runtim
 - 入站按固定时钟只落当班 bot；
 - 非当班 bot 发送抛 `RuntimeError("official_off_shift")`，当班 bot 发送只调用一次。
 
+## AC-S10 官方同 AppID 两班均可 configure
+
+命令：
+
+```powershell
+D:\Chatbot\staging\.venv\Scripts\python.exe -m pytest tests\test_shift_v2.py -q -k "official_same_app_id_configure or official_configure_same_shift"
+```
+
+输出（`ac-s10.txt`）：
+
+```text
+.. [100%]
+2 passed, 11 deselected
+```
+
+断言：
+
+- 同 AppID 日班+夜班两个官方 bot 分别 `PUT /api/official/config` 均 200；
+- 两个 bot 的 `_adapters` 指向同一 adapter；
+- 11:59 只日班可发、12:00 只夜班可发，非当班 `official_off_shift`；
+- 第三个 bot 配到同一 AppID 的日班 → 409 `account_shift_conflict`（含 account/shift_id/existing_bot）；
+- 06:00–18:00 重叠班配到同一 AppID → 409 `shift_overlap`（含 account/shift_id/existing_bot）。
+
 ## 旧 role 记忆复制
 
 命令：
@@ -115,9 +139,10 @@ D:\Chatbot\staging\.venv\Scripts\python.exe -m pytest tests\test_shift_v2_memory
 | 冲突矩阵 | `conflict-matrix.txt` |
 | AC-S8 运行态路由 | `ac-s8.txt` |
 | AC-S9 官方单连接 | `ac-s9.txt` |
+| AC-S10 官方两班 configure | `ac-s10.txt` |
 | 旧记忆复制 | `memory-copy.txt` |
 | 健康检查 | `smoke-health.txt`（`/api/system/info` 200，mcp_endpoint=/mcp） |
-| 全量 pytest | `pytest.txt`（341 passed / 25 skipped） |
+| 全量 pytest | `pytest.txt`（343 passed / 25 skipped） |
 
 ### 冲突矩阵输出
 
@@ -134,7 +159,7 @@ RESULT: PASS
 ### pytest
 
 ```text
-341 passed, 25 skipped in 107.63s
+343 passed, 25 skipped in 93.02s
 ```
 
 ### staging 迁移结果
@@ -163,6 +188,6 @@ RESULT: PASS
 - **UI 未做**：新建向导班次步、班次页、账号覆盖时间线由阿构另开；本轮只交付后端契约与数据。
 - **真实 QQ 未验**：AC-S5 用固定时钟 + 隔离库验证调度器和审计；未在真实 SnowLuma 上等到 12:00 做线上切换。
 - **旧 `/api/roles/switch` 保留**：为兼容 v1.4.0 手动入口与现有测试，仍可在 bot 内改昵称/名片；新调度器不再调用它，也不再按时间换人格。是否在 v1.5.1 UI 下线该入口，需产品确认。
-- **`/api/official/config` 仍按 AppID 唯一**：`POST /api/bots` 已允许同 AppID 不同班次，OfficialRegistry 也已改为同 AppID 共用一个 adapter；但旧配置接口仍会拒绝给第二个 bot 配同一 AppID。若 UI 走 `/api/official/config` 建两班，需要下一轮放开该接口（不改连接模型）。
+- **`/api/official/config` 已允许同 AppID 非重叠两班，但必须传 `bot_id`**：多个 official bot 时不传仍返回 `bot_id_required`；UI 需要按当前 bot 传。真实 QQ 两班 WS 切换未在线上验证。
 - **201 契约**：`POST /api/bots` 从 200 改为 201（AC-S1 要求）；现有页面用 `response.ok`，已同步更新测试。
 - **全量测试中的发版用例偶发超时**：`test_child_survives_parent_exit_and_keeps_writing` 在并发跑全量时曾超时一次，单跑 5.96s 通过；最终全量 0 failed。与本改动无调用关系。

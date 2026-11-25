@@ -327,6 +327,114 @@ def test_official_app_id_can_take_two_non_overlapping_shifts(env):
     assert dup.json()["account"] == "app-100"
 
 
+def test_official_same_app_id_configure_both_shifts_and_route(env, monkeypatch):
+    client, app = env
+    day = create_shift_bot(
+        client,
+        name="官方配置日班",
+        account="app-100",
+        shift_id="day",
+        shift_start="00:00",
+        shift_end="12:00",
+        transport="official",
+    ).json()
+    night = create_shift_bot(
+        client,
+        name="官方配置夜班",
+        account="app-100",
+        shift_id="night",
+        shift_start="12:00",
+        shift_end="24:00",
+        transport="official",
+    ).json()
+
+    for bot in (day, night):
+        configured = client.put(
+            "/api/official/config",
+            json={
+                "bot_id": bot["id"],
+                "app_id": "app-100",
+                "secret": "secret-app-100",
+                "sandbox": False,
+            },
+        )
+        assert configured.status_code == 200, configured.text
+
+    registry = app.state.ctx.official
+    adapter = registry._adapters[day["id"]]
+    assert adapter is registry._adapters[night["id"]]
+
+    called: list[str] = []
+
+    async def fake_invoke(action, bot, args, *, command_id=None):
+        called.append(str(bot["id"]))
+        return {"ok": True, "sent": 0}
+
+    monkeypatch.setattr(adapter, "invoke", fake_invoke)
+    clock = {"now": datetime(2026, 11, 22, 11, 59)}
+    registry._now_fn = lambda: clock["now"]
+
+    async def check_routing():
+        await registry.invoke("message.send", day, {})
+        with pytest.raises(RuntimeError, match="official_off_shift"):
+            await registry.invoke("message.send", night, {})
+        clock["now"] = datetime(2026, 11, 22, 12, 0)
+        await registry.invoke("message.send", night, {})
+        with pytest.raises(RuntimeError, match="official_off_shift"):
+            await registry.invoke("message.send", day, {})
+
+    asyncio.run(check_routing())
+    assert called == [day["id"], night["id"]]
+
+
+def test_official_configure_same_shift_and_overlap_409(env):
+    client, _app = env
+    day = create_shift_bot(
+        client, name="官方日班基准", account="app-100", shift_id="day", transport="official"
+    ).json()
+    same = create_shift_bot(
+        client, name="官方日班冲突", account="app-other", shift_id="day", transport="official"
+    ).json()
+    overlap = create_shift_bot(
+        client,
+        name="官方重叠",
+        account="app-over",
+        shift_id="custom",
+        shift_start="06:00",
+        shift_end="18:00",
+        transport="official",
+    ).json()
+
+    conflict = client.put(
+        "/api/official/config",
+        json={
+            "bot_id": same["id"],
+            "app_id": "app-100",
+            "secret": "secret-app-100",
+            "sandbox": False,
+        },
+    )
+    assert conflict.status_code == 409, conflict.text
+    assert conflict.json()["code"] == "account_shift_conflict"
+    assert conflict.json()["account"] == "app-100"
+    assert conflict.json()["shift_id"] == "day"
+    assert conflict.json()["existing_bot"] == day["id"]
+
+    overlapped = client.put(
+        "/api/official/config",
+        json={
+            "bot_id": overlap["id"],
+            "app_id": "app-100",
+            "secret": "secret-app-100",
+            "sandbox": False,
+        },
+    )
+    assert overlapped.status_code == 409, overlapped.text
+    assert overlapped.json()["code"] == "shift_overlap"
+    assert overlapped.json()["account"] == "app-100"
+    assert overlapped.json()["existing_bot"] == day["id"]
+
+
 def test_shift_update_conflict_and_success(env):
     client, _app = env
     first = create_shift_bot(client, name="A", account="10001", shift_id="day").json()
