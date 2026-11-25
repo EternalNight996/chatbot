@@ -2,7 +2,7 @@
 
 - 日期：2026-11-26（UTC+8）
 - 分支 / worktree：`feat/r1-on-v151` / `D:\Chatbot\worktrees\r1-on-v151`
-- 代码 commit：`eea6d38 feat(v160): implement A-01/02/03 and A-08 backend` + `02a9605 fix(v160): honor persona humanize switch in reply path` + `2972c33 fix(v160): allow loopback admin on non-approval writes`
+- 代码 commit：`eea6d38 feat(v160): implement A-01/02/03 and A-08 backend` + `02a9605 fix(v160): honor persona humanize switch in reply path` + `2972c33 fix(v160): allow loopback admin on non-approval writes` + `f69ff4f feat(v160): expire group auth in background`
 - 文档 commit：`ff73d20 docs(v160): fix 0.55.5 db name and host_id definition`、`7ed675c docs(v160): clarify host-id is per deployment`
 - 未 push、未合并 staging；未改生产 `D:\Chatbot\app` / `D:\Chatbot\data\ccp.db` / 8787
 
@@ -34,7 +34,7 @@ D:\Chatbot\staging\.venv\Scripts\python.exe -m pytest -q `
 
 ```text
 ....................... [100%]
-23 passed in 11.98s
+23 passed in 11.65s
 ```
 
 - A-01：8 条（未授权静默、feature gate、过期静默、重复 409、bot_id 不可变、撤销停答、审批人取会话、字段读回）
@@ -45,7 +45,7 @@ D:\Chatbot\staging\.venv\Scripts\python.exe -m pytest -q `
 ## 全量
 
 ```text
-466 passed, 25 skipped in 104.56s (0:01:44)
+466 passed, 25 skipped in 108.65s (0:01:48)
 ```
 
 25 个 skip 是既有依赖外部分支/环境用例，未伪造通过。
