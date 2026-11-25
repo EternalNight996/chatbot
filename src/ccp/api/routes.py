@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import asyncio
 import hashlib
@@ -2705,9 +2705,18 @@ async def list_groups(
     # 兼容旧 group_channels 列表：auth-only 群也出现在默认 GET 里；
     # 两边同键时以旧运行参数行为准，避免重复行。
     if ctx.group_auth is not None and enabled == "":
+        auth_rows = await ctx.group_auth.list(bot_id=bot_id)
+        auth_map = {
+            (str(row.get("group_id")), str(row.get("bot_id"))): row for row in auth_rows
+        }
         existing = {(str(row.get("group_id")), str(row.get("bot_id"))) for row in items}
-        for row in await ctx.group_auth.list(bot_id=bot_id):
-            if (str(row.get("group_id")), str(row.get("bot_id"))) not in existing:
+        # auth 行优先，且带 owner/status/8 字段 + hourly/daily；旧运行参数行只在无 auth 时保留。
+        items = [
+            auth_map.get((str(row.get("group_id")), str(row.get("bot_id"))), row)
+            for row in items
+        ]
+        for key, row in auth_map.items():
+            if key not in existing:
                 items.append(row)
     return {"items": items, "total": len(items)}
 

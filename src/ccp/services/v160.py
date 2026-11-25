@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import time
@@ -79,6 +80,20 @@ def _features(raw: Any) -> list[str]:
     return out
 
 
+def _caps(body: dict) -> tuple[int, int] | None:
+    """读取并校验 hourly_cap/daily_cap；0 表示未设置。"""
+    if "hourly_cap" not in body and "daily_cap" not in body:
+        return None
+    try:
+        hourly = int(body.get("hourly_cap", 0) or 0)
+        daily = int(body.get("daily_cap", 0) or 0)
+    except (TypeError, ValueError):
+        raise V160Error("invalid_cap")
+    if hourly < 0 or hourly > 1000 or daily < 0 or daily > 10000:
+        raise V160Error("invalid_cap", hourly_cap=hourly, daily_cap=daily)
+    return hourly, daily
+
+
 def _public_auth(row: dict, *, now: int | None = None) -> dict:
     out = dict(row)
     out["allowed_features"] = _json(out.get("allowed_features"), [])
@@ -95,6 +110,31 @@ class GroupAuthService:
         self._db = db
         self._writer = writer
         self._compliance = compliance
+
+    async def _write_pair(
+        self,
+        auth_sql: str,
+        auth_params: list,
+        channel_sql: str | None = None,
+        channel_params: list | None = None,
+    ) -> None:
+        """group_auth 与 group_channels 同事务写；channel_sql 为空时只写 auth。"""
+
+        def apply() -> None:
+            conn = self._db.connect_write()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                conn.execute(auth_sql, auth_params)
+                if channel_sql:
+                    conn.execute(channel_sql, channel_params or [])
+                conn.commit()
+            except BaseException:
+                conn.rollback()
+                raise
+            finally:
+                conn.close()
+
+        await asyncio.to_thread(apply)
 
     async def _row(self, group_id: str, bot_id: str) -> dict | None:
         row = await self._db.query_one(
@@ -186,8 +226,9 @@ class GroupAuthService:
             raise V160Error("group_rules_required")
         features = _features(body.get("allowed_features"))
         expires_at = int(body.get("expires_at") or 0)
+        hourly_cap, daily_cap = _caps(body) or (5, 30)
         now = now_ms()
-        await self._writer.sql(
+        await self._write_pair(
             "INSERT INTO group_auth"
             " (group_id,bot_id,owner_id,status,allowed_features,expires_at,"
             "  approved_by,approved_at,approval_reason,revoked_by,revoked_at,"
@@ -197,8 +238,18 @@ class GroupAuthService:
                 group_id, bot_id, owner_id, status, json.dumps(features), expires_at,
                 None, None, body.get("approval_reason"), None, None, None, now, now,
             ],
+            "INSERT INTO group_channels"
+            " (group_id,bot_id,hourly_cap,daily_cap,created_at,updated_at)"
+            " VALUES (?,?,?,?,?,?)"
+            " ON CONFLICT(group_id,bot_id) DO UPDATE SET"
+            " hourly_cap=excluded.hourly_cap, daily_cap=excluded.daily_cap,"
+            " updated_at=excluded.updated_at",
+            [group_id, bot_id, hourly_cap, daily_cap, now, now],
         )
-        await self._event(group_id, bot_id, "create", actor, str(body.get("reason") or ""), {})
+        await self._event(
+            group_id, bot_id, "create", actor, str(body.get("reason") or ""),
+            {"to": status, "hourly_cap": hourly_cap, "daily_cap": daily_cap},
+        )
         return await self._row(group_id, bot_id) or {}
 
     async def update(self, group_id: str, bot_id: str, body: dict, *, actor: str = "loopback") -> dict:
@@ -212,12 +263,33 @@ class GroupAuthService:
             features = _features(body.get("allowed_features"))
         owner_id = str(body.get("owner_id") or row["owner_id"])
         expires_at = int(body.get("expires_at", row["expires_at"]) or 0)
-        await self._writer.sql(
+        caps = _caps(body)
+        now = now_ms()
+        channel_sql = None
+        channel_params = None
+        if caps is not None:
+            channel_sql = (
+                "INSERT INTO group_channels"
+                " (group_id,bot_id,hourly_cap,daily_cap,created_at,updated_at)"
+                " VALUES (?,?,?,?,?,?)"
+                " ON CONFLICT(group_id,bot_id) DO UPDATE SET"
+                " hourly_cap=excluded.hourly_cap, daily_cap=excluded.daily_cap,"
+                " updated_at=excluded.updated_at"
+            )
+            channel_params = [group_id, bot_id, caps[0], caps[1], now, now]
+        await self._write_pair(
             "UPDATE group_auth SET owner_id = ?, allowed_features = ?, expires_at = ?,"
             " updated_at = ? WHERE group_id = ? AND bot_id = ?",
-            [owner_id, json.dumps(features), expires_at, now_ms(), group_id, bot_id],
+            [owner_id, json.dumps(features), expires_at, now, group_id, bot_id],
+            channel_sql,
+            channel_params,
         )
-        await self._event(group_id, bot_id, "update", actor, str(body.get("reason") or ""), {})
+        detail = {"from": row["status"], "to": row["status"]}
+        if caps is not None:
+            detail.update({"hourly_cap": caps[0], "daily_cap": caps[1]})
+        await self._event(
+            group_id, bot_id, "update", actor, str(body.get("reason") or ""), detail
+        )
         return await self.get(group_id, bot_id) or {}
 
     async def transition(self, group_id: str, bot_id: str, action: str, body: dict, *, actor: str) -> dict:
@@ -225,10 +297,14 @@ class GroupAuthService:
         if row is None:
             raise V160Error("group_auth_not_found", 404)
         reason = str(body.get("reason") or "").strip()
+        from_status = row["status"]
+        to_status = from_status
+        detail: dict[str, Any] = {}
         now = now_ms()
         if action == "approve":
             if self._compliance is not None and not await self._compliance.has_rules(group_id, bot_id):
                 raise V160Error("group_rules_required")
+            to_status = "active"
             await self._writer.sql(
                 "UPDATE group_auth SET status='active', approved_by=?, approved_at=?,"
                 " approval_reason=?, revoked_by=NULL, revoked_at=NULL, revoke_reason=NULL,"
@@ -238,12 +314,14 @@ class GroupAuthService:
         elif action == "reject":
             if not reason:
                 raise V160Error("reason_required")
+            to_status = "rejected"
             await self._writer.sql(
                 "UPDATE group_auth SET status='rejected', updated_at=?, approval_reason=?"
                 " WHERE group_id=? AND bot_id=?",
                 [now, reason, group_id, bot_id],
             )
         elif action == "suspend":
+            to_status = "suspended"
             await self._writer.sql(
                 "UPDATE group_auth SET status='suspended', updated_at=?"
                 " WHERE group_id=? AND bot_id=?",
@@ -252,6 +330,7 @@ class GroupAuthService:
         elif action == "resume":
             if self._compliance is not None and not await self._compliance.has_rules(group_id, bot_id):
                 raise V160Error("group_rules_required")
+            to_status = "active"
             await self._writer.sql(
                 "UPDATE group_auth SET status='active', updated_at=?"
                 " WHERE group_id=? AND bot_id=?",
@@ -260,6 +339,7 @@ class GroupAuthService:
         elif action == "revoke":
             if not reason:
                 raise V160Error("reason_required")
+            to_status = "revoked"
             await self._writer.sql(
                 "UPDATE group_auth SET status='revoked', revoked_by=?, revoked_at=?,"
                 " revoke_reason=?, updated_at=? WHERE group_id=? AND bot_id=?",
@@ -267,12 +347,15 @@ class GroupAuthService:
             )
         elif action == "renew":
             expires_at = int(body.get("expires_at") or 0)
+            to_status = "active"
+            detail["expires_at"] = expires_at
             await self._writer.sql(
                 "UPDATE group_auth SET expires_at=?, status='active', updated_at=?"
                 " WHERE group_id=? AND bot_id=?",
                 [expires_at, now, group_id, bot_id],
             )
         elif action == "submit":
+            to_status = "pending"
             await self._writer.sql(
                 "UPDATE group_auth SET status='pending', updated_at=?"
                 " WHERE group_id=? AND bot_id=?",
@@ -289,6 +372,8 @@ class GroupAuthService:
                 [group_id, new_bot_id],
             ):
                 raise V160Error("group_bot_exists", 409)
+            to_status = "revoked"
+            detail.update({"from_bot": bot_id, "to_bot": new_bot_id})
             await self._writer.sql(
                 "UPDATE group_auth SET status='revoked', revoked_by=?, revoked_at=?,"
                 " revoke_reason=?, updated_at=? WHERE group_id=? AND bot_id=?",
@@ -303,7 +388,8 @@ class GroupAuthService:
             )
         else:
             raise V160Error("invalid_action")
-        await self._event(group_id, bot_id, action, actor, reason, {})
+        detail.update({"from": from_status, "to": to_status})
+        await self._event(group_id, bot_id, action, actor, reason, detail)
         return await self.get(group_id, bot_id) or {}
 
     async def events(self, group_id: str, bot_id: str, limit: int = 50) -> list[dict]:

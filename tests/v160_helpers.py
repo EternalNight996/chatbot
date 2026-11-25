@@ -54,17 +54,21 @@ def create_auth(
     owner: str = "owner-1",
     features: list[str] | None = None,
     expires_at: int = 0,
+    hourly_cap: int | None = None,
+    daily_cap: int | None = None,
 ) -> dict:
-    response = client.post(
-        "/api/groups",
-        json={
-            "group_id": group_id,
-            "bot_id": bot_id,
-            "owner_id": owner,
-            "allowed_features": features or ["reply"],
-            "expires_at": expires_at,
-        },
-    )
+    body = {
+        "group_id": group_id,
+        "bot_id": bot_id,
+        "owner_id": owner,
+        "allowed_features": features or ["reply"],
+        "expires_at": expires_at,
+    }
+    if hourly_cap is not None:
+        body["hourly_cap"] = hourly_cap
+    if daily_cap is not None:
+        body["daily_cap"] = daily_cap
+    response = client.post("/api/groups", json=body)
     assert response.status_code == 200, response.text
     return response.json()
 

@@ -191,6 +191,42 @@
 | POST | `.../rebind` | 旧行 revoked，新行 pending |
 | GET | `.../events` | 审批/变更时间线 |
 
+`POST /api/groups` / `PUT /api/groups/{group_id}/{bot_id}` 可带限额：
+
+```json
+{
+  "group_id": "111111",
+  "bot_id": "bot_x",
+  "owner_id": "owner-1",
+  "allowed_features": ["reply"],
+  "hourly_cap": 2,
+  "daily_cap": 10,
+  "expires_at": 0
+}
+```
+
+- `hourly_cap` 0–1000，`daily_cap` 0–10000；0 表示未设置，读回回落 5/30。
+- 写 auth 时同事务 upsert `group_channels`，保留已有 `proactive_enabled` / `recruit_enabled` / `persona_override` 等运行参数。
+- 非法值 → 400 `invalid_cap`。
+
+`GET .../events` 的 `detail`：
+
+```json
+{
+  "from": "pending",
+  "to": "active",
+  "from_bot": "bot_old",
+  "to_bot": "bot_new",
+  "hourly_cap": 2,
+  "daily_cap": 10,
+  "expires_at": 0
+}
+```
+
+- 所有状态迁移都有 `from`/`to`；`create` 只有 `to`。
+- `rebind` 额外 `from_bot`/`to_bot`；旧行 `revoked`，新行 `pending`，总行数 +1。
+- `update` 的 `from`/`to` 同为当前状态，附本次限额（若有）。
+
 审批 actor 缺失返回 401 `actor_required`。
 
 ## 4. A-08 合规基础

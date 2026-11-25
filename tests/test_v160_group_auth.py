@@ -133,6 +133,116 @@ def test_group_auth_list_limits_and_owner_filter(tmp_path, monkeypatch):
         assert filtered[0]["group_id"] == "111111"
 
 
+def test_group_create_persists_caps(tmp_path, monkeypatch):
+    with v160_client(tmp_path, monkeypatch) as (client, _app):
+        bot = make_bot(client)
+        create_auth(client, "111111", bot["id"], hourly_cap=2, daily_cap=10)
+        create_auth(client, "222222", bot["id"])
+        items = {
+            item["group_id"]: item for item in client.get("/api/groups").json()["items"]
+        }
+        assert items["111111"]["hourly_cap"] == 2
+        assert items["111111"]["daily_cap"] == 10
+        assert items["222222"]["hourly_cap"] == 5
+        assert items["222222"]["daily_cap"] == 30
+
+
+def test_group_update_persists_caps(tmp_path, monkeypatch):
+    with v160_client(tmp_path, monkeypatch) as (client, app):
+        bot = make_bot(client)
+        conn = sqlite3.connect(str(app.state.ctx.settings.db_path))
+        try:
+            conn.execute(
+                "INSERT INTO group_channels"
+                " (group_id,bot_id,name,enabled,shift,proactive_enabled,hourly_cap,"
+                "  daily_cap,recruit_enabled,persona_override,note,created_at,updated_at)"
+                " VALUES ('111111',?,'群',1,'',0,5,30,1,'群人设','keep',1,1)",
+                (bot["id"],),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+        create_auth(client, "111111", bot["id"], hourly_cap=2, daily_cap=10)
+        updated = client.put(
+            "/api/groups/111111/" + bot["id"],
+            headers=ACTOR,
+            json={"hourly_cap": 7, "daily_cap": 40},
+        )
+        assert updated.status_code == 200, updated.text
+        item = next(
+            row for row in client.get("/api/groups").json()["items"]
+            if row["group_id"] == "111111"
+        )
+        assert item["hourly_cap"] == 7
+        assert item["daily_cap"] == 40
+        assert item["owner_id"] == "owner-1"
+        assert item["status"] == "pending"
+        conn = sqlite3.connect(str(app.state.ctx.settings.db_path))
+        try:
+            channel = conn.execute(
+                "SELECT proactive_enabled,recruit_enabled,persona_override,hourly_cap,daily_cap"
+                " FROM group_channels WHERE group_id='111111' AND bot_id=?",
+                (bot["id"],),
+            ).fetchone()
+            auth = conn.execute(
+                "SELECT owner_id,status,allowed_features FROM group_auth"
+                " WHERE group_id='111111' AND bot_id=?",
+                (bot["id"],),
+            ).fetchone()
+        finally:
+            conn.close()
+        assert channel == (0, 1, "群人设", 7, 40)
+        assert auth[0] == "owner-1"
+        assert auth[1] == "pending"
+        assert json.loads(auth[2]) == ["reply"]
+
+
+def test_group_event_detail_from_to(tmp_path, monkeypatch):
+    with v160_client(tmp_path, monkeypatch) as (client, app):
+        bot = make_bot(client)
+        new_bot = make_bot(client, "新班次")
+        create_auth(client, "111111", bot["id"])
+        submitted = client.post(
+            f"/api/groups/111111/{bot['id']}/submit", headers=ACTOR, json={}
+        )
+        assert submitted.status_code == 200, submitted.text
+        approve(client, "111111", bot["id"])
+        revoked = client.post(
+            f"/api/groups/111111/{bot['id']}/revoke",
+            headers=ACTOR,
+            json={"reason": "换班"},
+        )
+        assert revoked.status_code == 200, revoked.text
+        rebound = client.post(
+            f"/api/groups/111111/{bot['id']}/rebind",
+            headers=ACTOR,
+            json={"new_bot_id": new_bot["id"], "reason": "换班"},
+        )
+        assert rebound.status_code == 200, rebound.text
+        events = {
+            item["action"]: item["detail"]
+            for item in client.get(
+                f"/api/groups/111111/{bot['id']}/events"
+            ).json()["items"]
+        }
+        assert events["create"]["to"] == "pending"
+        assert events["submit"] == {**events["submit"], "from": "pending", "to": "pending"}
+        assert events["approve"] == {**events["approve"], "from": "pending", "to": "active"}
+        assert events["revoke"] == {**events["revoke"], "from": "active", "to": "revoked"}
+        assert events["rebind"]["from"] == "revoked"
+        assert events["rebind"]["to"] == "revoked"
+        assert events["rebind"]["from_bot"] == bot["id"]
+        assert events["rebind"]["to_bot"] == new_bot["id"]
+        conn = sqlite3.connect(str(app.state.ctx.settings.db_path))
+        try:
+            count = conn.execute(
+                "SELECT COUNT(*) FROM group_auth WHERE group_id='111111'"
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        assert count == 2
+
+
 def test_group_auth_fields_readback(tmp_path, monkeypatch):
     with v160_client(tmp_path, monkeypatch) as (client, _app):
         bot = make_bot(client)
