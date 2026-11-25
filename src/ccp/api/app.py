@@ -587,6 +587,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async def groups_page() -> FileResponse:
             return FileResponse(settings.web_dir / "groups.html")
 
+        @app.get("/v160-admin", include_in_schema=False)
+        async def v160_admin_page() -> FileResponse:
+            return FileResponse(settings.web_dir / "v160-admin.html")
+
     mcp = build_mcp(lambda: app.state.ctx)
     app.state.mcp = mcp
     if settings.mcp_allowed_hosts == ["*"]:

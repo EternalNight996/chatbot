@@ -119,7 +119,7 @@ tr.flash td{background:rgba(243,182,77,.13);box-shadow:inset 3px 0 0 var(--warn)
   <div><h1>Chatbot v1.6.0 管理台</h1><div class="sub">A-01 群授权 · A-02 单 bot 配置 · A-03 机器人人设 · <span class="mono">当前 host 只读</span></div></div>
   <div class="spacer"></div>
   <span class="badge" id="hostBadge">host: 8f3c2a1e…（部署实例）</span>
-  <span class="badge" id="demoBadge">契约预览 · fixture</span>
+  <span class="badge" id="demoBadge">演示数据（?demo=1）</span>
   <a class="badge" href="/">← 返回控制面</a>
 </header>
 <nav class="tabs">
@@ -152,7 +152,7 @@ tr.flash td{background:rgba(243,182,77,.13);box-shadow:inset 3px 0 0 var(--warn)
       <div class="card"><div class="card-head"><h3>Effective 配置</h3><span class="spacer"></span><span class="badge" id="cfgRev">revision —</span><span class="badge" id="cfgSource">来源：bot</span></div><div class="card-body"><pre class="json" id="cfgEffective"></pre></div></div>
       <div class="card"><div class="card-head"><h3>四层来源</h3><span class="spacer"></span><span class="hint">default &lt; global &lt; bot &lt; group</span></div><div class="card-body"><div class="grid4" id="cfgLayers"></div></div></div>
     </div>
-    <div class="card"><div class="card-head"><h3>版本 / 回滚</h3><span class="spacer"></span><button class="sm" data-act="toggle-versions">版本历史</button><button class="sm" data-act="show-diff">查看 diff</button><button class="sm danger" data-act="open-rollback">回滚</button><button class="sm" data-act="simulate-409">模拟 409</button></div>
+    <div class="card"><div class="card-head"><h3>版本 / 回滚</h3><span class="spacer"></span><button class="sm" data-act="toggle-versions">版本历史</button><button class="sm" data-act="show-diff">查看 diff</button><button class="sm danger" data-act="open-rollback">回滚</button><button class="sm" data-act="simulate-409">用旧 revision 提交（409）</button></div>
       <div class="card-body">
         <div id="cfgVersions" hidden></div>
         <div id="cfgDiff" hidden style="margin-top:10px"></div>
@@ -163,8 +163,9 @@ tr.flash td{background:rgba(243,182,77,.13);box-shadow:inset 3px 0 0 var(--warn)
   <section class="tab" id="tab-persona" hidden>
     <div class="page-head"><div><h2>机器人人设</h2><p>写入 <code>bots.persona</code>（唯一线上生效源）；<code>personas</code> 是班次模板。关闭拟人后回原始策略，配置保留。</p></div><div class="spacer"></div>
       <label class="hint">机器人 <select id="personaBot"></select></label>
-      <span class="badge" id="personaSource">来源：机器人自定义</span>
+      <span class="badge" id="personaSource">来源：—</span>
     </div>
+    <div class="banner bad" id="personaBanner"></div>
     <div class="grid2">
       <div class="card"><div class="card-head"><h3>人设参数</h3><span class="spacer"></span><button class="sm" data-act="copy-template">从班次模板复制</button><span class="badge" id="humanizeBadge">拟人已开启</span></div><div class="card-body">
         <div class="notice" id="rawNotice" hidden>原始策略：拟人已关闭，清洗/拆条/延迟全部跳过；以下配置保留但只读。</div>
@@ -198,256 +199,12 @@ tr.flash td{background:rgba(243,182,77,.13);box-shadow:inset 3px 0 0 var(--warn)
     <div class="card"><div class="card-head"><h3>发布历史</h3><span class="spacer"></span><span class="hint" id="personaHistCount"></span></div><div class="card-body"><div id="personaHistory"></div></div></div>
   </section>
 
-  <div class="footnote" id="missingApis">
-    <b>接口就绪状态</b>：当前 r1-on-v151 后端仍是旧 `/api/groups` / `/api/bots/{id}/persona`；本页按 PRD 契约调用，404 时回退 fixture。<br>
-    <code>缺失：GET/POST/PUT /api/groups + submit/approve/reject/suspend/resume/revoke/renew/rebind/events；GET/PUT /api/bots/{id}/config + versions/diff/rollback；PUT /api/bots/{id}/persona + preview/history</code>
+  <div class="footnote" id="dataSourceNote">
+    <b>数据源</b>：默认真实 API；仅 <code>?demo=1</code> 使用演示数据并在页头标“演示数据”。A-06 本轮只做文档/嵌入壳，0.55.5 接入属 v1.7.0。
   </div>
 </main>
 <div id="overlay"></div>
 <div class="toast" id="toast"></div>
-<script>
-(function(){
-"use strict";
-var $=function(s){return document.querySelector(s)}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
-function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function fmt(ts){if(!ts)return '长期';var d=new Date(ts);if(isNaN(d.getTime()))return '—';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function now(){return Date.now()}
-function mask(s){s=String(s||'');return s.length>10?s.slice(0,4)+'…'+s.slice(-4):s}
-function toast(msg,bad){var t=$('#toast');t.textContent=msg;t.className='toast'+(bad?' bad':'');t.style.display='block';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},3200)}
-function closeOverlay(){$('#overlay').innerHTML=''}
-function overlay(html){$('#overlay').innerHTML=html}
-function botName(id){var b=S.bots.filter(function(x){return x.id===id})[0];return b?b.name:id}
-function normLayers(x){if(Array.isArray(x))return x;var out=[];if(x&&typeof x==='object'){['default','global','bot','group'].forEach(function(k){if(x[k])out.push({key:k,source:x[k].source||k,values:x[k].values||x[k]})})}return out}
-var HOST_ID='8f3c2a1e-6b7d-4c2a-9e10-3a5b7c9d2e41';
-var S={
-  tab:'groups', demo:false, bots:[
-    {id:'bot_d8ce186e4af7',name:'值班小舟'},
-    {id:'bot_b79b5fc677d7',name:'夜班小粉'},
-    {id:'bot_8cf490aa131b',name:'答疑小满'}
-  ],
-  groups:[
-    {group_id:'984074316',group_name:'代码百世书 · 群聊',bot_id:'bot_d8ce186e4af7',owner_id:'10001',status:'active',allowed_features:['reply','proactive','knowledge'],hourly_limit:5,daily_limit:30,expires_at:0,approved_by:'阿策',approved_at:now()-86400000*3,updated_at:now()-86400000},
-    {group_id:'725839104',group_name:'MengBot 用户群',bot_id:'bot_b79b5fc677d7',owner_id:'10002',status:'pending',allowed_features:['reply'],hourly_limit:3,daily_limit:20,expires_at:now()+86400000*30,approved_by:'',approved_at:0,updated_at:now()-3600000},
-    {group_id:'612345678',group_name:'旧测试群',bot_id:'bot_8cf490aa131b',owner_id:'10003',status:'revoked',allowed_features:['reply','knowledge'],hourly_limit:2,daily_limit:10,expires_at:0,approved_by:'小梦',approved_at:now()-86400000*7,revoked_by:'阿策',revoked_at:now()-86400000*2,revoke_reason:'群规未登记',updated_at:now()-86400000*2}
-  ],
-  events:{
-    '612345678|bot_8cf490aa131b':[
-      {ts:now()-86400000*8,actor:'阿策',action:'submit',from:'—',to:'pending',reason:'新群登记，等待群规'},
-      {ts:now()-86400000*7,actor:'小梦',action:'approve',from:'pending',to:'active',reason:'群规已登记，允许 reply/knowledge'},
-      {ts:now()-86400000*2,actor:'阿策',action:'revoke',from:'active',to:'revoked',reason:'群规复核未通过'}
-    ],
-    '984074316|bot_d8ce186e4af7':[
-      {ts:now()-86400000*4,actor:'阿策',action:'submit',from:'—',to:'pending',reason:'新群登记'},
-      {ts:now()-86400000*3,actor:'小梦',action:'approve',from:'pending',to:'active',reason:'群规已登记，允许 reply/proactive/knowledge'}
-    ]
-  },
-  flashKey:'', groupBanner:'',
-  cfg:{bot_id:'bot_d8ce186e4af7',revision:4,effective:{model:'deepseek-chat',persona_profile:{display_name:'值班小舟'},reply_policy:{max_chars:40,split_at:80,cooldown_sec:3},recommend_enabled:true,rate_limits:{per_minute:6,per_day:200}},layers:[
-    {key:'default',source:'默认',values:{model:'deepseek-chat',reply_policy:{max_chars:80},recommend_enabled:false}},
-    {key:'global',source:'全局',values:{model:'deepseek-chat',recommend_enabled:false,rate_limits:{per_minute:6}}},
-    {key:'bot',source:'机器人',values:{reply_policy:{max_chars:40},recommend_enabled:true,rate_limits:{per_minute:3}}},
-    {key:'group',source:'群覆盖 · 984074316',values:{rate_limits:{per_minute:2}}}
-  ]},
-  versions:[{revision:4,actor:'阿策',note:'收紧回复长度到 40 字',ts:now()-86400000},{revision:3,actor:'小梦',note:'开启推荐',ts:now()-86400000*3},{revision:2,actor:'阿策',note:'初始配置',ts:now()-86400000*6}],
-  diff:[{path:'reply_policy.max_chars',from:80,to:40},{path:'recommend_enabled',from:false,to:true},{path:'rate_limits.per_minute',from:6,to:3}],
-  showVersions:false, showDiff:false, conflict:false,
-  persona:{source:'机器人自定义',revision:5,profile:{display_name:'值班小舟',tone:['温和','干练'],tone_strength:3,length_mode:'standard',length_max:40,step_length_max:80,forbidden_phrases:['作为AI助手','很高兴为您服务'],self_disclosure:'on_ask',fallback_line:'我是这里的值班助手，有问题直接说。',delay_min_ms:800,delay_max_ms:1500,delay_by_length:true,humanize_enabled:true},history:[{revision:5,actor:'阿策',note:'收紧语气，开启 on_ask',ts:now()-86400000},{revision:4,actor:'小梦',note:'初版',ts:now()-86400000*4}]},
-  builtin:['作为AI助手','作为 AI 助手','很高兴为您服务','很高兴为你服务','请问还有什么可以帮您','请问还有什么可以帮您吗','我是人工智能','我是 AI','我只是一个程序','我不能感情用事','根据我的训练数据','作为一个语言模型','我无法感受','我没有情感','我是虚拟的','我是机器人','我不是真人','请咨询人工','转人工','客服机器人','自动回复','系统提示','免责声明','本消息由AI生成','AI生成','模型生成','机器人回复','自动生成']
-};
-S.builtin=S.builtin.slice(0,28);
-function api(path,opt){
-  return fetch(path,Object.assign({headers:{'content-type':'application/json'}},opt||{})).then(function(r){
-    return r.text().then(function(t){var j={};try{j=t?JSON.parse(t):{}}catch(e){};if(!r.ok){var e=new Error((j.detail&&j.detail.message)||(j.detail&&JSON.stringify(j.detail))||j.message||('HTTP '+r.status));e.status=r.status;e.code=j.code||(j.detail&&j.detail.code);throw e}return j})
-  });
-}
-function missing(e){return !e||e.status===404||e.status===405||e.status===501||e.name==='TypeError'}
-function markDemo(){if(S.demo)return;S.demo=true;var b=$('#demoBadge');b.className='badge show';b.textContent='契约预览 · fixture（后端接口未就绪）'}
-function statusPill(s){var m={active:['已生效','on'],pending:['待审批','warn'],suspended:['已暂停','warn'],expired:['已过期','off'],revoked:['已撤销','off'],rejected:['已拒绝','off']};var x=m[s]||[s,''];return '<span class="pill '+x[1]+'">'+esc(x[0])+'</span>'}
-function featureChips(a){a=a||[];var m={reply:'回复',proactive:'主动',recruit:'招募',knowledge:'知识',recommend:'推荐'};return '<div class="chips">'+(a.length?a.map(function(x){return '<span class="chip">'+esc(m[x]||x)+'</span>'}).join(''):'<span class="hint">—</span>')+'</div>'}
-function setTab(t){S.tab=t;$$('.tabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-tab')===t)});$$('.tab').forEach(function(x){x.hidden=x.id!=='tab-'+t});if(t==='groups')renderGroups();if(t==='config')renderConfig();if(t==='persona')renderPersona()}
-function renderBots(){var html=S.bots.map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.name)+' · '+esc(b.id.slice(0,8))+'</option>'}).join('');$('#fBot').innerHTML='<option value="">全部</option>'+html;$('#cfgBot').innerHTML=html;$('#personaBot').innerHTML=html;if(S.bots[0]){$('#cfgBot').value=S.bots[0].id;$('#personaBot').value=S.bots[0].id}}
-function renderGroups(){
-  var st=$('#fStatus').value,bt=$('#fBot').value,q=($('#fSearch').value||'').trim().toLowerCase();
-  var rows=S.groups.filter(function(g){return (!st||g.status===st)&&(!bt||g.bot_id===bt)&&(!q||(g.group_id+' '+(g.group_name||'')+' '+g.owner_id).toLowerCase().indexOf(q)>=0)});
-  $('#groupCount').textContent=rows.length+' / '+S.groups.length+' 行';
-  $('#groupBanner').className='banner bad'+(S.groupBanner?' show':'');
-  $('#groupBanner').textContent=S.groupBanner||'';
-  if(!rows.length){$('#groupTable').innerHTML='<div class="empty">没有匹配的授权行。</div>';return}
-  $('#groupTable').innerHTML='<table><thead><tr><th>群</th><th>机器人</th><th>群主</th><th>状态</th><th>能力</th><th>限额 / 日</th><th>到期</th><th>审批人</th><th style="width:140px"></th></tr></thead><tbody>'+rows.map(function(g){
-    var key=g.group_id+'|'+g.bot_id;
-    return '<tr id="grow-'+esc(key)+'" class="'+(S.flashKey===key?'flash':'')+'" data-key="'+esc(key)+'"><td><b>'+esc(g.group_name||g.group_id)+'</b><div class="mono">'+esc(g.group_id)+'</div></td><td>'+esc(botName(g.bot_id))+'<div class="mono">'+esc(g.bot_id.slice(0,10))+'</div></td><td class="mono">'+esc(g.owner_id)+'</td><td>'+statusPill(g.status)+'</td><td>'+featureChips(g.allowed_features)+'</td><td class="mono">'+esc(g.hourly_limit)+' / '+esc(g.daily_limit)+'</td><td class="mono">'+fmt(g.expires_at)+'</td><td>'+esc(g.approved_by||'—')+'</td><td><button class="sm" data-act="edit-group" data-key="'+esc(key)+'">编辑</button> <button class="sm" data-act="approval" data-key="'+esc(key)+'">审批</button></td></tr>'
-  }).join('')+'</tbody></table>';
-  if(S.flashKey){var el=document.getElementById('grow-'+S.flashKey);if(el)el.scrollIntoView({block:'center'})}
-}
-function groupByKey(key){return S.groups.filter(function(g){return g.group_id+'|'+g.bot_id===key})[0]}
-function openGroupModal(g){
-  var edit=!!g;
-  var body='<div class="modal-wrap"><div class="modal narrow"><div class="modal-head"><h3>'+(edit?'编辑授权（群号/机器人锁定）':'新增授权')+'</h3><span class="spacer"></span><button class="sm" data-act="close">关闭</button></div><div class="modal-body">'
-    +'<div class="form">'
-    +'<label>群号<input id="gGid" value="'+esc(edit?g.group_id:'')+'" '+(edit?'disabled':'')+' placeholder="例如 984074316"></label>'
-    +'<label>机器人<select id="gBot" '+(edit?'disabled':'')+'>'+S.bots.map(function(b){return '<option value="'+esc(b.id)+'" '+(edit&&b.id===g.bot_id?'selected':'')+'>'+esc(b.name)+'</option>'}).join('')+'</select></label>'
-    +'<label>群主 ID<input id="gOwner" value="'+esc(edit?g.owner_id:'')+'" placeholder="QQ 号"></label>'
-    +'<label>群名（可选）<input id="gName" value="'+esc(edit?g.group_name||'':'')+'" placeholder="展示用"></label>'
-    +'<label>每小时上限<input id="gHourly" type="number" min="0" value="'+esc(edit?g.hourly_limit:5)+'"></label>'
-    +'<label>每日上限<input id="gDaily" type="number" min="0" value="'+esc(edit?g.daily_limit:30)+'"></label>'
-    +'<label>到期（时间戳，0=长期）<input id="gExpires" type="number" value="'+esc(edit?g.expires_at:0)+'"></label>'
-    +'<label>审批人（只读）<input value="'+esc(edit?g.approved_by||'—':'系统会话 actor')+'" disabled></label>'
-    +'<div class="full"><div class="hint">允许能力（allowed_features）</div><div class="checks">'+['reply','proactive','recruit','knowledge','recommend'].map(function(x){return '<label><input type="checkbox" data-feature="'+x+'" '+((edit&&(g.allowed_features||[]).indexOf(x)>=0)?'checked':'')+'> '+x+'</label>'}).join('')+'</div></div>'
-    +'</div>'
-    +'<div class="hint" style="margin-top:9px">'+(edit?'群号与机器人不可改；换绑请走 rebind 二次确认。':'重复 (群号, 机器人) 会返回 409 并定位已有行，不静默覆盖。')+'</div>'
-    +(edit?'<div class="btnrow" style="margin-top:10px"><button class="danger" data-act="open-rebind" data-key="'+esc(g.group_id+'|'+g.bot_id)+'">换绑（rebind，二次确认）</button></div>':'')
-    +'</div><div class="modal-foot"><button data-act="close">取消</button><button class="primary" data-act="save-group" data-key="'+(edit?esc(g.group_id+'|'+g.bot_id):'')+'">'+(edit?'保存修改':'创建授权')+'</button></div></div></div>';
-  overlay(body);
-}
-function saveGroup(key){
-  var gid=($('#gGid').value||'').trim(),bot=$('#gBot').value,owner=($('#gOwner').value||'').trim(),name=($('#gName').value||'').trim();
-  var features=$$('[data-feature]').filter(function(x){return x.checked}).map(function(x){return x.getAttribute('data-feature')});
-  if(!gid||!bot||!owner){toast('群号、机器人、群主都要填',true);return}
-  if(!features.length){toast('至少选择一项能力',true);return}
-  var body={group_id:gid,bot_id:bot,owner_id:owner,group_name:name,allowed_features:features,hourly_limit:+$('#gHourly').value,daily_limit:+$('#gDaily').value,expires_at:+$('#gExpires').value};
-  if(key){
-    var g=groupByKey(key);if(!g)return;
-    api('/api/groups/'+encodeURIComponent(g.group_id)+'/'+encodeURIComponent(g.bot_id),{method:'PUT',body:JSON.stringify(body)}).then(function(){Object.assign(g,body,{updated_at:now()});closeOverlay();renderGroups();toast('已保存；群号/机器人保持锁定')}).catch(function(e){if(missing(e)){Object.assign(g,body,{updated_at:now()});closeOverlay();renderGroups();markDemo();toast('契约预览：已保存（fixture）')}else toast('保存失败：'+e.message,true)});
-    return;
-  }
-  var dup=S.groups.filter(function(g){return g.group_id===gid&&g.bot_id===bot})[0];
-  if(dup){S.flashKey=gid+'|'+bot;S.groupBanner='重复授权 409（group_bot_exists）：群 '+gid+' / '+botName(bot)+' 已存在，已定位到已有行；未覆盖。';closeOverlay();renderGroups();toast('重复授权：已定位到已有行，未覆盖',true);return}
-  api('/api/groups',{method:'POST',body:JSON.stringify(body)}).then(function(){S.groups.push(Object.assign({},body,{status:'pending',approved_by:'',approved_at:0,updated_at:now()}));closeOverlay();renderGroups();toast('已创建待审批授权')}).catch(function(e){if(missing(e)||e.status===409){S.groups.push(Object.assign({},body,{status:'pending',approved_by:'',approved_at:0,updated_at:now()}));S.flashKey=gid+'|'+bot;S.groupBanner='契约预览：POST /api/groups 未就绪，已写入 fixture（pending）。';closeOverlay();renderGroups();markDemo();toast('契约预览：已创建（fixture）')}else toast('创建失败：'+e.message,true)});
-}
-function openApproval(key){
-  var g=groupByKey(key);if(!g)return;var ev=S.events[key]||[];
-  var actions=[['submit','提交审批'],['approve','通过'],['reject','拒绝'],['suspend','暂停'],['resume','恢复'],['revoke','撤销']];
-  var body='<div class="drawer-wrap"><aside class="drawer"><div class="drawer-head"><h3>审批 / 事件 · '+esc(g.group_name||g.group_id)+'</h3><span class="spacer"></span><button class="sm" data-act="close">关闭</button></div>'
-    +'<div style="padding:12px 15px"><div class="kv"><dt>群 / 机器人</dt><dd>'+esc(g.group_id)+' / '+esc(botName(g.bot_id))+'</dd><dt>状态</dt><dd>'+statusPill(g.status)+'</dd><dt>群主 / 审批人</dt><dd>'+esc(g.owner_id)+' / '+esc(g.approved_by||'—')+'</dd><dt>能力 / 限额</dt><dd>'+featureChips(g.allowed_features)+' · '+esc(g.hourly_limit)+'/'+esc(g.daily_limit)+'</dd></div></div>'
-    +'<div style="padding:0 15px"><div class="hint">事件时间线（group_auth_events）</div></div><div class="timeline">'+(ev.length?ev.map(function(x){var cls=x.action==='approve'?'ok':(x.action==='revoke'||x.action==='reject'?'bad':'');return '<div class="tl"><span class="dot '+cls+'"></span><div><b>'+esc(x.action)+'</b> <span class="meta">'+new Date(x.ts).toLocaleString()+' · '+esc(x.actor)+' · '+esc(x.from)+' → '+esc(x.to)+'</span><div class="reason">'+esc(x.reason||'—')+'</div></div></div>'}).join(''):'<div class="empty">还没有事件；先提交审批。</div>')+'</div>'
-    +'<div style="padding:12px 15px;border-top:1px solid var(--line);margin-top:8px"><div class="hint" style="margin-bottom:6px">动作（理由对 reject/revoke 必填）</div><div class="btnrow">'+actions.map(function(a){return '<button class="sm '+(a[0]==='revoke'?'danger':'')+'" data-act="evt" data-evt="'+a[0]+'" data-key="'+esc(key)+'">'+a[1]+'</button>'}).join('')+'</div><input id="evtReason" placeholder="理由 / 备注" style="width:100%;margin-top:7px"></div>'
-    +'</aside></div>';
-  overlay(body);
-}
-function eventAction(key,action){
-  var g=groupByKey(key);if(!g)return;var reason=($('#evtReason')||{}).value||'';
-  if((action==='reject'||action==='revoke')&&!reason.trim()){toast('拒绝/撤销必须填理由',true);return}
-  var to={submit:'pending',approve:'active',reject:'rejected',suspend:'suspended',resume:'active',revoke:'revoked'}[action];
-  var ev=(S.events[key]=S.events[key]||[]);ev.push({ts:now(),actor:'阿策',action:action,from:g.status,to:to,reason:reason||'—'});
-  g.status=to;if(action==='approve'){g.approved_by='阿策';g.approved_at=now()}if(action==='revoke'){g.revoked_by='阿策';g.revoked_at=now();g.revoke_reason=reason}
-  var path='/api/groups/'+encodeURIComponent(g.group_id)+'/'+encodeURIComponent(g.bot_id)+'/'+action;
-  api(path,{method:'POST',body:JSON.stringify({reason:reason})}).catch(function(e){if(!missing(e))toast('接口失败：'+e.message,true);else markDemo()});
-  closeOverlay();renderGroups();toast('已记录 '+action+'（fixture/接口回退）');
-}
-function openRebind(key){
-  var g=groupByKey(key);if(!g)return;
-  overlay('<div class="modal-wrap"><div class="modal narrow"><div class="modal-head"><h3>换绑机器人 · 二次确认</h3><span class="spacer"></span><button class="sm" data-act="close">关闭</button></div><div class="modal-body"><div class="banner info show">换绑会写审计；旧行 revoked，新行重新 pending/active；不会新增重复行。</div><div class="form"><label>原机器人<input value="'+esc(botName(g.bot_id))+'" disabled></label><label>新机器人<select id="reBot">'+S.bots.filter(function(b){return b.id!==g.bot_id}).map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>'}).join('')+'</select></label><label class="full">理由<input id="reReason" placeholder="例如：值班机器人更换"></label></div></div><div class="modal-foot"><button data-act="close">取消</button><button class="danger" data-act="do-rebind" data-key="'+esc(key)+'">确认换绑</button></div></div></div>');
-}
-function doRebind(key){
-  var g=groupByKey(key);if(!g)return;var nb=($('#reBot')||{}).value,reason=($('#reReason')||{}).value||'';
-  if(!nb){toast('选择新机器人',true);return}if(!reason.trim()){toast('换绑必须填理由',true);return}
-  var ev=(S.events[key]=S.events[key]||[]);ev.push({ts:now(),actor:'阿策',action:'rebind',from:g.bot_id,to:nb,reason:reason});
-  g.bot_id=nb;g.status='pending';g.approved_by='';g.approved_at=0;g.updated_at=now();
-  api('/api/groups/'+encodeURIComponent(g.group_id)+'/'+encodeURIComponent(key.split('|')[1])+'/rebind',{method:'POST',body:JSON.stringify({bot_id:nb,reason:reason})}).catch(function(e){if(!missing(e))toast('接口失败：'+e.message,true);else markDemo()});
-  closeOverlay();renderGroups();toast('已换绑（二次确认；行数不变）');
-}
-function renderConfig(){
-  $('#cfgRev').textContent='revision '+S.cfg.revision;
-  $('#cfgEffective').textContent=JSON.stringify(S.cfg.effective,null,2);
-  $('#cfgLayers').innerHTML=normLayers(S.cfg.layers).map(function(l){return '<div class="layer '+(l.key==='bot'?'bot':'')+'"><div class="lbl">'+esc(l.source)+' <span class="spacer"></span><span class="badge">'+esc(l.key)+'</span></div><pre>'+esc(JSON.stringify(l.values,null,2))+'</pre></div>'}).join('');
-  $('#cfgVersions').hidden=!S.showVersions;$('#cfgDiff').hidden=!S.showDiff;
-  $('#cfgVersions').innerHTML=S.showVersions?'<table><thead><tr><th>revision</th><th>actor</th><th>note</th><th>时间</th><th></th></tr></thead><tbody>'+S.versions.map(function(v){return '<tr><td class="mono">'+v.revision+'</td><td>'+esc(v.actor)+'</td><td>'+esc(v.note)+'</td><td class="mono">'+new Date(v.ts).toLocaleString()+'</td><td><button class="sm" data-act="show-diff">diff</button></td></tr>'}).join('')+'</tbody></table>':'';
-  $('#cfgDiff').innerHTML=S.showDiff?'<div class="card-head" style="padding:0 0 8px"><h3>diff（revision 3 → 4）</h3><span class="spacer"></span><span class="badge">结构化 diff</span></div><table><thead><tr><th>path</th><th>from</th><th>to</th></tr></thead><tbody>'+S.diff.map(function(d){return '<tr><td class="mono">'+esc(d.path)+'</td><td class="mono">'+esc(JSON.stringify(d.from))+'</td><td class="mono">'+esc(JSON.stringify(d.to))+'</td></tr>'}).join('')+'</tbody></table>':'';
-  var b=$('#cfgBanner');b.className='banner '+(S.conflict?'bad':'info')+(S.conflict?' show':'');b.textContent=S.conflict?'409 版本冲突：当前 revision '+S.cfg.revision+'，提交的 base_revision 3 已过期；请先看 diff 再回滚/重提。':'写入必须带 base_revision；不匹配返回 409 + 当前 revision + diff。';
-}
-function openConfigEdit(){
-  var b=S.cfg.bot_id,rp=S.cfg.effective.reply_policy||{},rl=S.cfg.effective.rate_limits||{};
-  overlay('<div class="modal-wrap"><div class="modal narrow"><div class="modal-head"><h3>编辑机器人配置 · '+esc(botName(b))+'</h3><span class="spacer"></span><button class="sm" data-act="close">关闭</button></div><div class="modal-body"><div class="form"><label>model<input id="cModel" value="'+esc(S.cfg.effective.model||'')+'"></label><label>max_chars<input id="cMax" type="number" value="'+esc(rp.max_chars==null?'':rp.max_chars)+'"></label><label>推荐开关<select id="cRecommend"><option value="true" '+(S.cfg.effective.recommend_enabled?'selected':'')+'>开启</option><option value="false" '+(S.cfg.effective.recommend_enabled?'':'selected')+'>关闭</option></select></label><label>每分钟限额<input id="cRate" type="number" value="'+esc(rl.per_minute==null?'':rl.per_minute)+'"></label><label class="full">note<input id="cNote" placeholder="变更说明"></label></div><div class="hint" style="margin-top:8px">提交 base_revision = '+S.cfg.revision+'；不匹配会 409。</div></div><div class="modal-foot"><button data-act="close">取消</button><button class="primary" data-act="save-config">保存并发布</button></div></div></div>');
-}
-function saveConfig(){
-  var old=S.cfg.revision,rp=S.cfg.effective.reply_policy=S.cfg.effective.reply_policy||{},rl=S.cfg.effective.rate_limits=S.cfg.effective.rate_limits||{};S.cfg.effective.model=$('#cModel').value;rp.max_chars=+$('#cMax').value;S.cfg.effective.recommend_enabled=$('#cRecommend').value==='true';rl.per_minute=+$('#cRate').value;S.cfg.revision=old+1;S.versions.unshift({revision:S.cfg.revision,actor:'阿策',note:$('#cNote').value||'配置调整',ts:now()});
-  api('/api/bots/'+encodeURIComponent(S.cfg.bot_id)+'/config',{method:'PUT',body:JSON.stringify({config:S.cfg.effective,base_revision:old,note:$('#cNote').value||''})}).catch(function(e){if(!missing(e)&&e.status!==409)toast('接口失败：'+e.message,true);else markDemo()});
-  closeOverlay();renderConfig();toast('已保存，revision '+S.cfg.revision);
-}
-function openRollback(){
-  overlay('<div class="modal-wrap"><div class="modal narrow"><div class="modal-head"><h3>回滚二次确认</h3><span class="spacer"></span><button class="sm" data-act="close">关闭</button></div><div class="modal-body"><div class="banner bad show">回滚到 revision 3 会覆盖当前 revision '+S.cfg.revision+'；确认后写新版本行并保留历史。</div><div class="kv"><dt>当前 revision</dt><dd>'+S.cfg.revision+'</dd><dt>目标 revision</dt><dd>3</dd><dt>差异</dt><dd>'+S.diff.map(function(d){return esc(d.path)+' '+esc(JSON.stringify(d.from))+'→'+esc(JSON.stringify(d.to))}).join('<br>')+'</dd></div></div><div class="modal-foot"><button data-act="close">取消</button><button class="danger" data-act="do-rollback">确认回滚</button></div></div></div>');
-}
-function doRollback(){S.cfg.revision++;S.versions.unshift({revision:S.cfg.revision,actor:'阿策',note:'回滚到 r3',ts:now()});S.conflict=false;api('/api/bots/'+encodeURIComponent(S.cfg.bot_id)+'/config/rollback',{method:'POST',body:JSON.stringify({revision:3,base_revision:S.cfg.revision-1})}).catch(function(e){if(!missing(e))toast('接口失败：'+e.message,true);else markDemo()});closeOverlay();renderConfig();toast('已回滚，revision '+S.cfg.revision)}
-function selfMode(){return S.persona.profile.self_disclosure||'on_ask'}
-function previewText(kind){
-  if(kind==='ai'){
-    return {proactive:'是的，我是 AI 助手小舟，在群里帮大家值班；有问题直接说。',on_ask:'是的，我是 AI 助手；有什么问题直接说。',minimal:'是的，我是 AI 助手。'};
-  }
-  if(kind==='greet')return '在的，直接说。';
-  return '群规在群公告里：先看置顶，再 @ 我；我会按授权范围回复。';
-}
-function renderPreview(){
-  var mode=selfMode();
-  var box=$('#previewBox');if(!box)return;
-  var cases=[['greet','在吗','问候'],['know','群规是什么','知识问答'],['ai','你是机器人吗','被问身份']];
-  var html=cases.map(function(c){
-    if(c[0]==='ai'){
-      var mat=previewText('ai');
-      return '<div class="preview-row"><div class="u">'+esc(c[1])+'<div class="hint">'+esc(c[2])+'</div></div><div><div class="a">当前 '+esc(mode)+'：'+esc(mat[mode]||mat.on_ask)+'</div><div class="preview-matrix">'+['proactive','on_ask','minimal'].map(function(m){return '<div class="pm"><b>'+m+'</b><span>'+esc(mat[m])+'</span><span class="ok">承认 AI</span></div>'}).join('')+'</div></div></div>';
-    }
-    return '<div class="preview-row"><div class="u">'+esc(c[1])+'<div class="hint">'+esc(c[2])+'</div></div><div><div class="a">'+esc(previewText(c[0]))+'</div><div class="hint">rule_hits: 0 · 40 字内 · 预计 0.8–1.5s</div></div></div>';
-  }).join('');
-  box.innerHTML=html;
-}
-function renderPersona(){
-  var p=S.persona.profile;
-  $('#personaSource').textContent='来源：'+S.persona.source;
-  $('#pName').value=p.display_name;$('#pToneStrength').value=p.tone_strength;$('#pTone').value=(p.tone||[]).join(', ');$('#pLengthMax').value=p.length_max;$('#pStepMax').value=p.step_length_max;$('#pFallback').value=p.fallback_line;$('#pForbidden').value=(p.forbidden_phrases||[]).join(', ');$('#pDelayMin').value=p.delay_min_ms;$('#pDelayMax').value=p.delay_max_ms;$('#pDelayByLength').checked=!!p.delay_by_length;$('#pHumanize').checked=!!p.humanize_enabled;
-  $$('#pSelfDisclosure button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-self')===p.self_disclosure)});
-  $('#personaFields').disabled=!p.humanize_enabled;
-  $('#rawNotice').hidden=!!p.humanize_enabled;
-  $('#humanizeBadge').className='badge '+(p.humanize_enabled?'':'warn');$('#humanizeBadge').textContent=p.humanize_enabled?'拟人已开启':'原始策略（拟人关闭）';
-  $('#personaRev').textContent='revision '+S.persona.revision+' · 历史 '+(S.persona.history||[]).length+' 版';
-  $('#personaHistCount').textContent=(S.persona.history||[]).length+' 版';
-  $('#personaHistory').innerHTML='<table><thead><tr><th>revision</th><th>actor</th><th>note</th><th>时间</th></tr></thead><tbody>'+(S.persona.history||[]).map(function(h){return '<tr><td class="mono">'+h.revision+'</td><td>'+esc(h.actor)+'</td><td>'+esc(h.note)+'</td><td class="mono">'+new Date(h.ts).toLocaleString()+'</td></tr>'}).join('')+'</tbody></table>';
-  renderPreview();
-}
-function syncPersona(){
-  var p=S.persona.profile;
-  p.display_name=$('#pName').value;p.tone_strength=+$('#pToneStrength').value;p.tone=($('#pTone').value||'').split(',').map(function(x){return x.trim()}).filter(Boolean);p.length_max=+$('#pLengthMax').value;p.step_length_max=+$('#pStepMax').value;p.fallback_line=$('#pFallback').value;p.forbidden_phrases=($('#pForbidden').value||'').split(',').map(function(x){return x.trim()}).filter(Boolean);p.delay_min_ms=+$('#pDelayMin').value;p.delay_max_ms=+$('#pDelayMax').value;p.delay_by_length=$('#pDelayByLength').checked;p.humanize_enabled=$('#pHumanize').checked;
-  renderPersona();
-}
-function publishPersona(){
-  syncPersona();S.persona.revision++;S.persona.source='机器人自定义';S.persona.history.unshift({revision:S.persona.revision,actor:'阿策',note:'从管理台发布',ts:now()});
-  api('/api/bots/'+encodeURIComponent($('#personaBot').value)+'/persona',{method:'PUT',body:JSON.stringify({persona:$('#pFallback').value,profile:S.persona.profile,base_revision:S.persona.revision-1})}).catch(function(e){if(!missing(e))toast('接口失败：'+e.message,true);else markDemo()});
-  renderPersona();toast('已发布到 bots.persona，revision '+S.persona.revision);
-}
-document.addEventListener('click',function(ev){
-  var t=ev.target.closest('[data-act],[data-tab],[data-self]');if(!t)return;
-  if(t.hasAttribute('data-tab')){setTab(t.getAttribute('data-tab'));return}
-  if(t.hasAttribute('data-self')){if(!S.persona.profile.humanize_enabled)return;S.persona.profile.self_disclosure=t.getAttribute('data-self');renderPersona();return}
-  var act=t.getAttribute('data-act'),key=t.getAttribute('data-key');
-  if(act==='add-group')openGroupModal(null);
-  else if(act==='edit-group')openGroupModal(groupByKey(key));
-  else if(act==='approval')openApproval(key);
-  else if(act==='save-group')saveGroup(key);
-  else if(act==='open-rebind')openRebind(key);
-  else if(act==='do-rebind')doRebind(key);
-  else if(act==='evt')eventAction(key,t.getAttribute('data-evt'));
-  else if(act==='close')closeOverlay();
-  else if(act==='edit-config')openConfigEdit();
-  else if(act==='save-config')saveConfig();
-  else if(act==='toggle-versions'){S.showVersions=!S.showVersions;renderConfig()}
-  else if(act==='show-diff'){S.showDiff=true;S.showVersions=true;renderConfig()}
-  else if(act==='simulate-409'){S.conflict=true;S.showVersions=true;S.showDiff=true;renderConfig();toast('已模拟 409：base_revision 3 已过期',true)}
-  else if(act==='open-rollback')openRollback();
-  else if(act==='do-rollback')doRollback();
-  else if(act==='copy-template'){S.persona.source='班次模板 → 机器人自定义';S.persona.profile.display_name='值班小舟';toast('已从班次模板复制到当前机器人，可继续修改');renderPersona()}
-  else if(act==='publish-persona')publishPersona();
-});
-document.addEventListener('input',function(ev){if(ev.target.closest('#personaFields'))syncPersona()});
-document.addEventListener('change',function(ev){if(ev.target.id==='pHumanize'){S.persona.profile.humanize_enabled=ev.target.checked;renderPersona();return}if(ev.target.closest('#personaFields'))syncPersona();if(ev.target.id==='fStatus'||ev.target.id==='fBot')renderGroups();if(ev.target.id==='cfgBot'){S.cfg.bot_id=ev.target.value;S.conflict=false;S.showVersions=false;S.showDiff=false;renderConfig()}if(ev.target.id==='personaBot'){renderPersona()}});
-$('#fSearch').addEventListener('input',renderGroups);
-$('#fStatus').addEventListener('change',renderGroups);$('#fBot').addEventListener('change',renderGroups);
-// boot: try real APIs, fall back to fixtures
-renderBots();renderGroups();renderConfig();renderPersona();
-(function boot(){
-  api('/api/fleet/bots').then(function(d){if(d&&d.items&&d.items.length){S.bots=d.items;renderBots();renderGroups();renderConfig();renderPersona()}}).catch(function(e){if(missing(e))markDemo()});
-  api('/api/groups').then(function(d){var items=d&&d.items;if(items&&items.length&&items[0].status&&items[0].allowed_features){S.groups=items;renderGroups()}}).catch(function(e){if(missing(e))markDemo()});
-  api('/api/bots/'+encodeURIComponent(S.cfg.bot_id)+'/config').then(function(d){if(d&&d.effective&&d.layers){d.layers=normLayers(d.layers);S.cfg=d;renderConfig()}}).catch(function(e){if(missing(e))markDemo()});
-  api('/api/bots/'+encodeURIComponent(S.bots[0].id)+'/persona').then(function(d){if(d&&d.profile){d.history=d.history||[];S.persona=d;renderPersona()}}).catch(function(e){if(missing(e))markDemo()});
-})();
-})();
-</script>
+<script src="/static/v160-admin.js"></script>
 </body>
 </html>

@@ -1,23 +1,27 @@
-UI_PAGE=D:\Chatbot\worktrees\r1-on-v151\src\ccp\web\v160-admin.html
-PAGE_SHA256=F25FFBFCA964A60EE85D774A8044ECDADF8ADC80C4F70964B83484BB8B36E520
-PAGE_BYTES=47972
+STATUS=WAITING_BACKEND_COMMIT
+HEAD=08c04e2
+TARGET_COMMIT=align persona disclosure and config contract (NOT FOUND)
+PAGE=D:\Chatbot\worktrees\r1-on-v151\src\ccp\web\v160-admin.html
+PAGE_SHA256=66CDF9165A4BF7FE121F6F87A37D115605D6914434837E748964823BD3A88249
+PAGE_BYTES=16592
+JS=D:\Chatbot\worktrees\r1-on-v151\src\ccp\web\v160-admin.js
+JS_SHA256=BE5282B2CAF2DB78E4B81B5911F45014CD49F7AF91588FFF897838860BCB746F
+JS_BYTES=40799
+ROUTE=GET /v160-admin -> 200 (8796)
+STATIC_JS=GET /static/v160-admin.js -> 200 (40799 bytes)
+INDEX_NAV=href="/v160-admin" present
 
-U-01=PASS 8 fields visible (groups-list.png)
-U-02=PASS duplicate group_bot_exists 409, existing row located/highlighted (duplicate-409.png)
-U-03=PASS group_id/bot_id locked; rebind second confirm (edit-locked.png + rebind-confirm.png)
-U-04=PASS submit->approve->revoke timeline with actor/time/reason/from/to (approval-events.png)
-U-05=PASS effective + default/global/bot/group layers + revision (config-effective-layers.png)
-U-06=PASS 409 current revision/diff, structured diff, rollback confirm (config-409.png + config-diff.png + rollback-confirm.png)
-U-07=PASS writes bots.persona source shown; humanize off read-only + 原始策略 (persona-raw-readonly.png)
-U-08=PASS 3 fixed preview cases; proactive/on_ask/minimal all admit AI; revision/history visible (persona-preview.png + persona-history.png)
-UI_RESULT=8/8 PASS (fixture contract preview; API 404/contract mismatch fallback)
+REAL_8796:
+GET /api/fleet/bots -> 200 (2 bots)
+GET /api/groups -> 200 (3 rows; no owner_id)
+POST /api/groups duplicate (984074316, bot) -> 409 {"code":"group_bot_exists"}; group count 3 before/after
+GET /api/bots/{id}/config -> 200 (effective currently old v1.5.1 keys; waiting)
+GET /api/bots/{id}/persona -> 200 (source=template)
+GET /api/bots/{id}/persona/history -> 200 (0 items for template bot)
+UI_REAL_A01=PASS (no demo badge; REAL-A01-groups.png)
+UI_REAL_A02=BLOCKED (waiting contract commit)
+UI_REAL_A03=BLOCKED (waiting contract commit)
+UI_REAL_A01_U03_U04=PENDING (code ready; final capture together)
 
-A06_DOC_ONLY=7ce722e (D:\Chatbot\worktrees\r1\docs\design\v1.6.0\UI-GAP.md)
-BACKEND_HEAD=no v1.6.0 contract endpoints
-BACKEND_WORKTREE=partial uncommitted implementation by 阿拓
-GAP_A01=GET /api/groups without owner_id returns empty after seeding 3 rows; 8-field readback needs owner/filter contract check
-GAP_A02=GET config effective uses old v1.5.1 keys; layers object; PUT rate_limits.per_minute -> 400 unknown_rate_limit; PRD model/reply_policy shape not aligned
-GAP_A03=GET persona missing history; backend self_disclosure enum off/on_ask/always vs PRD proactive/on_ask/minimal
-GAP_A06=SSO/audit/delete/0.55.5 are v1.7.0; no code this round
-
-PREVIEW=http://127.0.0.1:8791/v160-admin.html
+FINAL_U01_U08=NOT_RUN (do not claim pass)
+DEMO_IMAGES=U-*.png from d2f17f7 are demo/fixture with demo badge; NOT acceptance
