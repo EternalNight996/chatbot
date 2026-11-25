@@ -532,6 +532,12 @@ class AutoReply:
         self._recommend = recommend
         self._recruit = recruit
 
+    @staticmethod
+    def _finalize_reply(text: str, *, max_chars: int | None = None, profile: dict | None = None) -> str:
+        if isinstance(profile, dict) and profile.get("humanize_enabled") is False:
+            return str(text or "")
+        return finalize_reply(text, max_chars=max_chars)
+
     def _llm_cfg(self) -> tuple[str, str, str]:
         s = self._settings
         key = (
@@ -581,9 +587,14 @@ class AutoReply:
             from .groups import effective_policy
 
             if self._group_auth is not None:
-                # group_auth 是新准入源；没有记录时才回落旧 group_channels。
-                group_policy = await self._group_auth.policy(bot["id"], group_id)
-            if group_policy is None:
+                # group_auth 是新准入源；有记录时它说了算（撤销/过期/去 reply
+                # 不得回落到旧 group_channels），没有记录才回落。
+                auth_row = await self._group_auth.get(group_id, bot["id"])
+                if auth_row is not None:
+                    group_policy = await self._group_auth.policy(bot["id"], group_id)
+                else:
+                    group_policy = await effective_policy(self._groups, bot, group_id)
+            else:
                 group_policy = await effective_policy(self._groups, bot, group_id)
             if group_policy is None:
                 return
@@ -769,21 +780,24 @@ class AutoReply:
             return
 
         # B：拟人化收口 + 字数口径；D：知识类回答按窗口推荐一次。
-        reply = finalize_reply(reply)
+        persona_profile = bot.get("persona_profile") if isinstance(bot.get("persona_profile"), dict) else {}
+        reply = self._finalize_reply(reply, profile=persona_profile)
         knowledge = bool(memory_meta.get("knowledge")) or classify_memory(text) == "knowledge"
         if self._recommend is not None:
             reply, recommended = await self._recommend.maybe_append(
                 reply, bot_id=bot["id"], group_id=group_id, knowledge=knowledge
             )
             if recommended:
-                reply = finalize_reply(reply, max_chars=80)
+                reply = self._finalize_reply(reply, max_chars=80, profile=persona_profile)
         # E：只在显式开启招募的授权群、被 @ 或话题相关时说一句；每小时 <= 2。
         if is_group and group_policy is not None and self._recruit is not None and self._groups is not None:
             line = self._recruit.line_for(
                 text=text, at_me=bool(payload.get("at_me")), group_policy=group_policy
             )
             if line and await self._groups.recruit_allow(group_id, bot["id"]):
-                reply = finalize_reply(reply + "\n" + line, max_chars=80)
+                reply = self._finalize_reply(
+                    reply + "\n" + line, max_chars=80, profile=persona_profile
+                )
                 await self._groups.quota_record(group_id, bot["id"], kind="recruit")
 
         adapter = self._adapter_getter()
