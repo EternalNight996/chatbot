@@ -183,6 +183,18 @@ async def _silent_loop(guard: SilentBotGuard) -> None:
         await asyncio.sleep(guard.interval_seconds)
 
 
+async def _group_auth_expire_loop(ctx: AppContext) -> None:
+    """群授权到期巡检：最多 60 秒内翻转 expired，读接口仍即时兜底。"""
+    while True:
+        try:
+            await ctx.group_auth.expire_due()
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # pragma: no cover - 巡检失败不能拖垮控制面
+            logger.exception("group auth expiry loop failed")
+        await asyncio.sleep(60)
+
+
 async def _announce_loop(announcer: Announcer) -> None:
     """定时公告执行器；默认全关，配置显式 enabled 才会发送。"""
     await announcer.run()
@@ -456,6 +468,9 @@ async def lifespan(app: FastAPI):
         silent_task = asyncio.create_task(
             _silent_loop(silent_guard), name="ccp-silent-bot"
         )
+    group_auth_task = asyncio.create_task(
+        _group_auth_expire_loop(ctx), name="ccp-group-auth-expiry"
+    )
     logger.info("chatbot-cp ready (db=%s, mock=%s)", settings.db_path, settings.mock)
 
     mcp_session = app.state.mcp.session_manager.run()
@@ -475,6 +490,7 @@ async def lifespan(app: FastAPI):
             shift_task.cancel()
         if silent_task:
             silent_task.cancel()
+        group_auth_task.cancel()
         if mock_adapter:
             await mock_adapter.stop()
         if onebot:

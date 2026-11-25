@@ -144,6 +144,15 @@ class GroupAuthService:
     async def get(self, group_id: str, bot_id: str) -> dict | None:
         return await self._row(group_id, bot_id)
 
+    async def expire_due(self) -> int:
+        """后台每 60 秒翻转到期授权；返回本次翻转行数。"""
+        now = now_ms()
+        return await self._writer.sql(
+            "UPDATE group_auth SET status='expired', updated_at=?"
+            " WHERE status='active' AND expires_at > 0 AND expires_at <= ?",
+            [now, now],
+        )
+
     async def create(self, body: dict, *, actor: str = "loopback") -> dict:
         group_id = str(body.get("group_id") or "").strip()
         bot_id = str(body.get("bot_id") or "").strip()
