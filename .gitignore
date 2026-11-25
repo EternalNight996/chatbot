@@ -42,3 +42,11 @@ config/
 /.pt_*
 /.pytest_tmp*
 /.tmp/
+desktop/build-*/
+desktop/bundle/
+desktop/dist-*/
+desktop/src-tauri/target/
+docs/**/_chrome3/
+docs/**/.pytest-full/
+docs/**/.pytest_tmp/
+docs/**/.pytest-tmp*/

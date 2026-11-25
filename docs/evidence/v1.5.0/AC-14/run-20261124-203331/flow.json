@@ -1,0 +1,53 @@
+{
+  "task": {
+    "task_id": "tsk_ilrzcwlq267g",
+    "parent_task_id": null,
+    "title": "P0 验收",
+    "intent": "publish",
+    "platform": "douyin",
+    "account_id": "acct_dy_001",
+    "channel_mode": "official",
+    "target_ref": "{}",
+    "content_artifact_id": "art_n6oip6t16qd1vvpz",
+    "content_sha256": "b08ea61458dfe7726a819564bb2ad86f1e2b30e4cfd87d3ed243b56b64061b37",
+    "args_json": "{\"_action\":\"publish\",\"_platform\":\"douyin\",\"_quota\":\"publish\",\"_tool\":\"douyin.publish\",\"account_id\":\"acct_dy_001\",\"dry_run\":false,\"idempotency_key\":\"ac14-20261124203331-218df1\",\"images\":[{\"url\":\"https://example.invalid/p0/ac14-20261124203331-218df1.png\"}],\"text\":\"AC-14 成功发布后回滚，作品应不可读\",\"title\":\"P0 验收\",\"type\":\"image\"}",
+    "args_hash": "bcfc2a1ca71ae74c472791380e7ce07e286510fb45698ac611e3651131cb6862",
+    "steps_json": "[{\"adapter\":\"douyin-official\",\"name\":\"preflight_account\"},{\"adapter\":\"douyin-official\",\"name\":\"preflight_content\"},{\"adapter\":\"douyin-official\",\"name\":\"publish_image\"},{\"adapter\":\"douyin-official\",\"name\":\"readback_work\"},{\"adapter\":\"core\",\"name\":\"emit_artifact\"}]",
+    "state": "rolled_back",
+    "wait_reason": null,
+    "risk": "high",
+    "priority": "P2",
+    "attempts": 1,
+    "max_attempts": 3,
+    "next_retry_at": null,
+    "scheduled_at": null,
+    "approval_id": "apv_cqk7lmekxx0o",
+    "idempotency_key": "ac14-20261124203331-218df1",
+    "dedupe_key": "a0fce175f2517d8cb3b42383f3d0526d3bf093425026ac062443106bf473785f",
+    "created_by_type": "mengbot",
+    "created_by_id": "mengbot:publisher:pub_…d46e1bd6",
+    "bot_id": null,
+    "thread_id": null,
+    "room_id": null,
+    "trace_id": "req_4epdtja4p1vd406j",
+    "error_code": null,
+    "error_message": null,
+    "result_json": "{\"artifact_id\":\"art_5emv8gtrrrdwqiug\",\"ok\":true,\"readback_ok\":true,\"rollback\":{\"checked_at\":1795523611946,\"gone\":true,\"reason\":\"AC-14 QA 回滚演练\"},\"share_url\":\"https://example.invalid/fake/18\",\"work_id\":\"fake_work_18\"}",
+    "created_at": 1795523611842,
+    "started_at": 1795523611877,
+    "finished_at": 1795523611946,
+    "updated_at": 1795523611950
+  },
+  "work_id": "fake_work_18",
+  "rollback": {
+    "task_id": "tsk_ilrzcwlq267g",
+    "state": "rolled_back",
+    "readback": {
+      "gone": true,
+      "checked_at": 1795523611946
+    }
+  },
+  "gone": false,
+  "readback_error": "-32004: work not found: fake_work_18",
+  "delete_delta": 1
+}

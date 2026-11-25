@@ -1,0 +1,21 @@
+{
+  "requests": {
+    "apr-22c48cdcf247": {
+      "request_id": "apr-22c48cdcf247",
+      "bot_id": "500b30a2-2a0f-45da-9f6d-4514c17cd4fa",
+      "projected_global_cny": 30.02,
+      "projected_bot_cny": 30.02,
+      "projected_month_cny": 30.02,
+      "level": "bot_daily_over_threshold",
+      "approver": "owner",
+      "requested_at": 1795526403533,
+      "decision": "pending",
+      "decided_at": null,
+      "decided_by": null,
+      "reason": "单 bot 预计 ¥30.02 超过 ¥30/天，需owner审批；消费 bot 是小梦，不得自批，已升级老板",
+      "turn_id": "",
+      "model": "",
+      "consumed_at": null
+    }
+  }
+}

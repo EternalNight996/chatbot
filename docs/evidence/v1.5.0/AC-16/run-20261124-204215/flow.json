@@ -1,0 +1,87 @@
+{
+  "task": {
+    "task_id": "tsk_j1yz71fs87n0",
+    "parent_task_id": null,
+    "title": "AC-16 LLM 失败不发布",
+    "intent": "publish",
+    "platform": "douyin",
+    "account_id": "acct_dy_001",
+    "channel_mode": "official",
+    "target_ref": "{}",
+    "content_artifact_id": "art_fv1t1wev3fjj79j5",
+    "content_sha256": "54d3f1bcbb06c3cd86cecf0d3adc0ec7c60fe342f32b6192252547b6a5571c1b",
+    "args_json": "{\"_action\":\"publish\",\"_platform\":\"douyin\",\"_quota\":\"publish\",\"_tool\":\"dispatch.create_task\",\"account_id\":\"acct_dy_001\",\"content_artifact_id\":\"art_fv1t1wev3fjj79j5\",\"idempotency_key\":\"ac16-20261124204215-386580\",\"intent\":\"publish\",\"platform\":\"douyin\",\"steps\":[{\"adapter\":\"douyin-official\",\"name\":\"generate_content\"},{\"adapter\":\"core\",\"name\":\"publish_image\"}],\"title\":\"AC-16 LLM 失败不发布\"}",
+    "args_hash": "61e05b9a5fde37a64a3cafd22f251fc607aee655865fad5626b3e476ecc7d057",
+    "steps_json": "[{\"adapter\":\"douyin-official\",\"name\":\"generate_content\"},{\"adapter\":\"core\",\"name\":\"publish_image\"}]",
+    "state": "failed",
+    "wait_reason": null,
+    "risk": "high",
+    "priority": "P2",
+    "attempts": 0,
+    "max_attempts": 3,
+    "next_retry_at": null,
+    "scheduled_at": null,
+    "approval_id": "apv_mcssc96sn9l7",
+    "idempotency_key": "ac16-20261124204215-386580",
+    "dedupe_key": "8ad853c7cc003cd8dc300f4823413a26a8ca11d6a5c2bcff25632fa1c2d7337e",
+    "created_by_type": "mengbot",
+    "created_by_id": "mengbot:publisher:pub_…d46e1bd6",
+    "bot_id": null,
+    "thread_id": null,
+    "room_id": null,
+    "trace_id": "req_wxbzi8tiadyszxgr",
+    "error_code": "llm_unavailable",
+    "error_message": "generate_content failed: CCP_FAKE_LLM=timeout",
+    "result_json": "{\"preview\":{\"steps\":[{\"adapter\":\"douyin-official\",\"name\":\"generate_content\"},{\"adapter\":\"core\",\"name\":\"publish_image\"}]}}",
+    "created_at": 1795524135077,
+    "started_at": 1795524135162,
+    "finished_at": 1795524135168,
+    "updated_at": 1795524135169
+  },
+  "steps": [
+    {
+      "step_id": "stp_y7db3kgm4rsy",
+      "task_id": "tsk_j1yz71fs87n0",
+      "seq": 1,
+      "name": "generate_content",
+      "adapter": "douyin-official",
+      "state": "failed",
+      "request_digest": null,
+      "response_digest": null,
+      "evidence_path": null,
+      "error_code": "llm_unavailable",
+      "started_at": 1795524135166,
+      "finished_at": 1795524135167
+    },
+    {
+      "step_id": "stp_p3msp72tlr35",
+      "task_id": "tsk_j1yz71fs87n0",
+      "seq": 2,
+      "name": "publish_image",
+      "adapter": "core",
+      "state": "pending",
+      "request_digest": null,
+      "response_digest": null,
+      "evidence_path": null,
+      "error_code": null,
+      "started_at": null,
+      "finished_at": null
+    }
+  ],
+  "http": {
+    "status": 200,
+    "body": {
+      "task_id": "tsk_j1yz71fs87n0",
+      "state": "failed",
+      "approval_required": false,
+      "estimated_start_at": null,
+      "deduplicated": false,
+      "content_sha256": "54d3f1bcbb06c3cd86cecf0d3adc0ec7c60fe342f32b6192252547b6a5571c1b"
+    }
+  },
+  "publish_delta": 0,
+  "artifact": {
+    "id": "art_fv1t1wev3fjj79j5",
+    "sha256": "54d3f1bcbb06c3cd86cecf0d3adc0ec7c60fe342f32b6192252547b6a5571c1b"
+  }
+}

@@ -11,7 +11,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 
 from .. import __version__
 from ..adapters.mock import MockAdapter
-from ..adapters.official import OfficialAdapter
+from ..adapters.official_registry import OfficialRegistry
 from ..adapters.onebot import OneBotAdapter
 from ..gateway import GatewaySupervisor
 from ..services.announcer import Announcer
@@ -241,10 +241,13 @@ async def lifespan(app: FastAPI):
                 logger.info("gateway: cleaning up previously enabled gateway")
                 await supervisor.stop()
 
-    onebot: OneBotAdapter | None = None
-    if settings.onebot_url:
-        onebot = OneBotAdapter(ingest, db, bots, settings.onebot_url, settings.onebot_token)
-        await onebot.start()
+    # 全局 URL 只作为缺省回落；每个 bot 的 config.onebot_url 才是首选端点。
+    # 即使 CCP_ONEBOT_URL 为空也必须建 adapter，否则多开个人 QQ 的
+    # chat/send、message.send、shift 都会被 onebot_not_configured 拦住。
+    onebot: OneBotAdapter = OneBotAdapter(
+        ingest, db, bots, settings.onebot_url, settings.onebot_token
+    )
+    await onebot.start()
 
     shift_manager = ShiftManager(
         db,
@@ -277,25 +280,37 @@ async def lifespan(app: FastAPI):
         ingest.on_message = auto_reply.handle
 
     adapters: dict[str, object] = {}
-    official: OfficialAdapter | None = None
-    if settings.official_appid and settings.official_secret:
-        official = OfficialAdapter(
-            ingest,
-            db,
-            bots,
-            app_id=settings.official_appid,
-            client_secret=settings.official_secret,
-            sandbox=settings.official_sandbox,
-            token_url=settings.official_token_url,
-            api_base=settings.official_api_base,
+    official = OfficialRegistry(
+        ingest,
+        db,
+        bots,
+        token_url=settings.official_token_url,
+        api_base=settings.official_api_base,
+    )
+    # 先按 DB 中已有 official bot 各起一条独立连接。
+    await official.start()
+    # 兼容只有环境变量、DB 里还没有 official bot 的旧部署。
+    if not official.status()["items"] and settings.official_appid and settings.official_secret:
+        legacy_bot = await bots.create(
+            platform="qq",
+            name="官方机器人",
+            title="QQ 官方机器人",
+            transport="official",
+            endpoint="official",
+            config={
+                "app_id": settings.official_appid,
+                "app_secret": settings.official_secret,
+                "sandbox": settings.official_sandbox,
+                "auto": True,
+            },
+            mode="official",
         )
+        await official.register_bot(legacy_bot["id"])
 
     adapters["mock"] = mock_adapter
     if onebot is not None:
         adapters["onebot"] = onebot
-    if official is not None:
-        adapters["official"] = official
-        asyncio.create_task(official.start(), name="ccp-official-start")
+    adapters["official"] = official
     commands.set_adapters(adapters)
     commands.set_adapter(mock_adapter)
 
@@ -409,8 +424,7 @@ async def lifespan(app: FastAPI):
             await mock_adapter.stop()
         if onebot:
             await onebot.stop()
-        if official:
-            await official.stop()
+        await official.stop()
         if watchdog:
             await watchdog.stop()
         if supervisor:

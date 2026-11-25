@@ -27,7 +27,7 @@ from .personas_v112 import FINAL_PERSONAS
 logger = logging.getLogger(__name__)
 
 ROLE_XIAOMENG = "xiaomeng"
-SHIFT_ROLE_IDS: tuple[str, ...] = ("xiaozao", "xiaolv", "xiaomeng", "xiaofen")
+SHIFT_ROLE_IDS: tuple[str, ...] = ("xiaomeng", "xiaofen")
 MAX_CONTEXT_CHARS = 800
 HOURLY_PER_GROUP = 40
 DAILY_PER_GROUP = 300
@@ -440,7 +440,7 @@ class PersonaMemory:
         rows = await self._db.query(
             "SELECT role_id, name, persona, updated_at, nickname, group_card, notify,"
             " shift_start, shift_end, shift_label FROM personas"
-            " WHERE role_id IN ('xiaozao','xiaolv','xiaomeng','xiaofen')"
+            " WHERE role_id IN ('xiaomeng','xiaofen')"
             " ORDER BY role_id"
         )
         seen = {str(row.get("role_id")) for row in rows}

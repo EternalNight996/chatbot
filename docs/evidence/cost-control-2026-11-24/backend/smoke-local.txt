@@ -1,0 +1,50 @@
+﻿{
+  "ok": true,
+  "mode": "local",
+  "cases": [
+    {
+      "case": "policy_snapshot",
+      "ok": true
+    },
+    {
+      "case": "context_boundary",
+      "ok": true,
+      "max_tokens": 400000
+    },
+    {
+      "case": "context_compression",
+      "ok": true,
+      "before_tokens": 802,
+      "after_tokens": 186,
+      "dropped_messages": 4
+    },
+    {
+      "case": "step_120_121",
+      "ok": true,
+      "max_steps": 120
+    },
+    {
+      "case": "delegation_depth_1",
+      "ok": true
+    },
+    {
+      "case": "v4pro_whitelist",
+      "ok": true,
+      "whitelist_allowed": "deepseek-v4-pro",
+      "other_downgraded_to": "deepseek-flash"
+    },
+    {
+      "case": "budget_gate",
+      "ok": true,
+      "under_100": "autonomous",
+      "100_200": "xiaomeng",
+      "over_200": "owner",
+      "monthly_90pct": "owner"
+    },
+    {
+      "case": "sensitive_actions",
+      "ok": true,
+      "auto_action": false
+    }
+  ]
+}

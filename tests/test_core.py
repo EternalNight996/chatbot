@@ -54,6 +54,21 @@ def test_seeded_fleet(client):
     assert "persona" in qq and qq["persona"]
 
 
+def test_mock_seed_creates_no_official_bots(client):
+    """全新 mock 库的 3 个演示员工只能是 mock，不能被前端当成官方机器人。"""
+    body = client.get("/api/fleet/bots").json()
+    assert body["total"] == 3
+    assert all(item["transport"] == "mock" for item in body["items"])
+    assert all(item["mode"] == "mock" for item in body["items"])
+
+    conn = client.app.state.ctx.db.connect_read()
+    try:
+        row = conn.execute("SELECT COUNT(*) FROM bots WHERE mode = 'official'").fetchone()
+    finally:
+        conn.close()
+    assert int(row[0]) == 0
+
+
 def test_platforms(client):
     items = client.get("/api/platforms").json()["items"]
     ids = [p["id"] for p in items]

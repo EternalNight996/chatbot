@@ -1,14 +1,10 @@
-"""v1.1.2 四班倒：按本机时区定角色，换班时改昵称/群名片/群公告并发通知。
+"""两班倒：小梦 12:00–24:00，小粉 00:00–12:00。
 
-顺序固定：set_qq_profile → set_group_card（白名单每个群）
-→ _send_group_notice（每群）→ _get_group_notice 读回逐字比对 → 群消息（每群）。
-
-- 边界 06:00 / 12:00 / 18:00 / 00:00；只有真实边界才通知；
-- 启动时记录角色与当前不同（含首次启动）补昵称/名片/公告/通知；同角色重启静默；
+换班只改昵称/群名片，并在群里发一句简短上线招呼；不再写群公告。
+群公告保留一条总公告，由人工一次性维护。
+- 边界 12:00 / 00:00；
 - role_switch_state 记录 last_role_id，重启/同角色不重复；
-- notify=false 只改昵称/名片，不写公告、不发消息；
-- 名称接口失败只记日志，仍继续群名片、公告和通知；
-- 公告写入失败或读回不一致时 notice_ok=false，但不阻断群消息。
+- notify=false 只改昵称/名片，不发招呼。
 """
 from __future__ import annotations
 
@@ -30,50 +26,30 @@ from .personas_v112 import FINAL_PERSONAS
 
 logger = logging.getLogger(__name__)
 
-SHIFT_ROLE_IDS: tuple[str, ...] = ("xiaozao", "xiaolv", "xiaomeng", "xiaofen")
+SHIFT_ROLE_IDS: tuple[str, ...] = ("xiaomeng", "xiaofen")
 
 SWITCH_TEXTS: dict[str, str] = {
-    "xiaozao": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。",
-    "xiaolv": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。",
-    "xiaomeng": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。",
-    "xiaofen": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。",
+    "xiaomeng": "小梦上线，有事直接说。",
+    "xiaofen": "小粉在，白天我守着。",
 }
 
 NOTICE_TEXTS: dict[str, str] = {
-    "xiaozao": textwrap.dedent(
-        """\
-        【当前班次】小早 · 早班 06:00–12:00
-        职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。
-        风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。
-        下一班：小绿 12:00 接班。"""
-    ),
-    "xiaolv": textwrap.dedent(
-        """\
-        【当前班次】小绿 · 中班 12:00–18:00
-        职责：解卦、排八字、看流年，回答群里的问题。
-        风格：江湖先生，先看相再排盘，断语留余地，信不信在你。
-        下一班：小梦 18:00 接班。"""
-    ),
     "xiaomeng": textwrap.dedent(
         """\
-        【当前班次】小梦 · 晚班 18:00–24:00
-        职责：陪聊、接技术梗、答疑，记住群里的人和事。
-        风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。
-        下一班：小粉 00:00 接班。"""
+        【值班】小梦 · 日班 12:00–24:00
+        职责：陪聊、接技术梗、答疑，记住群里的人和事。"""
     ),
     "xiaofen": textwrap.dedent(
         """\
-        【当前班次】小粉 · 夜班 00:00–06:00
-        职责：夜里陪聊、接住情绪，记住你说过的事。
-        风格：深夜电台，慢一点、软一点；群里点到为止，私聊按你的程度走。
-        下一班：小早 06:00 接班。"""
+        【值班】小粉 · 夜班 00:00–12:00
+        职责：白天陪聊、接住情绪，记住你说过的事。"""
     ),
 }
 
 # 交班消息必须 <=50 字符，且必须介绍班次与职责；在导入时就失败，避免带病上线。
 for _role_id, _text in SWITCH_TEXTS.items():
     assert len(_text) <= 50, f"switch_text too long ({len(_text)}): {_role_id}"
-    assert "换班" in _text and "班" in _text, f"switch_text missing shift intro: {_role_id}"
+    assert "上线" in _text or "在" in _text, f"switch_text missing greeting: {_role_id}"
 for _role_id in SHIFT_ROLE_IDS:
     assert FINAL_PERSONAS.get(_role_id), f"missing final persona: {_role_id}"
 
@@ -95,38 +71,14 @@ class ShiftRole:
 
 SHIFT_ROLES: tuple[ShiftRole, ...] = (
     ShiftRole(
-        role_id="xiaozao",
-        name="小早",
-        nickname="小早",
-        group_card="小早",
-        persona=FINAL_PERSONAS["xiaozao"],
-        shift_start="06:00",
-        shift_end="12:00",
-        shift_label="早班",
-        switch_message=SWITCH_TEXTS["xiaozao"],
-        notice=NOTICE_TEXTS["xiaozao"],
-    ),
-    ShiftRole(
-        role_id="xiaolv",
-        name="小绿",
-        nickname="小绿",
-        group_card="小绿",
-        persona=FINAL_PERSONAS["xiaolv"],
-        shift_start="12:00",
-        shift_end="18:00",
-        shift_label="中班",
-        switch_message=SWITCH_TEXTS["xiaolv"],
-        notice=NOTICE_TEXTS["xiaolv"],
-    ),
-    ShiftRole(
         role_id="xiaomeng",
         name="小梦",
         nickname="小梦",
         group_card="小梦",
         persona=FINAL_PERSONAS["xiaomeng"],
-        shift_start="18:00",
+        shift_start="12:00",
         shift_end="24:00",
-        shift_label="晚班",
+        shift_label="日班",
         switch_message=SWITCH_TEXTS["xiaomeng"],
         notice=NOTICE_TEXTS["xiaomeng"],
     ),
@@ -137,7 +89,7 @@ SHIFT_ROLES: tuple[ShiftRole, ...] = (
         group_card="小粉",
         persona=FINAL_PERSONAS["xiaofen"],
         shift_start="00:00",
-        shift_end="06:00",
+        shift_end="12:00",
         shift_label="夜班",
         switch_message=SWITCH_TEXTS["xiaofen"],
         notice=NOTICE_TEXTS["xiaofen"],
@@ -148,14 +100,10 @@ ROLE_BY_ID = {role.role_id: role for role in SHIFT_ROLES}
 
 
 def role_for_time(now: datetime | None = None) -> ShiftRole:
-    """06:00–12:00 小早；12:00–18:00 小绿；18:00–24:00 小梦；00:00–06:00 小粉。"""
+    """12:00–24:00 小梦；00:00–12:00 小粉。"""
     current = now or datetime.now()
     minutes = current.hour * 60 + current.minute
-    if 6 * 60 <= minutes < 12 * 60:
-        return ROLE_BY_ID["xiaozao"]
-    if 12 * 60 <= minutes < 18 * 60:
-        return ROLE_BY_ID["xiaolv"]
-    if 18 * 60 <= minutes < 24 * 60:
+    if 12 * 60 <= minutes < 24 * 60:
         return ROLE_BY_ID["xiaomeng"]
     return ROLE_BY_ID["xiaofen"]
 
@@ -200,13 +148,11 @@ def notice_text(role: ShiftRole) -> str:
 
 
 def next_boundary(now: datetime) -> datetime:
-    """严格晚于 now 的下一个 00:00/06:00/12:00/18:00。"""
+    """严格晚于 now 的下一个 00:00/12:00。"""
     base = now.replace(second=0, microsecond=0)
     candidates = [
         base.replace(hour=0, minute=0),
-        base.replace(hour=6, minute=0),
         base.replace(hour=12, minute=0),
-        base.replace(hour=18, minute=0),
     ]
     candidates += [item + timedelta(days=1) for item in candidates if item <= base]
     return min(item for item in candidates if item > base)
@@ -656,67 +602,11 @@ class ShiftManager:
                     errors.append(f"set_group_card:{group}:{type(exc).__name__}")
                     logger.warning("set_group_card failed group=%s: %s", group, exc)
 
-        # c. 公告：先写，再用 _get_group_notice 读回逐字比对；失败不阻断群消息。
-        notice_body = notice_text(role)
-        expected_notice = normalize_notice_text(notice_body)
-        if notify:
-            for group in groups:
-                try:
-                    await adapter.invoke(
-                        "_send_group_notice",
-                        bot,
-                        {
-                            "group_id": int(group),
-                            "content": notice_body,
-                            "type": 1,
-                            "pinned": 1,
-                        },
-                    )
-                    notices_sent += 1
-                except Exception as exc:
-                    errors.append(f"_send_group_notice:{group}:{type(exc).__name__}")
-                    logger.warning("group notice failed group=%s: %s", group, exc)
-                    notice_readback.append(
-                        {
-                            "group_id": group,
-                            "expected": expected_notice,
-                            "actual": "",
-                            "raw": {},
-                            "equal": False,
-                        }
-                    )
-                    continue
-                raw: dict = {}
-                try:
-                    response = await adapter.invoke(
-                        "_get_group_notice", bot, {"group_id": int(group)}
-                    )
-                    raw = response if isinstance(response, dict) else {}
-                    actual = notice_content_of(response)
-                except Exception as exc:
-                    errors.append(f"_get_group_notice:{group}:{type(exc).__name__}")
-                    logger.warning("group notice readback failed group=%s: %s", group, exc)
-                    actual = ""
-                equal = actual == expected_notice
-                if equal:
-                    notices_readback_ok += 1
-                else:
-                    errors.append(f"_get_group_notice:{group}:mismatch")
-                    logger.warning(
-                        "group notice readback mismatch group=%s expected=%r actual=%r",
-                        group,
-                        expected_notice,
-                        actual,
-                    )
-                notice_readback.append(
-                    {
-                        "group_id": group,
-                        "expected": expected_notice,
-                        "actual": actual,
-                        "raw": raw,
-                        "equal": equal,
-                    }
-                )
+        # c. 不再写群公告：群公告保留一条总公告，由人工一次性维护。
+        notice_body = ""
+        expected_notice = ""
+        notices_sent = 0
+        notices_readback_ok = 0
 
         # d. 通知；只发白名单群，且只在 notify=true 时发。
         text = switch_text(role)
@@ -733,11 +623,7 @@ class ShiftManager:
                     errors.append(f"message.send:{group}:{type(exc).__name__}")
                     logger.warning("shift notice failed group=%s: %s", group, exc)
 
-        notice_ok: bool | None
-        if not notify:
-            notice_ok = None
-        else:
-            notice_ok = bool(groups) and notices_sent == len(groups) and notices_readback_ok == len(groups)
+        notice_ok: bool | None = None
 
         stamp = int(now.timestamp() * 1000)
         await self._write_state(role.role_id, stamp)
@@ -765,7 +651,7 @@ class ShiftManager:
             "groups": groups,
             "errors": errors,
             "text": text if notify else "",
-            "notice_text": notice_body if notify else "",
+            "notice_text": "",
             "last_switch_ts": stamp,
         }
         await self._emit_event(bot, role, result)

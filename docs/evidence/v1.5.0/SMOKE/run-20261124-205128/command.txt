@@ -1,0 +1,1 @@
+CCP_SMOKE_429_BASE=http://127.0.0.1:8793 D:\Chatbot\staging\.venv\Scripts\python.exe scripts/channel_accept.py --smoke

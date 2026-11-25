@@ -1,0 +1,47 @@
+﻿COMMAND: .venv\Scripts\python.exe -m pytest -p no:cacheprovider -q
+TMP=D:\Chatbot\staging\tmp\v140-full
+
+...........................................FFssssssssssssss............. [ 26%]
+........................................................................ [ 52%]
+........................................................................ [ 78%]
+..........................................................               [100%]
+================================== FAILURES ===================================
+____________________________ test_ac06_idempotency ____________________________
+
+tmp_path = WindowsPath('D:/Chatbot/staging/tmp/v140-full/pytest-of-Administrator/pytest-0/test_ac06_idempotency0')
+
+    def test_ac06_idempotency(tmp_path: Path) -> None:
+        _require_service()
+        ctx = make_ctx(tmp_path, SHARED_DB)
+        result = run_item(ctx, "AC-06", channel_accept.ac06)
+>       assert result.status != "BLOCKED", f"{result.summary}\n证据: {result.run_dir}"
+E       AssertionError: BLOCKED：AC-06-exception URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>
+E         证据: D:\Chatbot\staging\tmp\v140-full\pytest-of-Administrator\pytest-0\test_ac06_idempotency0\evidence\AC-06\run-20261123-155701
+E       assert 'BLOCKED' != 'BLOCKED'
+E        +  where 'BLOCKED' = Result(item='AC-06', title='幂等', status='BLOCKED', checks=[Check(name='AC-06-exception', status='BLOCKED', detail='URL...)\nurllib.error.URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>\n'], extra={}, started=1795420621.5474846).status
+
+tests\test_channel_accept.py:101: AssertionError
+______________________ test_ac19_production_zero_change _______________________
+
+tmp_path = WindowsPath('D:/Chatbot/staging/tmp/v140-full/pytest-of-Administrator/pytest-0/test_ac19_production_zero_chan0')
+
+    def test_ac19_production_zero_change(tmp_path: Path) -> None:
+        ctx = make_ctx(tmp_path, SHARED_DB)
+        result = run_item(ctx, "AC-19", channel_accept.ac19)
+        assert result.status != "BLOCKED", f"{result.summary}\n证据: {result.run_dir}"
+        # AC-19 是硬闸门：FAIL 必须让 pytest 红，不能 skip/xfail。
+>       assert result.status == "PASS", f"{result.summary}\n证据: {result.run_dir}"
+E       AssertionError: FAIL：AC-19-db-sha 逻辑库 SHA256=ac179f38f5750bd5… / 基线 763bf82b97d60e49…
+E         证据: D:\Chatbot\staging\tmp\v140-full\pytest-of-Administrator\pytest-0\test_ac19_production_zero_chan0\evidence\AC-19\run-20261123-155734
+E       assert 'FAIL' == 'PASS'
+E         
+E         - PASS
+E         + FAIL
+
+tests\test_channel_accept.py:110: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_channel_accept.py::test_ac06_idempotency - AssertionError: ...
+FAILED tests/test_channel_accept.py::test_ac19_production_zero_change - Asser...
+2 failed, 258 passed, 14 skipped in 107.89s (0:01:47)
+
+EXIT=1

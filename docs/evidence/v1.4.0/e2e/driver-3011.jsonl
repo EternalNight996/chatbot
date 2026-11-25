@@ -1,0 +1,1 @@
+{"ts": "2026-11-23T14:56:34.012+08:00", "port": 3011, "uin": "3147314157", "method": "POST", "path": "/send_private_msg", "action": "send_private_msg", "auth_header": false, "body": {"user_id": 10002, "message": [{"type": "text", "data": {"text": "E2E-route-B"}}]}, "status": 200, "response": {"status": "ok", "retcode": 0, "data": {"message_id": 1}}}

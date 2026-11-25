@@ -1,4 +1,10 @@
-"""v1.1.2 四班倒：边界、顺序、公告读回、幂等、白名单、notify=false。"""
+"""v1.4.0 两班倒：12:00/00:00 边界、顺序、无群公告、幂等、白名单、notify=false。
+
+两班口径（以 src/ccp/services/shift_roles.py 为准）：
+- xiaomeng 12:00–24:00 日班；xiaofen 00:00–12:00 夜班；
+- 换班只改昵称/群名片 + 发一条上线招呼，不写群公告（notices_sent=0）；
+- roles 只有 xiaomeng / xiaofen，重启/同角色不重复。
+"""
 from __future__ import annotations
 
 import asyncio
@@ -157,31 +163,29 @@ async def _state(db: Database) -> dict:
 @pytest.mark.parametrize(
     ("when", "role_id"),
     [
+        (datetime(2026, 11, 22, 0, 0), "xiaofen"),
         (datetime(2026, 11, 22, 5, 59), "xiaofen"),
-        (datetime(2026, 11, 22, 6, 0), "xiaozao"),
-        (datetime(2026, 11, 22, 11, 59), "xiaozao"),
-        (datetime(2026, 11, 22, 12, 0), "xiaolv"),
-        (datetime(2026, 11, 22, 17, 59), "xiaolv"),
-        (datetime(2026, 11, 22, 18, 0), "xiaomeng"),
+        (datetime(2026, 11, 22, 11, 59), "xiaofen"),
+        (datetime(2026, 11, 22, 12, 0), "xiaomeng"),
+        (datetime(2026, 11, 22, 17, 59), "xiaomeng"),
         (datetime(2026, 11, 22, 23, 59), "xiaomeng"),
         (datetime(2026, 11, 23, 0, 0), "xiaofen"),
     ],
 )
-def test_four_boundaries_before_and_at(when, role_id):
+def test_two_shift_boundaries_before_and_at(when, role_id):
     assert role_for_time(when).role_id == role_id
 
 
 def test_next_boundary_strictly_after_now():
-    assert next_boundary(datetime(2026, 11, 22, 5, 59)) == datetime(2026, 11, 22, 6, 0)
-    assert next_boundary(datetime(2026, 11, 22, 6, 0)) == datetime(2026, 11, 22, 12, 0)
+    assert next_boundary(datetime(2026, 11, 22, 5, 59)) == datetime(2026, 11, 22, 12, 0)
     assert next_boundary(datetime(2026, 11, 22, 11, 59)) == datetime(2026, 11, 22, 12, 0)
-    assert next_boundary(datetime(2026, 11, 22, 17, 59)) == datetime(2026, 11, 22, 18, 0)
+    assert next_boundary(datetime(2026, 11, 22, 12, 0)) == datetime(2026, 11, 23, 0, 0)
     assert next_boundary(datetime(2026, 11, 22, 23, 59)) == datetime(2026, 11, 23, 0, 0)
-    assert next_boundary(datetime(2026, 11, 23, 0, 0)) == datetime(2026, 11, 23, 6, 0)
+    assert next_boundary(datetime(2026, 11, 23, 0, 0)) == datetime(2026, 11, 23, 12, 0)
 
 
 def test_notice_content_of_parses_napcat_shapes():
-    text = NOTICE_TEXTS["xiaozao"]
+    text = NOTICE_TEXTS["xiaomeng"]
     assert notice_content_of(
         {"status": "ok", "data": [{"notice_id": 1, "publish_time": 2, "content": text}]}
     ) == text
@@ -240,12 +244,10 @@ def test_notice_content_of_mixed_notice_ids_does_not_crash():
 
 def test_switch_and_notice_texts_exact():
     expected = {
-        "xiaozao": "换班，我是小早，早班06:00-12:00，抽塔罗、看星盘、陪你聊。有事@我。",
-        "xiaolv": "换班，我是小绿，中班12:00-18:00，解卦、排盘、答疑。有事@我。",
-        "xiaomeng": "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。",
-        "xiaofen": "换班，我是小粉，夜班00:00-06:00，夜里陪你说话。有事@我。",
+        "xiaomeng": "小梦上线，有事直接说。",
+        "xiaofen": "小粉在，白天我守着。",
     }
-    lengths = {"xiaozao": 39, "xiaolv": 36, "xiaomeng": 41, "xiaofen": 34}
+    lengths = {"xiaomeng": 11, "xiaofen": 10}
     assert {role.role_id for role in SHIFT_ROLES} == set(expected)
     assert set(ROLE_BY_ID) == set(expected)
     for role in SHIFT_ROLES:
@@ -253,40 +255,24 @@ def test_switch_and_notice_texts_exact():
         assert len(switch_text(role)) == lengths[role.role_id]
         assert len(switch_text(role)) <= 50
         assert notice_text(role) == NOTICE_TEXTS[role.role_id]
-        assert notice_text(role).startswith(f"【当前班次】{role.name} · {role.shift_label}")
+        assert notice_text(role).startswith(f"【值班】{role.name} · {role.shift_label}")
         assert "\n" in notice_text(role)
 
 
 def test_notice_texts_match_spec_lines():
-    assert NOTICE_TEXTS["xiaozao"] == (
-        "【当前班次】小早 · 早班 06:00–12:00\n"
-        "职责：抽塔罗、看星盘、给现实建议，陪早起的人说话。\n"
-        "风格：轻、慢、带点狡黠；牌面说话，最后给一句能做的事。\n"
-        "下一班：小绿 12:00 接班。"
-    )
-    assert NOTICE_TEXTS["xiaolv"] == (
-        "【当前班次】小绿 · 中班 12:00–18:00\n"
-        "职责：解卦、排八字、看流年，回答群里的问题。\n"
-        "风格：江湖先生，先看相再排盘，断语留余地，信不信在你。\n"
-        "下一班：小梦 18:00 接班。"
-    )
     assert NOTICE_TEXTS["xiaomeng"] == (
-        "【当前班次】小梦 · 晚班 18:00–24:00\n"
-        "职责：陪聊、接技术梗、答疑，记住群里的人和事。\n"
-        "风格：深夜电台，慢一点、软一点；先接情绪，再给一句能做的事。\n"
-        "下一班：小粉 00:00 接班。"
+        "【值班】小梦 · 日班 12:00–24:00\n"
+        "职责：陪聊、接技术梗、答疑，记住群里的人和事。"
     )
     assert NOTICE_TEXTS["xiaofen"] == (
-        "【当前班次】小粉 · 夜班 00:00–06:00\n"
-        "职责：夜里陪聊、接住情绪，记住你说过的事。\n"
-        "风格：深夜电台，慢一点、软一点；群里点到为止，私聊按你的程度走。\n"
-        "下一班：小早 06:00 接班。"
+        "【值班】小粉 · 夜班 00:00–12:00\n"
+        "职责：白天陪聊、接住情绪，记住你说过的事。"
     )
 
 
-async def test_four_boundaries_each_once_in_order(tmp_path):
+async def test_two_boundaries_each_once_in_order(tmp_path):
     manager, adapter, db, writer, clock = await _make_manager(
-        tmp_path, now=datetime(2026, 11, 22, 5, 59)
+        tmp_path, now=datetime(2026, 11, 22, 11, 59)
     )
     await _seed_state(writer, "xiaofen")
     try:
@@ -297,15 +283,12 @@ async def test_four_boundaries_each_once_in_order(tmp_path):
             "set_qq_profile",
             "get_login_info",
             "set_group_card",
-            "_send_group_notice",
-            "_get_group_notice",
             "message.send",
         ]
         cases = [
-            (datetime(2026, 11, 22, 6, 0), "xiaozao", "小早"),
-            (datetime(2026, 11, 22, 12, 0), "xiaolv", "小绿"),
-            (datetime(2026, 11, 22, 18, 0), "xiaomeng", "小梦"),
+            (datetime(2026, 11, 22, 12, 0), "xiaomeng", "小梦"),
             (datetime(2026, 11, 23, 0, 0), "xiaofen", "小粉"),
+            (datetime(2026, 11, 23, 12, 0), "xiaomeng", "小梦"),
         ]
         for when, role_id, name in cases:
             adapter.calls.clear()
@@ -314,10 +297,11 @@ async def test_four_boundaries_each_once_in_order(tmp_path):
             assert result["role_id"] == role_id
             assert result["changed"] is True
             assert result["notify"] is True
-            assert result["notice_ok"] is True
-            assert result["notices_sent"] == 1
-            assert result["notices_readback_ok"] == 1
-            assert result["notice_readback_ok"] is True
+            assert result["notice_ok"] is None
+            assert result["notices_sent"] == 0
+            assert result["notices_readback_ok"] == 0
+            assert result["notice_readback_ok"] is None
+            assert result["notice_readback"] == []
             assert result["messages_sent"] == 1
             assert adapter.actions() == expected_order
             assert adapter.calls[0]["args"]["nickname"] == name
@@ -328,21 +312,9 @@ async def test_four_boundaries_each_once_in_order(tmp_path):
                 "card": name,
             }
             assert adapter.calls[3]["args"] == {
-                "group_id": 111,
-                "content": NOTICE_TEXTS[role_id],
-                "type": 1,
-                "pinned": 1,
-            }
-            assert adapter.calls[4]["args"] == {"group_id": 111}
-            assert adapter.calls[5]["args"] == {
                 "session_id": "qq:group:111",
                 "text": switch_text(ROLE_BY_ID[role_id]),
             }
-            readback = result["notice_readback"][0]
-            assert readback["equal"] is True
-            assert readback["expected"] == NOTICE_TEXTS[role_id]
-            assert readback["actual"] == NOTICE_TEXTS[role_id]
-            assert readback["raw"].get("data")
             assert (await _state(db))["last_role_id"] == role_id
     finally:
         await writer.stop()
@@ -350,9 +322,9 @@ async def test_four_boundaries_each_once_in_order(tmp_path):
 
 async def test_restart_same_role_no_repeat(tmp_path):
     manager, adapter, db, writer, clock = await _make_manager(
-        tmp_path, now=datetime(2026, 11, 22, 6, 5)
+        tmp_path, now=datetime(2026, 11, 22, 13, 5)
     )
-    await _seed_state(writer, "xiaozao")
+    await _seed_state(writer, "xiaomeng")
     try:
         result = await manager.tick()
         assert result["changed"] is False
@@ -362,29 +334,26 @@ async def test_restart_same_role_no_repeat(tmp_path):
         await writer.stop()
 
 
-async def test_startup_different_role_notifies_and_posts_notice(tmp_path):
-    """停机跨过换班点：启动时补昵称/名片/公告/通知。"""
+async def test_startup_different_role_notifies_without_notice(tmp_path):
+    """停机跨过换班点：启动时补昵称/名片/招呼，但不写群公告。"""
     manager, adapter, db, writer, clock = await _make_manager(
-        tmp_path, now=datetime(2026, 11, 22, 18, 5)
+        tmp_path, now=datetime(2026, 11, 22, 12, 5)
     )
-    await _seed_state(writer, "xiaozao")
+    await _seed_state(writer, "xiaofen")
     try:
         result = await manager.tick()
         assert result["role_id"] == "xiaomeng"
         assert result["notify"] is True
         assert result["messages_sent"] == 1
-        assert result["notice_ok"] is True
+        assert result["notices_sent"] == 0
+        assert result["notice_ok"] is None
         assert adapter.actions() == [
             "set_qq_profile",
             "get_login_info",
             "set_group_card",
-            "_send_group_notice",
-            "_get_group_notice",
             "message.send",
         ]
-        assert adapter.calls[5]["args"]["text"] == (
-            "换班，我是小梦，晚班18:00-24:00，陪聊、接技术梗、记群里的事。有事@我。"
-        )
+        assert adapter.calls[3]["args"]["text"] == "小梦上线，有事直接说。"
         assert (await _state(db))["last_role_id"] == "xiaomeng"
     finally:
         await writer.stop()
@@ -393,74 +362,74 @@ async def test_startup_different_role_notifies_and_posts_notice(tmp_path):
 async def test_profile_noop_readback_warns_without_blocking(tmp_path):
     """SnowLuma 2.4.2：set 返回 ok 但昵称仍是小梦；只 warning，不阻断换班。"""
     manager, adapter, db, writer, clock = await _make_manager(
-        tmp_path, now=datetime(2026, 11, 22, 6, 5)
+        tmp_path, now=datetime(2026, 11, 22, 12, 5)
     )
-    await _seed_state(writer, "xiaofen")
+    await _seed_state(writer, "xiaomeng")
     try:
-        result = await manager.switch_to("xiaozao", notify=False)
+        result = await manager.switch_to("xiaofen", notify=False)
         assert result["changed"] is True
         assert result["profile_ok"] is False
         assert result["profile_readback"] == "小梦"
-        assert "profile_readback:小梦!=小早" in result["warnings"]
+        assert "profile_readback:小梦!=小粉" in result["warnings"]
         assert not any(error.startswith("profile_readback") for error in result["errors"])
         assert result["cards_ok"] == 1
+        assert result["messages_sent"] == 0
     finally:
         await writer.stop()
 
 
-async def test_profile_failure_still_notifies_and_posts_notice(tmp_path):
+async def test_profile_failure_still_notifies(tmp_path):
     manager, adapter, db, writer, clock = await _make_manager(
-        tmp_path, now=datetime(2026, 11, 22, 5, 59), fail_profile=True
+        tmp_path, now=datetime(2026, 11, 22, 11, 59), fail_profile=True
     )
-    await _seed_state(writer, "xiaofen")
+    await _seed_state(writer, "xiaomeng")
     try:
-        await manager.tick()
-        adapter.calls.clear()
-        clock["now"] = datetime(2026, 11, 22, 6, 0)
         result = await manager.tick()
+        assert result["role_id"] == "xiaofen"
         assert result["profile_ok"] is False
         assert result["messages_sent"] == 1
-        assert result["notice_ok"] is True
-        assert "_send_group_notice" in adapter.actions()
+        assert result["notices_sent"] == 0
+        assert result["notice_ok"] is None
+        assert "_send_group_notice" not in adapter.actions()
         assert "message.send" in adapter.actions()
         assert "set_qq_profile:RuntimeError" in result["errors"]
     finally:
         await writer.stop()
 
 
-async def test_notice_failure_sets_false_but_still_sends_message(tmp_path):
+async def test_switch_writes_no_group_notice(tmp_path):
+    """两班换班不写公告：即使公告接口会失败，也不应被调用，招呼照发。"""
     manager, adapter, db, writer, clock = await _make_manager(
-        tmp_path, now=datetime(2026, 11, 22, 5, 59), fail_notice=True
+        tmp_path, now=datetime(2026, 11, 22, 11, 59), fail_notice=True
     )
-    await _seed_state(writer, "xiaofen")
+    await _seed_state(writer, "xiaomeng")
     try:
-        await manager.tick()
-        adapter.calls.clear()
-        clock["now"] = datetime(2026, 11, 22, 6, 0)
         result = await manager.tick()
-        assert result["notice_ok"] is False
+        assert result["role_id"] == "xiaofen"
         assert result["notices_sent"] == 0
+        assert result["notice_ok"] is None
         assert result["messages_sent"] == 1
-        assert "message.send" in adapter.actions()
-        assert any(error.startswith("_send_group_notice:") for error in result["errors"])
+        assert "_send_group_notice" not in adapter.actions()
+        assert "_get_group_notice" not in adapter.actions()
+        assert not any(
+            error.startswith(("_send_group_notice:", "_get_group_notice:"))
+            for error in result["errors"]
+        )
     finally:
         await writer.stop()
 
 
-async def test_notice_readback_mismatch_sets_false(tmp_path):
+async def test_switch_notice_readback_is_empty(tmp_path):
     manager, adapter, db, writer, clock = await _make_manager(
-        tmp_path, now=datetime(2026, 11, 22, 5, 59), notice_mismatch=True
+        tmp_path, now=datetime(2026, 11, 22, 11, 59), notice_mismatch=True
     )
-    await _seed_state(writer, "xiaofen")
+    await _seed_state(writer, "xiaomeng")
     try:
-        await manager.tick()
-        clock["now"] = datetime(2026, 11, 22, 6, 0)
         result = await manager.tick()
-        assert result["notices_sent"] == 1
+        assert result["notices_sent"] == 0
         assert result["notices_readback_ok"] == 0
-        assert result["notice_ok"] is False
-        assert result["notice_readback"][0]["equal"] is False
-        assert "_get_group_notice:111:mismatch" in result["errors"]
+        assert result["notice_ok"] is None
+        assert result["notice_readback"] == []
         assert result["messages_sent"] == 1
     finally:
         await writer.stop()
@@ -468,120 +437,181 @@ async def test_notice_readback_mismatch_sets_false(tmp_path):
 
 async def test_only_whitelist_groups_are_touched(tmp_path):
     manager, adapter, db, writer, clock = await _make_manager(
-        tmp_path, now=datetime(2026, 11, 22, 5, 59), groups=(111, 984074316)
+        tmp_path, now=datetime(2026, 11, 22, 11, 59), groups=(111, 222)
     )
-    await _seed_state(writer, "xiaofen")
+    await _seed_state(writer, "xiaomeng")
     try:
-        await manager.tick()
-        adapter.calls.clear()
-        clock["now"] = datetime(2026, 11, 22, 6, 0)
         result = await manager.tick()
-        assert result["groups"] == ["111", "984074316"]
+        assert result["groups"] == ["111", "222"]
         group_calls = [
             c
             for c in adapter.calls
-            if c["action"] in {"set_group_card", "_send_group_notice", "message.send"}
+            if c["action"] in {"set_group_card", "message.send"}
         ]
         assert group_calls
         targets = {
             str(c["args"].get("group_id") or c["args"].get("session_id") or "").split(":")[-1]
             for c in group_calls
         }
-        assert targets == {"111", "984074316"}
-        assert not any("222" in json.dumps(c["args"], ensure_ascii=False) for c in adapter.calls)
+        assert targets == {"111", "222"}
+        assert not any("333" in json.dumps(c["args"], ensure_ascii=False) for c in adapter.calls)
     finally:
         await writer.stop()
 
 
 async def test_role_table_notify_false_sends_nothing(tmp_path):
     manager, adapter, db, writer, clock = await _make_manager(
-        tmp_path, now=datetime(2026, 11, 22, 5, 59)
+        tmp_path, now=datetime(2026, 11, 22, 11, 59)
     )
-    await _seed_state(writer, "xiaofen")
-    await writer.sql("UPDATE personas SET notify=0, nickname='早早' WHERE role_id='xiaozao'")
+    await _seed_state(writer, "xiaomeng")
+    await writer.sql("UPDATE personas SET notify=0, nickname='粉粉' WHERE role_id='xiaofen'")
     try:
-        await manager.tick()
-        adapter.calls.clear()
-        clock["now"] = datetime(2026, 11, 22, 6, 0)
         result = await manager.tick()
+        assert result["role_id"] == "xiaofen"
         assert result["notify"] is False
         assert result["messages_sent"] == 0
         assert result["notices_sent"] == 0
         assert result["notice_ok"] is None
         assert adapter.actions() == ["set_qq_profile", "get_login_info", "set_group_card"]
-        assert adapter.calls[0]["args"]["nickname"] == "早早"
+        assert adapter.calls[0]["args"]["nickname"] == "粉粉"
     finally:
         await writer.stop()
 
 
 async def test_manual_switch_notify_false_and_idempotent(tmp_path):
     manager, adapter, db, writer, clock = await _make_manager(
-        tmp_path, now=datetime(2026, 11, 22, 6, 5)
+        tmp_path, now=datetime(2026, 11, 22, 12, 5)
     )
-    await _seed_state(writer, "xiaozao")
+    await _seed_state(writer, "xiaomeng")
     try:
-        result = await manager.switch_to("xiaolv", notify=False)
+        result = await manager.switch_to("xiaofen", notify=False)
         assert result["changed"] is True
         assert result["messages_sent"] == 0
         assert result["notices_sent"] == 0
         assert result["notice_ok"] is None
         assert adapter.actions() == ["set_qq_profile", "get_login_info", "set_group_card"]
-        assert (await _state(db))["last_role_id"] == "xiaolv"
+        assert (await _state(db))["last_role_id"] == "xiaofen"
 
         adapter.calls.clear()
-        again = await manager.switch_to("xiaolv", notify=True)
+        again = await manager.switch_to("xiaofen", notify=True)
         assert again["changed"] is False
         assert adapter.calls == []
+        with pytest.raises(KeyError):
+            await manager.switch_to("xiaozao", notify=False)
         with pytest.raises(KeyError):
             await manager.switch_to("alan", notify=False)
     finally:
         await writer.stop()
 
 
-async def test_roles_are_seeded_with_four_final_personas(tmp_path):
+async def test_roles_are_seeded_with_two_final_personas(tmp_path):
     db = Database(tmp_path / "roles.db", SCHEMA)
     await asyncio.to_thread(db.migrate)
     rows = await db.query(
         "SELECT role_id,name,nickname,group_card,notify,shift_start,shift_end,shift_label,persona"
-        " FROM personas WHERE role_id IN ('xiaozao','xiaolv','xiaomeng','xiaofen')"
+        " FROM personas WHERE role_id IN ('xiaomeng','xiaofen')"
         " ORDER BY role_id"
     )
-    assert {row["role_id"] for row in rows} == {"xiaozao", "xiaolv", "xiaomeng", "xiaofen"}
+    assert {row["role_id"] for row in rows} == {"xiaomeng", "xiaofen"}
     by_id = {row["role_id"]: row for row in rows}
     expected_meta = {
-        "xiaozao": ("小早", "06:00", "12:00", "早班"),
-        "xiaolv": ("小绿", "12:00", "18:00", "中班"),
-        "xiaomeng": ("小梦", "18:00", "24:00", "晚班"),
-        "xiaofen": ("小粉", "00:00", "06:00", "夜班"),
+        "xiaomeng": ("小梦", "12:00", "24:00", "日班"),
+        "xiaofen": ("小粉", "00:00", "12:00", "夜班"),
     }
-    for role_id, (name, start, end, label) in expected_meta.items():
+    # 调度口径只认代码里的两班表；personas 表的 shift_* 是 v1.1.2 遗留列。
+    assert {
+        role.role_id: (role.name, role.shift_start, role.shift_end, role.shift_label)
+        for role in SHIFT_ROLES
+    } == expected_meta
+    for role_id, (name, _start, _end, _label) in expected_meta.items():
         row = by_id[role_id]
         assert row["name"] == name
         assert row["nickname"] == name
         assert row["group_card"] == name
         assert row["notify"] == 1
-        assert (row["shift_start"], row["shift_end"], row["shift_label"]) == (start, end, label)
         assert row["persona"] == FINAL_PERSONAS[role_id]
     assert {role.role_id for role in SHIFT_ROLES} == set(expected_meta)
-    view = await db.query("SELECT role_id FROM persona_roles ORDER BY role_id")
-    assert [row["role_id"] for row in view] == ["xiaofen", "xiaolv", "xiaomeng", "xiaozao"]
+    assert {role.role_id for role in SHIFT_ROLES} == {"xiaomeng", "xiaofen"}
+    view = await db.query(
+        "SELECT role_id FROM persona_roles"
+        " WHERE role_id IN ('xiaomeng','xiaofen') ORDER BY role_id"
+    )
+    assert [row["role_id"] for row in view] == ["xiaofen", "xiaomeng"]
+
+
+async def test_personas_table_shift_columns_match_two_shift_table(tmp_path):
+    """personas 表班次列必须与 SHIFT_ROLES 两班表一致。
+
+    该列被 GET /api/personas 直接返回，而 GET /api/roles/state 用 SHIFT_ROLES；
+    roles_v140.sql 在 roles_v112 之后校正 shift_*，两边必须一致。
+    """
+    db = Database(tmp_path / "legacy-shift.db", SCHEMA)
+    await asyncio.to_thread(db.migrate)
+    for role in SHIFT_ROLES:
+        row = await db.query_one(
+            "SELECT shift_start, shift_end, shift_label FROM personas WHERE role_id = ?",
+            [role.role_id],
+        ) or {}
+        assert (
+            row.get("shift_start"),
+            row.get("shift_end"),
+            row.get("shift_label"),
+        ) == (role.shift_start, role.shift_end, role.shift_label)
 
 
 async def test_migration_is_idempotent_and_keeps_manual_persona(tmp_path):
     db = Database(tmp_path / "idem.db", SCHEMA)
     await asyncio.to_thread(db.migrate)
     await asyncio.to_thread(db.migrate)
-    row = await db.query_one("SELECT persona FROM personas WHERE role_id='xiaozao'")
-    assert row["persona"] == FINAL_PERSONAS["xiaozao"]
+    row = await db.query_one("SELECT persona FROM personas WHERE role_id='xiaomeng'")
+    assert row["persona"] == FINAL_PERSONAS["xiaomeng"]
 
     conn = db.connect_write()
     try:
         conn.execute(
-            "UPDATE personas SET persona='人工改过，不要动' WHERE role_id='xiaozao'"
+            "UPDATE personas SET persona='人工改过，不要动' WHERE role_id='xiaomeng'"
         )
         conn.commit()
     finally:
         conn.close()
     await asyncio.to_thread(db.migrate)
-    row = await db.query_one("SELECT persona FROM personas WHERE role_id='xiaozao'")
+    row = await db.query_one("SELECT persona FROM personas WHERE role_id='xiaomeng'")
     assert row["persona"] == "人工改过，不要动"
+
+
+async def test_v140_migration_preserves_manual_persona_from_old_shift(tmp_path):
+    """从 v1.1.2 旧班次升级时，只改 shift_*，人工 persona 不能被覆盖。"""
+    db = Database(tmp_path / "upgrade.db", SCHEMA)
+    await asyncio.to_thread(db.migrate)
+    conn = db.connect_write()
+    try:
+        conn.execute(
+            "UPDATE personas SET persona='小梦人工稿', shift_start='18:00',"
+            " shift_end='24:00', shift_label='晚班' WHERE role_id='xiaomeng'"
+        )
+        conn.execute(
+            "UPDATE personas SET persona='小粉人工稿', shift_start='00:00',"
+            " shift_end='06:00', shift_label='夜班' WHERE role_id='xiaofen'"
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    await asyncio.to_thread(db.migrate)
+    rows = await db.query(
+        "SELECT role_id, persona, shift_start, shift_end, shift_label FROM personas"
+        " WHERE role_id IN ('xiaomeng','xiaofen') ORDER BY role_id"
+    )
+    by_id = {row["role_id"]: row for row in rows}
+    assert by_id["xiaomeng"]["persona"] == "小梦人工稿"
+    assert by_id["xiaofen"]["persona"] == "小粉人工稿"
+    assert (
+        by_id["xiaomeng"]["shift_start"],
+        by_id["xiaomeng"]["shift_end"],
+        by_id["xiaomeng"]["shift_label"],
+    ) == ("12:00", "24:00", "日班")
+    assert (
+        by_id["xiaofen"]["shift_start"],
+        by_id["xiaofen"]["shift_end"],
+        by_id["xiaofen"]["shift_label"],
+    ) == ("00:00", "12:00", "夜班")

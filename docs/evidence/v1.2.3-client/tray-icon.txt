@@ -1,0 +1,4 @@
+﻿tray_hwnd=156768928
+tray_id=2 rect=1894,1380,1934,1440
+menu_hwnd=4006032
+process_pid=40160 (screenshot run; same 1.2.3 build)

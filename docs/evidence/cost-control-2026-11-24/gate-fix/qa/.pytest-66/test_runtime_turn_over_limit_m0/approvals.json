@@ -1,0 +1,21 @@
+{
+  "requests": {
+    "apr-57b2a2fc22f6": {
+      "request_id": "apr-57b2a2fc22f6",
+      "bot_id": "bot-a",
+      "projected_global_cny": 100.0004,
+      "projected_bot_cny": 100.0004,
+      "projected_month_cny": 100.0004,
+      "level": "daily_100_200",
+      "approver": "xiaomeng",
+      "requested_at": 1795526392724,
+      "decision": "pending",
+      "decided_at": null,
+      "decided_by": null,
+      "reason": "单日预计 ¥100.00 进入 ¥100-¥200 区间，需xiaomeng审批",
+      "turn_id": "",
+      "model": "deepseek-chat",
+      "consumed_at": null
+    }
+  }
+}

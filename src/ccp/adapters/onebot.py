@@ -401,13 +401,41 @@ class OneBotAdapter(Adapter):
         }
 
     # ------------------------------------------------------------ outbound
-    async def _post(self, action: str, payload: dict) -> dict:
+    def _bot_endpoint(self, bot: dict) -> tuple[str, str]:
+        """每个机器人可以有自己的 OneBot 端点/令牌；缺省回落到全局驱动。"""
+        cfg = {}
+        raw = (bot or {}).get("config")
+        if isinstance(raw, dict):
+            cfg = raw
+        elif isinstance(raw, str):
+            try:
+                cfg = json.loads(raw or "{}")
+            except json.JSONDecodeError:
+                cfg = {}
+        base = str(cfg.get("onebot_url") or (bot or {}).get("endpoint") or self._base or "").rstrip("/")
+        token = str(cfg.get("onebot_token") or self._token or "")
+        return base, token
+
+    async def _post(
+        self,
+        action: str,
+        payload: dict,
+        *,
+        base: str | None = None,
+        token: str | None = None,
+    ) -> dict:
+        target = (base or self._base or "").rstrip("/")
+        if not target:
+            # 绝不把 action 发成相对路径（/send_group_msg）：
+            # 调用方必须给 bot.config.onebot_url 或全局 CCP_ONEBOT_URL。
+            raise RuntimeError("onebot_endpoint_missing")
+        auth = self._token if token is None else token
         headers = {"content-type": "application/json"}
-        if self._token:
-            headers["authorization"] = f"Bearer {self._token}"
+        if auth:
+            headers["authorization"] = f"Bearer {auth}"
         track_send = action.startswith("send_")
         try:
-            response = await self._client.post(f"{self._base}/{action}", json=payload, headers=headers)
+            response = await self._client.post(f"{target}/{action}", json=payload, headers=headers)
             response.raise_for_status()
             data = response.json()
             if isinstance(data, dict) and data.get("status") == "failed":
@@ -428,6 +456,7 @@ class OneBotAdapter(Adapter):
             return {}
 
     async def invoke(self, action: str, bot: dict, args: dict, *, command_id: str | None = None) -> dict:
+        base, token = self._bot_endpoint(bot)
         if action in {"message.send", "news.publish"}:
             config = await self._bot_config(bot["id"])
             text = (
@@ -461,6 +490,8 @@ class OneBotAdapter(Adapter):
                 data = await self._post(
                     "send_group_msg",
                     {"group_id": int(group_id), "message": payload_message},
+                    base=base,
+                    token=token,
                 )
                 sent += 1
                 chats.append(f"group:{group_id}")
@@ -469,6 +500,8 @@ class OneBotAdapter(Adapter):
                 data = await self._post(
                     "send_private_msg",
                     {"user_id": int(user_id), "message": payload_message},
+                    base=base,
+                    token=token,
                 )
                 sent += 1
                 chats.append(f"private:{user_id}")
@@ -491,15 +524,15 @@ class OneBotAdapter(Adapter):
 
         if action in {"set_qq_profile", "set_group_card"}:
             # NapCat / Lagrange 都支持这两个 action；参数原样转给协议端。
-            return await self._post(action, args)
+            return await self._post(action, args, base=base, token=token)
 
         if action in {"_send_group_notice", "_get_group_notice"}:
             # 群公告（NapCat 扩展 action）：写入用 group_id/content/type/pinned，
             # 读回用 group_id；参数原样透传，返回协议端原始回执供逐字比对。
-            return await self._post(action, args)
+            return await self._post(action, args, base=base, token=token)
 
         if action in {"get_login_info", "get_friend_list", "get_group_list", "get_group_member_list", "get_group_info", "get_stranger_info"}:
-            return await self._post(action, args)
+            return await self._post(action, args, base=base, token=token)
 
         if action == "bot.restart":
             return {"ok": True, "restarted": False, "reason": "onebot_restart_not_supported"}

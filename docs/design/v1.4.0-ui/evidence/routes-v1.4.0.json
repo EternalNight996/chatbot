@@ -1,0 +1,1046 @@
+{
+  "generatedAt": "2026-11-22T22:25:51.439Z",
+  "chrome": "Chrome/158.0.8127.36",
+  "method": "Chrome headless CDP；每次导航新文档；读取 window.__uiErrors、console error、未捕获异常、scrollWidth/clientWidth。",
+  "routeCount": 15,
+  "viewports": [
+    "1440x900",
+    "1280x720"
+  ],
+  "checks": 30,
+  "failed": 0,
+  "routes": [
+    {
+      "route": "/overview",
+      "viewport": "1440x900",
+      "title": "总览 · Chatbot 指挥台",
+      "hash": "#/overview",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00",
+        "06:00–12:00",
+        "22:30–23:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [
+        [
+          "小梦值守中",
+          true
+        ],
+        [
+          "交接倒计时 03:48",
+          true
+        ],
+        [
+          "24:00 交接给",
+          true
+        ],
+        [
+          "小早 06–12",
+          true
+        ],
+        [
+          "小绿 12–18",
+          true
+        ],
+        [
+          "小梦 18–24",
+          true
+        ],
+        [
+          "小粉 00–06",
+          true
+        ]
+      ],
+      "textNone": [
+        [
+          "小绿值守中",
+          true
+        ],
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bots",
+      "viewport": "1440x900",
+      "title": "机器人矩阵 · Chatbot 指挥台",
+      "hash": "#/bots",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00",
+        "06:00–12:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [
+        [
+          "C 班",
+          true
+        ],
+        [
+          "18:00–24:00",
+          true
+        ]
+      ],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/duty",
+      "viewport": "1440x900",
+      "title": "值班台 · Chatbot 指挥台",
+      "hash": "#/duty",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00",
+        "06:00–12:00",
+        "00:00–06:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [
+        [
+          "C 班",
+          true
+        ],
+        [
+          "小梦",
+          true
+        ],
+        [
+          "03:48",
+          true
+        ],
+        [
+          "24:00 → 小粉",
+          true
+        ],
+        [
+          "小粉 00:00–06:00 值守",
+          true
+        ]
+      ],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/memory",
+      "viewport": "1440x900",
+      "title": "记忆库 · Chatbot 指挥台",
+      "hash": "#/memory",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/ops",
+      "viewport": "1440x900",
+      "title": "运维台 · Chatbot 指挥台",
+      "hash": "#/ops",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [
+        "22:30–23:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/system",
+      "viewport": "1440x900",
+      "title": "系统与日志 · Chatbot 指挥台",
+      "hash": "#/system",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/settings",
+      "viewport": "1440x900",
+      "title": "设置 · Chatbot 指挥台",
+      "hash": "#/settings",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/chat",
+      "viewport": "1440x900",
+      "title": "值班小舟 · 会话 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/chat",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [
+        [
+          "值班",
+          true
+        ],
+        [
+          "C 班 18:00–24:00",
+          true
+        ]
+      ],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/chat/dsh",
+      "viewport": "1440x900",
+      "title": "值班小舟 · 会话 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/chat/dsh",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/shifts",
+      "viewport": "1440x900",
+      "title": "值班小舟 · 班次 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/shifts",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00",
+        "00:00–06:00",
+        "06:00–12:00",
+        "12:00–18:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [
+        [
+          "小梦值守中",
+          true
+        ],
+        [
+          "剩 03:48",
+          true
+        ],
+        [
+          "18:00–24:00",
+          true
+        ],
+        [
+          "24:00 交接给",
+          true
+        ],
+        [
+          "小粉 · 00:00–06:00",
+          true
+        ],
+        [
+          "宠妻人设 / 群里点到为止",
+          true
+        ],
+        [
+          "24:00 前完成",
+          true
+        ],
+        [
+          "17:58 小绿 → 小梦",
+          true
+        ],
+        [
+          "24:00 切班（小梦 → 小粉）",
+          true
+        ]
+      ],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/memory",
+      "viewport": "1440x900",
+      "title": "值班小舟 · 记忆 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/memory",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/persona",
+      "viewport": "1440x900",
+      "title": "值班小舟 · 人设 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/persona",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [
+        [
+          "C 班 · 小梦",
+          true
+        ]
+      ],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/bindings",
+      "viewport": "1440x900",
+      "title": "值班小舟 · 绑定与网关 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/bindings",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/ops",
+      "viewport": "1440x900",
+      "title": "值班小舟 · 运维 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/ops",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00",
+        "22:30–23:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/chat?drawer=member",
+      "viewport": "1440x900",
+      "title": "值班小舟 · 会话 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/chat?drawer=member",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [
+        [
+          "小梦",
+          true
+        ],
+        [
+          "C 班",
+          true
+        ]
+      ],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/overview",
+      "viewport": "1280x720",
+      "title": "总览 · Chatbot 指挥台",
+      "hash": "#/overview",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00",
+        "06:00–12:00",
+        "22:30–23:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [
+        [
+          "小梦值守中",
+          true
+        ],
+        [
+          "交接倒计时 03:48",
+          true
+        ],
+        [
+          "24:00 交接给",
+          true
+        ],
+        [
+          "小早 06–12",
+          true
+        ],
+        [
+          "小绿 12–18",
+          true
+        ],
+        [
+          "小梦 18–24",
+          true
+        ],
+        [
+          "小粉 00–06",
+          true
+        ]
+      ],
+      "textNone": [
+        [
+          "小绿值守中",
+          true
+        ],
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bots",
+      "viewport": "1280x720",
+      "title": "机器人矩阵 · Chatbot 指挥台",
+      "hash": "#/bots",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00",
+        "06:00–12:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [
+        [
+          "C 班",
+          true
+        ],
+        [
+          "18:00–24:00",
+          true
+        ]
+      ],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/duty",
+      "viewport": "1280x720",
+      "title": "值班台 · Chatbot 指挥台",
+      "hash": "#/duty",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00",
+        "06:00–12:00",
+        "00:00–06:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [
+        [
+          "C 班",
+          true
+        ],
+        [
+          "小梦",
+          true
+        ],
+        [
+          "03:48",
+          true
+        ],
+        [
+          "24:00 → 小粉",
+          true
+        ],
+        [
+          "小粉 00:00–06:00 值守",
+          true
+        ]
+      ],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/memory",
+      "viewport": "1280x720",
+      "title": "记忆库 · Chatbot 指挥台",
+      "hash": "#/memory",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/ops",
+      "viewport": "1280x720",
+      "title": "运维台 · Chatbot 指挥台",
+      "hash": "#/ops",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [
+        "22:30–23:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/system",
+      "viewport": "1280x720",
+      "title": "系统与日志 · Chatbot 指挥台",
+      "hash": "#/system",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/settings",
+      "viewport": "1280x720",
+      "title": "设置 · Chatbot 指挥台",
+      "hash": "#/settings",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/chat",
+      "viewport": "1280x720",
+      "title": "值班小舟 · 会话 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/chat",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [
+        [
+          "值班",
+          true
+        ],
+        [
+          "C 班 18:00–24:00",
+          true
+        ]
+      ],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/chat/dsh",
+      "viewport": "1280x720",
+      "title": "值班小舟 · 会话 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/chat/dsh",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/shifts",
+      "viewport": "1280x720",
+      "title": "值班小舟 · 班次 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/shifts",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00",
+        "00:00–06:00",
+        "06:00–12:00",
+        "12:00–18:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [
+        [
+          "小梦值守中",
+          true
+        ],
+        [
+          "剩 03:48",
+          true
+        ],
+        [
+          "18:00–24:00",
+          true
+        ],
+        [
+          "24:00 交接给",
+          true
+        ],
+        [
+          "小粉 · 00:00–06:00",
+          true
+        ],
+        [
+          "宠妻人设 / 群里点到为止",
+          true
+        ],
+        [
+          "24:00 前完成",
+          true
+        ],
+        [
+          "17:58 小绿 → 小梦",
+          true
+        ],
+        [
+          "24:00 切班（小梦 → 小粉）",
+          true
+        ]
+      ],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/memory",
+      "viewport": "1280x720",
+      "title": "值班小舟 · 记忆 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/memory",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/persona",
+      "viewport": "1280x720",
+      "title": "值班小舟 · 人设 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/persona",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [
+        [
+          "C 班 · 小梦",
+          true
+        ]
+      ],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/bindings",
+      "viewport": "1280x720",
+      "title": "值班小舟 · 绑定与网关 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/bindings",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/ops",
+      "viewport": "1280x720",
+      "title": "值班小舟 · 运维 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/ops",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00",
+        "22:30–23:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "route": "/bot/zhou/chat?drawer=member",
+      "viewport": "1280x720",
+      "title": "值班小舟 · 会话 · Chatbot 指挥台",
+      "hash": "#/bot/zhou/chat?drawer=member",
+      "uiErrors": [],
+      "consoleErrors": [],
+      "exceptions": [],
+      "logErrors": [],
+      "externalResources": [],
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflow": false,
+      "timeRanges": [
+        "18:00–24:00"
+      ],
+      "badTimeRanges": [],
+      "textHas": [
+        [
+          "小梦",
+          true
+        ],
+        [
+          "C 班",
+          true
+        ]
+      ],
+      "textNone": [
+        [
+          "静默",
+          true
+        ]
+      ],
+      "pass": true
+    }
+  ]
+}

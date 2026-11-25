@@ -1,0 +1,76 @@
+cost control compressed context bot=bot-x before=502010 after=399602 dropped=102
+cost control downgraded model bot=bot-x requested=DeepSeek-V4-Pro effective=deepseek-flash
+target=D:\Chatbot\worktrees\cost-control
+python=3.13.14
+[PASS] C1-a 400000 tokens 不触发压缩
+        CONTEXT_WITHIN_LIMIT
+[PASS] C1-b 400001 tokens 要求先压缩
+        CONTEXT_COMPRESSION_REQUIRED/413
+[PASS] C1-c 超限上下文可压缩到上限内
+        before=502010 after=399602 dropped=102 reason=trimmed_old_messages
+[PASS] C1-d system+最后一条已超限时压缩失败
+        ok=False reason=system_plus_last_message_exceeds_limit after=400010
+[PASS] C1-e 压缩后仍超限必须终止
+        CONTEXT_COMPRESSION_FAILED/413
+[PASS] C1-f 运行时压缩钩子真实生效并留事件
+        after=399602 events=['cost.context.compressed']
+[PASS] C1-g 运行时压缩失败终止本轮并留失败事件
+        raised=CONTEXT_COMPRESSION_FAILED events=['cost.context.compression_failed']
+[PASS] C2-a 第 120 步允许
+        STEP_ALLOWED
+[PASS] C2-b 第 121 步被拒且原因可读
+        STEP_LIMIT_EXCEEDED/429 msg=单回合最多 120 步；第 121 步已拒绝（turn=-）
+[PASS] C2-c RoundGuard 计数到 121 抛错
+        step=121
+[PASS] C3-a depth=1 允许
+        DELEGATION_ALLOWED
+[PASS] C3-b depth=2 被拒，不自动改派
+        DELEGATION_DEPTH_EXCEEDED/409 msg=bot 互派最多 1 层；depth=2 已拒绝（a -> c）
+[PASS] C4-a 白名单 bot 可用 v4-pro
+        MODEL_WHITELIST_ALLOWED
+[PASS] C4-b 非白名单 v4-pro 降级 flash
+        effective=deepseek-flash code=MODEL_DOWNGRADED
+[PASS] C4-c 运行时出站模型解析真实降级并留事件
+        effective=deepseek-flash event=cost.model.downgraded
+[PASS] C5-a 单日 ¥99 自主放行
+        单日预计 ¥99.00、单 bot ¥29.00，在自主额度内
+[PASS] C5-b 单日 ¥150 需小梦审批
+        approver=xiaomeng reason=单日预计 ¥150.00 进入 ¥100-¥200 区间，需xiaomeng审批
+[PASS] C5-c 单日 ¥250 需老板审批
+        approver=owner reason=单日预计 ¥250.00 超过 ¥200，需老板审批
+[PASS] C5-d 月累计 90% 需老板审批
+        月累计 ¥2700.00 已达月预算的 90%（¥2700.00），需老板审批
+[PASS] C5-e 单 bot 超 ¥30 需小梦审批
+        单 bot 预计 ¥30.01 超过 ¥30/天，需xiaomeng审批
+[PASS] C5-f 小梦自批被拦，升老板
+        approver=owner
+[PASS] C5-g 运行时闸门 ¥29 自主放行
+        BUDGET_ALLOWED
+[PASS] C5-h 运行时闸门 ¥150 返回 402 并落台账
+        request_id=apr-320fc92336d7
+[PASS] C5-i pending 审批不得放行
+        BUDGET_APPROVAL_REQUIRED
+[PASS] C5-j 批准后放行一次
+        BUDGET_APPROVED
+[PASS] C5-k 同一批准第二次被拒
+        BUDGET_APPROVAL_INVALID
+[PASS] C5-l 拒绝的审批不得放行
+        BUDGET_APPROVAL_REQUIRED
+[PASS] C5-m 费用 bot 不能审批自己的请求
+        self_approval_forbidden
+
+== static call-site matrix (excluding cost modules + sidecar) ==
+  check_step: NO CALL SITE
+  RoundGuard: NO CALL SITE
+  check_delegation: NO CALL SITE
+  compress_messages: ['src\\ccp\\services\\autoreply.py']
+  resolve_model: ['src\\ccp\\services\\autoreply.py']
+  authorize_model_call: ['src\\ccp\\services\\autoreply.py']
+  check_context: ['src\\ccp\\services\\autoreply.py']
+[FAIL] W-1 运行时接线盘点（steps/delegation）
+        wired=none; steps=无调用点; delegation=无调用点
+[PASS] W-2 context/model/budget 运行时接线
+        context=['src\\ccp\\services\\autoreply.py'] model=['src\\ccp\\services\\autoreply.py'] budget=['src\\ccp\\services\\autoreply.py']
+
+== 29/30 PASS, 1 FAIL ==
+FAIL W-1 运行时接线盘点（steps/delegation）: wired=none; steps=无调用点; delegation=无调用点

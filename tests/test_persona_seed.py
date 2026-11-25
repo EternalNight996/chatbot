@@ -1,4 +1,4 @@
-"""v1.1.2：四班固定人设不再从生产 bot persona 派生/覆盖。"""
+﻿"""v1.4.0 两班：固定人设只有小梦/小粉，不再从生产 bot persona 派生/覆盖。"""
 from __future__ import annotations
 
 import asyncio
@@ -12,6 +12,7 @@ from ccp.services.personas_v112 import FINAL_PERSONAS
 from ccp.writer import Writer
 
 SCHEMA = Path(__file__).resolve().parents[1] / "schema"
+ACTIVE_ROLES = ("xiaomeng", "xiaofen")
 
 
 def _settings(tmp_path: Path):
@@ -28,24 +29,26 @@ async def _service(db_path: Path, tmp_path: Path):
     return PersonaMemory(db, writer, _settings(tmp_path)), db, writer
 
 
-async def test_seed_is_noop_and_four_personas_stay_exact(tmp_path):
+def _active_personas() -> dict[str, str]:
+    return {role_id: FINAL_PERSONAS[role_id] for role_id in ACTIVE_ROLES}
+
+
+async def test_seed_is_noop_and_two_personas_stay_exact(tmp_path):
     service, db, writer = await _service(tmp_path / "fresh.db", tmp_path)
     try:
         result = await service.seed_from_bot_personas()
         assert result["ok"] is True
         assert result["seeded"] == []
         assert result["reason"] == "fixed_shift_personas_v112"
-        assert set(result["roles"]) == {"xiaozao", "xiaolv", "xiaomeng", "xiaofen"}
+        assert set(result["roles"]) == {"xiaomeng", "xiaofen"}
         rows = await db.query(
             "SELECT role_id, persona FROM personas"
-            " WHERE role_id IN ('xiaozao','xiaolv','xiaomeng','xiaofen')"
+            " WHERE role_id IN ('xiaomeng','xiaofen')"
         )
-        assert {row["role_id"]: row["persona"] for row in rows} == FINAL_PERSONAS
+        assert {row["role_id"]: row["persona"] for row in rows} == _active_personas()
 
         items = await service.list_personas()
         assert {item["role_id"] for item in items} == {
-            "xiaozao",
-            "xiaolv",
             "xiaomeng",
             "xiaofen",
         }
@@ -54,7 +57,7 @@ async def test_seed_is_noop_and_four_personas_stay_exact(tmp_path):
 
 
 async def test_long_prod_persona_does_not_override_final_shift_personas(tmp_path):
-    """即使库里存在旧的生产长 persona，启动 seed 也不能改四班最终人设。"""
+    """即使库里存在旧的生产长 persona，启动 seed 也不能改两班最终人设。"""
     service, db, writer = await _service(tmp_path / "prodlike.db", tmp_path)
     now = 1_700_000_000_000
     base = (
@@ -83,27 +86,25 @@ async def test_long_prod_persona_does_not_override_final_shift_personas(tmp_path
         assert result["reason"] == "fixed_shift_personas_v112"
         rows = await db.query(
             "SELECT role_id, persona FROM personas"
-            " WHERE role_id IN ('xiaozao','xiaolv','xiaomeng','xiaofen')"
+            " WHERE role_id IN ('xiaomeng','xiaofen')"
         )
-        assert {row["role_id"]: row["persona"] for row in rows} == FINAL_PERSONAS
+        assert {row["role_id"]: row["persona"] for row in rows} == _active_personas()
     finally:
         await writer.stop()
 
 
 async def test_final_personas_keep_original_rule_markers(tmp_path):
-    """四份最终人设必须保留原文的核心规则，不得删减成短版。"""
+    """两份最终人设必须保留原文的核心规则，不得删减成短版。"""
     service, db, writer = await _service(tmp_path / "markers.db", tmp_path)
     try:
         cyber_gf = ("赛博女友", "信号", "断电", "不道歉、不说教", "粗俗 2/3")
         markers = {
             "xiaomeng": cyber_gf,
-            "xiaolv": ("信不信在你", "天干", "纳音", "40 字", "80 字"),
-            "xiaozao": ("韦特体系", "逆位", "40 字", "80 字"),
             "xiaofen": cyber_gf,
         }
         rows = await db.query(
             "SELECT role_id, persona FROM personas"
-            " WHERE role_id IN ('xiaozao','xiaolv','xiaomeng','xiaofen')"
+            " WHERE role_id IN ('xiaomeng','xiaofen')"
         )
         by_id = {row["role_id"]: row["persona"] for row in rows}
         for role_id, words in markers.items():

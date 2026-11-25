@@ -1,0 +1,10 @@
+﻿usage: verify_v130.py [-h]
+                      {schema,backfill,rollback,isolation,fleet,binding,bulk} ...
+
+v1.3.0 迁移与契约校验
+
+positional arguments:
+  {schema,backfill,rollback,isolation,fleet,binding,bulk}
+
+options:
+  -h, --help            show this help message and exit

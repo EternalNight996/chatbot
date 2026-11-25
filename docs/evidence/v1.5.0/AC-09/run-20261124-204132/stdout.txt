@@ -1,0 +1,3 @@
+
+
+PASS：waiting_approval / manual_captcha / 截图是图片 / 1 次 / 不重试

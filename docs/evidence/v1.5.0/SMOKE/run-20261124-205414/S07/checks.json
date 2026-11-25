@@ -1,0 +1,14 @@
+[
+  {
+    "name": "S7-state",
+    "status": "FAIL",
+    "detail": "最终 state=queued，attempts=0",
+    "data": {}
+  },
+  {
+    "name": "S7-calls",
+    "status": "FAIL",
+    "detail": "publish 调用增量=0（期望 1）",
+    "data": {}
+  }
+]

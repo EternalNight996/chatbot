@@ -1,0 +1,12 @@
+{
+  "personas": false,
+  "person_facts": false,
+  "person_profiles": false,
+  "group_facts": false,
+  "deleted_facts": false,
+  "interaction_summaries": false,
+  "role_switch_state": false,
+  "chat_settings": false,
+  "memory_extract_runs": false
+}
+schema_meta {'schema_version': '2', 'memory_schema_version': '1', 'roles_schema_version': '2'}

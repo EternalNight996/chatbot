@@ -1,0 +1,13 @@
+{
+  "response": {
+    "task_id": "tsk_w798ffi00iud",
+    "state": "queued",
+    "approval_required": false,
+    "estimated_start_at": null,
+    "deduplicated": true,
+    "content_sha256": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+    "wait_reason": "quota"
+  },
+  "rows": 1,
+  "delta": 0
+}

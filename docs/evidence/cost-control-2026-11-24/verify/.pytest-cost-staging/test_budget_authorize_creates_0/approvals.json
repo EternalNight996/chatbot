@@ -1,0 +1,21 @@
+{
+  "requests": {
+    "apr-9d6b328bee19": {
+      "request_id": "apr-9d6b328bee19",
+      "bot_id": "bot-a",
+      "projected_global_cny": 101.0,
+      "projected_bot_cny": 101.0,
+      "projected_month_cny": 101.0,
+      "level": "daily_100_200",
+      "approver": "xiaomeng",
+      "requested_at": 1795525940188,
+      "decision": "pending",
+      "decided_at": null,
+      "decided_by": null,
+      "reason": "单日预计 ¥101.00 进入 ¥100-¥200 区间，需xiaomeng审批",
+      "turn_id": "t1",
+      "model": "",
+      "consumed_at": null
+    }
+  }
+}

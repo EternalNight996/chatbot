@@ -44,10 +44,12 @@ class OfficialAdapter(Adapter):
         token_url: str = "https://bots.qq.com/app/getAppAccessToken",
         api_base: str = "https://api.sgroup.qq.com",
         timeout: float = 10.0,
+        bot_id: str | None = None,
     ) -> None:
         self._ingest = ingest
         self._db = db
         self._bots = bots
+        self._bot_id = str(bot_id or "") or None
         self._app_id = app_id
         self._secret = client_secret
         self._sandbox = sandbox
@@ -67,6 +69,22 @@ class OfficialAdapter(Adapter):
     @property
     def configured(self) -> bool:
         return bool(self._app_id and self._secret)
+
+    @property
+    def app_id(self) -> str:
+        return self._app_id
+
+    @property
+    def bot_id(self) -> str | None:
+        return self._bot_id
+
+    @property
+    def connected(self) -> bool:
+        return self._connected
+
+    @property
+    def sandbox(self) -> bool:
+        return self._sandbox
 
     def status(self) -> dict:
         return {
@@ -147,7 +165,14 @@ class OfficialAdapter(Adapter):
 
     # ------------------------------------------------------------- bot record
     async def _sync_bot(self) -> None:
-        """把官方机器人账号同步成员工（名字取官方 username）。"""
+        """把官方机器人账号同步成员工（名字取官方 username）。
+
+        绑定 ``bot_id`` 时 bot 记录由 registry 负责，适配器不再改写它：
+        避免旧实例的重连协程覆盖刚保存的新 app_id / secret。
+        """
+        if self._bot_id:
+            return
+
         client = await self._get_client()
         name = "官方机器人"
         try:
@@ -287,6 +312,11 @@ class OfficialAdapter(Adapter):
 
     # -------------------------------------------------------------- dispatch
     async def _bot_for_event(self) -> dict | None:
+        if self._bot_id:
+            # 绑定实例只认自己的 bot；查不到就丢弃，绝不回落到别的 AppID。
+            return await self._db.query_one(
+                "SELECT * FROM bots WHERE id = ? AND transport = 'official'", [self._bot_id]
+            )
         rows = await self._db.query("SELECT * FROM bots WHERE transport = 'official' LIMIT 1")
         if not rows:
             return None

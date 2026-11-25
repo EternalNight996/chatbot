@@ -24,6 +24,33 @@ def _env_bool(name: str, default: bool) -> bool:
     return raw.strip().lower() not in {"0", "false", "no", "off", ""}
 
 
+def _env_int(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None or str(raw).strip() == "":
+        return default
+    try:
+        return int(float(str(raw).strip()))
+    except (TypeError, ValueError):
+        return default
+
+
+def _env_float(name: str, default: float) -> float:
+    raw = os.environ.get(name)
+    if raw is None or str(raw).strip() == "":
+        return default
+    try:
+        return float(str(raw).strip())
+    except (TypeError, ValueError):
+        return default
+
+
+def _env_ids(name: str, default: tuple[str, ...]) -> list[str]:
+    raw = os.environ.get(name)
+    if raw is None:
+        return list(default)
+    return [item for item in raw.replace(";", ",").split(",") if item.strip()]
+
+
 @dataclass(slots=True)
 class Settings:
     data_dir: Path
@@ -78,6 +105,24 @@ class Settings:
     ai_cooldown: int = 8
     ai_require_mention: bool = True
     ai_history: int = 8
+    # 2026-11-24 成本管控令；默认值即线上约束，env 可覆盖。
+    cost_control_enabled: bool = True
+    cost_context_max_tokens: int = 400_000
+    cost_max_steps_per_turn: int = 120
+    cost_max_delegation_depth: int = 1
+    cost_pro_model: str = "deepseek-v4-pro"
+    cost_fallback_model: str = "deepseek-flash"
+    cost_pro_whitelist: list[str] = field(
+        default_factory=lambda: ["abae6a7a-8a53-4f06-890b-f3ab913fb87d"]
+    )
+    cost_daily_budget_cny: float = 100.0
+    cost_bot_daily_budget_cny: float = 30.0
+    cost_approval_threshold_cny: float = 100.0
+    cost_owner_threshold_cny: float = 200.0
+    cost_monthly_budget_cny: float = 3000.0
+    cost_monthly_owner_ratio: float = 0.90
+    cost_input_price_per_1k_cny: float = 0.001
+    cost_output_price_per_1k_cny: float = 0.002
     web_search: bool = False
     ops_backup_dir: Path | None = None
     ops_run_dir: Path | None = None
@@ -153,6 +198,25 @@ class Settings:
             ai_cooldown=int(os.environ.get("CCP_AI_COOLDOWN", "8") or 8),
             ai_require_mention=_env_bool("CCP_AI_REQUIRE_MENTION", True),
             ai_history=int(os.environ.get("CCP_AI_HISTORY", "8") or 8),
+            cost_control_enabled=_env_bool("CCP_COST_CONTROL", True),
+            cost_context_max_tokens=_env_int("CCP_CTX_MAX_TOKENS", 400_000),
+            cost_max_steps_per_turn=_env_int("CCP_MAX_STEPS_PER_TURN", 120),
+            cost_max_delegation_depth=_env_int("CCP_MAX_DELEGATION_DEPTH", 1),
+            cost_pro_model=os.environ.get("CCP_PRO_MODEL", "deepseek-v4-pro").strip()
+            or "deepseek-v4-pro",
+            cost_fallback_model=os.environ.get("CCP_FALLBACK_MODEL", "deepseek-flash").strip()
+            or "deepseek-flash",
+            cost_pro_whitelist=_env_ids(
+                "CCP_PRO_WHITELIST", ("abae6a7a-8a53-4f06-890b-f3ab913fb87d",)
+            ),
+            cost_daily_budget_cny=_env_float("CCP_DAILY_BUDGET_CNY", 100.0),
+            cost_bot_daily_budget_cny=_env_float("CCP_BOT_DAILY_BUDGET_CNY", 30.0),
+            cost_approval_threshold_cny=_env_float("CCP_APPROVAL_THRESHOLD_CNY", 100.0),
+            cost_owner_threshold_cny=_env_float("CCP_OWNER_THRESHOLD_CNY", 200.0),
+            cost_monthly_budget_cny=_env_float("CCP_MONTHLY_BUDGET_CNY", 3000.0),
+            cost_monthly_owner_ratio=_env_float("CCP_MONTHLY_OWNER_RATIO", 0.90),
+            cost_input_price_per_1k_cny=_env_float("CCP_INPUT_PRICE_PER_1K_CNY", 0.001),
+            cost_output_price_per_1k_cny=_env_float("CCP_OUTPUT_PRICE_PER_1K_CNY", 0.002),
             web_search=_env_bool("CCP_WEB_SEARCH", False),
             ops_backup_dir=Path(
                 os.environ.get("CCP_OPS_BACKUP_DIR", str(chatbot_root / "backup" / "daily"))

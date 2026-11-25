@@ -1,0 +1,1 @@
+{"personas": 4, "person_facts": 4, "person_profiles": 3, "group_facts": 1, "role_switch_state": 1, "chat_settings": 1, "memory_extract_runs": 15}

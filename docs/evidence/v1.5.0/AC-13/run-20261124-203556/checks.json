@@ -1,0 +1,38 @@
+[
+  {
+    "name": "AC13-first3",
+    "status": "PASS",
+    "detail": "states=['succeeded', 'succeeded', 'succeeded', 'queued']",
+    "data": {}
+  },
+  {
+    "name": "AC13-fourth",
+    "status": "PASS",
+    "detail": "第 4 条 state=['queued']",
+    "data": {}
+  },
+  {
+    "name": "AC13-reason",
+    "status": "PASS",
+    "detail": "wait_reason=quota",
+    "data": {}
+  },
+  {
+    "name": "AC13-next",
+    "status": "PASS",
+    "detail": "next_retry_at=1795536300000 expected≈1795536300000",
+    "data": {}
+  },
+  {
+    "name": "AC13-publish3",
+    "status": "PASS",
+    "detail": "publish 增量=3",
+    "data": {}
+  },
+  {
+    "name": "AC13-bucket",
+    "status": "PASS",
+    "detail": "bucket={'bucket_key': 'quota:acct_dy_002:publish:2026-11-24', 'tokens': 0.0, 'updated_at': 1795523756506}",
+    "data": {}
+  }
+]

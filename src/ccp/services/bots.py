@@ -31,6 +31,30 @@ ALL_CAPABILITIES = [
 PERSONA_KIND = "persona"
 PERSONA_KEY = "persona"
 
+# 官方通道密钥只落库，绝不随 BotOut 返回（日志同样不打印）。
+_SECRET_CONFIG_KEYS = ("app_secret", "client_secret")
+
+
+def _public_config(row: dict) -> dict:
+    raw = (row or {}).get("config") or "{}"
+    try:
+        cfg = json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        cfg = {}
+    if not isinstance(cfg, dict):
+        cfg = {}
+    redacted = False
+    for key in _SECRET_CONFIG_KEYS:
+        if key in cfg:
+            cfg.pop(key)
+            redacted = True
+    if (row or {}).get("transport") == "official" and "secret" in cfg:
+        cfg.pop("secret")
+        redacted = True
+    if redacted:
+        cfg["has_secret"] = True
+    return cfg
+
 
 class BotService:
     def __init__(self, db: Database, writer: Writer, ingest: Ingest, memory: MemoryService) -> None:
@@ -64,6 +88,7 @@ class BotService:
         bot_id = new_id("bot")
         now = now_ms()
         color = PLATFORM_META[platform]["color"]
+        adapter_name = {"onebot": "onebot", "official": "official"}.get(transport, "mock")
         await self._writer.sql(
             """
             INSERT INTO bots
@@ -75,7 +100,7 @@ class BotService:
                 bot_id,
                 name,
                 platform,
-                "onebot" if transport == "onebot" else "mock",
+                adapter_name,
                 transport,
                 endpoint,
                 title,
@@ -179,7 +204,7 @@ class BotService:
             "antirevoke_enabled": bool(row["antirevoke_enabled"]),
             "avatar_color": row["avatar_color"] or PLATFORM_META.get(row["platform"], {}).get("color", "#666"),
             "tags": row["tags"],
-            "config": (lambda raw: (json.loads(raw) if raw else {}))(row.get("config") or "{}"),
+            "config": _public_config(row),
             "description": row["description"] or "",
             "duty": row["duty"] or "",
             "duty_since": row["duty_since"],
@@ -232,8 +257,28 @@ class BotService:
         if "config" in patch and isinstance(patch["config"], dict):
             import json as _json2
 
+            incoming = dict(patch["config"])
+            incoming.pop("has_secret", None)
+            raw_row = await self._db.query_one(
+                "SELECT config, transport FROM bots WHERE id = ?", [bot_id]
+            )
+            try:
+                existing = json.loads((raw_row or {}).get("config") or "{}")
+            except json.JSONDecodeError:
+                existing = {}
+            if not isinstance(existing, dict):
+                existing = {}
+            transport = str((raw_row or {}).get("transport") or bot.get("transport") or "")
+            if transport == "official" and not incoming.get("app_id") and existing.get("app_id"):
+                # UI 拿到的是脱敏 config；回写时不能把 app_id 丢掉。
+                incoming["app_id"] = existing["app_id"]
+            for key in (*_SECRET_CONFIG_KEYS, "secret"):
+                if str(incoming.get(key) or "").strip() or not existing.get(key):
+                    continue
+                if transport == "official" or key in _SECRET_CONFIG_KEYS:
+                    incoming[key] = existing[key]
             fields.append("config = ?")
-            params.append(_json2.dumps(patch["config"], ensure_ascii=False))
+            params.append(_json2.dumps(incoming, ensure_ascii=False))
         if fields:
             params.extend([now_ms(), bot_id])
             await self._writer.sql(

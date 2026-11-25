@@ -64,6 +64,67 @@ def test_onebot_requires_token(app_client):
     assert response.status_code == 401
 
 
+def test_event_alias_uses_same_handler_and_token(app_client):
+    """/api/event 与 /api/onebot/event 是同一个 handler，token 规则一致。"""
+    client, _app = app_client
+    make_bot(client)
+
+    for path in ("/api/event", "/api/onebot/event"):
+        unauthorized = client.post(path, json=message_event(message_id=9301))
+        assert unauthorized.status_code == 401, (path, unauthorized.text)
+
+    alias = client.post(
+        "/api/event",
+        json=message_event(message_id=9302),
+        headers={"x-onebot-token": "secret"},
+    )
+    canonical = client.post(
+        "/api/onebot/event",
+        json=message_event(message_id=9303),
+        headers={"x-onebot-token": "secret"},
+    )
+    assert alias.status_code == 200, alias.text
+    assert canonical.status_code == 200, canonical.text
+    assert alias.json() == {"ok": True, "event": "message.received"}
+    assert canonical.json() == {"ok": True, "event": "message.received"}
+
+
+def test_global_url_still_falls_back_when_bot_has_no_endpoint(app_client):
+    """全局 URL 有值时，未配 onebot_url 的 bot 仍按旧行为回落到全局端点。"""
+    client, app = app_client
+    bot = client.post(
+        "/api/bots",
+        json={
+            "platform": "qq",
+            "name": "回落小水",
+            "transport": "onebot",
+            "config": {"self_id": "10009", "groups": [111]},
+        },
+    )
+    assert bot.status_code == 200, bot.text
+    bot_id = bot.json()["id"]
+
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(200, json={"status": "ok", "retcode": 0, "data": {"message_id": 2}})
+
+    app.state.ctx.onebot._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    sent = client.post(
+        "/api/chat/send",
+        json={
+            "bot_id": bot_id,
+            "session_id": "qq:group:111",
+            "text": "fallback-global",
+        },
+    )
+    assert sent.status_code == 200, sent.text
+    assert len(calls) == 1
+    assert calls[0].url.host == "onebot.local"
+    assert calls[0].url.path == "/send_group_msg"
+
+
 def test_onebot_inbound_and_recall(app_client):
     client, _ = app_client
     bot = make_bot(client)

@@ -1,0 +1,9 @@
+﻿CMD: cd D:\Chatbot\app; TMP=D:\Chatbot\app\.qa-tmp-final; .venv\Scripts\python.exe -m pytest -p qa_pytest_wintmp -p no:cacheprovider -q
+........................................................................ [ 31%]
+........................................................................ [ 63%]
+.......................................................x................ [ 95%]
+...........                                                              [100%]
+226 passed, 1 xfailed in 47.34s
+EXIT=0
+TREE_LAST_MTIME_BEFORE=11/23/2026 15:00:26
+TREE_LAST_MTIME_AFTER=11/23/2026 15:00:26

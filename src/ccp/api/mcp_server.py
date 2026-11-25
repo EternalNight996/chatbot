@@ -240,7 +240,8 @@ def build_mcp(get_ctx: GetContext) -> MCPServer:
         transport: str = "mock",
         config: dict | None = None,
     ) -> dict[str, Any]:
-        return await get_ctx().bots.create(
+        ctx = get_ctx()
+        bot = await ctx.bots.create(
             platform=platform,
             name=name,
             title=title,
@@ -249,6 +250,10 @@ def build_mcp(get_ctx: GetContext) -> MCPServer:
             config=config or {},
             actor="mcp",
         )
+        if transport == "official" and ctx.official is not None:
+            await ctx.official.register_bot(bot["id"])
+            bot = await ctx.bots.get(bot["id"]) or bot
+        return bot
 
     @mcp.tool(description="移除员工（同时停掉没有梦神机器人时的内置驱动）。", structured_output=True)
     async def fleet_delete_bot(bot_id: str) -> dict[str, Any]:
@@ -256,6 +261,8 @@ def build_mcp(get_ctx: GetContext) -> MCPServer:
         bot = await ctx.bots.get(bot_id)
         if bot is None:
             raise ValueError(f"bot_not_found: {bot_id}")
+        if bot.get("transport") == "official" and ctx.official is not None:
+            await ctx.official.remove_bot(bot_id)
         await ctx.bots.delete(bot_id)
         # 删除员工不停共享驱动：驱动只由显式 gateway.stop 工具停止。
         return {"ok": True, "deleted": bot_id, "gateway_stopped": False}
@@ -317,7 +324,28 @@ def build_mcp(get_ctx: GetContext) -> MCPServer:
             patch["tags"] = tags
         if config is not None:
             patch["config"] = config
-        return await get_ctx().bots.update(bot_id, patch)
+        ctx = get_ctx()
+        before = await ctx.bots.get(bot_id)
+        updated = await ctx.bots.update(bot_id, patch)
+        if updated.get("transport") == "official" and ctx.official is not None:
+            if config is None:
+                await ctx.official.track_bot(bot_id)
+            else:
+                old_cfg = (before or {}).get("config") or {}
+                new_cfg = updated.get("config") or {}
+                changed_secret = any(
+                    key in (config or {}) for key in ("app_secret", "client_secret", "secret")
+                )
+                if (
+                    changed_secret
+                    or old_cfg.get("app_id") != new_cfg.get("app_id")
+                    or bool(old_cfg.get("sandbox")) != bool(new_cfg.get("sandbox"))
+                ):
+                    await ctx.official.register_bot(bot_id)
+                    updated = await ctx.bots.get(bot_id) or updated
+                else:
+                    await ctx.official.track_bot(bot_id)
+        return updated
 
     # ------------------------------------------------------------ gateway
     @mcp.tool(description="内置驱动状态：模式、是否就绪、端口、日志尾部。", structured_output=True)
@@ -544,36 +572,20 @@ def build_mcp(get_ctx: GetContext) -> MCPServer:
             return {"configured": False, "reason": "not_configured"}
         return ctx.official.status()
 
-    @mcp.tool(description="配置 QQ 官方机器人（AppID/AppSecret）并立即重连。", structured_output=True)
-    async def official_config(app_id: str, secret: str, sandbox: bool = False) -> dict[str, Any]:
-        from ..adapters.official import OfficialAdapter
-
+    @mcp.tool(description="配置 QQ 官方机器人（AppID/AppSecret）并立即重连；多 AppID 时用 bot_id 指定。", structured_output=True)
+    async def official_config(
+        app_id: str,
+        secret: str,
+        sandbox: bool = False,
+        bot_id: str | None = None,
+    ) -> dict[str, Any]:
         ctx = get_ctx()
-        ctx.settings.save_official_overrides(
-            {"official_appid": app_id, "official_secret": secret, "official_sandbox": sandbox}
+        if ctx.official is None:
+            raise ValueError("official_registry_unavailable")
+        result = await ctx.official.configure(
+            app_id=app_id, secret=secret, sandbox=sandbox, bot_id=bot_id
         )
-        old = ctx.official
-        new = OfficialAdapter(
-            ctx.ingest,
-            ctx.db,
-            ctx.bots,
-            app_id=app_id,
-            client_secret=secret,
-            sandbox=sandbox,
-            token_url=ctx.settings.official_token_url,
-            api_base=ctx.settings.official_api_base,
-        )
-        if old is not None:
-            try:
-                await old.stop()
-            except Exception:
-                pass
-        ctx.official = new
-        ctx.commands.register_adapter("official", new)
-        import asyncio as _asyncio
-
-        _asyncio.create_task(new.start(), name="ccp-official-mcp")
-        return {"ok": True, "status": new.status()}
+        return {"ok": True, "bot_id": result["bot_id"], "status": result["status"]}
 
     # ------------------------------------------------------------ models / ai
     @mcp.tool(description="AI 厂商列表：内置/本地、是否已配置密钥（掩码）。", structured_output=True)

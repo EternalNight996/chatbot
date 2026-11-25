@@ -1,0 +1,99 @@
+{
+  "captured_at": "2026-11-23T04:21:02+08:00",
+  "staging_head": "8f72f8a532f168facfa9060ece487c6ca67f9172",
+  "instance_version": "1.2.3",
+  "pytest": {
+    "collect_exit": 0,
+    "collected": 227,
+    "collect_seconds": 0.79,
+    "full_exit": 0,
+    "passed": 227,
+    "failed": 0,
+    "seconds": 56.54
+  },
+  "smoke": {
+    "exit": 0,
+    "passed": 14,
+    "total": 14,
+    "s10": "S10 PASS  synced bot is readable and state is valid  [bots=1 state=working]",
+    "prod_group_before": 160,
+    "prod_group_after": 160,
+    "delta": 0
+  },
+  "fixture": {
+    "exit": 0,
+    "checks_passed": 12,
+    "checks_failed": 0,
+    "fleet_bots": 2,
+    "bot_a": "bot_fb4c76c1c485",
+    "bot_b": "bot_3a2a693996e2",
+    "real_group_before": 160,
+    "real_group_after": 160,
+    "real_group_delta": 0,
+    "pending_v130": [
+      "personas: 缺 bot_id 列（v1.2.x HEAD），v1.3.0 迁移后重跑本脚本",
+      "person_facts: 缺 bot_id 列（v1.2.x HEAD），v1.3.0 迁移后重跑本脚本",
+      "role_switch_state: 缺 bot_id 列（v1.2.x HEAD），v1.3.0 迁移后重跑本脚本",
+      "/api/bots/{bot_id}/gateway 不存在（HTTP 404），B=unbound 无法在 v1.2.x 断言"
+    ]
+  },
+  "migration_preview": {
+    "at": "2026-11-23T04:26:00+08:00",
+    "db": "D:\\Chatbot\\staging\\data\\migration-lab-qa\\ccp.db",
+    "ac01": {
+      "apply1_exit": 0,
+      "changed1": 9,
+      "backup_integrity": "ok",
+      "apply2_exit": 0,
+      "changed2": 0,
+      "message2": "already_migrated",
+      "schema_ok": true,
+      "orphans": 0
+    },
+    "ac02": {
+      "exit": 0,
+      "ok": true,
+      "failures": [],
+      "drift": [
+        {
+          "table": "interaction_summaries",
+          "count": 15,
+          "baseline": 0
+        },
+        {
+          "table": "events",
+          "count": 431,
+          "baseline": 427
+        }
+      ]
+    },
+    "ac10": {
+      "rollback_exit": 0,
+      "message": "restored",
+      "columns_after_rollback": {
+        "personas": false,
+        "person_facts": false,
+        "person_profiles": false,
+        "group_facts": false,
+        "deleted_facts": false,
+        "interaction_summaries": false,
+        "role_switch_state": false,
+        "chat_settings": false,
+        "memory_extract_runs": false
+      },
+      "verify_exit": 0,
+      "verify_ok": true,
+      "remigrate_exit": 0,
+      "remigrate_changed": 9,
+      "v122_service_start": "unverified"
+    }
+  },
+  "current_worktree_pytest": {
+    "at": "2026-11-23T04:29:00+08:00",
+    "note": "阿拓新增 tests/test_migrate_v130.py 与 releases 测试后的当前工作树，不是 v1.2.2 基线",
+    "collected": 233,
+    "passed": 233,
+    "failed": 0,
+    "seconds": 57.83
+  }
+}

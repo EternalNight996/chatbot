@@ -1,0 +1,3 @@
+﻿COMMAND: Select-String -Path tests/test_shift_roles.py -Pattern 'xfail'
+
+(no matches)

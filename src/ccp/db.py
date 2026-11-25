@@ -39,6 +39,11 @@ class Database:
             roles_v112 = self.schema_dir / "roles_v112.sql"
             if roles_v112.exists():
                 conn.executescript(roles_v112.read_text(encoding="utf-8"))
+            # v1.4.0 两班班次校正：roles_v112 每次都会把旧四班值写回，
+            # 这里只修正 shift_*，不动 persona/昵称/群名片。
+            roles_v140 = self.schema_dir / "roles_v140.sql"
+            if roles_v140.exists():
+                conn.executescript(roles_v140.read_text(encoding="utf-8"))
             # v1.3.0 迁移后的库会把版本写成 1.3.0；普通的启动迁移不能把它
             # 回写成兼容版本 "2"，否则 verify --check 会误报。
             current = conn.execute(
@@ -52,7 +57,7 @@ class Database:
                 "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('memory_schema_version', '1')"
             )
             conn.execute(
-                "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('roles_schema_version', '2')"
+                "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('roles_schema_version', '3')"
             )
             conn.commit()
         finally:

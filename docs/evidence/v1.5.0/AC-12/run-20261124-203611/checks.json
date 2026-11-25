@@ -1,0 +1,38 @@
+[
+  {
+    "name": "AC12-baseline",
+    "status": "PASS",
+    "detail": "exit=0 OK 923 entries",
+    "data": {}
+  },
+  {
+    "name": "AC12-entries",
+    "status": "PASS",
+    "detail": "audit entries=923",
+    "data": {}
+  },
+  {
+    "name": "AC12-tamper-detail",
+    "status": "PASS",
+    "detail": "exit=1 FAIL at id=462 (hash)",
+    "data": {}
+  },
+  {
+    "name": "AC12-tamper-prev",
+    "status": "PASS",
+    "detail": "exit=1 FAIL at id=462 (prev_hash)",
+    "data": {}
+  },
+  {
+    "name": "AC12-tamper-delete",
+    "status": "PASS",
+    "detail": "exit=1 FAIL at id=463 (prev_hash)",
+    "data": {}
+  },
+  {
+    "name": "AC12-original-clean",
+    "status": "PASS",
+    "detail": "原库 exit=0 OK 923 entries",
+    "data": {}
+  }
+]

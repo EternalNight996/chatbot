@@ -1,0 +1,50 @@
+[
+  {
+    "name": "AC05-pending",
+    "status": "PASS",
+    "detail": "create state=waiting_approval",
+    "data": {}
+  },
+  {
+    "name": "AC05-rejected",
+    "status": "PASS",
+    "detail": "篡改后 execute 被拒绝",
+    "data": {}
+  },
+  {
+    "name": "AC05-409",
+    "status": "PASS",
+    "detail": "http/code=200/-32021",
+    "data": {}
+  },
+  {
+    "name": "AC05-code",
+    "status": "PASS",
+    "detail": "code/message=-32021 content_sha256 does not match the approved artifact {\"error\": \"approval_mismatch\", \"http_status\": 409}",
+    "data": {}
+  },
+  {
+    "name": "AC05-state",
+    "status": "PASS",
+    "detail": "state=waiting_approval",
+    "data": {}
+  },
+  {
+    "name": "AC05-token-unused",
+    "status": "PASS",
+    "detail": "used_at=None",
+    "data": {}
+  },
+  {
+    "name": "AC05-publish0",
+    "status": "PASS",
+    "detail": "publish 增量=0",
+    "data": {}
+  },
+  {
+    "name": "AC05-audit",
+    "status": "PASS",
+    "detail": "approval_mismatch 审计 1 条",
+    "data": {}
+  }
+]

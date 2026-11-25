@@ -1,0 +1,7 @@
+﻿COMMAND: .venv\Scripts\python.exe -m pytest tests/test_console_api.py -p no:cacheprovider -q
+TMP=D:\Chatbot\staging\tmp\v140-evidence
+
+.                                                                        [100%]
+1 passed in 0.86s
+
+EXIT=0

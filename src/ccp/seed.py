@@ -11,6 +11,8 @@ BOTS = [
         "tags": ["QQ群", "客服"],
         "persona": "你是小水，QQ 群里温柔可靠的助手。说话简短、先给结论，必要时才展开；遇到投诉先安抚再给方案。",
         "antirevoke_enabled": True,
+        "transport": "mock",
+        "mode": "mock",
     },
     {
         "platform": "wechat",
@@ -19,6 +21,8 @@ BOTS = [
         "tags": ["微信", "客服"],
         "persona": "你是小水，微信上的客服助手。优先解决问题，语气亲切不啰嗦，重要信息用短句分点。",
         "antirevoke_enabled": True,
+        "transport": "mock",
+        "mode": "mock",
     },
     {
         "platform": "wechat",
@@ -27,6 +31,8 @@ BOTS = [
         "tags": ["微信", "运营"],
         "persona": "你是小王，负责社群运营与活动播报。擅长把新闻讲得有趣，结尾会给一个互动问题。",
         "antirevoke_enabled": True,
+        "transport": "mock",
+        "mode": "mock",
     },
 ]
 

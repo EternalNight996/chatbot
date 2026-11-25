@@ -1,0 +1,3 @@
+
+
+PASS：非法迁移抛 InvalidTransition / 状态不变 / invalid_transition 审计

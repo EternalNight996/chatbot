@@ -1,0 +1,131 @@
+[
+  {
+    "name": "AC-19-online-sha-note",
+    "status": "INFO",
+    "detail": "在线库不比逻辑 SHA（WAL 1273112 -> 1273112 bytes，随 8787 正常活动变化）；只比主文件 size/mtime 与 schema_meta 版本",
+    "data": {
+      "schema": "schema_version=2; memory_schema_version=1; roles_schema_version=2",
+      "wal1": {
+        "path": "D:\\Chatbot\\data\\ccp.db-wal",
+        "size": 1273112,
+        "mtime": "2026-11-24 20:56:35"
+      },
+      "wal2": {
+        "path": "D:\\Chatbot\\data\\ccp.db-wal",
+        "size": 1273112,
+        "mtime": "2026-11-24 20:56:35"
+      }
+    }
+  },
+  {
+    "name": "AC-19-no-channel-tables",
+    "status": "PASS",
+    "detail": "ccp.db 无 channel_* 表",
+    "data": {
+      "leaked": []
+    }
+  },
+  {
+    "name": "AC-19-head",
+    "status": "FAIL",
+    "detail": "app HEAD dc6b1dab04bc087e4014cefe62358e4bf7bd32e1 / 基线 ca01d3f9bcb5b8f115976696b87f56d4cdf3b488",
+    "data": {}
+  },
+  {
+    "name": "AC-19-status",
+    "status": "FAIL",
+    "detail": "git status 19 行不一致",
+    "data": {}
+  },
+  {
+    "name": "AC-19-branch",
+    "status": "PASS",
+    "detail": "app branch='HEAD'",
+    "data": {}
+  },
+  {
+    "name": "AC-19-pid",
+    "status": "FAIL",
+    "detail": "PID=22776 / 基线 38252",
+    "data": {}
+  },
+  {
+    "name": "AC-19-start",
+    "status": "FAIL",
+    "detail": "启动时间=2026-11-24 16:30:36 / 基线 2026-11-23 14:37:00",
+    "data": {}
+  },
+  {
+    "name": "AC-19-exe",
+    "status": "PASS",
+    "detail": "exe=D:\\Chatbot\\app\\.venv\\Scripts\\chatbot-ccp.exe",
+    "data": {}
+  },
+  {
+    "name": "AC-19-db-size",
+    "status": "FAIL",
+    "detail": "大小=962560 / 基线 823296",
+    "data": {}
+  },
+  {
+    "name": "AC-19-db-mtime",
+    "status": "FAIL",
+    "detail": "mtime=2026-11-24 16:30:37 / 基线 2026-11-23 14:37:01",
+    "data": {}
+  },
+  {
+    "name": "AC-19-schema",
+    "status": "PASS",
+    "detail": "schema_meta=schema_version=2; memory_schema_version=1; roles_schema_version=2 / 基线 schema_version=2; memory_schema_version=1; roles_schema_version=2",
+    "data": {}
+  },
+  {
+    "name": "AC-19-staging",
+    "status": "INFO",
+    "detail": "staging HEAD=4b24ccb4a01430d527de566a407fc1803774640f（基线 bb269baef390a04bb6d364490dbc7c497e940bef），status 116 行；基线未固化 staging status，仅报告",
+    "data": {
+      "status": [
+        " M desktop/README.md",
+        " M desktop/package.json",
+        " M desktop/scripts/build.ps1",
+        " M desktop/src-tauri/Cargo.lock",
+        " M desktop/src-tauri/Cargo.toml",
+        " M desktop/src-tauri/icons/icon.ico",
+        " M desktop/src-tauri/icons/icon.png",
+        " D desktop/src-tauri/resources/ccp/.keep",
+        " M desktop/src-tauri/src/main.rs",
+        " M desktop/src-tauri/tauri.conf.json",
+        " M desktop/ui/index.html",
+        " M docs/assets/logo.png",
+        " M docs/evidence/v1.5.0/AC-15/review.json",
+        " M docs/evidence/v1.5.0/STATUS.md",
+        " M schema/roles_v112.sql",
+        " M scripts/channel_accept.py",
+        " M scripts/smoke_isolated.py",
+        " M src/ccp/__init__.py",
+        " M src/ccp/adapters/official.py",
+        " M src/ccp/adapters/onebot.py",
+        " M src/ccp/api/app.py",
+        " M src/ccp/api/mcp_server.py",
+        " M src/ccp/api/routes.py",
+        " M src/ccp/config.py",
+        " M src/ccp/db.py",
+        " M src/ccp/seed.py",
+        " M src/ccp/services/autoreply.py",
+        " M src/ccp/services/bots.py",
+        " M src/ccp/services/persona_memory.py",
+        " M src/ccp/services/shift_roles.py",
+        " M src/ccp/web/index.html",
+        " M src/ccp/web/logo.svg",
+        " M tests/test_console_api.py",
+        " M tests/test_core.py",
+        " M tests/test_onebot.py",
+        " M tests/test_persona_seed.py",
+        " M tests/test_shift_roles.py",
+        "?? .qa-tmp/",
+        "?? .tmp-pytest/",
+        "?? desktop/build-v1.2.2/"
+      ]
+    }
+  }
+]

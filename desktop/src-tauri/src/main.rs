@@ -1,13 +1,15 @@
 // 小茄 · Chatbot 总控台桌面端（Tauri 2）
 //
-// 能力：sidecar 拉起、托盘、关闭到托盘、开机自启、检查更新
+// 本轮定位：连接已有控制面的瘦客户端。安装包不自带、也不拉起 sidecar；
+// 控制面由计划任务 Chatbot-QD-Start / D:\Chatbot\app 负责。
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use std::net::TcpStream;
-use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
+use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{Manager, RunEvent};
+use tauri::{AppHandle, Manager};
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -22,8 +24,6 @@ fn quiet(cmd: &mut Command) -> &mut Command {
     }
     cmd
 }
-
-struct Sidecar(Mutex<Option<Child>>);
 
 const AUTOSTART_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 const AUTOSTART_NAME: &str = "Chatbot";
@@ -52,80 +52,30 @@ fn port_open(port: u16) -> bool {
     .is_ok()
 }
 
-fn wait_port(port: u16, timeout: Duration) -> bool {
-    let deadline = Instant::now() + timeout;
-    while Instant::now() < deadline {
-        if port_open(port) {
-            return true;
-        }
-        std::thread::sleep(Duration::from_millis(300));
-    }
-    false
-}
-
-fn find_ccp() -> Option<std::path::PathBuf> {
-    let mut candidates: Vec<std::path::PathBuf> = Vec::new();
-    if let Ok(dir) = std::env::current_exe() {
-        if let Some(parent) = dir.parent() {
-            candidates.push(parent.join("ccp.exe"));
-            candidates.push(parent.join("ccp").join("ccp.exe"));
-            candidates.push(parent.join("resources").join("ccp").join("ccp.exe"));
-        }
-    }
-    if let Ok(cwd) = std::env::current_dir() {
-        candidates.push(cwd.join("dist").join("ccp").join("ccp.exe"));
-        candidates.push(cwd.join("desktop").join("dist").join("ccp").join("ccp.exe"));
-    }
-    candidates.into_iter().find(|p| p.exists())
-}
-
-fn data_dir() -> String {
-    std::env::var("APPDATA")
-        .map(|p| format!("{}{}Chatbot{}data", p, std::path::MAIN_SEPARATOR, std::path::MAIN_SEPARATOR))
-        .unwrap_or_default()
-}
-
-fn spawn_ccp(preferred: Option<std::path::PathBuf>) -> Option<Child> {
-    if port_open(8787) {
-        return None;
-    }
-    let data = data_dir();
-    let candidate = preferred.filter(|p| p.exists()).or_else(find_ccp);
-    if let Some(ccp_exe) = candidate {
-        let mut cmd = Command::new(ccp_exe);
-        cmd.args(["--host", "127.0.0.1", "--port", "8787"])
-            .env("CCP_MOCK", "0")
-            .env("CCP_PROVIDER", "embedded")
-            .env("CCP_ONEBOT_URL", "http://127.0.0.1:3000")
-            .env("CCP_GATEWAY_READY_URL", "http://127.0.0.1:3000/get_login_info")
-            .env("CCP_GATEWAY_ADMIN_URL", "http://127.0.0.1:5099")
-            .env("CCP_GATEWAY_ADMIN_USER", "admin")
-            .env("CCP_DATA_DIR", data.clone());
-        // 口令只来自运行环境，绝不内置默认值；空值同样不下发给子进程。
-        match std::env::var("CCP_GATEWAY_ADMIN_PASSWORD") {
-            Ok(password) if !password.is_empty() => {
-                cmd.env("CCP_GATEWAY_ADMIN_PASSWORD", password);
+/// 先停留在本地 splash，端口通了再跳转；端口不通时每 2 秒让 splash 显示
+/// 可读错误页并继续探测，用户点“重试”后端口一旦恢复仍会自动跳转。
+fn probe_and_navigate(app: AppHandle, target: String, port: u16) {
+    std::thread::spawn(move || {
+        let mut last_notice = Instant::now() - Duration::from_secs(10);
+        loop {
+            if port_open(port) {
+                if let Some(window) = app.get_webview_window("main") {
+                    if let Ok(url) = tauri::Url::parse(&target) {
+                        let _ = window.navigate(url);
+                    }
+                }
+                break;
             }
-            _ => {
-                cmd.env_remove("CCP_GATEWAY_ADMIN_PASSWORD");
+            if last_notice.elapsed() >= Duration::from_secs(2) {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ =
+                        window.eval("window.showConnectError && window.showConnectError();");
+                }
+                last_notice = Instant::now();
             }
+            std::thread::sleep(Duration::from_millis(500));
         }
-        cmd.stdout(Stdio::null()).stderr(Stdio::null());
-        return quiet(&mut cmd).spawn().ok();
-    }
-    for python in ["python.exe", "pythonw.exe", "python3.exe"] {
-        if let Ok(child) = quiet(Command::new(python)
-            .args(["-m", "ccp", "--host", "127.0.0.1", "--port", "8787"])
-            .env("CCP_MOCK", "0")
-            .env("CCP_DATA_DIR", data.clone()))
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-        {
-            return Some(child);
-        }
-    }
-    None
+    });
 }
 
 fn autostart_enabled() -> bool {
@@ -162,9 +112,8 @@ fn set_autostart(enabled: bool) {
 }
 
 fn check_update() {
-    let out = quiet(Command::new("curl.exe")
-        .args(["-s", "-m", "8", "http://127.0.0.1:8787/api/desktop/update"]))
-        .output();
+    let update_url = format!("{}/api/desktop/update", desktop_url().trim_end_matches('/'));
+    let out = quiet(Command::new("curl.exe").args(["-s", "-m", "8", update_url.as_str()])).output();
     if let Ok(out) = out {
         let text = String::from_utf8_lossy(&out.stdout).to_string();
         if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
@@ -185,26 +134,7 @@ fn main() {
         .setup(|app| {
             let target = desktop_url();
             let target_port = url_port(&target);
-            let resource_ccp = app
-                .path()
-                .resource_dir()
-                .ok()
-                .map(|p| p.join("ccp").join("ccp.exe"))
-                .filter(|p| p.exists());
-            let child = if target == DEFAULT_URL {
-                spawn_ccp(resource_ccp)
-            } else {
-                None
-            };
-            wait_port(target_port, Duration::from_secs(30));
-            app.manage(Sidecar(Mutex::new(child)));
-            if target != DEFAULT_URL {
-                if let Ok(url) = tauri::Url::parse(&target) {
-                    if let Some(window) = app.get_webview_window("main") {
-                        let _ = window.navigate(url);
-                    }
-                }
-            }
+            probe_and_navigate(app.handle().clone(), target, target_port);
 
             // 托盘菜单
             let show = MenuItem::with_id(app, "show", "显示主界面", true, None::<&str>)?;
@@ -248,15 +178,5 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("failed to build tauri app")
-        .run(|app_handle, event| {
-            if let RunEvent::Exit = event {
-                if let Some(state) = app_handle.try_state::<Sidecar>() {
-                    if let Ok(mut guard) = state.0.lock() {
-                        if let Some(mut child) = guard.take() {
-                            let _ = child.kill();
-                        }
-                    }
-                }
-            }
-        });
+        .run(|_, _| {});
 }

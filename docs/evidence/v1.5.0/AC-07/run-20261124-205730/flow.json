@@ -1,0 +1,90 @@
+{
+  "task": {
+    "task_id": "tsk_scfa3bz8o750",
+    "parent_task_id": null,
+    "title": "P0 验收",
+    "intent": "publish",
+    "platform": "douyin",
+    "account_id": "acct_dy_001",
+    "channel_mode": "official",
+    "target_ref": "{}",
+    "content_artifact_id": "art_4k311hxibeu11yis",
+    "content_sha256": "7279d1d60345993ba0e19d507ba2e3d3b8b317f7dfac92f3d6fa0bd2b8314490",
+    "args_json": "{\"_action\":\"publish\",\"_platform\":\"douyin\",\"_quota\":\"publish\",\"_tool\":\"douyin.publish\",\"account_id\":\"acct_dy_001\",\"dry_run\":false,\"idempotency_key\":\"ac07-20261124205730-73d3c2\",\"images\":[{\"url\":\"https://example.invalid/p0/ac07-20261124205730-73d3c2.png\"}],\"text\":\"AC-07 假发布：成功后可回读同一作品\",\"title\":\"P0 验收\",\"type\":\"image\"}",
+    "args_hash": "62f81e32c7d918e69d4fd98a7dc0df787b86567a9449ca6a8cb9070d22e0a82f",
+    "steps_json": "[{\"adapter\":\"douyin-official\",\"name\":\"preflight_account\"},{\"adapter\":\"douyin-official\",\"name\":\"preflight_content\"},{\"adapter\":\"douyin-official\",\"name\":\"publish_image\"},{\"adapter\":\"douyin-official\",\"name\":\"readback_work\"},{\"adapter\":\"core\",\"name\":\"emit_artifact\"}]",
+    "state": "succeeded",
+    "wait_reason": null,
+    "risk": "high",
+    "priority": "P2",
+    "attempts": 1,
+    "max_attempts": 3,
+    "next_retry_at": null,
+    "scheduled_at": null,
+    "approval_id": "apv_kzvq45eqfmkz",
+    "idempotency_key": "ac07-20261124205730-73d3c2",
+    "dedupe_key": "5f1e352af0ad151bca4ab371f100cc9693acd2f2552edc0ae3b12f04b740b203",
+    "created_by_type": "mengbot",
+    "created_by_id": "mengbot:publisher:pub_…d46e1bd6",
+    "bot_id": null,
+    "thread_id": null,
+    "room_id": null,
+    "trace_id": "req_zndtt7vbpm0th3hg",
+    "error_code": null,
+    "error_message": null,
+    "result_json": "{\"artifact_id\":\"art_4adxdli9ch02mlb3\",\"ok\":true,\"readback_ok\":true,\"share_url\":\"https://example.invalid/fake/38\",\"work_id\":\"fake_work_38\"}",
+    "created_at": 1795525050070,
+    "started_at": 1795525050128,
+    "finished_at": 1795525050149,
+    "updated_at": 1795525050149
+  },
+  "artifacts": [
+    {
+      "artifact_id": "art_4k311hxibeu11yis",
+      "type": "text",
+      "name": "publish.txt",
+      "sha256": "7279d1d60345993ba0e19d507ba2e3d3b8b317f7dfac92f3d6fa0bd2b8314490",
+      "bytes": 48,
+      "preview_url": "/api/channel/artifacts/art_4k311hxibeu11yis",
+      "expires_at": null
+    },
+    {
+      "artifact_id": "art_4adxdli9ch02mlb3",
+      "type": "readback",
+      "name": "readback.json",
+      "sha256": "bc849c8572b6d1133736c2fee73e438299aa7b5a20c28df01ee3258a0c4164fb",
+      "bytes": 137,
+      "preview_url": "/api/channel/artifacts/art_4adxdli9ch02mlb3",
+      "expires_at": null
+    }
+  ],
+  "work": {
+    "work_id": "fake_work_38",
+    "platform": "douyin",
+    "desc": "AC-07 假发布：成功后可回读同一作品",
+    "title": "P0 验收",
+    "author": {
+      "uid": "acct_acct_dy_001",
+      "sec_uid": "",
+      "nickname": "douyin 演示号"
+    },
+    "media": {
+      "type": "image",
+      "urls": [
+        "https://example.invalid/p0/ac07-20261124205730-73d3c2.png"
+      ]
+    },
+    "publish_at": 1795525050142,
+    "tags": [],
+    "share_url": "https://example.invalid/fake/38",
+    "source": "official",
+    "collected_at": 1795525050142,
+    "stats": {
+      "digg": 0,
+      "comment": 0,
+      "share": 0,
+      "play": 0
+    }
+  },
+  "publish_delta": 1
+}

@@ -1,0 +1,20 @@
+﻿COMMAND: .venv\Scripts\python.exe tmp\v140-rework\probe_3010_3011.py
+{
+  "ctx_onebot": "<ccp.adapters.onebot.OneBotAdapter object at 0x000002A2C7245940>",
+  "3010": [
+    {
+      "path": "/send_group_msg",
+      "authorization": "Bearer tok-3010",
+      "text": "from-20001"
+    }
+  ],
+  "3011": [
+    {
+      "path": "/send_group_msg",
+      "authorization": "Bearer tok-3011",
+      "text": "from-20002"
+    }
+  ]
+}
+OK: 20001 -> 3010, 20002 -> 3011, no global onebot url
+EXIT=0

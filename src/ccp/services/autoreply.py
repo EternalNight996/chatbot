@@ -24,6 +24,21 @@ from urllib.parse import unquote, urlparse
 
 import httpx
 
+from ..cost_control import (
+    CostControl,
+    CostControlError,
+    CostDecision,
+    compress_messages,
+    estimate_messages_tokens,
+    event_for_decision,
+)
+from ..cost_control_runtime import (
+    BudgetApprovalRequired,
+    BudgetGate,
+    build_budget_gate,
+    estimate_call_cost_cny,
+    estimate_usage_cost_cny,
+)
 from ..ids import new_id, now_ms
 from .humanize import build_segments, split_reply
 from .websurf import (
@@ -37,6 +52,16 @@ from .websurf import (
 from .strategies import RateLimiter, StrategyStore, decide, is_question
 
 logger = logging.getLogger(__name__)
+
+
+def _error_decision(exc: CostControlError) -> CostDecision:
+    return CostDecision(
+        False,
+        exc.code,
+        exc.message,
+        action="reject",
+        details=dict(exc.details),
+    )
 
 
 def persona_with_identity(persona: str, role_name: str) -> str:
@@ -467,7 +492,19 @@ def _read_env_key(path: str, name: str) -> str:
 
 
 class AutoReply:
-    def __init__(self, *, db, ingest, bots, settings, adapter_getter, persona_memory=None, role_provider=None) -> None:
+    def __init__(
+        self,
+        *,
+        db,
+        ingest,
+        bots,
+        settings,
+        adapter_getter,
+        persona_memory=None,
+        role_provider=None,
+        cost_control: CostControl | None = None,
+        budget_gate: BudgetGate | None = None,
+    ) -> None:
         self._db = db
         self._ingest = ingest
         self._bots = bots
@@ -475,6 +512,9 @@ class AutoReply:
         self._adapter_getter = adapter_getter
         self._persona_memory = persona_memory
         self._role_provider = role_provider
+        self._cost = cost_control or CostControl.from_settings(settings)
+        self._budget = budget_gate or build_budget_gate(settings, self._cost)
+        self._pending_cost_events: list[dict] = []
         self._memory_tasks: set[asyncio.Task] = set()
         self._last_reply_at: dict[str, int] = {}
         self._strategies = StrategyStore(settings.data_dir / "strategies.json")
@@ -652,6 +692,9 @@ class AutoReply:
                 )
             except Exception:
                 logger.debug("web.timeout emit failed", exc_info=True)
+        except CostControlError as exc:
+            logger.warning("cost control blocked ai reply: %s %s", exc.code, exc.message)
+            return
         except Exception:
             logger.exception("ai reply failed")
             return
@@ -756,6 +799,7 @@ class AutoReply:
                 bot_id=bot["id"],
                 platform=bot.get("platform") or "qq",
             )
+            await self._emit_cost_events()
 
     def _memory_enabled(self) -> bool:
         return bool(
@@ -804,7 +848,7 @@ class AutoReply:
         if not prov or prov == self._settings.llm_provider:
             base, model, key = self._llm_cfg()
             model = str(cfg.get("llm_model") or model)
-            return base, model, key
+            return base, self._model_for_bot(bot, model), key
         from ..ai_presets import find
 
         preset = find(prov) or {}
@@ -814,7 +858,133 @@ class AutoReply:
         key = keys.get(prov) or self._settings.llm_key or _read_env_key(
             self._settings.llm_key_file, self._settings.llm_key_name
         )
-        return base, model, key
+        return base, self._model_for_bot(bot, model), key
+
+    def _model_for_bot(self, bot: dict | None, model: str) -> str:
+        """v4-pro 白名单在出站调用前收口；降级事件留给 _emit_cost_events。"""
+        bot_id = str((bot or {}).get("id") or "")
+        decision = self._cost.resolve_model(bot_id, model)
+        if not decision.details.get("downgraded"):
+            return model
+        payload = event_for_decision(
+            "cost.model.downgraded",
+            decision,
+            bot_id=bot_id,
+            platform=(bot or {}).get("platform"),
+            session_id=_CURRENT_SESSION.get() or None,
+        )
+        self._pending_cost_events.append(payload)
+        logger.warning(
+            "cost control downgraded model bot=%s requested=%s effective=%s",
+            bot_id,
+            decision.details.get("requested_model"),
+            decision.details.get("effective_model"),
+        )
+        return str(decision.details.get("effective_model") or model)
+
+    async def _emit_cost_events(self) -> None:
+        events = self._pending_cost_events
+        self._pending_cost_events = []
+        if not events:
+            return
+        rows = []
+        for payload in events:
+            item = dict(payload)
+            kind = str(item.pop("kind", "cost.event"))
+            level = "warn" if kind in {
+                "cost.model.downgraded",
+                "cost.context.compressed",
+                "cost.context.compression_failed",
+                "cost.budget.approval_required",
+            } else "info"
+            rows.append(
+                {
+                    "ts": now_ms(),
+                    "bot_id": item.get("bot_id"),
+                    "platform": item.get("platform"),
+                    "kind": kind,
+                    "session_id": item.get("session_id"),
+                    "trace_id": new_id("tr"),
+                    "level": level,
+                    "payload": item,
+                }
+            )
+        try:
+            await self._ingest.emit(rows)
+        except Exception:
+            logger.warning("cost control event emit failed", exc_info=True)
+
+    async def _prepare_context_messages(self, messages: list[dict], bot: dict | None) -> list[dict]:
+        """超过 400k 先确定性压缩；压缩失败终止本轮并记事件。"""
+        if not self._cost.config.enabled:
+            return messages
+        bot_id = str((bot or {}).get("id") or "")
+        turn_id = _CURRENT_SESSION.get() or ""
+        before = estimate_messages_tokens(messages)
+        try:
+            decision = self._cost.check_context(before, bot_id=bot_id, turn_id=turn_id)
+        except CostControlError as exc:
+            if exc.code != "CONTEXT_COMPRESSION_REQUIRED":
+                self._pending_cost_events.append(
+                    event_for_decision(
+                        "cost.context.compression_failed",
+                        _error_decision(exc),
+                        **exc.details,
+                    )
+                )
+                raise
+            decision = None
+        if decision is not None:
+            return messages
+        compression = compress_messages(messages, self._cost.config.context_max_tokens)
+        if not compression.ok:
+            exc = CostControlError(
+                "CONTEXT_COMPRESSION_FAILED",
+                f"上下文 {compression.before_tokens} tokens 超过上限，且压缩后仍为 "
+                f"{compression.after_tokens} tokens（{compression.reason}）；本轮终止",
+                hint="不要发起模型调用；记录 cost.context.compression_failed 事件并收口",
+                details={
+                    "bot_id": bot_id,
+                    "turn_id": turn_id,
+                    "before_tokens": compression.before_tokens,
+                    "after_tokens": compression.after_tokens,
+                    "reason": compression.reason,
+                },
+            )
+            self._pending_cost_events.append(
+                event_for_decision("cost.context.compression_failed", _error_decision(exc), **exc.details)
+            )
+            raise exc
+        try:
+            compressed_decision = self._cost.check_context(
+                before,
+                bot_id=bot_id,
+                turn_id=turn_id,
+                compressed_tokens=compression.after_tokens,
+            )
+        except CostControlError as exc:
+            self._pending_cost_events.append(
+                event_for_decision("cost.context.compression_failed", _error_decision(exc), **exc.details)
+            )
+            raise
+        self._pending_cost_events.append(
+            event_for_decision(
+                "cost.context.compressed",
+                compressed_decision,
+                bot_id=bot_id,
+                session_id=turn_id or None,
+                dropped_messages=compression.dropped_messages,
+                reason=compression.reason,
+            )
+        )
+        logger.warning(
+            "cost control compressed context bot=%s before=%d after=%d dropped=%d",
+            bot_id,
+            compression.before_tokens,
+            compression.after_tokens,
+            compression.dropped_messages,
+        )
+        return compression.messages
 
     def _web_enabled(self, bot: dict | None) -> bool:
         cfg = (bot or {}).get("config") or {}
@@ -870,6 +1040,63 @@ class AutoReply:
             )
             resp.raise_for_status()
             return resp.json()
+
+    async def _post_chat_gated(
+        self,
+        base: str,
+        key: str,
+        payload: dict,
+        *,
+        bot: dict | None,
+    ) -> dict:
+        """每次模型调用前过预算闸门；未放行时连 HTTP 请求都不发。"""
+        bot_id = str((bot or {}).get("id") or "")
+        turn_id = _CURRENT_SESSION.get() or ""
+        messages = list(payload.get("messages") or [])
+        estimated = estimate_call_cost_cny(
+            messages,
+            int(payload.get("max_tokens") or 0),
+            input_price_per_1k_cny=self._cost.config.input_price_per_1k_cny,
+            output_price_per_1k_cny=self._cost.config.output_price_per_1k_cny,
+        )
+        try:
+            self._budget.authorize_model_call(
+                bot_id=bot_id,
+                turn_id=turn_id,
+                estimated_cost_cny=estimated,
+                model=str(payload.get("model") or ""),
+            )
+        except BudgetApprovalRequired as exc:
+            decision = CostDecision(
+                False,
+                exc.code,
+                exc.message,
+                action="require_approval",
+                approver=str(exc.details.get("approver") or "owner"),
+                requires_approval=True,
+                auto_action=False,
+                details=dict(exc.details),
+            )
+            self._pending_cost_events.append(
+                event_for_decision(
+                    "cost.budget.approval_required",
+                    decision,
+                    bot_id=bot_id,
+                    session_id=turn_id or None,
+                )
+            )
+            await self._emit_cost_events()
+            raise
+        data = await self._post_chat(base, key, payload)
+        usage = (data or {}).get("usage") or {}
+        actual = estimate_usage_cost_cny(
+            usage,
+            input_price_per_1k_cny=self._cost.config.input_price_per_1k_cny,
+            output_price_per_1k_cny=self._cost.config.output_price_per_1k_cny,
+        )
+        recorded = actual if (usage.get("prompt_tokens") or usage.get("completion_tokens")) else estimated
+        self._budget.record_spend(bot_id, recorded)
+        return data
 
     async def _emit_web_events(
         self,
@@ -1001,6 +1228,7 @@ class AutoReply:
         proactive: bool = False,
     ) -> tuple[str, int, int]:
         base, model, key = self._llm_cfg_for(bot)
+        await self._emit_cost_events()
         base = base.rstrip("/")
         persona = bot.get("persona") or "你是 QQ 群里的助手。"
         persona = persona_with_identity(persona, str(bot.get("role_name") or ""))
@@ -1203,6 +1431,11 @@ class AutoReply:
             if content:
                 messages.append({"role": role, "content": content})
         messages.append({"role": "user", "content": text})
+        try:
+            messages = await self._prepare_context_messages(messages, bot)
+        except CostControlError:
+            await self._emit_cost_events()
+            raise
 
         payload: dict = {
             "model": model,
@@ -1226,7 +1459,7 @@ class AutoReply:
         logger.debug("chat posting tools=%d messages=%d", len(payload.get("tools") or []), len(payload.get("messages") or []))
         try:
             try:
-                data = await self._post_chat(base, key, payload)
+                data = await self._post_chat_gated(base, key, payload, bot=bot)
                 logger.debug("chat posted id=%s", data.get("id"))
             except httpx.HTTPStatusError as exc:
                 if not web_expected or exc.response.status_code != 400:
@@ -1235,7 +1468,7 @@ class AutoReply:
                     # 老网关不认 tool_choice：去掉强制后再试一次；第二次仍 400
                     # 不允许抛出去，交给外层统一降级到 websurf。
                     logger.warning("deepseek tool_choice rejected (400); retry without force")
-                    data = await self._post_chat(base, key, payload)
+                    data = await self._post_chat_gated(base, key, payload, bot=bot)
                     logger.info("chat posted id=%s", data.get("id"))
                 else:
                     raise
@@ -1287,7 +1520,7 @@ class AutoReply:
             system += "\n\n" + context
             payload["messages"] = [{"role": "system", "content": system}] + messages[1:]
             payload["temperature"] = 0.3
-            data = await self._post_chat(base, key, payload)
+            data = await self._post_chat_gated(base, key, payload, bot=bot)
             web_mode = "fallback"
 
         choice = (data.get("choices") or [{}])[0]
@@ -1336,7 +1569,7 @@ class AutoReply:
                     {"role": "system", "content": retry_system}
                 ] + messages[1:]
                 retry_payload["temperature"] = 0.2
-                data2 = await self._post_chat(base, key, retry_payload)
+                data2 = await self._post_chat_gated(base, key, retry_payload, bot=bot)
                 reply2 = str(
                     ((data2.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
                 ).strip()
@@ -1381,7 +1614,7 @@ class AutoReply:
                 {"role": "system", "content": retry_system}
             ] + messages[1:]
             retry_payload["temperature"] = 0.2
-            data3 = await self._post_chat(base, key, retry_payload)
+            data3 = await self._post_chat_gated(base, key, retry_payload, bot=bot)
             reply3 = str(
                 ((data3.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
             ).strip()

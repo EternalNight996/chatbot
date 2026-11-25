@@ -1,0 +1,44 @@
+[
+  {
+    "name": "AC09-state",
+    "status": "PASS",
+    "detail": "state=waiting_approval",
+    "data": {}
+  },
+  {
+    "name": "AC09-reason",
+    "status": "PASS",
+    "detail": "wait_reason=manual_captcha",
+    "data": {}
+  },
+  {
+    "name": "AC09-artifact",
+    "status": "PASS",
+    "detail": "screenshot artifact=True",
+    "data": {}
+  },
+  {
+    "name": "AC09-mime",
+    "status": "PASS",
+    "detail": "mime=image/png",
+    "data": {}
+  },
+  {
+    "name": "AC09-image",
+    "status": "PASS",
+    "detail": "bytes=2849，signature=image",
+    "data": {}
+  },
+  {
+    "name": "AC09-once",
+    "status": "PASS",
+    "detail": "publish_captcha 增量=1",
+    "data": {}
+  },
+  {
+    "name": "AC09-noretry",
+    "status": "PASS",
+    "detail": "attempts=1",
+    "data": {}
+  }
+]

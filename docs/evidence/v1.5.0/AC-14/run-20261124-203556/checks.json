@@ -1,0 +1,32 @@
+[
+  {
+    "name": "AC14-state",
+    "status": "PASS",
+    "detail": "state=rolled_back",
+    "data": {}
+  },
+  {
+    "name": "AC14-response",
+    "status": "PASS",
+    "detail": "response={\"task_id\": \"tsk_m669u3e19dhe\", \"state\": \"rolled_back\", \"readback\": {\"gone\": true, \"checked_at\": 1795523756790}}",
+    "data": {}
+  },
+  {
+    "name": "AC14-gone",
+    "status": "PASS",
+    "detail": "readback gone=True error=-32004: work not found: fake_work_23",
+    "data": {}
+  },
+  {
+    "name": "AC14-delete",
+    "status": "PASS",
+    "detail": "fake delete 增量=1",
+    "data": {}
+  },
+  {
+    "name": "AC14-audit",
+    "status": "PASS",
+    "detail": "human.rollback 审计=1",
+    "data": {}
+  }
+]

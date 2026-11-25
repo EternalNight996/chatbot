@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "case": "xiaomeng_over_30",
+      "error": {
+        "code": "BUDGET_APPROVAL_REQUIRED",
+        "message": "单 bot 预计 ¥30.02 超过 ¥30/天，需owner审批；消费 bot 是小梦，不得自批，已升级老板",
+        "hint": "审批台账已记录；批准后带 request_id 重试，pending/拒绝都不得发起模型调用",
+        "details": {
+          "request_id": "apr-98268984a097",
+          "bot_id": "500b30a2-2a0f-45da-9f6d-4514c17cd4fa",
+          "projected_global_cny": 30.02,
+          "projected_bot_cny": 30.02,
+          "projected_month_cny": 30.02,
+          "level": "bot_daily_over_threshold",
+          "approver": "owner",
+          "requested_at": 1795524852007,
+          "decision": "pending"
+        }
+      },
+      "record": {
+        "request_id": "apr-98268984a097",
+        "bot_id": "500b30a2-2a0f-45da-9f6d-4514c17cd4fa",
+        "projected_global_cny": 30.02,
+        "projected_bot_cny": 30.02,
+        "projected_month_cny": 30.02,
+        "level": "bot_daily_over_threshold",
+        "approver": "owner",
+        "requested_at": 1795524852007,
+        "decision": "pending",
+        "decided_at": null,
+        "decided_by": null,
+        "reason": "单 bot 预计 ¥30.02 超过 ¥30/天，需owner审批；消费 bot 是小梦，不得自批，已升级老板",
+        "turn_id": "xiaomeng_over_30-turn",
+        "model": "deepseek-chat",
+        "consumed_at": null
+      }
+    },
+    {
+      "case": "xiaomeng_global_150",
+      "error": {
+        "code": "BUDGET_APPROVAL_REQUIRED",
+        "message": "单日预计 ¥150.01 进入 ¥100-¥200 区间，需owner审批；消费 bot 是小梦，不得自批，已升级老板",
+        "hint": "审批台账已记录；批准后带 request_id 重试，pending/拒绝都不得发起模型调用",
+        "details": {
+          "request_id": "apr-b94c953f4447",
+          "bot_id": "500b30a2-2a0f-45da-9f6d-4514c17cd4fa",
+          "projected_global_cny": 150.01,
+          "projected_bot_cny": 10.01,
+          "projected_month_cny": 150.01,
+          "level": "daily_100_200",
+          "approver": "owner",
+          "requested_at": 1795524852011,
+          "decision": "pending"
+        }
+      },
+      "record": {
+        "request_id": "apr-b94c953f4447",
+        "bot_id": "500b30a2-2a0f-45da-9f6d-4514c17cd4fa",
+        "projected_global_cny": 150.01,
+        "projected_bot_cny": 10.01,
+        "projected_month_cny": 150.01,
+        "level": "daily_100_200",
+        "approver": "owner",
+        "requested_at": 1795524852011,
+        "decision": "pending",
+        "decided_at": null,
+        "decided_by": null,
+        "reason": "单日预计 ¥150.01 进入 ¥100-¥200 区间，需owner审批；消费 bot 是小梦，不得自批，已升级老板",
+        "turn_id": "xiaomeng_global_150-turn",
+        "model": "deepseek-chat",
+        "consumed_at": null
+      }
+    }
+  ]
+}

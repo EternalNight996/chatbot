@@ -1,0 +1,20 @@
+[
+  {
+    "name": "S12-queued",
+    "status": "PASS",
+    "detail": "state=queued",
+    "data": {}
+  },
+  {
+    "name": "S12-reason",
+    "status": "PASS",
+    "detail": "wait_reason='quota'",
+    "data": {}
+  },
+  {
+    "name": "S12-calls",
+    "status": "PASS",
+    "detail": "适配器调用增量=0",
+    "data": {}
+  }
+]

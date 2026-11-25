@@ -1,0 +1,19 @@
+﻿{
+    "close_to_tray":  true,
+    "run1_client_pid":  24340,
+    "run1_window_visible_after_close":  false,
+    "run1_alive_after_2s":  true,
+    "run1_note":  "进程随后被 Windows RestartManager 关闭（事件日志 04:38:46），非关窗到托盘逻辑导致",
+    "run2_client_pid":  20852,
+    "run2_window_visible_after_close":  false,
+    "run2_alive_after_2s":  true,
+    "run2_alive_after_5s":  true,
+    "run2_alive_after_10s":  true,
+    "run2_alive_after_20s":  true,
+    "second_instance_pid":  39760,
+    "ccp_count_before_second_launch":  1,
+    "ccp_count_after_second_launch":  1,
+    "port8787_pid_before":  36120,
+    "port8787_pid_after":  36120,
+    "timestamp":  "2026-11-23T04:55+08:00"
+}

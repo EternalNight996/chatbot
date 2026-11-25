@@ -243,6 +243,29 @@ async def _ensure_self_id_unique(ctx, *, bot_id: str, config: dict | None) -> No
             )
 
 
+async def _ensure_app_id_unique(ctx, *, bot_id: str, config: dict | None) -> None:
+    """一个官方 AppID 只能绑定一个 official bot；返回 409 app_id_already_bound。"""
+    if not isinstance(config, dict):
+        return
+    app_id = str(config.get("app_id") or "").strip()
+    if not app_id:
+        return
+    for item in await ctx.bots.list():
+        if item.get("id") == bot_id:
+            continue
+        if item.get("transport") != "official":
+            continue
+        if str((item.get("config") or {}).get("app_id") or "") == app_id:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "app_id_already_bound",
+                    "bot_id": item.get("id"),
+                    "bot_name": item.get("name"),
+                },
+            )
+
+
 @router.get("/fleet/overview")
 async def fleet_overview(request: Request) -> dict:
     """v1.3.0 全量矩阵；行数 = bots 数，异常行排前。"""
@@ -550,6 +573,13 @@ async def create_bot(request: Request, body: CreateBotIn) -> dict:
     ctx = get_ctx(request)
     await _ensure_self_id_unique(ctx, bot_id="", config=body.config)
     try:
+        await _ensure_app_id_unique(ctx, bot_id="", config=body.config)
+    except HTTPException as exc:
+        if exc.status_code == 409 and isinstance(exc.detail, dict):
+            # 契约要求顶层 code；保留 detail 兼容现有 UI 的 apiErrText。
+            return JSONResponse(status_code=409, content={"code": exc.detail.get("code"), "detail": exc.detail})
+        raise
+    try:
         bot = await ctx.bots.create(
             platform=body.platform,
             name=body.name,
@@ -566,6 +596,11 @@ async def create_bot(request: Request, body: CreateBotIn) -> dict:
     except Exception as exc:
         _raise(exc)
         raise
+    if body.transport == "official" and ctx.official is not None:
+        # config 带 app_secret 时立刻建立该 bot 的独立官方连接；
+        # 只有 app_id 的旧建号流程会等到 PUT /api/official/config 再连。
+        await ctx.official.register_bot(bot["id"])
+        bot = await ctx.bots.get(bot["id"]) or bot
     driver_auto = True
     uin = ""
     if isinstance(body.config, dict):
@@ -605,6 +640,9 @@ async def delete_bot(request: Request, bot_id: str) -> dict:
     bot = await ctx.bots.get(bot_id)
     if bot is None:
         raise HTTPException(status_code=404, detail="bot_not_found")
+    if bot.get("transport") == "official" and ctx.official is not None:
+        # 先停掉这个 AppID 的独立 WS/客户端，再删记录。
+        await ctx.official.remove_bot(bot_id)
     await ctx.bots.delete(bot_id)
     # 删除员工不停共享驱动：驱动只由显式 /gateway/stop 或驱动管理操作停止。
     return {"ok": True, "deleted": bot_id, "gateway_stopped": False}
@@ -613,12 +651,45 @@ async def delete_bot(request: Request, bot_id: str) -> dict:
 @router.patch("/bots/{bot_id}", response_model=BotOut)
 async def patch_bot(request: Request, bot_id: str, body: PatchBotIn) -> dict:
     ctx = get_ctx(request)
-    await _ensure_self_id_unique(ctx, bot_id=bot_id, config=body.config)
+    before = await ctx.bots.get(bot_id)
+    if before is None:
+        raise HTTPException(status_code=404, detail="bot_not_found")
+    patch_data = body.model_dump(exclude_unset=True)
+    effective_config = body.config
+    if body.config is not None and before.get("transport") == "official":
+        # PATCH 的 config 是整块替换；official bot 需要保留 app_id / secret。
+        effective_config = {**(before.get("config") or {}), **body.config}
+        patch_data["config"] = effective_config
+    await _ensure_self_id_unique(
+        ctx, bot_id=bot_id, config=effective_config if effective_config is not None else body.config
+    )
     try:
-        updated = await ctx.bots.update(bot_id, body.model_dump(exclude_unset=True))
+        await _ensure_app_id_unique(ctx, bot_id=bot_id, config=effective_config)
+    except HTTPException as exc:
+        if exc.status_code == 409 and isinstance(exc.detail, dict):
+            return JSONResponse(status_code=409, content={"code": exc.detail.get("code"), "detail": exc.detail})
+        raise
+    try:
+        updated = await ctx.bots.update(bot_id, patch_data)
     except Exception as exc:
         _raise(exc)
         raise
+    if updated.get("transport") == "official" and ctx.official is not None:
+        changed_secret = any(
+            key in (body.config or {}) for key in ("app_secret", "client_secret", "secret")
+        )
+        changed = (
+            (before.get("config") or {}).get("app_id")
+            != (updated.get("config") or {}).get("app_id")
+            or bool((before.get("config") or {}).get("sandbox"))
+            != bool((updated.get("config") or {}).get("sandbox"))
+            or changed_secret
+        )
+        if changed:
+            await ctx.official.register_bot(bot_id)
+        else:
+            await ctx.official.track_bot(bot_id)
+        updated = await ctx.bots.get(bot_id) or updated
     if updated.get("mode") == "dream" and ctx.gateway is not None and not getattr(ctx.gateway, "started", False):
         import asyncio as _asyncio
 
@@ -744,6 +815,7 @@ async def _dispatch_onebot(adapter, payload: dict) -> dict:
     return result
 
 
+@router.post("/event")
 @router.post("/onebot/event")
 async def onebot_event(request: Request, payload: dict) -> dict:
     ctx = get_ctx(request)
@@ -1238,45 +1310,45 @@ async def chat_settings_put(request: Request, body: dict) -> dict:
 async def official_status(request: Request) -> dict:
     ctx = get_ctx(request)
     if ctx.official is None:
-        return {"configured": False, "reason": "not_configured"}
+        return {"configured": False, "items": [], "reason": "not_configured"}
     return ctx.official.status()
 
 
 @router.put("/official/config")
 async def official_config(request: Request, body: dict) -> dict:
-    from ..adapters.official import OfficialAdapter
-
     ctx = get_ctx(request)
     app_id = str(body.get("app_id") or "").strip()
     secret = str(body.get("secret") or "").strip()
     if not app_id or not secret:
-        raise HTTPException(status_code=400, detail="app_id_and_secret_required")
+        raise HTTPException(
+            status_code=400, detail={"code": "app_id_and_secret_required"}
+        )
+    bot_id = str(body.get("bot_id") or "").strip() or None
     sandbox = bool(body.get("sandbox", False))
-    ctx.settings.save_official_overrides(
-        {"official_appid": app_id, "official_secret": secret, "official_sandbox": sandbox}
-    )
-    old = ctx.official
-    new = OfficialAdapter(
-        ctx.ingest,
-        ctx.db,
-        ctx.bots,
-        app_id=app_id,
-        client_secret=secret,
-        sandbox=sandbox,
-        token_url=ctx.settings.official_token_url,
-        api_base=ctx.settings.official_api_base,
-    )
-    if old is not None:
-        try:
-            await old.stop()
-        except Exception:
-            pass
-    ctx.official = new
-    ctx.commands.register_adapter("official", new)
-    import asyncio
-
-    asyncio.create_task(new.start(), name="ccp-official-reload")
-    return {"ok": True, "status": new.status()}
+    if ctx.official is None:
+        raise HTTPException(status_code=503, detail={"code": "official_registry_unavailable"})
+    try:
+        result = await ctx.official.configure(
+            app_id=app_id, secret=secret, sandbox=sandbox, bot_id=bot_id
+        )
+    except ValueError as exc:
+        code = str(exc)
+        if code == "app_id_already_bound":
+            # 顶层 code 是 v1.4.0 契约；detail 兼容旧 UI。
+            return JSONResponse(
+                status_code=409,
+                content={"code": code, "detail": {"code": code}},
+            )
+        raise HTTPException(status_code=400, detail={"code": code})
+    except KeyError:
+        raise HTTPException(status_code=404, detail={"code": "official_bot_not_found"})
+    status = result["status"]
+    return {
+        "ok": True,
+        "bot_id": result["bot_id"],
+        **status,
+        "status": status,
+    }
 
 
 @router.post("/official/test")

@@ -135,12 +135,15 @@ VALUES
 ON CONFLICT(role_id) DO UPDATE SET
   name = excluded.name,
   persona = CASE
-    WHEN personas.shift_start = excluded.shift_start
-     AND personas.shift_end = excluded.shift_end
+    WHEN COALESCE(personas.persona, '') = '' THEN excluded.persona
+    WHEN personas.shift_start IN ('18:00', '12:00')
+     AND personas.shift_end = '24:00'
     THEN personas.persona ELSE excluded.persona END,
   updated_at = CASE
-    WHEN personas.shift_start = excluded.shift_start
-     AND personas.shift_end = excluded.shift_end
+    WHEN COALESCE(personas.persona, '') = ''
+    THEN excluded.updated_at
+    WHEN personas.shift_start IN ('18:00', '12:00')
+     AND personas.shift_end = '24:00'
     THEN personas.updated_at ELSE excluded.updated_at END,
   nickname = CASE WHEN COALESCE(personas.nickname, '') = '' THEN excluded.nickname ELSE personas.nickname END,
   group_card = CASE WHEN COALESCE(personas.group_card, '') = '' THEN excluded.group_card ELSE personas.group_card END,
@@ -181,12 +184,15 @@ VALUES
 ON CONFLICT(role_id) DO UPDATE SET
   name = excluded.name,
   persona = CASE
-    WHEN personas.shift_start = excluded.shift_start
-     AND personas.shift_end = excluded.shift_end
+    WHEN COALESCE(personas.persona, '') = '' THEN excluded.persona
+    WHEN personas.shift_start = '00:00'
+     AND personas.shift_end IN ('06:00', '12:00')
     THEN personas.persona ELSE excluded.persona END,
   updated_at = CASE
-    WHEN personas.shift_start = excluded.shift_start
-     AND personas.shift_end = excluded.shift_end
+    WHEN COALESCE(personas.persona, '') = ''
+    THEN excluded.updated_at
+    WHEN personas.shift_start = '00:00'
+     AND personas.shift_end IN ('06:00', '12:00')
     THEN personas.updated_at ELSE excluded.updated_at END,
   nickname = CASE WHEN COALESCE(personas.nickname, '') = '' THEN excluded.nickname ELSE personas.nickname END,
   group_card = CASE WHEN COALESCE(personas.group_card, '') = '' THEN excluded.group_card ELSE personas.group_card END,

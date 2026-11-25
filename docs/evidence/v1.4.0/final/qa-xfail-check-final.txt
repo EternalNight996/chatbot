@@ -1,0 +1,2 @@
+﻿D:\Chatbot\staging\tests\test_shift_roles.py xfail_occurrences= 0
+D:\Chatbot\app\tests\test_shift_roles.py xfail_occurrences= 2

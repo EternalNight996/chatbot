@@ -1,0 +1,13 @@
+﻿{
+    "close_to_tray":  true,
+    "client_pid":  26892,
+    "alive_2s":  true,
+    "alive_5s":  true,
+    "alive_10s":  true,
+    "alive_20s":  true,
+    "window_visible_at_2s":  false,
+    "ccp_before_second":  1,
+    "ccp_after_second":  1,
+    "second_instance_pid":  33796,
+    "port8787_pid":  27408
+}

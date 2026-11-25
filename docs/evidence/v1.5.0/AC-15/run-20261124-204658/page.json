@@ -1,0 +1,53 @@
+{
+  "status": 200,
+  "missing": [],
+  "review": {
+    "reviewer": "阿验",
+    "reviewed_at": "2026-11-24T20:45:00+08:00",
+    "url": "http://127.0.0.1:8790/dispatch",
+    "page_title": "调度台 · CCP Channel",
+    "viewport": [
+      1280,
+      720
+    ],
+    "tasks_rendered": 20,
+    "fields": 12,
+    "field_names": [
+      "身份",
+      "目标",
+      "内容",
+      "状态",
+      "执行",
+      "审批",
+      "产物",
+      "证据",
+      "配额",
+      "错误",
+      "时间",
+      "关联"
+    ],
+    "approval_initial_disabled": true,
+    "wrong_hash_disabled": true,
+    "correct_hash_enabled": true,
+    "correct_hash_prefix": "1760d2",
+    "clicked_approve": true,
+    "approve_without_token_error": "未配置审批 token：请在顶栏输入 approver token（仅本机会话）。",
+    "console_errors": 0,
+    "failed_resources": [],
+    "no_horizontal_overflow": true,
+    "approval_flow": "blocked_token",
+    "approval_flow_note": "正确 hash 启用批准；未输入 approver token 时点击只显示本地错误，未提交写请求。真实批准 POST 需 approver token，本轮不把 token 写入页面/证据，故成功路径未验证。",
+    "screenshots": [
+      "docs/evidence/v1.5.0/AC-15/dispatch-waiting-approval.png",
+      "docs/evidence/v1.5.0/AC-15/dispatch-hash-matched.png",
+      "docs/evidence/v1.5.0/AC-15/dispatch-full.png"
+    ],
+    "notes": "2026-11-23 的只读复核保留在历史 evidence；本轮补 20 卡渲染、1280×720 无横向溢出、hash 匹配后启用、未配置 token 的错误提示。"
+  },
+  "screens": [
+    "dispatch-full.png",
+    "dispatch-hash-matched.png",
+    "dispatch-waiting-approval.png",
+    "s14-dispatch-full.png"
+  ]
+}

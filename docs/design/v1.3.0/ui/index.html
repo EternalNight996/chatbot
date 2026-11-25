@@ -1,0 +1,3051 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
+<title>Chatbot 总控台 · 多机器人 v1.3.0（可评审稿）</title>
+<style>
+/* ==========================================================================
+   Chatbot 鎬绘帶鍙?v1.3.0 澶氭満鍣ㄤ汉 路 鍙瘎瀹″師鍨?   娌跨敤鐢熶骇 web 鐨勬繁鑹插簳銆佸崱鐗囦笌 #1084fe 鍝佺墝鑹诧紝鍙ˉ澶?bot 浣滅敤鍩熷眰銆?   ========================================================================== */
+:root {
+  --bg: #0b1218;
+  --bg-2: #101923;
+  --card: #121d28;
+  --card-2: #152332;
+  --card-3: #182838;
+  --line: rgba(255, 255, 255, .085);
+  --line-2: rgba(255, 255, 255, .16);
+  --ink: #eef4fb;
+  --ink-2: #b3c2d3;
+  --ink-3: #91a4b8;
+  --brand: #1084fe;
+  --brand-2: #6cb6ff;
+  --brand-deep: #075fbe;
+  --brand-soft: rgba(16, 132, 254, .14);
+  --ok: #34d399;
+  --ok-2: #6ee7b7;
+  --warn: #fbbf24;
+  --warn-2: #fcd34d;
+  --bad: #f87171;
+  --bad-2: #fca5a5;
+  --violet: #a78bfa;
+  --radius: 14px;
+  --radius-2: 10px;
+  --shadow: 0 24px 60px rgba(0, 0, 0, .45);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 14px/1.55 var(--font);
+  background:
+    radial-gradient(1100px 560px at 72% -12%, rgba(24, 61, 94, .75) 0%, rgba(11, 18, 24, 0) 58%),
+    radial-gradient(800px 420px at -10% 100%, rgba(16, 60, 98, .28) 0%, rgba(11, 18, 24, 0) 62%),
+    var(--bg);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+a { color: var(--brand-2); }
+h1, h2, h3, h4, p { margin: 0; }
+::selection { background: rgba(16, 132, 254, .38); }
+
+:focus-visible {
+  outline: 2px solid #8ccaff;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.ico { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
+.ico.line { fill: none; stroke: currentColor; }
+
+/* --------------------------------------------------------------- shell */
+.app-shell {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* -------------------------------------------------------------- topbar */
+.topbar {
+  flex: 0 0 auto;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(10, 18, 26, .82);
+  backdrop-filter: blur(12px);
+  z-index: 20;
+}
+.brand {
+  display: flex; align-items: center; gap: 9px; flex: 0 0 auto;
+  padding: 2px 4px 2px 0; border: 0; background: transparent; text-align: left;
+}
+.logo { width: 31px; height: 31px; border-radius: 9px; filter: drop-shadow(0 4px 10px rgba(123, 63, 212, .28)); }
+.brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+.brand-text b { font-size: 15px; letter-spacing: .4px; }
+.brand-text span { font-size: 10.5px; color: var(--ink-3); margin-top: 3px; letter-spacing: .3px; }
+.brand-text em {
+  font-style: normal; color: #b9d9ff; background: rgba(16, 132, 254, .16);
+  border: 1px solid rgba(16, 132, 254, .28); border-radius: 5px;
+  padding: 0 5px; font-size: 9.5px; letter-spacing: .2px;
+}
+.scope-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1 1 auto; }
+.scope-label { display: none; }
+.scope-rail {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  overflow-x: auto; overflow-y: hidden; padding: 2px 0;
+  scrollbar-width: none;
+}
+.scope-rail::-webkit-scrollbar { display: none; }
+.scope-chip {
+  flex: 0 0 auto; height: 40px; display: flex; align-items: center; gap: 8px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .035);
+  border-radius: 11px; padding: 0 11px; color: var(--ink-2);
+  transition: border-color .15s, background .15s, color .15s;
+}
+.scope-chip:hover { border-color: rgba(16, 132, 254, .45); color: var(--ink); }
+.scope-chip.active {
+  background: rgba(16, 132, 254, .13);
+  border-color: rgba(16, 132, 254, .58);
+  box-shadow: inset 0 0 0 1px rgba(16, 132, 254, .12);
+  color: var(--ink);
+}
+.scope-chip .chip-ico {
+  width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center;
+  background: rgba(18, 183, 245, .16); color: #9bd5ff; flex: 0 0 auto;
+}
+.scope-chip .chip-ico .ico { width: 15px; height: 15px; }
+.scope-chip.all { padding: 0 10px; gap: 6px; font-size: 12.5px; font-weight: 600; }
+.scope-chip.all .ico { width: 16px; height: 16px; color: var(--brand-2); }
+.scope-chip .scope-meta { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.25; min-width: 0; }
+.scope-chip .scope-name { font-size: 12px; font-weight: 600; white-space: nowrap; display: flex; gap: 5px; align-items: center; }
+.scope-chip .scope-sub { font-size: 10px; color: var(--ink-3); white-space: nowrap; display: flex; gap: 5px; align-items: center; }
+.scope-chip.active .scope-sub { color: #a9cdef; }
+.scope-chip .caret { width: 13px; height: 13px; color: var(--ink-3); }
+.scope-chip .chip-badge {
+  font-size: 9px; padding: 0 4px; border-radius: 4px; line-height: 15px;
+  background: rgba(245, 158, 11, .14); color: var(--warn-2); border: 1px solid rgba(245, 158, 11, .28);
+}
+.scope-chip .chip-badge.demo { background: rgba(167, 139, 250, .13); color: #c4b5fd; border-color: rgba(167, 139, 250, .3); }
+.scope-chip .chip-badge.offline { background: rgba(248, 113, 113, .13); color: var(--bad-2); border-color: rgba(248, 113, 113, .3); }
+.scope-chip .chip-badge.unknown { background: rgba(251, 191, 36, .12); color: var(--warn-2); border-color: rgba(251, 191, 36, .28); }
+
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); flex: 0 0 auto; }
+.dot.ok { background: var(--ok); box-shadow: 0 0 0 3px rgba(52, 211, 153, .13); }
+.dot.warn { background: var(--warn); box-shadow: 0 0 0 3px rgba(251, 191, 36, .12); }
+.dot.bad { background: var(--bad); box-shadow: 0 0 0 3px rgba(248, 113, 113, .12); }
+.dot.muted { background: #64748b; }
+.dot.pulse { animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+.top-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: 0 0 auto; }
+.gateway-pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px;
+  border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03);
+  font-size: 11px; color: var(--ink-3); white-space: nowrap;
+}
+.gateway-pill b { color: var(--ok-2); font-weight: 600; }
+.gateway-pill.warn b { color: var(--warn-2); }
+.gateway-pill.bad b { color: var(--bad-2); }
+.clock {
+  font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+  padding: 0 2px; white-space: nowrap; letter-spacing: .3px;
+}
+.icon-btn {
+  width: 32px; height: 32px; display: inline-grid; place-items: center;
+  border: 1px solid transparent; background: transparent; color: var(--ink-3); border-radius: 9px;
+}
+.icon-btn:hover { color: var(--ink); border-color: var(--line); background: rgba(255, 255, 255, .04); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 34px; padding: 7px 13px; border-radius: 9px;
+  border: 1px solid var(--line-2); background: rgba(255, 255, 255, .055);
+  color: var(--ink); font-size: 12.5px; white-space: nowrap;
+  transition: border-color .15s, background .15s, transform .08s;
+}
+.btn:hover:not(:disabled) { border-color: rgba(108, 182, 255, .55); background: rgba(16, 132, 254, .1); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn.primary {
+  background: linear-gradient(135deg, #075fbe, #0b73d6);
+  border-color: transparent; color: #fff; font-weight: 600;
+  box-shadow: 0 5px 16px rgba(16, 132, 254, .18);
+}
+.btn.primary:hover:not(:disabled) { background: linear-gradient(135deg, #0868cc, #0e80e8); border-color: transparent; }
+.btn.sm { min-height: 29px; padding: 5px 10px; font-size: 11.5px; border-radius: 8px; }
+.btn.ghost { background: rgba(255, 255, 255, .025); }
+.btn.danger { background: rgba(248, 113, 113, .12); border-color: rgba(248, 113, 113, .38); color: #ffd0d0; }
+.btn.danger:hover:not(:disabled) { background: rgba(248, 113, 113, .18); border-color: rgba(248, 113, 113, .55); }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--ink-3); }
+.btn.quiet:hover:not(:disabled) { color: var(--ink); background: rgba(255, 255, 255, .04); border-color: transparent; }
+.btn:disabled { opacity: .45; }
+.btn.primary:disabled { background: rgba(16, 132, 254, .2); color: rgba(255, 255, 255, .55); box-shadow: none; }
+.btn.primary:disabled:hover { background: rgba(16, 132, 254, .2); }
+.btn .ico { width: 15px; height: 15px; }
+kbd {
+  font-family: var(--mono); font-size: 9.5px; color: var(--ink-3);
+  border: 1px solid var(--line); border-bottom-color: rgba(255, 255, 255, .2);
+  border-radius: 4px; padding: 0 4px; line-height: 15px; background: rgba(0, 0, 0, .18);
+}
+
+/* ------------------------------------------------------------ reviewbar */
+.reviewbar {
+  flex: 0 0 auto; min-height: 33px; display: flex; align-items: center; gap: 9px;
+  padding: 3px 16px; font-size: 10.5px; color: #b9a7e8;
+  background: linear-gradient(90deg, rgba(124, 58, 237, .09), rgba(16, 132, 254, .035) 55%, transparent);
+  border-bottom: 1px dashed rgba(167, 139, 250, .24);
+  overflow-x: auto; scrollbar-width: none; z-index: 19;
+}
+.reviewbar::-webkit-scrollbar { display: none; }
+.review-tag {
+  flex: 0 0 auto; color: #ded0ff; border: 1px solid rgba(167, 139, 250, .34);
+  background: rgba(124, 58, 237, .14); border-radius: 4px; padding: 1px 5px;
+  font-weight: 600; letter-spacing: .3px;
+}
+.review-note { color: #8f83ad; white-space: nowrap; }
+.review-states { display: flex; align-items: center; gap: 2px; padding-left: 6px; border-left: 1px solid rgba(167, 139, 250, .2); }
+.review-states button {
+  border: 1px solid transparent; background: transparent; color: #a99bc9;
+  border-radius: 5px; padding: 2px 7px; font-size: 10.5px; white-space: nowrap;
+}
+.review-states button:hover { color: #eee6ff; background: rgba(167, 139, 250, .1); }
+.review-states button.on { color: #fff; background: rgba(124, 58, 237, .45); border-color: rgba(196, 181, 253, .35); }
+.review-spacer { flex: 1 1 auto; min-width: 6px; }
+.review-link {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px;
+  border: 0; background: transparent; color: #b9a7e8; font-size: 10.5px; padding: 2px 4px;
+}
+.review-link:hover { color: #fff; }
+.review-link .ico { width: 12px; height: 12px; }
+
+/* ---------------------------------------------------------------- main */
+.main { flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; }
+.view {
+  flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column;
+  padding: 15px 18px 12px; gap: 11px; overflow: auto;
+}
+.page-head { display: flex; align-items: flex-start; gap: 14px; flex: 0 0 auto; }
+.page-head h1 { font-size: 19px; letter-spacing: .2px; display: flex; align-items: center; gap: 8px; }
+.page-head h1 .count-pill {
+  font-size: 11px; font-weight: 500; color: #a9cdef; background: rgba(16, 132, 254, .14);
+  border: 1px solid rgba(16, 132, 254, .26); border-radius: 999px; padding: 1px 8px;
+}
+.page-sub { color: var(--ink-3); font-size: 11.5px; margin-top: 3px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.page-sub .sep { color: #435266; }
+.head-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.head-actions .btn { height: 34px; }
+
+/* --------------------------------------------------------------- matrix */
+.summary-strip {
+  flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+.summary-cell {
+  border: 1px solid var(--line); border-radius: 11px; background: rgba(18, 29, 40, .66);
+  padding: 9px 12px; display: flex; align-items: center; gap: 10px; min-width: 0;
+}
+.summary-cell .s-ico {
+  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  background: rgba(16, 132, 254, .11); color: var(--brand-2); flex: 0 0 auto;
+}
+.summary-cell .s-ico .ico { width: 16px; height: 16px; }
+.summary-cell.warn .s-ico { background: rgba(251, 191, 36, .11); color: var(--warn-2); }
+.summary-cell.ok .s-ico { background: rgba(52, 211, 153, .1); color: var(--ok-2); }
+.summary-cell.muted .s-ico { background: rgba(148, 163, 184, .1); color: #b6c4d4; }
+.summary-cell .s-main { min-width: 0; }
+.summary-cell .s-label { font-size: 10px; color: var(--ink-3); white-space: nowrap; }
+.summary-cell .s-value { font-size: 17px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.summary-cell .s-value small { font-size: 10px; color: var(--ink-3); font-weight: 500; margin-left: 3px; }
+
+.attention {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+  border: 1px solid rgba(251, 191, 36, .24); border-left: 3px solid var(--warn);
+  background: linear-gradient(90deg, rgba(251, 191, 36, .09), rgba(251, 191, 36, .02));
+  border-radius: 10px; padding: 8px 12px; min-height: 42px;
+}
+.attention .a-ico { color: var(--warn-2); display: grid; place-items: center; }
+.attention .a-ico .ico { width: 17px; height: 17px; }
+.attention b { font-size: 12.5px; }
+.attention span { color: var(--ink-3); font-size: 11.5px; }
+.attention .a-action {
+  margin-left: auto; color: var(--warn-2); font-size: 11.5px; border: 0; background: transparent;
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px; white-space: nowrap;
+}
+.attention .a-action .ico { width: 13px; height: 13px; }
+.attention .a-action:hover { color: #fff; }
+
+.matrix-card {
+  flex: 1 1 auto; min-height: 0; border: 1px solid var(--line); border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .025), transparent 44%), var(--card);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.matrix-toolbar {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-bottom: 1px solid var(--line);
+}
+.matrix-toolbar .mt-title { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.matrix-toolbar .mt-note { font-size: 10.5px; color: var(--ink-3); }
+.matrix-toolbar .mt-right { margin-left: auto; display: flex; align-items: center; gap: 7px; }
+.sync-state { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--ink-3); }
+.sync-state .dot { width: 6px; height: 6px; }
+.matrix-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.matrix { width: 100%; border-collapse: separate; border-spacing: 0; }
+.matrix thead th {
+  position: sticky; top: 0; z-index: 2; background: #101a24;
+  color: var(--ink-3); font-size: 10px; font-weight: 500; letter-spacing: .45px;
+  text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.matrix thead th.c-check, .matrix tbody td.c-check { width: 38px; padding-left: 12px; padding-right: 2px; }
+.matrix thead th.c-actions, .matrix tbody td.c-actions { text-align: right; padding-right: 12px; }
+.matrix tbody td {
+  padding: 11px 10px; border-bottom: 1px solid rgba(255, 255, 255, .052);
+  font-size: 12px; vertical-align: middle; color: var(--ink-2);
+}
+.matrix tbody tr { transition: background .12s; cursor: pointer; }
+.matrix tbody tr:hover { background: rgba(255, 255, 255, .032); }
+.matrix tbody tr:focus-visible { outline-offset: -2px; }
+.matrix tbody tr.row-warn { background: linear-gradient(90deg, rgba(251, 191, 36, .045), transparent 36%); box-shadow: inset 3px 0 0 rgba(251, 191, 36, .75); }
+.matrix tbody tr.row-bad { background: linear-gradient(90deg, rgba(248, 113, 113, .05), transparent 36%); box-shadow: inset 3px 0 0 rgba(248, 113, 113, .8); }
+.matrix tbody tr.row-muted { box-shadow: inset 3px 0 0 rgba(100, 116, 139, .7); }
+.matrix tbody tr.row-warn:hover, .matrix tbody tr.row-bad:hover, .matrix tbody tr.row-muted:hover { background: rgba(255, 255, 255, .04); }
+.matrix tbody tr:last-child td { border-bottom: 0; }
+
+.bot-cell { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+.bot-avatar {
+  width: 34px; height: 34px; border-radius: 10px; flex: 0 0 auto;
+  display: grid; place-items: center; position: relative;
+  background: linear-gradient(145deg, rgba(18, 183, 245, .22), rgba(16, 132, 254, .1));
+  color: #a9dcff; border: 1px solid rgba(56, 189, 248, .12);
+}
+.bot-avatar .ico { width: 19px; height: 19px; }
+.bot-avatar.grey { background: rgba(148, 163, 184, .08); color: #aab8c8; border-color: rgba(148, 163, 184, .14); }
+.bot-avatar .presence {
+  position: absolute; right: -2px; bottom: -2px; width: 10px; height: 10px;
+  border-radius: 50%; border: 2px solid var(--card); background: var(--ink-3);
+}
+.bot-avatar .presence.ok { background: var(--ok); }
+.bot-avatar .presence.bad { background: var(--bad); }
+.bot-avatar .presence.warn { background: var(--warn); }
+.bot-name { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); font-weight: 600; line-height: 1.3; }
+.bot-name .mini {
+  font-size: 9px; font-weight: 500; padding: 0 4px; border-radius: 4px;
+  background: rgba(167, 139, 250, .12); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, .28);
+}
+.bot-id { font-family: var(--mono); font-size: 9.5px; color: var(--ink-3); margin-top: 2px; letter-spacing: -.1px; }
+.platform-chip {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: #a8d8ff;
+  background: rgba(18, 183, 245, .1); border: 1px solid rgba(56, 189, 248, .18);
+  border-radius: 6px; padding: 2px 6px; white-space: nowrap;
+}
+.platform-chip .ico { width: 12px; height: 12px; }
+.mono { font-family: var(--mono); font-size: 11px; letter-spacing: -.1px; }
+.num { font-variant-numeric: tabular-nums; }
+.metric-strong { color: var(--ink); font-weight: 600; font-size: 13px; }
+.metric-sub { display: block; color: var(--ink-3); font-size: 9.5px; margin-top: 1px; }
+
+.status-pill {
+  display: inline-flex; align-items: center; gap: 5px; height: 23px; padding: 0 8px;
+  border-radius: 999px; font-size: 10.5px; white-space: nowrap;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .035); color: var(--ink-2);
+}
+.status-pill .dot { width: 6px; height: 6px; }
+.status-pill.ok { color: var(--ok-2); background: rgba(52, 211, 153, .08); border-color: rgba(52, 211, 153, .22); }
+.status-pill.bad { color: var(--bad-2); background: rgba(248, 113, 113, .08); border-color: rgba(248, 113, 113, .24); }
+.status-pill.warn { color: var(--warn-2); background: rgba(251, 191, 36, .08); border-color: rgba(251, 191, 36, .24); }
+.status-pill.unbound { color: #b8c4d3; background: rgba(148, 163, 184, .07); border-color: rgba(148, 163, 184, .2); border-style: dashed; }
+.status-pill.lock { color: #c4b5fd; background: rgba(167, 139, 250, .09); border-color: rgba(167, 139, 250, .24); }
+.shift-cell { min-width: 130px; }
+.shift-role { display: flex; align-items: center; gap: 5px; color: var(--ink); font-size: 12px; font-weight: 600; }
+.shift-role .role-dot { width: 6px; height: 6px; border-radius: 50%; background: #f472b6; }
+.shift-time { color: var(--ink-3); font-size: 10px; font-family: var(--mono); margin-top: 1px; }
+
+.row-actions { display: inline-flex; align-items: center; gap: 4px; justify-content: flex-end; }
+.row-actions .btn { min-height: 27px; padding: 3px 8px; font-size: 10.5px; border-radius: 7px; }
+.row-actions .more {
+  width: 28px; height: 27px; border: 1px solid transparent; background: transparent;
+  color: var(--ink-3); border-radius: 7px; display: inline-grid; place-items: center;
+}
+.row-actions .more:hover { color: var(--ink); border-color: var(--line); background: rgba(255, 255, 255, .04); }
+.row-actions .more .ico { width: 16px; height: 16px; }
+
+input[type="checkbox"] {
+  appearance: none; width: 16px; height: 16px; border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, .26); background: rgba(0, 0, 0, .2);
+  display: inline-grid; place-items: center; cursor: pointer; flex: 0 0 auto;
+}
+input[type="checkbox"]::after {
+  content: ""; width: 8px; height: 4px; border-left: 2px solid #fff; border-bottom: 2px solid #fff;
+  transform: rotate(-45deg) scale(0); transition: transform .1s; margin-top: -2px;
+}
+input[type="checkbox"]:checked { background: var(--brand-deep); border-color: #2f9dff; }
+input[type="checkbox"]:checked::after { transform: rotate(-45deg) scale(1); }
+input[type="checkbox"]:disabled { opacity: .35; cursor: not-allowed; }
+
+.matrix-mobile { display: none; }
+.matrix-foot {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: 8px 12px;
+  border-top: 1px solid var(--line); color: var(--ink-3); font-size: 10px; flex-wrap: wrap;
+}
+.matrix-foot .legend { display: inline-flex; align-items: center; gap: 4px; }
+.matrix-foot .legend i { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
+.matrix-foot .legend i.ok { background: var(--ok); }
+.matrix-foot .legend i.warn { background: var(--warn); }
+.matrix-foot .legend i.bad { background: var(--bad); }
+.matrix-foot .legend i.muted { background: #64748b; }
+.matrix-foot .spacer { flex: 1; }
+
+/* --------------------------------------------------------------- single */
+.single-head {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 12px;
+  padding: 1px 0 0;
+}
+.single-avatar {
+  width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
+  display: grid; place-items: center; position: relative;
+  background: linear-gradient(145deg, rgba(18, 183, 245, .24), rgba(16, 132, 254, .1));
+  border: 1px solid rgba(56, 189, 248, .16); color: #b7e4ff;
+}
+.single-avatar .ico { width: 24px; height: 24px; }
+.single-avatar.grey { background: rgba(148, 163, 184, .08); border-color: rgba(148, 163, 184, .16); color: #b6c4d4; }
+.single-avatar .presence { position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border: 2px solid var(--bg); border-radius: 50%; background: var(--ink-3); }
+.single-avatar .presence.ok { background: var(--ok); }
+.single-avatar .presence.bad { background: var(--bad); }
+.single-avatar .presence.warn { background: var(--warn); }
+.single-id { min-width: 0; flex: 1 1 auto; }
+.single-name { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 650; letter-spacing: .1px; }
+.single-meta { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 10.5px; margin-top: 2px; flex-wrap: wrap; }
+.single-meta .mono { font-size: 10px; }
+.single-pills { display: flex; align-items: center; gap: 6px; margin-left: 8px; flex-wrap: wrap; }
+.single-actions { margin-left: auto; display: flex; gap: 7px; }
+.bot-scope-note {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 10px; color: #9fc9ee;
+  background: rgba(16, 132, 254, .08); border: 1px solid rgba(16, 132, 254, .18);
+  padding: 2px 7px; border-radius: 5px; white-space: nowrap;
+}
+.bot-scope-note .ico { width: 12px; height: 12px; }
+
+.tabbar {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 4px;
+  border-bottom: 1px solid var(--line); padding: 0 1px;
+}
+.tab {
+  border: 0; background: transparent; color: var(--ink-3); padding: 8px 14px 9px;
+  font-size: 12.5px; border-bottom: 2px solid transparent; display: inline-flex; align-items: center; gap: 6px;
+  border-radius: 8px 8px 0 0; white-space: nowrap;
+}
+.tab .ico { width: 15px; height: 15px; }
+.tab:hover { color: var(--ink); background: rgba(255, 255, 255, .03); }
+.tab.on { color: #d9ecff; border-bottom-color: var(--brand); background: linear-gradient(180deg, transparent, rgba(16, 132, 254, .08)); }
+.tab .tab-count {
+  font-size: 9.5px; color: var(--ink-3); background: rgba(255, 255, 255, .06);
+  border-radius: 999px; padding: 0 5px; line-height: 15px;
+}
+.tab.on .tab-count { color: #b9dcff; background: rgba(16, 132, 254, .18); }
+.tabbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 10px; padding-right: 2px; }
+
+.single-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+.scope-banner {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 9px; padding: 7px 11px; margin-bottom: 9px;
+  border: 1px solid rgba(251, 191, 36, .22); background: rgba(251, 191, 36, .07);
+  border-radius: 9px; color: #f5d78a; font-size: 11px;
+}
+.scope-banner .ico { width: 15px; height: 15px; flex: 0 0 auto; }
+.scope-banner b { color: #ffe6a8; }
+.scope-banner .banner-action { margin-left: auto; }
+
+/* ---------------------------------------------------------------- chat */
+.chat-shell {
+  flex: 1 1 auto; min-height: 0; display: grid;
+  grid-template-columns: 232px minmax(0, 1fr) 266px; gap: 10px;
+}
+.panel {
+  border: 1px solid rgba(255, 255, 255, .11); border-radius: var(--radius); background: var(--card);
+  min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+}
+.panel-head {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+  border-bottom: 1px solid var(--line); min-height: 43px;
+}
+.panel-head h3 { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.panel-head .ph-sub { font-size: 10px; color: var(--ink-3); }
+.panel-head .ph-right { margin-left: auto; display: flex; align-items: center; gap: 5px; }
+.session-list { flex: 1 1 auto; overflow: auto; padding: 6px; }
+.session-row {
+  width: 100%; display: flex; gap: 8px; align-items: center; padding: 9px 8px;
+  border: 1px solid transparent; border-radius: 9px; background: transparent; text-align: left;
+  color: var(--ink-2);
+}
+.session-row:hover { background: rgba(255, 255, 255, .035); }
+.session-row.on { background: rgba(16, 132, 254, .1); border-color: rgba(16, 132, 254, .28); }
+.session-ico {
+  width: 30px; height: 30px; border-radius: 8px; background: rgba(18, 183, 245, .1);
+  color: #9bd5ff; display: grid; place-items: center; flex: 0 0 auto;
+}
+.session-ico .ico { width: 17px; height: 17px; }
+.session-main { min-width: 0; flex: 1; }
+.session-name { font-size: 12px; color: var(--ink); display: flex; gap: 5px; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session-name .tag { font-size: 8.5px; color: #9fc9ee; border: 1px solid rgba(16, 132, 254, .25); border-radius: 3px; padding: 0 3px; }
+.session-preview { font-size: 10px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.session-time { font-size: 9px; color: var(--ink-3); font-family: var(--mono); flex: 0 0 auto; align-self: flex-start; margin-top: 2px; }
+.session-empty { padding: 20px 10px; color: var(--ink-3); font-size: 11px; text-align: center; }
+.session-foot { flex: 0 0 auto; border-top: 1px solid var(--line); padding: 8px 10px; color: var(--ink-3); font-size: 9.5px; line-height: 1.5; }
+.session-foot b { color: #a9cdef; font-weight: 500; }
+
+.chat-panel { min-width: 0; }
+.chat-top {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 9px; padding: 9px 12px;
+  border-bottom: 1px solid var(--line); min-height: 48px;
+}
+.chat-title { min-width: 0; flex: 1; }
+.chat-name { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-name .tiny { font-size: 9px; color: var(--ink-3); font-weight: 400; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.chat-sub { color: var(--ink-3); font-size: 10px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-top .btn { min-height: 27px; padding: 3px 8px; font-size: 10.5px; }
+.messages {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 15px 8px;
+  display: flex; flex-direction: column; gap: 9px;
+  background: radial-gradient(600px 220px at 50% 0%, rgba(16, 132, 254, .035), transparent 70%);
+}
+.demo-note {
+  align-self: center; font-size: 9.5px; color: #8f83ad; border: 1px dashed rgba(167, 139, 250, .26);
+  background: rgba(124, 58, 237, .05); padding: 2px 8px; border-radius: 999px; margin-bottom: 2px;
+}
+.msg { max-width: 82%; display: flex; flex-direction: column; gap: 2px; }
+.msg.them { align-self: flex-start; }
+.msg.me { align-self: flex-end; align-items: flex-end; }
+.msg-who { font-size: 9.5px; color: var(--ink-3); padding: 0 4px; display: flex; gap: 5px; align-items: center; }
+.msg-who .role-badge { color: #f9a8d4; font-size: 8.5px; border: 1px solid rgba(244, 114, 182, .25); border-radius: 3px; padding: 0 3px; }
+.bubble {
+  padding: 7px 11px; border-radius: 12px; background: #172531; border: 1px solid var(--line);
+  white-space: pre-wrap; word-break: break-word; font-size: 12.5px; line-height: 1.5;
+}
+.msg.me .bubble { background: linear-gradient(135deg, #0b6ed0, #0a5ba9); border-color: rgba(47, 157, 255, .35); color: #fff; }
+.msg-time { font-size: 9px; color: var(--ink-3); padding: 0 4px; font-family: var(--mono); }
+.composer {
+  flex: 0 0 auto; border-top: 1px solid var(--line); padding: 8px 10px 9px;
+  display: flex; gap: 7px; align-items: flex-end;
+}
+.composer textarea {
+  flex: 1; min-width: 0; resize: none; min-height: 38px; max-height: 110px;
+  border: 1px solid var(--line); border-radius: 9px; background: rgba(0, 0, 0, .22);
+  color: var(--ink); padding: 8px 10px; font-size: 12px; outline: none;
+}
+.composer textarea:focus { border-color: rgba(16, 132, 254, .55); }
+.composer textarea::placeholder { color: #71849a; }
+.composer .btn { height: 38px; }
+.composer-hint { padding: 0 10px 7px; color: var(--ink-3); font-size: 9px; display: flex; gap: 8px; align-items: center; }
+.composer-hint .model-pill { color: #a9cdef; background: rgba(16, 132, 254, .09); border: 1px solid rgba(16, 132, 254, .18); border-radius: 4px; padding: 0 5px; }
+
+.bot-rail { gap: 9px; }
+.rail-card {
+  border: 1px solid var(--line); border-radius: 11px; background: rgba(18, 29, 40, .72);
+  padding: 10px; flex: 0 0 auto;
+}
+.rail-card h4 { font-size: 10.5px; color: var(--ink-3); font-weight: 500; letter-spacing: .3px; margin-bottom: 7px; display: flex; align-items: center; gap: 5px; }
+.rail-card h4 .ico { width: 13px; height: 13px; }
+.kv-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 10.5px; color: var(--ink-3); }
+.kv-row b { color: var(--ink-2); font-weight: 500; font-variant-numeric: tabular-nums; }
+.kv-row b.ok { color: var(--ok-2); }
+.kv-row b.warn { color: var(--warn-2); }
+.rail-divider { height: 1px; background: var(--line); margin: 7px 0; }
+.scope-lock {
+  margin-top: auto; border: 1px dashed rgba(16, 132, 254, .3); background: rgba(16, 132, 254, .05);
+  border-radius: 10px; padding: 9px; font-size: 10px; color: #9fc9ee; line-height: 1.55;
+}
+.scope-lock b { color: #d9ecff; }
+
+/* ---------------------------------------------------------------- shift */
+.shift-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 10px; min-height: 0; flex: 1 1 auto; }
+.shift-hero {
+  border: 1px solid var(--line); border-radius: var(--radius); background:
+    radial-gradient(500px 180px at 92% 0%, rgba(244, 114, 182, .09), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, .025), transparent 40%), var(--card);
+  padding: 15px 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.shift-kicker { font-size: 10px; letter-spacing: 1.2px; color: #f9a8d4; display: flex; align-items: center; gap: 6px; }
+.shift-kicker .dot { background: #f472b6; box-shadow: 0 0 0 3px rgba(244, 114, 182, .12); }
+.shift-current { display: flex; align-items: flex-end; gap: 12px; }
+.shift-current .big { font-size: 34px; line-height: 1.05; font-weight: 680; letter-spacing: .5px; }
+.shift-current .shift-label { font-size: 12px; color: #f9a8d4; border: 1px solid rgba(244, 114, 182, .28); background: rgba(244, 114, 182, .08); border-radius: 5px; padding: 2px 7px; margin-bottom: 5px; }
+.shift-current .shift-hours { margin-left: auto; font-family: var(--mono); font-size: 15px; color: var(--ink-2); text-align: right; }
+.shift-current .shift-hours small { display: block; font-family: var(--font); font-size: 9.5px; color: var(--ink-3); font-weight: 400; }
+.shift-track { display: flex; height: 24px; border-radius: 7px; overflow: hidden; border: 1px solid var(--line); background: rgba(0, 0, 0, .18); }
+.shift-seg { position: relative; display: flex; align-items: center; justify-content: center; font-size: 8.5px; color: rgba(255, 255, 255, .72); border-right: 1px solid rgba(0, 0, 0, .3); overflow: hidden; white-space: nowrap; }
+.shift-seg:last-child { border-right: 0; }
+.shift-seg.s1 { background: rgba(251, 191, 36, .16); }
+.shift-seg.s2 { background: rgba(52, 211, 153, .15); }
+.shift-seg.s3 { background: rgba(96, 165, 250, .14); }
+.shift-seg.s4 { background: rgba(244, 114, 182, .17); }
+.shift-seg.on { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); color: #fff; font-weight: 600; }
+.shift-seg.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #f9a8d4; }
+.shift-scale { display: flex; justify-content: space-between; color: var(--ink-3); font-size: 8.5px; font-family: var(--mono); margin-top: -8px; }
+.shift-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.shift-fact { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; background: rgba(0, 0, 0, .12); }
+.shift-fact span { display: block; font-size: 9px; color: var(--ink-3); margin-bottom: 2px; }
+.shift-fact b { font-size: 12px; font-weight: 600; }
+.shift-fact b.ok { color: var(--ok-2); }
+.shift-notice {
+  border: 1px solid var(--line); border-radius: 9px; background: rgba(0, 0, 0, .14);
+  padding: 8px 10px; margin-top: 1px;
+}
+.shift-notice .sn-head { display: flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: 9px; margin-bottom: 4px; }
+.shift-notice .sn-head b { color: var(--ink-2); font-weight: 500; }
+.shift-notice pre { margin: 0; color: var(--ink-2); font: 10px/1.65 var(--font); white-space: pre-wrap; }
+.shift-notice .sn-meta { margin-left: auto; font-family: var(--mono); font-size: 8.5px; color: var(--ok-2); }
+.shift-panel-foot { margin-top: auto; border-top: 1px solid var(--line); padding: 7px 11px; color: var(--ink-3); font-size: 9px; line-height: 1.55; }
+.shift-panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); display: flex; flex-direction: column; overflow: hidden; }
+.shift-panel .panel-head { border-bottom: 1px solid var(--line); }
+.role-list { padding: 7px; overflow: auto; }
+.role-row { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 8px; border: 1px solid transparent; }
+.role-row:hover { background: rgba(255, 255, 255, .03); }
+.role-row.on { background: rgba(244, 114, 182, .07); border-color: rgba(244, 114, 182, .2); }
+.role-time { font-family: var(--mono); font-size: 9.5px; color: var(--ink-3); width: 70px; flex: 0 0 auto; }
+.role-name { font-size: 11.5px; color: var(--ink); font-weight: 600; width: 46px; flex: 0 0 auto; }
+.role-label { font-size: 9px; color: var(--ink-3); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.role-chars { margin-left: auto; color: var(--ink-3); font-size: 9.5px; font-family: var(--mono); }
+.role-now { font-size: 8.5px; color: #f9a8d4; margin-left: 5px; }
+.recent-list { padding: 6px 10px 10px; overflow: auto; }
+.recent-item { display: flex; gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 10.5px; }
+.recent-item:last-child { border-bottom: 0; }
+.recent-time { font-family: var(--mono); color: var(--ink-3); font-size: 9.5px; width: 74px; flex: 0 0 auto; }
+.recent-main { min-width: 0; }
+.recent-main b { color: var(--ink); font-weight: 600; }
+.recent-main span { color: var(--ink-3); display: block; font-size: 9.5px; }
+.recent-badge { margin-left: auto; align-self: flex-start; font-size: 8.5px; padding: 0 4px; border-radius: 4px; }
+.recent-badge.ok { color: var(--ok-2); background: rgba(52, 211, 153, .08); border: 1px solid rgba(52, 211, 153, .2); }
+.recent-badge.warn { color: var(--warn-2); background: rgba(251, 191, 36, .08); border: 1px solid rgba(251, 191, 36, .2); }
+
+/* --------------------------------------------------------------- memory */
+.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; flex: 0 0 auto; }
+.stat-card { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 10px 12px; }
+.stat-card span { font-size: 9.5px; color: var(--ink-3); display: flex; align-items: center; gap: 5px; }
+.stat-card span .ico { width: 13px; height: 13px; color: #8fc9ff; }
+.stat-card b { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.3; display: block; }
+.stat-card b small { font-size: 10px; color: var(--ink-3); font-weight: 400; margin-left: 3px; }
+.memory-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 10px; min-height: 0; flex: 1 1 auto; }
+.memory-list { padding: 8px 11px 12px; overflow: auto; }
+.memory-row { display: flex; align-items: flex-start; gap: 9px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 10.5px; }
+.memory-row:last-child { border-bottom: 0; }
+.memory-dot { width: 7px; height: 7px; border-radius: 50%; background: #8fc9ff; margin-top: 5px; flex: 0 0 auto; }
+.memory-dot.pink { background: #f9a8d4; }
+.memory-dot.green { background: var(--ok); }
+.memory-main { min-width: 0; flex: 1; }
+.memory-main b { color: var(--ink); font-weight: 500; }
+.memory-main span { display: block; color: var(--ink-3); font-size: 9.5px; margin-top: 1px; }
+.memory-tag { flex: 0 0 auto; font-size: 8.5px; color: #a9cdef; border: 1px solid rgba(16, 132, 254, .22); border-radius: 4px; padding: 0 4px; }
+.memory-empty { padding: 24px 10px; color: var(--ink-3); font-size: 11px; text-align: center; }
+.memory-run { display: flex; align-items: center; gap: 7px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 10px; }
+.memory-run:last-child { border-bottom: 0; }
+.run-time { font-family: var(--mono); color: var(--ink-3); width: 76px; flex: 0 0 auto; }
+.run-role { color: #f9a8d4; width: 42px; flex: 0 0 auto; }
+.run-status { font-size: 8.5px; color: var(--ok-2); border: 1px solid rgba(52, 211, 153, .2); background: rgba(52, 211, 153, .07); border-radius: 4px; padding: 0 4px; }
+.run-facts { margin-left: auto; color: var(--ink-3); font-family: var(--mono); }
+
+/* -------------------------------------------------------------- persona */
+.persona-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; overflow: auto; padding-right: 2px; }
+.persona-card {
+  border: 1px solid var(--line); border-radius: 11px; background: var(--card);
+  padding: 12px 13px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+}
+.persona-card.current { border-color: rgba(244, 114, 182, .32); background: linear-gradient(180deg, rgba(244, 114, 182, .05), transparent 50%), var(--card); }
+.persona-head { display: flex; align-items: center; gap: 8px; }
+.persona-name { font-size: 13px; font-weight: 600; }
+.persona-badge { font-size: 8.5px; color: #f9a8d4; border: 1px solid rgba(244, 114, 182, .26); background: rgba(244, 114, 182, .08); padding: 0 4px; border-radius: 4px; }
+.persona-card .p-meta { display: flex; gap: 10px; color: var(--ink-3); font-size: 9.5px; flex-wrap: wrap; }
+.persona-preview { background: rgba(0, 0, 0, .16); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; color: var(--ink-3); font-size: 10.5px; line-height: 1.65; height: 58px; overflow: hidden; position: relative; }
+.persona-preview::after { content: ""; position: absolute; inset: auto 0 0; height: 20px; background: linear-gradient(transparent, var(--card)); }
+.persona-foot { display: flex; align-items: center; gap: 7px; }
+.persona-foot .btn { margin-left: auto; min-height: 27px; padding: 3px 8px; font-size: 10px; }
+
+/* ------------------------------------------------------------------ ops */
+.ops-section { display: flex; flex-direction: column; gap: 8px; }
+.ops-section-head { display: flex; align-items: center; gap: 8px; }
+.ops-section-head h2 { font-size: 13px; font-weight: 650; display: flex; align-items: center; gap: 7px; }
+.ops-section-head .ops-kicker { font-size: 9px; color: var(--ink-3); letter-spacing: 1px; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.ops-section-head .ops-desc { font-size: 10px; color: var(--ink-3); }
+.ops-section-head .ops-right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.ops-instance { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: 9px 11px; }
+.instance-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.instance-cell { border: 1px solid var(--line); border-radius: 9px; background: rgba(0, 0, 0, .12); padding: 7px 8px; min-width: 0; }
+.instance-cell span { display: block; font-size: 9px; color: var(--ink-3); margin-bottom: 3px; }
+.instance-cell b { font-size: 11.5px; font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.instance-cell b.mono { font-size: 10.5px; }
+.instance-cell small { display: block; color: var(--ink-3); font-size: 9px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.instance-actions { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.instance-actions .btn { min-height: 28px; padding: 4px 9px; font-size: 10.5px; }
+.readonly-note { margin-left: auto; display: inline-flex; gap: 5px; align-items: center; color: #c4b5fd; font-size: 9.5px; }
+.readonly-note .ico { width: 12px; height: 12px; }
+.bot-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.bot-card { border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+.bot-card.unbound { border-style: dashed; }
+.bot-card-head { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border-bottom: 1px solid var(--line); }
+.bot-card-head .bot-avatar { width: 28px; height: 28px; border-radius: 8px; }
+.bot-card-head .bot-avatar .ico { width: 16px; height: 16px; }
+.bot-card-title { min-width: 0; }
+.bot-card-title b { font-size: 12px; display: flex; gap: 5px; align-items: center; }
+.bot-card-title span { display: block; color: var(--ink-3); font-size: 9.5px; font-family: var(--mono); }
+.bot-card-head .status-pill { margin-left: auto; }
+.bot-card-body { padding: 6px 11px 7px; }
+.bot-field { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; font-size: 10.5px; }
+.bot-field .bf-key { width: 68px; flex: 0 0 auto; color: var(--ink-3); }
+.bot-field .bf-val { color: var(--ink-2); min-width: 0; flex: 1; }
+.bot-field .bf-val.mono { font-size: 10px; }
+.bot-field .bf-val .muted { color: var(--ink-3); }
+.group-tag { display: inline-flex; align-items: center; gap: 3px; color: #a9cdef; background: rgba(16, 132, 254, .07); border: 1px solid rgba(16, 132, 254, .16); border-radius: 4px; padding: 0 4px; margin: 0 4px 3px 0; font-size: 9px; }
+.bot-card-foot { display: flex; align-items: center; gap: 5px; padding: 6px 11px; border-top: 1px solid var(--line); background: rgba(0, 0, 0, .08); }
+.bot-card-foot .btn { min-height: 26px; padding: 3px 8px; font-size: 10px; }
+.bot-card-foot .hint { margin-left: auto; font-size: 9px; color: var(--ink-3); }
+
+/* -------------------------------------------------------------- states */
+.loading-wrap { display: flex; flex-direction: column; gap: 12px; }
+.sk {
+  position: relative; overflow: hidden; background: rgba(255, 255, 255, .055); border-radius: 7px;
+}
+.sk::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .075), transparent);
+  animation: shimmer 1.35s infinite;
+}
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+.sk-top { height: 40px; width: 190px; border-radius: 11px; }
+.sk-line { height: 10px; }
+.sk-title { height: 22px; width: 180px; }
+.sk-card { height: 84px; border: 1px solid var(--line); background: var(--card); border-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 14px; }
+.sk-card .sk-avatar { width: 38px; height: 38px; border-radius: 10px; }
+.sk-card .sk-body { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.sk-card .sk-body .sk-line:nth-child(2) { width: 45%; }
+.skeleton-table { border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+.skeleton-row { display: flex; align-items: center; gap: 14px; padding: 15px; border-bottom: 1px solid var(--line); }
+.skeleton-row:last-child { border-bottom: 0; }
+
+.empty-state, .denied-state, .error-state {
+  flex: 1 1 auto; display: grid; place-items: center; min-height: 300px;
+}
+.empty-card, .denied-card, .error-card {
+  width: min(480px, 92%); border: 1px solid var(--line); border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .03), transparent 50%), var(--card);
+  padding: 28px 28px 24px; text-align: center; box-shadow: var(--shadow);
+}
+.state-ico {
+  width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
+  margin: 0 auto 12px; background: rgba(16, 132, 254, .1); color: #8fc9ff;
+  border: 1px solid rgba(16, 132, 254, .18);
+}
+.state-ico .ico { width: 25px; height: 25px; }
+.state-ico.warn { background: rgba(251, 191, 36, .1); color: var(--warn-2); border-color: rgba(251, 191, 36, .22); }
+.state-ico.bad { background: rgba(248, 113, 113, .1); color: var(--bad-2); border-color: rgba(248, 113, 113, .22); }
+.state-ico.violet { background: rgba(167, 139, 250, .1); color: #c4b5fd; border-color: rgba(167, 139, 250, .22); }
+.empty-card h2, .denied-card h2, .error-card h2 { font-size: 17px; margin-bottom: 6px; }
+.empty-card p, .denied-card p, .error-card p { color: var(--ink-3); font-size: 11.5px; line-height: 1.65; }
+.state-actions { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
+.state-code { font-family: var(--mono); font-size: 10px; color: var(--ink-3); margin-top: 10px; }
+.error-banner {
+  flex: 0 0 auto; display: flex; align-items: flex-start; gap: 9px;
+  border: 1px solid rgba(248, 113, 113, .28); border-left: 3px solid var(--bad);
+  background: rgba(248, 113, 113, .07); border-radius: 9px; padding: 8px 11px;
+}
+.error-banner .ico { color: var(--bad-2); width: 16px; height: 16px; margin-top: 1px; flex: 0 0 auto; }
+.error-banner b { color: #ffd0d0; font-size: 11.5px; }
+.error-banner p { color: #d8a8a8; font-size: 10.5px; }
+.error-banner .btn { margin-left: auto; flex: 0 0 auto; }
+.offline-banner { border-color: rgba(248, 113, 113, .26); background: rgba(248, 113, 113, .055); border-left-color: var(--bad); }
+.offline-banner .ico, .offline-banner b { color: var(--bad-2); }
+.unknown-mark { color: var(--warn-2); display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; }
+.unknown-mark .ico { width: 12px; height: 12px; }
+.state-pill-demo { font-size: 9px; color: #c4b5fd; border: 1px dashed rgba(167, 139, 250, .3); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
+
+/* --------------------------------------------------------------- overlay */
+.overlay { position: fixed; inset: 0; z-index: 80; display: flex; }
+.overlay-backdrop { position: absolute; inset: 0; background: rgba(3, 8, 13, .68); backdrop-filter: blur(4px); }
+.overlay-host { position: relative; z-index: 1; flex: 1; display: flex; min-width: 0; min-height: 0; }
+.modal-wrap { flex: 1; display: grid; place-items: center; padding: 22px; overflow: auto; }
+.modal {
+  width: min(720px, 96vw); max-height: min(88vh, 760px); display: flex; flex-direction: column;
+  border: 1px solid var(--line-2); border-radius: 16px; background: #101a24; box-shadow: var(--shadow);
+  overflow: hidden; animation: pop .16s ease-out;
+}
+@keyframes pop { from { transform: translateY(8px) scale(.99); opacity: .6; } to { transform: none; opacity: 1; } }
+.modal-head { flex: 0 0 auto; display: flex; align-items: flex-start; gap: 10px; padding: 15px 16px 12px; border-bottom: 1px solid var(--line); }
+.modal-head h2 { font-size: 15px; display: flex; align-items: center; gap: 7px; }
+.modal-head .m-sub { color: var(--ink-3); font-size: 10.5px; margin-top: 2px; }
+.modal-head .icon-btn { margin-left: auto; }
+.modal-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 14px 16px; }
+.modal-foot { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 11px 16px; border-top: 1px solid var(--line); background: rgba(0, 0, 0, .12); }
+.modal-foot .m-note { color: var(--ink-3); font-size: 9.5px; margin-right: auto; line-height: 1.4; }
+.modal-foot .m-note b { color: #c4b5fd; font-weight: 500; }
+.modal .close-x { width: 30px; height: 30px; }
+.modal .close-x .ico { width: 16px; height: 16px; }
+
+/* picker */
+.picker { width: min(680px, 96vw); }
+.picker-search { position: relative; margin-bottom: 10px; }
+.picker-search .ico { position: absolute; left: 10px; top: 9px; width: 15px; height: 15px; color: var(--ink-3); }
+.picker-search input {
+  width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 9px;
+  background: rgba(0, 0, 0, .22); color: var(--ink); padding: 0 10px 0 32px; font-size: 12px; outline: none;
+}
+.picker-search input:focus { border-color: rgba(16, 132, 254, .55); }
+.picker-search input::placeholder { color: #71849a; }
+.picker-list { display: flex; flex-direction: column; gap: 5px; }
+.picker-row {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+  border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, .02);
+  text-align: left; color: var(--ink-2); width: 100%;
+}
+.picker-row:hover, .picker-row.focus { border-color: rgba(16, 132, 254, .42); background: rgba(16, 132, 254, .07); }
+.picker-row.active { border-color: rgba(16, 132, 254, .6); background: rgba(16, 132, 254, .11); }
+.picker-row .p-ico { width: 36px; height: 36px; border-radius: 10px; background: rgba(18, 183, 245, .12); color: #9bd5ff; display: grid; place-items: center; flex: 0 0 auto; }
+.picker-row .p-ico .ico { width: 19px; height: 19px; }
+.picker-row .p-ico.grey { background: rgba(148, 163, 184, .08); color: #b6c4d4; }
+.picker-row .p-main { min-width: 0; flex: 1; }
+.picker-row .p-name { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); font-weight: 600; }
+.picker-row .p-name .mini { font-size: 9px; color: #c4b5fd; border: 1px solid rgba(167, 139, 250, .28); border-radius: 3px; padding: 0 3px; }
+.picker-row .p-meta { display: flex; align-items: center; gap: 7px; color: var(--ink-3); font-size: 10px; margin-top: 2px; flex-wrap: wrap; }
+.picker-row .p-meta .mono { font-size: 9.5px; }
+.picker-row .p-side { flex: 0 0 auto; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.picker-row .p-check { width: 19px; height: 19px; border-radius: 50%; border: 1px solid var(--line-2); display: grid; place-items: center; color: #fff; flex: 0 0 auto; }
+.picker-row .p-check.on { background: var(--brand-deep); border-color: #2f9dff; }
+.picker-row .p-check .ico { width: 12px; height: 12px; }
+.picker-sep { height: 1px; background: var(--line); margin: 7px 2px; }
+.picker-foot { display: flex; align-items: center; gap: 10px; color: var(--ink-3); font-size: 9.5px; padding-top: 9px; }
+.picker-foot .keys { display: flex; gap: 5px; align-items: center; }
+.picker-foot .spacer { flex: 1; }
+.picker-empty { padding: 24px 10px; color: var(--ink-3); text-align: center; font-size: 11px; }
+
+/* bulk */
+.bulk { width: min(760px, 96vw); }
+.steps { display: flex; align-items: center; gap: 6px; margin: 2px 0 14px; }
+.step { display: flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: 10px; white-space: nowrap; }
+.step .num {
+  width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--line); font-family: var(--mono); font-size: 9px; color: var(--ink-3);
+}
+.step.on { color: #d9ecff; }
+.step.on .num { border-color: rgba(16, 132, 254, .65); background: rgba(16, 132, 254, .18); color: #d9ecff; }
+.step.done .num { border-color: rgba(52, 211, 153, .48); background: rgba(52, 211, 153, .12); color: var(--ok-2); }
+.step-line { flex: 1; height: 1px; background: var(--line); min-width: 10px; }
+.action-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-bottom: 12px; }
+.action-card {
+  border: 1px solid var(--line); border-radius: 9px; background: rgba(255, 255, 255, .02);
+  padding: 9px 8px; text-align: left; color: var(--ink-2); display: flex; flex-direction: column; gap: 3px;
+}
+.action-card:hover { border-color: rgba(16, 132, 254, .4); }
+.action-card.on { border-color: rgba(16, 132, 254, .6); background: rgba(16, 132, 254, .1); }
+.action-card b { font-size: 11.5px; display: flex; align-items: center; gap: 5px; color: var(--ink); }
+.action-card .ico { width: 14px; height: 14px; color: #8fc9ff; }
+.action-card span { font-size: 9px; color: var(--ink-3); line-height: 1.4; }
+.action-card.danger .ico { color: var(--bad-2); }
+.bulk-list { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.bulk-row { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+.bulk-row:last-child { border-bottom: 0; }
+.bulk-row.unbound { background: rgba(148, 163, 184, .035); }
+.bulk-row .b-main { min-width: 0; flex: 1; }
+.bulk-row .b-name { display: flex; gap: 6px; align-items: center; font-size: 11.5px; color: var(--ink); }
+.bulk-row .b-name .mini { font-size: 8.5px; color: #c4b5fd; border: 1px solid rgba(167, 139, 250, .25); border-radius: 3px; padding: 0 3px; }
+.bulk-row .b-sub { font-size: 9.5px; color: var(--ink-3); margin-top: 1px; }
+.bulk-row .status-pill { margin-left: auto; }
+.bulk-row .skip-note { font-size: 9px; color: var(--warn-2); margin-left: 6px; }
+.selection-meta { display: flex; align-items: center; gap: 8px; margin-top: 9px; color: var(--ink-3); font-size: 10px; }
+.selection-meta b { color: var(--ink); font-weight: 600; }
+.preview-box { border: 1px solid rgba(251, 191, 36, .25); background: rgba(251, 191, 36, .055); border-radius: 10px; padding: 11px 12px; margin-bottom: 12px; }
+.preview-box h3 { font-size: 11px; color: #ffe6a8; display: flex; align-items: center; gap: 5px; margin-bottom: 8px; }
+.preview-box h3 .ico { width: 14px; height: 14px; }
+.impact-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.impact { background: rgba(0, 0, 0, .16); border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; }
+.impact span { display: block; color: var(--ink-3); font-size: 9px; }
+.impact b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.impact b small { font-size: 9px; color: var(--ink-3); font-weight: 400; margin-left: 2px; }
+.preview-list { margin-top: 8px; font-size: 10px; color: var(--ink-3); line-height: 1.6; }
+.preview-list .warn-line { color: var(--warn-2); }
+.preview-list .ok-line { color: var(--ok-2); }
+.field-label { display: flex; align-items: baseline; gap: 7px; font-size: 10.5px; color: var(--ink-2); margin: 12px 0 5px; }
+.field-label .req { color: var(--bad-2); }
+.field-label .hint { color: var(--ink-3); font-size: 9.5px; }
+.text-input {
+  width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 8px;
+  background: rgba(0, 0, 0, .22); color: var(--ink); padding: 0 10px; font-size: 12px; outline: none;
+}
+.text-input:focus { border-color: rgba(16, 132, 254, .55); }
+.text-input.bad { border-color: rgba(248, 113, 113, .6); }
+.text-input::placeholder { color: #71849a; }
+.token-line { display: flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: 9.5px; margin-top: 7px; }
+.token-line .mono { color: #a9cdef; }
+.token-line .ico { width: 12px; height: 12px; }
+.confirm-error { color: var(--bad-2); font-size: 10px; margin-top: 5px; min-height: 15px; }
+.execute-results { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.exec-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 10.5px; }
+.exec-row:last-child { border-bottom: 0; }
+.exec-row .exec-ico { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex: 0 0 auto; }
+.exec-row .exec-ico.ok { background: rgba(52, 211, 153, .1); color: var(--ok-2); }
+.exec-row .exec-ico.skip { background: rgba(251, 191, 36, .1); color: var(--warn-2); }
+.exec-row .exec-ico .ico { width: 13px; height: 13px; }
+.exec-row .exec-main { flex: 1; }
+.exec-row .exec-main b { color: var(--ink); font-weight: 500; }
+.exec-row .exec-main span { display: block; color: var(--ink-3); font-size: 9px; }
+.exec-note { color: var(--ink-3); font-size: 9.5px; margin-top: 9px; }
+.sim-note {
+  display: flex; gap: 6px; align-items: flex-start; color: #c4b5fd; font-size: 9.5px;
+  background: rgba(124, 58, 237, .08); border: 1px dashed rgba(167, 139, 250, .24);
+  border-radius: 7px; padding: 7px 9px; margin-bottom: 10px;
+}
+.sim-note .ico { width: 13px; height: 13px; flex: 0 0 auto; margin-top: 1px; }
+
+/* confirm */
+.confirm { width: min(560px, 96vw); }
+.confirm .impact-grid { margin: 8px 0; }
+.confirm-impact { border: 1px solid rgba(248, 113, 113, .22); background: rgba(248, 113, 113, .05); border-radius: 9px; padding: 9px 10px; margin-bottom: 9px; }
+.confirm-impact.warn { border-color: rgba(251, 191, 36, .22); background: rgba(251, 191, 36, .05); }
+.confirm-impact p { color: var(--ink-3); font-size: 10.5px; line-height: 1.6; }
+.confirm-impact b { color: #ffd0d0; }
+.confirm-impact.warn b { color: #ffe6a8; }
+.notice-preview { background: rgba(0, 0, 0, .18); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font-size: 11px; color: var(--ink-2); line-height: 1.6; min-height: 70px; white-space: pre-wrap; }
+.shift-options { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.shift-option { border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, .02); padding: 8px 9px; text-align: left; font-size: 11px; color: var(--ink-2); }
+.shift-option.on { border-color: rgba(16, 132, 254, .55); background: rgba(16, 132, 254, .1); color: var(--ink); }
+.shift-option b { display: block; font-size: 11.5px; }
+.shift-option span { color: var(--ink-3); font-size: 9.5px; font-family: var(--mono); }
+
+/* annotations drawer */
+.drawer-wrap { flex: 1; display: flex; justify-content: flex-end; }
+.drawer {
+  width: min(470px, 96vw); height: 100%; background: #101a24; border-left: 1px solid var(--line-2);
+  box-shadow: -24px 0 60px rgba(0, 0, 0, .35); display: flex; flex-direction: column;
+  animation: slide .18s ease-out;
+}
+@keyframes slide { from { transform: translateX(14px); opacity: .7; } to { transform: none; opacity: 1; } }
+.drawer-head { flex: 0 0 auto; display: flex; align-items: flex-start; gap: 8px; padding: 15px 16px 12px; border-bottom: 1px solid var(--line); }
+.drawer-head h2 { font-size: 14px; }
+.drawer-head .d-sub { color: var(--ink-3); font-size: 10px; margin-top: 2px; }
+.drawer-head .icon-btn { margin-left: auto; }
+.drawer-body { flex: 1; overflow: auto; padding: 12px 16px 20px; }
+.annotation { border-bottom: 1px dashed var(--line); padding: 11px 0 12px; }
+.annotation:last-child { border-bottom: 0; }
+.annotation h3 { font-size: 11.5px; display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+.annotation h3 .a-num { width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; background: rgba(16, 132, 254, .16); color: #a9cdef; font-family: var(--mono); font-size: 8.5px; }
+.annotation p { color: var(--ink-3); font-size: 10px; line-height: 1.65; margin: 3px 0; }
+.annotation p b { color: var(--ink-2); font-weight: 500; }
+.annotation code { font-family: var(--mono); font-size: 9px; color: #a9cdef; background: rgba(16, 132, 254, .07); padding: 1px 4px; border-radius: 3px; }
+.drawer-foot { flex: 0 0 auto; border-top: 1px solid var(--line); padding: 10px 16px; color: var(--ink-3); font-size: 9.5px; }
+
+/* toast */
+.toast {
+  position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%) translateY(10px);
+  background: #172531; border: 1px solid var(--line-2); color: var(--ink);
+  padding: 9px 14px; border-radius: 9px; font-size: 11.5px; opacity: 0;
+  pointer-events: none; transition: opacity .18s, transform .18s; z-index: 120;
+  max-width: min(560px, 90vw); box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.bad { border-color: rgba(248, 113, 113, .5); }
+.toast.ok { border-color: rgba(52, 211, 153, .4); }
+
+/* statusbar */
+.statusbar {
+  flex: 0 0 auto; min-height: 26px; display: flex; align-items: center; gap: 12px;
+  padding: 3px 18px; border-top: 1px solid var(--line); background: rgba(8, 14, 20, .6);
+  color: #7f91a5; font-size: 9.5px; flex-wrap: wrap;
+}
+.statusbar > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.statusbar .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }
+.statusbar .status-dot.ok { background: var(--ok); }
+.statusbar-spacer { flex: 1; }
+.ui-errors { color: #86e0b8; border: 1px solid rgba(52, 211, 153, .2); border-radius: 4px; padding: 0 5px; }
+.ui-errors.bad { color: var(--bad-2); border-color: rgba(248, 113, 113, .3); }
+
+/* ------------------------------------------------------------ responsive */
+@media (max-width: 1180px) {
+  .chat-shell { grid-template-columns: 212px minmax(0, 1fr); }
+  .chat-shell > .bot-rail { display: none; }
+  .scope-chip .scope-sub { max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+  .instance-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .summary-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .matrix thead th.c-last, .matrix tbody td.c-last { display: none; }
+}
+
+@media (max-width: 1020px) {
+  .topbar { gap: 10px; }
+  .scope-label { display: none; }
+  .gateway-pill { display: none; }
+  .clock { display: none; }
+  .btn kbd { display: none; }
+  .single-head { flex-wrap: wrap; }
+  .single-actions { margin-left: 0; width: 100%; }
+  .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .matrix thead th.c-gateway, .matrix tbody td.c-gateway,
+  .matrix thead th.c-groups, .matrix tbody td.c-groups { display: none; }
+  .bot-cards { grid-template-columns: 1fr; }
+  .instance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  html, body { overflow: auto; height: auto; }
+  .app-shell { height: auto; min-height: 100vh; overflow: visible; }
+  .topbar { flex-wrap: wrap; padding: 8px 11px; gap: 8px; min-height: 0; }
+  .brand { flex: 1 1 auto; }
+  .top-actions { gap: 5px; }
+  .top-actions .btn.sm span { display: none; }
+  .top-actions .btn.sm { width: 34px; padding: 0; }
+  .scope-wrap { order: 3; flex: 1 1 100%; width: 100%; }
+  .scope-rail { padding-bottom: 2px; }
+  .scope-chip { height: 38px; }
+  .scope-chip .scope-sub { max-width: 160px; }
+  .reviewbar { padding: 4px 11px; flex-wrap: nowrap; }
+  .review-note { display: none; }
+  .review-states { border-left: 0; padding-left: 0; }
+  .main { overflow: visible; }
+  .view { overflow: visible; padding: 12px 11px 10px; gap: 9px; }
+
+  .page-head { flex-wrap: wrap; }
+  .head-actions { width: 100%; margin-left: 0; }
+  .head-actions .btn { flex: 1; }
+  .summary-strip { display: none; }
+  .attention { align-items: flex-start; }
+  .attention .a-action { margin-left: 0; padding-left: 0; }
+
+  .matrix-card { flex: none; min-height: 0; }
+  .matrix-toolbar { flex-wrap: wrap; }
+  .matrix-scroll { display: none; }
+  .matrix-mobile { display: flex; flex-direction: column; gap: 8px; padding: 9px; }
+  .m-card {
+    border: 1px solid var(--line); border-radius: 11px; background: rgba(255, 255, 255, .022);
+    padding: 10px; display: flex; flex-direction: column; gap: 9px;
+  }
+  .m-card.unbound { border-style: dashed; box-shadow: inset 3px 0 0 rgba(100, 116, 139, .6); }
+  .m-card.offline { box-shadow: inset 3px 0 0 rgba(248, 113, 113, .8); }
+  .m-card-head { display: flex; align-items: flex-start; gap: 9px; }
+  .m-card-head .bot-cell { min-width: 0; flex: 1; }
+  .m-card-head .status-pill { flex: 0 0 auto; }
+  .m-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .m-metric { background: rgba(0, 0, 0, .14); border: 1px solid var(--line); border-radius: 7px; padding: 5px 7px; }
+  .m-metric span { display: block; color: var(--ink-3); font-size: 8.5px; }
+  .m-metric b { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .m-card-foot { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  .m-card-foot .btn { min-height: 30px; padding: 4px 9px; font-size: 10.5px; }
+  .matrix-foot { border-top: 1px solid var(--line); }
+
+  .single-head { gap: 9px; }
+  .single-name { font-size: 16px; }
+  .single-pills { margin-left: 0; }
+  .single-actions { display: none; }
+  .tabbar { overflow-x: auto; scrollbar-width: none; }
+  .tabbar::-webkit-scrollbar { display: none; }
+  .tab { padding: 8px 10px; font-size: 11.5px; }
+  .tabbar-right { display: none; }
+  .chat-shell { display: flex; flex-direction: column; gap: 8px; }
+  .session-rail { display: none; }
+  .chat-panel { flex: 0 0 auto; height: calc(100vh - 360px); min-height: 430px; max-height: 620px; }
+  .narrow-context { display: flex !important; }
+  .messages { padding: 10px 11px 7px; }
+  .msg { max-width: 90%; }
+  .bot-rail { display: flex; flex-direction: row; overflow-x: auto; gap: 8px; }
+  .bot-rail .rail-card { min-width: 220px; }
+  .bot-rail .scope-lock { min-width: 220px; margin-top: 0; }
+
+  .shift-grid { grid-template-columns: 1fr; }
+  .shift-current .big { font-size: 28px; }
+  .shift-facts { grid-template-columns: 1fr 1fr; }
+  .memory-grid { grid-template-columns: 1fr; }
+  .persona-grid { grid-template-columns: 1fr; }
+  .ops-section-head { flex-wrap: wrap; }
+  .ops-section-head .ops-right { width: 100%; margin-left: 0; }
+  .instance-grid { grid-template-columns: 1fr 1fr; }
+  .bot-cards { grid-template-columns: 1fr; }
+
+  .modal-wrap { padding: 10px; align-items: flex-start; }
+  .modal { max-height: calc(100vh - 20px); width: 100%; }
+  .action-grid { grid-template-columns: 1fr 1fr; }
+  .impact-grid { grid-template-columns: 1fr 1fr; }
+  .drawer { width: 100%; border-left: 0; }
+  .statusbar { gap: 8px; padding: 4px 11px; }
+  .statusbar > span:nth-child(4), .statusbar > span:nth-child(5) { display: none; }
+}
+
+@media (max-width: 560px) {
+  .brand-text span em { display: none; }
+  .reviewbar .review-note { display: none; }
+  .review-states button { padding: 2px 5px; font-size: 9.5px; }
+  .view { padding: 10px 9px; }
+  .page-head h1 { font-size: 17px; }
+  .single-avatar { width: 38px; height: 38px; }
+  .single-name { font-size: 15px; }
+  .m-metrics { grid-template-columns: 1fr 1fr; }
+  .shift-current { flex-wrap: wrap; }
+  .shift-current .shift-hours { margin-left: 0; text-align: left; }
+  .shift-facts { grid-template-columns: 1fr; }
+  .instance-grid { grid-template-columns: 1fr; }
+  .action-grid { grid-template-columns: 1fr 1fr; }
+  .impact-grid { grid-template-columns: 1fr; }
+  .modal-foot { flex-wrap: wrap; }
+  .modal-foot .m-note { width: 100%; margin-bottom: 3px; }
+  .modal-foot .btn { flex: 1; }
+  .composer .btn span { display: none; }
+  .composer .btn { width: 38px; padding: 0; }
+}
+
+.narrow-context {
+  display: none; align-items: center; gap: 8px; flex-wrap: wrap;
+  border: 1px solid var(--line); background: rgba(18, 29, 40, .7);
+  border-radius: 9px; padding: 7px 9px; color: var(--ink-3); font-size: 9.5px;
+}
+.narrow-context b { color: var(--ink-2); font-weight: 500; }
+.narrow-context .sep { color: #435266; }
+
+@media (max-height: 760px) {
+  .bot-rail .rail-card { padding: 8px 9px; }
+  .bot-rail .kv-row { padding: 2px 0; }
+  .bot-rail .rail-divider { margin: 5px 0; }
+  .scope-lock { padding: 7px 8px; font-size: 9.5px; line-height: 1.5; }
+}
+@media (max-height: 740px) {
+  .bot-rail .rail-card:nth-child(2) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .12); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .22); background-clip: padding-box; border: 2px solid transparent; }
+
+
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-qq" viewBox="0 0 24 24"><ellipse cx="12" cy="13.2" rx="7.6" ry="8.8"/><ellipse cx="12" cy="14.8" rx="4.8" ry="6.4" fill="rgba(255,255,255,.92)"/><circle cx="9.2" cy="9.6" r="1.5" fill="rgba(255,255,255,.92)"/><circle cx="14.8" cy="9.6" r="1.5" fill="rgba(255,255,255,.92)"/><circle cx="9.6" cy="9.5" r=".6" fill="#0b1218"/><circle cx="15.2" cy="9.5" r=".6" fill="#0b1218"/><path d="M10.4 11.9h3.2l-1.6 1.5Z" fill="#f5a623"/><path d="M8.4 21.4h2.2l-.5 1.4H7.6Z" fill="#f5a623"/><path d="M15.6 21.4h-2.2l.5 1.4h2.5Z" fill="#f5a623"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4"/><circle cx="12" cy="3" r="1.4"/><circle cx="9" cy="12" r="1.3" fill="#0b1218"/><circle cx="15" cy="12" r="1.3" fill="#0b1218"/><path d="M9 16h6"/><path d="M2 12v3M22 12v3"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 9 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.5M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4L12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3.2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><circle cx="16.5" cy="10.5" r="2.4"/><path d="M2.8 19c.6-3.2 3-5 6.2-5s5.6 1.8 6.2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M14.2 14.4c2.4-.3 4.6 1.2 5.2 3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-shift" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2M12 3.5v2M12 18.5v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-memory" viewBox="0 0 24 24"><path d="M8 4h9a3 3 0 0 1 3 3v13H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 4v16M11.5 9h5M11.5 13h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-persona" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.8 20c.7-4 3.6-6 7.2-6s6.5 2 7.2 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-ops" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.6M12 18.6v2.6M4.2 12H1.6M22.4 12h-2.6M6.5 6.5 4.7 4.7M19.3 19.3l-1.8-1.8M6.5 17.5l-1.8 1.8M19.3 4.7l-1.8 1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="15" r="1.2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.6 20 6v6.2c0 5-3.4 8.3-8 9.2-4.6-.9-8-4.2-8-9.2V6l8-3.4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.6 12 2.3 2.3 4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8 20 12 7 19.2V4.8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M4 10v4h3l8 4V6L7 10H4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M18 9.5c1.5.8 1.5 4.2 0 5M7 14v5h3v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M3.4 11.2 20.6 4.3c.7-.3 1.3.4 1 1.1l-6.9 17.2c-.3.7-1.3.6-1.5-.1l-2-6.1-6.1-2c-.7-.2-.8-1.2-.1-1.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M6 13.5h1M9.5 13.5h1M13 13.5h1M16.5 13.5h1M8 16h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-empty" viewBox="0 0 24 24"><path d="M4 9.5 7 4h10l3 5.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 9.5h5l1.2 2.5h3.6L15 9.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="app-shell" id="app" data-view="all" data-state="normal">
+  <header class="topbar">
+    <button class="brand" data-action="home" aria-label="返回全部机器人">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+        <defs><linearGradient id="eggLogo" x1=".15" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#a86bff"/><stop offset=".55" stop-color="#7b3fd4"/><stop offset="1" stop-color="#4b1f8f"/></linearGradient></defs>
+        <path d="M38 14c-3 6-8 10-13 12-5 2-9 7-9 13 0 8 7 15 16 15s16-7 16-15c0-5-3-10-7-13-2 5-5 8-8 9 3-6 5-13 5-21Z" fill="url(#eggLogo)"/>
+        <path d="M38 14c0-4-2-7-5-9 1 5 0 9-2 12 2-1 5-2 7-3Z" fill="#3ddc84"/>
+        <path d="M38 14c4-2 8-2 11 0-4 0-7 2-9 5-1-2-1-3-2-5Z" fill="#22c55e"/>
+        <ellipse cx="25" cy="30" rx="3.4" ry="4" fill="#fff" opacity=".92"/><ellipse cx="38" cy="36" rx="3.4" ry="4" fill="#fff" opacity=".92"/>
+        <circle cx="25.6" cy="31" r="1.6" fill="#1a1030"/><circle cx="38.6" cy="37" r="1.6" fill="#1a1030"/>
+        <path d="M27 45c2.6 2.2 6.4 2.2 9 0" fill="none" stroke="#1a1030" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-text"><b>Chatbot</b><span>总控台 <em>v1.3.0</em></span></span>
+    </button>
+
+    <div class="scope-wrap">
+      <span class="scope-label">作用域</span>
+      <div class="scope-rail" id="scopeRail" role="group" aria-label="机器人作用域"></div>
+    </div>
+
+    <div class="top-actions">
+      <span id="gatewayPill" class="gateway-pill"></span>
+      <span class="clock" id="clock" title="快照时间（中国时间）">04:08</span>
+      <button class="icon-btn" data-action="refresh" title="刷新快照（原型）" aria-label="刷新快照"><svg class="ico"><use href="#i-refresh"/></svg></button>
+      <button class="btn sm ghost" data-action="open-picker"><svg class="ico"><use href="#i-search"/></svg><span>切换</span><kbd>Ctrl K</kbd></button>
+    </div>
+  </header>
+
+  <div class="reviewbar" role="region" aria-label="原型评审工具">
+    <span class="review-tag">原型评审</span>
+    <span class="review-note">静态快照 · 不连接生产写接口</span>
+    <div class="review-states" id="reviewStates" role="group" aria-label="界面状态预览">
+      <button data-state="normal">正常</button>
+      <button data-state="loading">加载</button>
+      <button data-state="empty">空</button>
+      <button data-state="offline">离线</button>
+      <button data-state="error">错误</button>
+      <button data-state="denied">无权限</button>
+    </div>
+    <span class="review-spacer"></span>
+    <button class="review-link" data-action="narrow"><svg class="ico"><use href="#i-grid"/></svg>窄屏预览</button>
+    <button class="review-link" data-action="annotations"><svg class="ico"><use href="#i-info"/></svg>设计标注</button>
+  </div>
+
+  <main class="main" id="main"></main>
+
+  <footer class="statusbar">
+    <span><i class="status-dot ok"></i>生产 8787 只读</span>
+    <span>快照 2026-11-23 04:08:00 CST</span>
+    <span>2 个 bot · 1 在线 · 1 未接入</span>
+    <span class="statusbar-spacer"></span>
+    <span>数据源：/api/fleet/bots、/api/roles/state、/api/ops/summary</span>
+    <span class="ui-errors" id="uiErrors">UI 错误 0</span>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="overlay-backdrop" data-action="close-overlay"></div>
+  <div class="overlay-host" id="overlayHost"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* 生产只读快照：2026-11-23 04:08 CST。
+   真实来源：GET /api/fleet/bots、/api/roles/state、/api/ops/summary、/api/system/info，
+   以及 D:\Chatbot\data\ccp.db 只读查询（messages/personas/person_facts/...）。
+   第二个 bot 为任务指定的“模拟未接入”，界面所有位置均标注“演示”。 */
+const SNAPSHOT = {
+  captured_at: '2026-11-23 04:08:00',
+  captured_hm: '04:08',
+  timezone: 'Asia/Shanghai',
+  source_note: '生产 8787 只读 + data/ccp.db 只读',
+  instance: {
+    version: '1.2.2',
+    tag: 'prod-stable-v1.2.2',
+    commit: '7880700',
+    port: 8787,
+    gateway: {
+      ready: true,
+      driver: 'SnowLuma',
+      driver_version: '2.4.2',
+      http_port: 3000,
+      ws_port: 3001,
+      pid: 37824
+    },
+    backup: {
+      name: 'ccp-20261123-030000.db',
+      at: '2026-11-23 03:00:00',
+      size: '0.62 MB',
+      source: 'prod'
+    },
+    next_candidate: {
+      tag: 'prod-stable-v1.2.3',
+      commit: '4afac70',
+      note: '已打 tag，未上线'
+    },
+    deployments: [
+      { at: '2026-11-23 03:56', tag: 'prod-stable-v1.2.2', commit: '7880700', state: '当前' },
+      { at: '2026-11-23 03:52', tag: 'prod-stable-v1.2.3', commit: '4afac70', state: '未上线' }
+    ]
+  },
+  roles: [
+    { id: 'xiaozao', name: '小早', label: '早班', start: '06:00', end: '12:00', chars: 1065, hash: 'e0c9b1d0d68acda7' },
+    { id: 'xiaolv', name: '小绿', label: '中班', start: '12:00', end: '18:00', chars: 993, hash: 'e43373f146d516bf' },
+    { id: 'xiaomeng', name: '小梦', label: '晚班', start: '18:00', end: '24:00', chars: 736, hash: 'e22fbfc3f63653cd' },
+    { id: 'xiaofen', name: '小粉', label: '夜班', start: '00:00', end: '06:00', chars: 736, hash: 'e22fbfc3f63653cd' }
+  ],
+  current_role_id: 'xiaofen',
+  recent_switches: [
+    { at: '00:00:33', day: '今天', role: '小粉', trigger: 'schedule', groups: 1, notice_ok: true, errors: [] },
+    { at: '23:41:08', day: '昨天', role: '小梦', trigger: 'schedule', groups: 1, notice_ok: true, errors: ['set_group_card:984074316:ReadError'] }
+  ],
+  memory_runs: [
+    { at: '00:16:14', role: '小粉', status: 'ok', facts: 0 },
+    { at: '00:14:21', role: '小粉', status: 'ok', facts: 0 },
+    { at: '00:05:20', role: '小粉', status: 'ok', facts: 0 },
+    { at: '00:02:39', role: '小粉', status: 'ok', facts: 0 },
+    { at: '23:41:34', role: '小梦', status: 'ok', facts: 0 }
+  ],
+  bots: [
+    {
+      id: 'bot_080846a0515c',
+      name: '值班小舟',
+      platform: 'qq',
+      platform_name: 'QQ',
+      account: '2147314156',
+      demo: false,
+      online: true,
+      gateway_ready: true,
+      groups: 1,
+      group_ids: ['984074316'],
+      group_name: '代码百世书｜DSH·Codex·Claude·AI·前端·Python·Rust',
+      shift: { role_id: 'xiaofen', name: '小粉', label: '夜班', start: '00:00', end: '06:00', next: '小早 06:00' },
+      today_messages: 43,
+      errors_5m: 0,
+      last_switch_at: '00:00:33',
+      last_event_at: '00:47:35',
+      model: 'deepseek-chat',
+      provider: 'deepseek',
+      work_state: 'working',
+      driver: 'SnowLuma 2.4.2',
+      memory: { person_facts: 4, group_facts: 1, profiles: 3, extract_runs: 15, summaries: 0 },
+      persona: { roles: 4, current_chars: 736, hash: 'e22fbfc3f63653cd' },
+      prompt_sessions: 1
+    },
+    {
+      id: 'bot_demo_unbound',
+      name: '小粉',
+      platform: 'qq',
+      platform_name: 'QQ',
+      account: null,
+      demo: true,
+      online: false,
+      gateway_ready: false,
+      groups: 0,
+      group_ids: [],
+      group_name: '',
+      shift: null,
+      today_messages: null,
+      errors_5m: null,
+      last_switch_at: null,
+      last_event_at: null,
+      model: '跟随全局',
+      provider: '—',
+      work_state: 'unbound',
+      driver: '未启动',
+      memory: { person_facts: 0, group_facts: 0, profiles: 0, extract_runs: 0, summaries: 0 },
+      persona: { roles: 0, current_chars: 0, hash: '—' },
+      prompt_sessions: 0
+    }
+  ]
+};
+
+</script>
+<script>
+/* --------------------------------------------------------------------------
+   状态与渲染骨架
+   -------------------------------------------------------------------------- */
+window.__uiErrors = window.__uiErrors || [];
+window.addEventListener('error', (e) => {
+  window.__uiErrors.push(String(e.message || e.error || 'unknown error'));
+  updateUiErrors();
+});
+window.addEventListener('unhandledrejection', (e) => {
+  window.__uiErrors.push(String((e.reason && e.reason.message) || e.reason || 'unhandled rejection'));
+  updateUiErrors();
+});
+
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+const S = {
+  state: 'normal',
+  view: 'all',
+  bot: 'all',
+  tab: 'chat',
+  selected: new Set(),
+  overlay: null,
+  pickerFilter: '',
+  bulk: null,
+  dialog: null,
+  lastFocus: null,
+  toastTimer: null,
+  tokenTimer: null,
+  refreshTimer: null
+};
+
+const VALID_STATES = ['normal', 'loading', 'empty', 'offline', 'error', 'denied'];
+const VALID_TABS = ['chat', 'shift', 'memory', 'persona', 'ops'];
+const ACTION_DEFS = {
+  start: { label: '启动', icon: 'i-play', word: 'START', note: '拉起网关与自动回复；未接入会跳过', danger: false },
+  stop: { label: '停止', icon: 'i-stop', word: 'STOP', note: '停止网关与自动回复；可再次启动', danger: true },
+  shift: { label: '切班', icon: 'i-shift', word: 'SHIFT', note: '切换到指定班次；逐 bot 生效', danger: false },
+  announce: { label: '发公告', icon: 'i-megaphone', word: 'ANNOUNCE', note: '向白名单群发一条公告；不可撤回', danger: true }
+};
+
+function esc(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function botById(id) { return SNAPSHOT.bots.find((b) => b.id === id) || null; }
+function realBot() { return SNAPSHOT.bots.find((b) => !b.demo) || SNAPSHOT.bots[0]; }
+function activeBot() { return botById(S.bot) || realBot(); }
+function isDemoMode() { return S.view === 'single' && activeBot() && activeBot().demo; }
+
+function statusOf(bot) {
+  if (!bot) return { key: 'unknown', label: '未知', cls: 'warn', dot: 'warn' };
+  if (bot.demo || bot.work_state === 'unbound') return { key: 'unbound', label: '未接入', cls: 'unbound', dot: 'muted' };
+  if (S.state === 'offline') return { key: 'offline', label: '离线', cls: 'bad', dot: 'bad' };
+  if (S.state === 'error') return { key: 'unknown', label: '状态未知', cls: 'warn', dot: 'warn' };
+  return { key: 'online', label: '在线', cls: 'ok', dot: 'ok' };
+}
+function gatewayOf(bot) {
+  if (!bot) return { key: 'unknown', label: '未知', cls: 'warn' };
+  if (bot.demo || bot.work_state === 'unbound') return { key: 'unbound', label: '未接入', cls: 'unbound' };
+  if (S.state === 'offline') return { key: 'down', label: '断开', cls: 'bad' };
+  if (S.state === 'error') return { key: 'unknown', label: '未知', cls: 'warn' };
+  return { key: 'ready', label: 'ready', cls: 'ok' };
+}
+function botCount() { return S.state === 'empty' || S.state === 'denied' ? 0 : SNAPSHOT.bots.length; }
+function selectedBotCount() { return S.state === 'empty' || S.state === 'denied' ? 0 : SNAPSHOT.bots.length; }
+
+function pill(status) {
+  return `<span class="status-pill ${status.cls}"><i class="dot ${status.dot}"></i>${esc(status.label)}</span>`;
+}
+function statusDot(status) {
+  return `<i class="dot ${status.dot} ${status.key === 'online' ? 'pulse' : ''}"></i>`;
+}
+function ico(id, cls) {
+  return `<svg class="ico ${cls || ''}" aria-hidden="true"><use href="#${id}"/></svg>`;
+}
+function showToast(message, kind) {
+  const el = $('#toast');
+  if (!el) return;
+  el.textContent = message;
+  el.className = 'toast show' + (kind ? ' ' + kind : '');
+  clearTimeout(S.toastTimer);
+  S.toastTimer = setTimeout(() => { el.className = 'toast' + (kind ? ' ' + kind : ''); }, 2800);
+}
+function updateUiErrors() {
+  const n = (window.__uiErrors || []).length;
+  const el = $('#uiErrors');
+  if (el) {
+    el.textContent = n ? `UI 错误 ${n}` : 'UI 错误 0';
+    el.classList.toggle('bad', n > 0);
+  }
+  document.documentElement.dataset.uiErrors = String(n);
+}
+function setUrlState() {
+  try {
+    const q = new URLSearchParams();
+    if (S.view === 'single') {
+      q.set('view', 'single');
+      q.set('bot', S.bot);
+      q.set('tab', S.tab);
+    } else {
+      q.set('view', 'all');
+    }
+    if (S.state !== 'normal') q.set('state', S.state);
+    const url = location.pathname + (q.toString() ? '?' + q.toString() : '');
+    history.replaceState(null, '', url);
+  } catch (e) { /* file:// 某些浏览器禁止 replaceState，不影响原型 */ }
+  try { localStorage.setItem('chatbot.v130.scope', S.bot || 'all'); } catch (e) { /* 忽略 */ }
+}
+function setDataset() {
+  const app = $('#app');
+  if (!app) return;
+  app.dataset.view = S.view;
+  app.dataset.state = S.state;
+  app.dataset.bot = S.bot;
+  app.dataset.tab = S.tab;
+  document.documentElement.dataset.view = S.view;
+  document.documentElement.dataset.state = S.state;
+  document.documentElement.dataset.bot = S.bot;
+  document.documentElement.dataset.tab = S.tab;
+  document.documentElement.dataset.overlay = S.overlay || 'none';
+}
+
+/* --------------------------------------------------------------------------
+   顶栏 / 评审条 / 底栏
+   -------------------------------------------------------------------------- */
+function renderTopbar() {
+  const rail = $('#scopeRail');
+  if (!rail) return;
+  const loading = S.state === 'loading';
+  const empty = S.state === 'empty';
+  const denied = S.state === 'denied';
+  const allActive = S.view === 'all' && !empty;
+  const allCount = loading || denied ? '' : `<span class="count" style="background:rgba(255,255,255,.07);border-radius:999px;padding:0 6px;font-size:9px;color:var(--ink-3)">${SNAPSHOT.bots.length}</span>`;
+  let html = '';
+
+  if (loading) {
+    html += `<span class="scope-chip all"><span class="sk sk-top" style="width:58px;height:22px"></span></span>`;
+    html += `<span class="scope-chip"><span class="sk sk-top" style="width:160px;height:22px"></span></span>`;
+    html += `<span class="scope-chip"><span class="sk sk-top" style="width:140px;height:22px"></span></span>`;
+  } else {
+    html += `<button class="scope-chip all ${allActive ? 'active' : ''}" data-scope-all="1" aria-current="${allActive ? 'page' : 'false'}" title="${allActive ? '打开选择器' : '返回全部矩阵（再点打开选择器）'}">
+      ${ico('i-grid')}<span>全部</span>${allCount}${ico('i-chevron', 'caret')}
+    </button>`;
+    if (!empty && !denied) {
+      SNAPSHOT.bots.forEach((bot) => {
+        const st = statusOf(bot);
+        const active = S.view === 'single' && S.bot === bot.id;
+        let badge = '';
+        if (bot.demo) badge = `<span class="chip-badge demo">演示</span>`;
+        else if (S.state === 'offline') badge = `<span class="chip-badge offline">离线</span>`;
+        else if (S.state === 'error') badge = `<span class="chip-badge unknown">状态未知</span>`;
+        const sub = bot.demo
+          ? `未绑定 QQ · 不参与值班`
+          : `QQ ${bot.account} · ${bot.shift ? bot.shift.name + bot.shift.label : '无班次'}`;
+        html += `<button class="scope-chip bot ${active ? 'active' : ''}" data-select-bot="${esc(bot.id)}" aria-current="${active ? 'page' : 'false'}" title="${esc(bot.name + ' · ' + sub)}">
+          <span class="chip-ico">${ico('i-qq')}</span>
+          <span class="scope-meta">
+            <span class="scope-name">${statusDot(st)}${esc(bot.name)}${badge}</span>
+            <span class="scope-sub">${esc(sub)}${bot.demo ? '' : ' · ' + (bot.groups || 0) + ' 群'}</span>
+          </span>
+        </button>`;
+      });
+    } else if (empty) {
+      html += `<span class="scope-chip" style="border-style:dashed;color:var(--ink-3);font-size:11px">0 个机器人 · 等待接入</span>`;
+    } else if (denied) {
+      html += `<span class="scope-chip" style="border-style:dashed;color:#c4b5fd;font-size:11px">${ico('i-lock')} 管理面受限</span>`;
+    }
+  }
+  rail.innerHTML = html;
+
+  const gp = $('#gatewayPill');
+  if (gp) {
+    gp.className = 'gateway-pill';
+    if (loading) gp.innerHTML = `<i class="dot muted pulse"></i><span>网关 <b style="color:var(--ink-3)">检测中</b></span>`;
+    else if (denied) gp.innerHTML = `<i class="dot muted"></i><span>${ico('i-lock')} <b style="color:#c4b5fd">受限</b></span>`;
+    else if (empty) gp.innerHTML = `<i class="dot muted"></i><span>无机器人</span>`;
+    else if (S.state === 'error') { gp.className = 'gateway-pill warn'; gp.innerHTML = `<i class="dot warn"></i><span>网关 <b>不可用</b></span>`; }
+    else if (S.state === 'offline') { gp.className = 'gateway-pill bad'; gp.innerHTML = `<i class="dot bad"></i><span>网关 <b>离线</b></span>`; }
+    else gp.innerHTML = `<i class="dot ok pulse"></i><span>网关 <b>ready</b> · ${SNAPSHOT.instance.gateway.http_port}</span>`;
+  }
+  const clock = $('#clock');
+  if (clock) clock.textContent = S.state === 'loading' ? '--:--' : SNAPSHOT.captured_hm;
+}
+
+function renderReview() {
+  $$('#reviewStates [data-state]').forEach((btn) => {
+    const on = btn.dataset.state === S.state;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function renderStatusbar() {
+  const bar = $('.statusbar');
+  if (!bar) return;
+  const left = $('.statusbar > span:first-child', bar);
+  if (left) {
+    if (S.state === 'error') left.innerHTML = `<i class="status-dot" style="background:var(--warn)"></i>网关状态不可用`;
+    else if (S.state === 'offline') left.innerHTML = `<i class="status-dot" style="background:var(--bad)"></i>状态演示：离线`;
+    else if (S.state === 'denied') left.innerHTML = `<i class="status-dot" style="background:#a78bfa"></i>管理面拒绝访问`;
+    else if (S.state === 'loading') left.innerHTML = `<i class="status-dot" style="background:var(--ink-3)"></i>读取中`;
+    else left.innerHTML = `<i class="status-dot ok"></i>生产 8787 只读`;
+  }
+  const spans = $$('.statusbar > span', bar);
+  if (spans[2]) {
+    if (S.state === 'empty') spans[2].textContent = '0 个 bot';
+    else if (S.state === 'loading') spans[2].textContent = '机器人数据读取中';
+    else if (S.state === 'denied') spans[2].textContent = '数据未加载';
+    else spans[2].textContent = '2 个 bot · 1 在线 · 1 未接入';
+  }
+  updateUiErrors();
+}
+
+/* --------------------------------------------------------------------------
+   全部矩阵
+   -------------------------------------------------------------------------- */
+function render() {
+  setDataset();
+  renderTopbar();
+  renderReview();
+  renderMain();
+  renderStatusbar();
+  updateUiErrors();
+}
+
+function renderMain() {
+  const main = $('#main');
+  if (!main) return;
+  main.scrollTop = 0;
+  if (S.state === 'loading') { main.innerHTML = renderLoading(); return; }
+  if (S.state === 'empty') { main.innerHTML = renderEmpty(); return; }
+  if (S.state === 'denied') { main.innerHTML = renderDenied(); return; }
+  if (S.view === 'all') { main.innerHTML = renderAll(); return; }
+  main.innerHTML = renderSingle();
+}
+
+function renderLoading() {
+  return `<div class="view" id="viewAll">
+    <div class="page-head">
+      <div><div class="sk sk-title"></div><div class="sk sk-line" style="width:310px;margin-top:9px"></div></div>
+      <div class="head-actions"><div class="sk" style="width:76px;height:34px"></div><div class="sk" style="width:104px;height:34px"></div></div>
+    </div>
+    <div class="summary-strip">
+      ${[0, 1, 2, 3].map(() => `<div class="summary-cell"><div class="sk" style="width:30px;height:30px;border-radius:9px"></div><div style="flex:1"><div class="sk sk-line" style="width:46px"></div><div class="sk sk-line" style="width:68px;height:16px;margin-top:6px"></div></div></div>`).join('')}
+    </div>
+    <div class="attention" style="border-color:var(--line);border-left-color:var(--ink-3);background:rgba(255,255,255,.02)">
+      <div class="sk sk-line" style="width:280px"></div><div class="sk sk-line" style="width:110px;margin-left:auto"></div>
+    </div>
+    <div class="matrix-card">
+      <div class="matrix-toolbar"><div class="sk sk-line" style="width:88px"></div><div class="sk sk-line" style="width:240px"></div><div class="sk sk-line" style="width:120px;margin-left:auto"></div></div>
+      <div class="skeleton-table">
+        ${[0, 1, 2].map(() => `<div class="skeleton-row"><div class="sk" style="width:16px;height:16px"></div><div class="sk" style="width:34px;height:34px;border-radius:10px"></div><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div class="sk sk-line" style="width:180px;height:13px"></div><div class="sk sk-line" style="width:104px;height:9px"></div></div><div class="sk" style="width:70px;height:22px;border-radius:999px"></div><div class="sk" style="width:92px;height:12px"></div><div class="sk" style="width:84px;height:12px"></div><div class="sk" style="width:100px;height:12px"></div></div>`).join('')}
+      </div>
+      <div class="matrix-foot"><span>正在读取 /api/fleet/overview…</span><span class="spacer"></span><span>未知不当作离线；不显示假 0</span></div>
+    </div>
+    <div class="hint" style="text-align:center;padding:3px">全局加载：顶栏与矩阵同时出骨架，未知状态不写成 0 或“离线”。</div>
+  </div>`;
+}
+
+function renderEmpty() {
+  return `<div class="view" id="viewAll">
+    <div class="empty-state">
+      <div class="empty-card">
+        <div class="state-ico">${ico('i-empty')}</div>
+        <h2>还没有机器人</h2>
+        <p>接入第一个 QQ 机器人后，这里会出现全量矩阵。<br>选择器与五页签会在创建后自动出现，不会显示空表头。</p>
+        <div class="state-actions">
+          <button class="btn primary" data-action="empty-add">${ico('i-bot')}新建机器人</button>
+          <button class="btn" data-action="annotations">${ico('i-info')}接入说明</button>
+        </div>
+        <div class="state-code">0 bots · GET /api/fleet/bots → items: []</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderDenied() {
+  return `<div class="view" id="viewAll">
+    <div class="denied-state">
+      <div class="denied-card">
+        <div class="state-ico violet">${ico('i-lock')}</div>
+        <h2>无权访问管理面</h2>
+        <p>当前请求不是来自 127.0.0.1。为避免泄露机器人、账号与群白名单，本次不加载任何数据。<br>v1.3.0 仍只允许本机管理面访问，不引入 RBAC。</p>
+        <div class="state-actions">
+          <button class="btn primary" data-action="retry">${ico('i-refresh')}重试</button>
+          <button class="btn" data-action="annotations">${ico('i-info')}访问说明</button>
+        </div>
+        <div class="state-code">403 local_management_only · 数据未加载</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderAll() {
+  const bots = SNAPSHOT.bots;
+  const online = bots.filter((b) => statusOf(b).key === 'online').length;
+  const unbound = bots.filter((b) => b.demo || b.work_state === 'unbound').length;
+  const errors = bots.reduce((sum, b) => sum + (b.errors_5m || 0), 0);
+  const offline = statusOf(realBot()).key === 'offline';
+  const unknown = S.state === 'error';
+  const errorBanner = S.state === 'error'
+    ? `<div class="error-banner" role="alert">${ico('i-alert')}<div><b>网关状态暂不可用（503 gateway_unavailable）</b><p>在线、网关卡显示“未知”，不当作离线；群数与今日消息来自最近一次缓存。不会自动重试写操作。</p></div><button class="btn sm" data-action="retry">重试</button></div>`
+    : '';
+  const offlineBanner = S.state === 'offline'
+    ? `<div class="error-banner offline-banner" role="alert">${ico('i-alert')}<div><b>状态演示：值班小舟已离线 5 分钟</b><p>最后心跳 04:03:12；离线期间不自动回复。此状态仅用于评审，生产当前为 ready。</p></div><button class="btn sm" data-action="view-shift">去值班</button></div>`
+    : '';
+  const attention = unbound
+    ? `<div class="attention">
+        ${ico('i-alert', 'a-ico')}
+        <div><b>${unbound} 个机器人需要处理</b> <span>小粉（演示）未绑定 QQ，不参与切班/公告；批量操作会跳过并逐项说明。</span></div>
+        <button class="a-action" data-select-bot="bot_demo_unbound">去处理 ${ico('i-arrow')}</button>
+      </div>`
+    : `<div class="attention" style="border-color:rgba(52,211,153,.2);border-left-color:var(--ok);background:rgba(52,211,153,.04)">
+        ${ico('i-shield', 'a-ico')}<div><b>没有需要处理的机器人</b> <span>所有 bot 均已接入且网关 ready。</span></div>
+      </div>`;
+
+  const summary = `<div class="summary-strip">
+    <div class="summary-cell"><span class="s-ico">${ico('i-bot')}</span><div class="s-main"><div class="s-label">机器人</div><div class="s-value">${bots.length}<small>个</small></div></div></div>
+    <div class="summary-cell ok"><span class="s-ico">${ico('i-shield')}</span><div class="s-main"><div class="s-label">在线</div><div class="s-value">${unknown ? '—' : (offline ? '0' : online)}<small>${unknown ? '状态未知' : (offline ? '1 离线' : '')}</small></div></div></div>
+    <div class="summary-cell warn"><span class="s-ico">${ico('i-alert')}</span><div class="s-main"><div class="s-label">未接入</div><div class="s-value">${unbound}<small>个待处理</small></div></div></div>
+    <div class="summary-cell muted"><span class="s-ico">${ico('i-alert')}</span><div class="s-main"><div class="s-label">5 分钟错误</div><div class="s-value">${unknown ? '—' : errors}<small>${unknown ? '未知' : '条'}</small></div></div></div>
+  </div>`;
+
+  const rows = bots.map(matrixRow).join('');
+  const cards = bots.map(matrixCard).join('');
+  const selectedCount = S.selected.size;
+  const headCheck = bots.length > 0 && bots.every((b) => S.selected.has(b.id));
+
+  return `<div class="view" id="viewAll">
+    <div class="page-head">
+      <div>
+        <h1>全部机器人 <span class="count-pill">${bots.length} 个</span>${S.state === 'offline' ? '<span class="state-pill-demo">离线演示</span>' : ''}${unknown ? '<span class="state-pill-demo">状态未知</span>' : ''}</h1>
+        <div class="page-sub"><span>按“需要处理”排序：未接入 → 离线/异常 → 在线</span><span class="sep">·</span><span>点行进入单 bot，五页签自动跟随</span><span class="sep">·</span><span>${SNAPSHOT.captured_at} 快照</span></div>
+      </div>
+      <div class="head-actions">
+        <button class="btn sm" data-action="refresh">${ico('i-refresh')}刷新</button>
+        <button class="btn primary" id="bulkBtn" data-action="open-bulk" ${S.state !== 'normal' ? 'disabled title="当前状态不允许批量写操作"' : ''}>${ico('i-grid')}批量操作${selectedCount ? ` (${selectedCount})` : ''}</button>
+      </div>
+    </div>
+    ${errorBanner}${offlineBanner}${summary}${attention}
+    <div class="matrix-card">
+      <div class="matrix-toolbar">
+        <span class="mt-title">机器人矩阵</span>
+        <span class="mt-note">未接入/异常置顶 · 逐项确认 · 默认全不选</span>
+        <div class="mt-right">
+          <span class="sync-state"><i class="dot ${unknown ? 'warn' : 'ok'} ${unknown ? '' : 'pulse'}"></i>${unknown ? '状态未知' : '快照 04:08'} · 5 秒刷新</span>
+          <span class="badge" title="静态原型不轮询；正式接线 /api/fleet/overview">静态</span>
+        </div>
+      </div>
+      <div class="matrix-scroll">
+        <table class="matrix" aria-label="全部机器人矩阵">
+          <colgroup>
+            <col style="width:38px"><col style="width:64px"><col style="width:206px"><col style="width:112px">
+            <col style="width:82px"><col style="width:80px"><col style="width:54px"><col style="width:142px">
+            <col style="width:66px"><col style="width:72px"><col style="width:86px"><col style="width:162px">
+          </colgroup>
+          <thead><tr>
+            <th class="c-check"><input type="checkbox" id="matrixSelectAll" data-check-all="1" aria-label="全选机器人" ${headCheck ? 'checked' : ''}></th>
+            <th>平台</th><th>机器人 / bot_id</th><th>账号</th><th>在线</th><th>网关</th><th>群</th><th>当前班次</th><th>今日消息</th><th>5m 错误</th><th>最近换班</th><th class="c-actions">操作</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <div class="matrix-mobile">${cards}</div>
+      <div class="matrix-foot">
+        <span class="legend"><i class="ok"></i>在线</span>
+        <span class="legend"><i class="warn"></i>未接入/需处理</span>
+        <span class="legend"><i class="bad"></i>离线</span>
+        <span class="legend"><i class="muted"></i>演示数据</span>
+        <span class="spacer"></span>
+        <span>共 ${bots.length} 行 · 数据源 /api/fleet/overview（待实现）+ 生产只读快照</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function matrixRow(bot) {
+  const st = statusOf(bot);
+  const gw = gatewayOf(bot);
+  const rowClass = bot.demo ? 'row-muted' : st.key === 'offline' ? 'row-bad' : st.key === 'unknown' ? 'row-warn' : '';
+  const checked = S.selected.has(bot.id);
+  const actions = bot.demo
+    ? `<button class="btn sm" data-row-action="bind">去接入</button>`
+    : `<button class="btn sm" data-row-action="shift" ${S.state !== 'normal' ? 'disabled title="当前状态不可操作"' : ''}>切班</button>
+       <button class="btn sm" data-row-action="announce" ${S.state !== 'normal' ? 'disabled title="当前状态不可操作"' : ''}>公告</button>
+       <button class="btn sm" data-row-action="stop" ${S.state !== 'normal' ? 'disabled title="当前状态不可操作"' : ''}>停用</button>`;
+  const onlineCell = bot.demo
+    ? pill(st)
+    : st.key === 'unknown'
+      ? `<span class="unknown-mark">${ico('i-alert')}状态未知</span>`
+      : pill(st);
+  const gatewayCell = bot.demo ? '<span style="color:var(--ink-3)">—</span>'
+    : st.key === 'unknown' ? `<span class="unknown-mark">${ico('i-alert')}未知</span>`
+      : st.key === 'offline' ? '<span class="status-pill bad"><i class="dot bad"></i>断开</span>'
+        : '<span class="status-pill ok"><i class="dot ok"></i>ready</span>';
+  const groupCell = bot.demo ? '0' : `${bot.groups}<span class="metric-sub">白名单</span>`;
+  const shiftCell = bot.shift
+    ? `<div class="shift-cell"><div class="shift-role"><i class="role-dot"></i>${esc(bot.shift.name)} · ${esc(bot.shift.label)}</div><div class="shift-time">${esc(bot.shift.start)}–${esc(bot.shift.end)}</div></div>`
+    : '<span style="color:var(--ink-3)">—</span>';
+  const todayCell = bot.demo ? '<span style="color:var(--ink-3)">—</span>'
+    : st.key === 'unknown' ? `<span class="num">${bot.today_messages}</span><span class="metric-sub">截至 04:08</span>`
+      : `<span class="metric-strong num">${bot.today_messages}</span><span class="metric-sub">${st.key === 'offline' ? '缓存' : '今日'}</span>`;
+  const errorCell = (bot.demo || st.key === 'unknown')
+    ? '<span style="color:var(--ink-3)">—</span>'
+    : `<span class="metric-strong num" style="color:${bot.errors_5m ? 'var(--bad-2)' : 'var(--ok-2)'}">${bot.errors_5m}</span><span class="metric-sub">${st.key === 'offline' ? '缓存' : '近 5 分钟'}</span>`;
+  const lastCell = bot.last_switch_at ? `<span class="mono">${esc(bot.last_switch_at)}</span>` : '<span style="color:var(--ink-3)">—</span>';
+  return `<tr class="${rowClass}" data-enter-bot="${esc(bot.id)}" tabindex="0" aria-label="${esc(bot.name)} 详情">
+    <td class="c-check"><input type="checkbox" data-check-bot="${esc(bot.id)}" aria-label="选择 ${esc(bot.name)}" ${checked ? 'checked' : ''}></td>
+    <td><span class="platform-chip">${ico('i-qq')}QQ</span></td>
+    <td><div class="bot-cell"><span class="bot-avatar ${bot.demo ? 'grey' : ''}">${ico('i-qq')}<i class="presence ${st.dot}"></i></span><div><div class="bot-name">${esc(bot.name)}${bot.demo ? '<span class="mini">演示</span>' : ''}</div><div class="bot-id">${esc(bot.id)}</div></div></div></td>
+    <td><span class="mono" style="font-size:11px;color:var(--ink-2)">${esc(bot.account || '未绑定')}</span></td>
+    <td>${onlineCell}</td>
+    <td>${gatewayCell}</td>
+    <td>${groupCell}</td>
+    <td>${shiftCell}</td>
+    <td>${todayCell}</td>
+    <td>${errorCell}</td>
+    <td>${lastCell}</td>
+    <td class="c-actions"><div class="row-actions">${actions}</div></td>
+  </tr>`;
+}
+
+function matrixCard(bot) {
+  const st = statusOf(bot);
+  const actions = bot.demo
+    ? `<button class="btn sm" data-row-action="bind">去接入</button>`
+    : `<button class="btn sm" data-row-action="shift" ${S.state !== 'normal' ? 'disabled' : ''}>切班</button>
+       <button class="btn sm" data-row-action="announce" ${S.state !== 'normal' ? 'disabled' : ''}>公告</button>
+       <button class="btn sm" data-row-action="stop" ${S.state !== 'normal' ? 'disabled' : ''}>停用</button>`;
+  return `<div class="m-card ${bot.demo ? 'unbound' : st.key === 'offline' ? 'offline' : ''}" data-enter-bot="${esc(bot.id)}" tabindex="0">
+    <div class="m-card-head">
+      <div class="bot-cell"><span class="bot-avatar ${bot.demo ? 'grey' : ''}">${ico('i-qq')}<i class="presence ${st.dot}"></i></span><div><div class="bot-name">${esc(bot.name)}${bot.demo ? '<span class="mini">演示</span>' : ''}</div><div class="bot-id">${esc(bot.id)}</div></div></div>
+      ${pill(st)}
+    </div>
+    <div class="m-metrics">
+      <div class="m-metric"><span>账号</span><b>${esc(bot.account || '未绑定')}</b></div>
+      <div class="m-metric"><span>网关</span><b>${bot.demo ? '—' : gatewayOf(bot).label}</b></div>
+      <div class="m-metric"><span>当前班次</span><b>${bot.shift ? esc(bot.shift.name + ' · ' + bot.shift.label) : '—'}</b></div>
+      <div class="m-metric"><span>群数</span><b>${bot.demo ? '0' : bot.groups}</b></div>
+      <div class="m-metric"><span>今日消息</span><b>${bot.demo ? '—' : bot.today_messages}</b></div>
+      <div class="m-metric"><span>5m 错误</span><b>${bot.demo ? '—' : bot.errors_5m}</b></div>
+      <div class="m-metric"><span>最近换班</span><b>${bot.last_switch_at || '—'}</b></div>
+    </div>
+    <div class="m-card-foot">${actions}<button class="btn sm quiet" data-enter-bot="${esc(bot.id)}">进入 ${ico('i-arrow')}</button></div>
+  </div>`;
+}
+
+/* --------------------------------------------------------------------------
+   单 bot：五页签
+   -------------------------------------------------------------------------- */
+const TAB_DEFS = [
+  { id: 'chat', label: '对话', icon: 'i-chat' },
+  { id: 'shift', label: '值班', icon: 'i-shift' },
+  { id: 'memory', label: '记忆', icon: 'i-memory' },
+  { id: 'persona', label: '人设', icon: 'i-persona' },
+  { id: 'ops', label: '运维', icon: 'i-ops' }
+];
+
+function renderSingle() {
+  const bot = activeBot();
+  if (!bot) return renderEmpty();
+  const st = statusOf(bot);
+  const gw = gatewayOf(bot);
+  const banner = renderSingleBanner(bot, st);
+  const tabCount = { chat: bot.demo ? 0 : 1, shift: '', memory: bot.memory.person_facts, persona: bot.persona.roles, ops: '' };
+  const tabs = TAB_DEFS.map((t) => `<button class="tab ${S.tab === t.id ? 'on' : ''}" role="tab" aria-selected="${S.tab === t.id}" data-tab="${t.id}">${ico(t.icon)}<span>${t.label}</span>${tabCount[t.id] !== '' ? `<span class="tab-count">${tabCount[t.id]}</span>` : ''}</button>`).join('');
+  const shiftPill = bot.shift
+    ? `<span class="status-pill" style="color:#f9a8d4;border-color:rgba(244,114,182,.24);background:rgba(244,114,182,.07)"><i class="dot" style="background:#f472b6"></i>${esc(bot.shift.name)} · ${esc(bot.shift.label)} ${esc(bot.shift.start)}–${esc(bot.shift.end)}</span>`
+    : `<span class="status-pill unbound"><i class="dot muted"></i>无班次</span>`;
+
+  return `<div class="view" id="viewSingle">
+    <div class="single-head">
+      <span class="single-avatar ${bot.demo ? 'grey' : ''}">${ico('i-qq')}<i class="presence ${st.dot}"></i></span>
+      <div class="single-id">
+        <div class="single-name">${esc(bot.name)}${bot.demo ? '<span class="mini" style="font-size:9px;font-weight:500;color:#c4b5fd;border:1px solid rgba(167,139,250,.28);border-radius:4px;padding:0 4px">演示</span>' : ''}<span class="bot-scope-note">${ico('i-lock')}作用域 ${esc(bot.id)}</span></div>
+        <div class="single-meta"><span class="mono">${esc(bot.id)}</span><span class="sep">·</span><span>${bot.account ? 'QQ ' + esc(bot.account) : '未绑定 QQ'}</span><span class="sep">·</span><span>${bot.demo ? '0 个群 · 不参与值班/公告' : esc(bot.groups + ' 个群 · ' + (bot.group_name || '—'))}</span></div>
+      </div>
+      <div class="single-pills">${pill(st)}${shiftPill}${bot.demo ? '<span class="state-pill-demo">模拟未接入</span>' : ''}${S.state === 'offline' ? '<span class="state-pill-demo">离线演示</span>' : ''}${S.state === 'error' ? '<span class="state-pill-demo">状态未知</span>' : ''}</div>
+      <div class="single-actions">
+        <button class="btn sm" data-action="open-picker">${ico('i-search')}切换机器人</button>
+        <button class="btn sm" data-action="home">${ico('i-grid')}全部矩阵</button>
+      </div>
+    </div>
+
+    <div class="tabbar" role="tablist" aria-label="机器人页签">
+      ${tabs}
+      <div class="tabbar-right"><span>所有页签与写操作只作用于</span><b style="color:#a9cdef;font-weight:500">${esc(bot.name)}</b></div>
+    </div>
+
+    ${banner}
+    <div class="single-body" role="tabpanel" aria-label="${esc(TAB_DEFS.find((t) => t.id === S.tab).label)}">
+      ${renderTab(bot, st, gw)}
+    </div>
+  </div>`;
+}
+
+function renderSingleBanner(bot, st) {
+  if (bot.demo) {
+    return `<div class="scope-banner">${ico('i-info')}<div><b>未接入：</b>该 bot 无 self_id、无网关连接，不参与切班、公告与自动回复。五页签只显示它自己的空数据；不会被显示为在线。</div><button class="btn sm" data-tab="ops" style="margin-left:auto">去接入</button></div>`;
+  }
+  if (S.state === 'offline') {
+    return `<div class="scope-banner" style="border-color:rgba(248,113,113,.26);background:rgba(248,113,113,.06);color:#f0b4b4">${ico('i-alert')}<div><b>状态演示：已离线 5 分钟。</b>最后心跳 04:03:12；离线期间不自动回复，发送按钮禁用。生产当前为 ready，此态仅用于评审。</div><button class="btn sm" data-action="gateway-log" style="margin-left:auto">查看日志</button></div>`;
+  }
+  if (S.state === 'error') {
+    return `<div class="scope-banner">${ico('i-alert')}<div><b>状态未知：</b>网关接口 503，在线与网关卡不可用；页面保留最近缓存，不把未知写成“离线”，也不自动重试写操作。</div><button class="btn sm" data-action="retry" style="margin-left:auto">重试</button></div>`;
+  }
+  return '';
+}
+
+function renderTab(bot, st, gw) {
+  if (S.tab === 'shift') return renderShiftTab(bot);
+  if (S.tab === 'memory') return renderMemoryTab(bot);
+  if (S.tab === 'persona') return renderPersonaTab(bot);
+  if (S.tab === 'ops') return renderOpsTab(bot, st, gw);
+  return renderChatTab(bot, st, gw);
+}
+
+/* ------------------------------------------------------------------ 对话 */
+function renderChatTab(bot, st, gw) {
+  if (bot.demo) {
+    return `<div class="chat-shell">
+      <aside class="panel session-rail">
+        <div class="panel-head"><h3>会话</h3><span class="ph-sub">0</span><span class="ph-right"><span class="status-pill unbound"><i class="dot muted"></i>未接入</span></span></div>
+        <div class="session-list"><div class="session-empty">没有会话<br><span style="font-size:10px">未绑定 QQ，不会产生单独的消息作用域</span></div></div>
+        <div class="session-foot">session_id 按 bot 隔离；未接入时为空，不借用其他 bot 的会话。</div>
+      </aside>
+      <section class="panel chat-panel">
+        <div class="chat-top"><div class="chat-title"><div class="chat-name">未接入机器人 <span class="tiny">演示</span></div><div class="chat-sub">绑定 QQ 后才会出现群/私聊会话</div></div></div>
+        <div class="messages">
+          <div class="demo-note">未接入 · 无消息</div>
+          <div style="margin:auto;text-align:center;color:var(--ink-3);font-size:11.5px;line-height:1.8">
+            ${ico('i-bot')}<br>这个 bot 还没有账号与会话。<br>它不会出现在在线列表，也不会抢其他 bot 的群。
+            <div style="margin-top:10px"><button class="btn sm primary" data-tab="ops">${ico('i-ops')}去运维接入</button></div>
+          </div>
+        </div>
+        <div class="composer"><textarea disabled placeholder="未接入，无法发送"></textarea><button class="btn primary" disabled>发送</button></div>
+        <div class="composer-hint"><span>所有写操作只作用于 ${esc(bot.name)}</span></div>
+      </section>
+      <aside class="panel bot-rail">${renderBotRail(bot, st, gw)}</aside>
+    </div>`;
+  }
+
+  const disabledReason = S.state === 'offline' ? '离线，无法发送' : S.state === 'error' ? '状态未知，发送已暂停' : '';
+  const disabled = !!disabledReason;
+  return `<div class="narrow-context">
+      <span>${esc(bot.name)}</span><span class="sep">·</span><span>${bot.shift ? esc(bot.shift.name + ' ' + bot.shift.label) : '无班次'}</span><span class="sep">·</span><span>今日 <b>${bot.today_messages}</b></span><span class="sep">·</span><span>5m 错误 <b>${bot.errors_5m}</b></span><span class="sep">·</span><span>${esc(bot.groups)} 群</span>
+    </div>
+    <div class="chat-shell">
+      <aside class="panel session-rail">
+        <div class="panel-head"><h3>会话</h3><span class="ph-sub">1</span><span class="ph-right"><button class="icon-btn" style="width:24px;height:24px" data-action="session-list" title="会话列表" aria-label="会话列表">${ico('i-more')}</button></span></div>
+        <div class="session-list">
+          <button class="session-row on" data-action="session-current">
+            <span class="session-ico">${ico('i-users')}</span>
+            <span class="session-main"><span class="session-name">984074316 <span class="tag">群</span></span><span class="session-preview">小粉 出来说两句</span></span>
+            <span class="session-time">00:47</span>
+          </button>
+        </div>
+        <div class="session-foot">只显示 <b>${esc(bot.name)}</b> 的会话<br>session_id：qq:group:984074316<br>切换 bot 不会串提示词与记忆。</div>
+      </aside>
+
+      <section class="panel chat-panel">
+        <div class="chat-top">
+          <div class="chat-title"><div class="chat-name">代码百世书｜DSH·Codex·Claude·AI·前端·Python·Rust <span class="tiny">群 984074316</span></div><div class="chat-sub">qq:group:984074316 · 本 bot 今日 43 条 · 最后消息 00:47</div></div>
+          <button class="btn sm" data-action="session-settings">${ico('i-ops')}会话设置</button>
+        </div>
+        <div class="messages" id="messages">
+          <div class="demo-note">界面演示文案 · 不引用生产聊天记录</div>
+          ${messageHTML('them', '阿明', '00:42', '小粉 出来说两句')}
+          ${messageHTML('me', '小粉 · 夜班', '00:42', '我在。夜班到 06:00，先说什么事？')}
+          ${messageHTML('them', '阿明', '00:43', '明天早上有人值班吗')}
+          ${messageHTML('me', '小粉 · 夜班', '00:43', '06:00 小早接。要留话我可以写进交接。')}
+          ${messageHTML('them', '阿岚', '00:46', '帮我看下昨天那个报错')}
+          ${messageHTML('me', '小粉 · 夜班', '00:47', '贴一下报错最后 10 行，我按顺序排。')}
+        </div>
+        <div class="composer">
+          <textarea id="chatInput" rows="1" placeholder="${esc(disabledReason || '发消息给当前会话，Enter 发送 / Shift+Enter 换行')}" ${disabled ? 'disabled' : ''}></textarea>
+          <button class="btn primary" data-action="send" ${disabled ? 'disabled' : ''}>${ico('i-send')}<span>发送</span></button>
+        </div>
+        <div class="composer-hint"><span class="model-pill">${esc(bot.model)}</span><span>本会话只作用于 ${esc(bot.name)}</span><span style="margin-left:auto">${disabled ? esc(disabledReason) : 'Enter 发送 · Shift+Enter 换行'}</span></div>
+      </section>
+
+      <aside class="panel bot-rail">${renderBotRail(bot, st, gw)}</aside>
+    </div>`;
+}
+
+function messageHTML(side, who, time, text) {
+  return `<div class="msg ${side}">
+    <div class="msg-who">${side === 'me' ? `<span class="role-badge">BOT</span>` : ''}${esc(who)}</div>
+    <div class="bubble">${esc(text)}</div>
+    <div class="msg-time">${esc(time)}</div>
+  </div>`;
+}
+
+function renderBotRail(bot, st, gw) {
+  return `<div class="rail-card">
+      <h4>${ico('i-shield')}本 bot 概况</h4>
+      <div class="kv-row"><span>在线</span><b class="${st.cls === 'ok' ? 'ok' : st.cls === 'bad' ? 'warn' : ''}">${esc(st.label)}</b></div>
+      <div class="kv-row"><span>网关</span><b class="${gw.cls === 'ok' ? 'ok' : 'warn'}">${esc(gw.label)}${gw.key === 'ready' ? ' · 3000' : ''}</b></div>
+      <div class="kv-row"><span>群白名单</span><b>${esc(bot.groups)} 个</b></div>
+      <div class="kv-row"><span>今日消息</span><b>${bot.demo ? '—' : esc(bot.today_messages)}</b></div>
+      <div class="kv-row"><span>5m 错误</span><b class="${bot.errors_5m ? 'warn' : 'ok'}">${bot.demo ? '—' : esc(bot.errors_5m)}</b></div>
+      <div class="rail-divider"></div>
+      <div class="kv-row"><span>当前班次</span><b>${bot.shift ? esc(bot.shift.name + ' · ' + bot.shift.label) : '—'}</b></div>
+      <div class="kv-row"><span>最近换班</span><b>${bot.last_switch_at || '—'}</b></div>
+    </div>
+    <div class="rail-card">
+      <h4>${ico('i-lock')}作用域隔离</h4>
+      <div class="kv-row"><span>人设</span><b>${esc(bot.persona.roles)} 份</b></div>
+      <div class="kv-row"><span>人物事实</span><b>${esc(bot.memory.person_facts)} 条</b></div>
+      <div class="kv-row"><span>群事实</span><b>${esc(bot.memory.group_facts)} 条</b></div>
+      <div class="kv-row"><span>会话提示词</span><b>${esc(bot.prompt_sessions)} 个会话</b></div>
+    </div>
+    <div class="scope-lock"><b>只作用于 ${esc(bot.name)}</b><br>五页签和写操作都带 bot_id；不会读写其他 bot 的人设、记忆、班次或提示词。</div>`;
+}
+
+/* ------------------------------------------------------------------ 值班 */
+function renderShiftTab(bot) {
+  if (bot.demo) {
+    return `<div class="empty-state" style="min-height:320px"><div class="empty-card">
+      <div class="state-ico warn">${ico('i-shift')}</div>
+      <h2>未接入，没有班次</h2>
+      <p>未绑定 QQ 的 bot 不参与切班，也不会出现在值班公告里。<br>绑定后才会生成自己的 role_switch_state。</p>
+      <div class="state-actions"><button class="btn primary" data-tab="ops">${ico('i-ops')}去运维接入</button></div>
+      <div class="state-code">role_switch_state = 0 rows · bot_id = ${esc(bot.id)}</div>
+    </div></div>`;
+  }
+  const cur = bot.shift;
+  const roles = SNAPSHOT.roles.map((r) => `<div class="role-row ${r.id === cur.role_id ? 'on' : ''}">
+      <span class="role-time">${esc(r.start)}–${esc(r.end)}</span>
+      <span class="role-name">${esc(r.name)}${r.id === cur.role_id ? '<span class="role-now">当前</span>' : ''}</span>
+      <span class="role-label">${esc(r.label)}</span>
+      <span class="role-chars">${r.chars} 字 · ${esc(r.hash.slice(0, 8))}</span>
+    </div>`).join('');
+  const recent = SNAPSHOT.recent_switches.map((r) => `<div class="recent-item">
+      <span class="recent-time">${esc(r.day)} ${esc(r.at)}</span>
+      <span class="recent-main"><b>${esc(r.role)}</b><span>${r.trigger === 'schedule' ? '定时切班' : esc(r.trigger)} · ${r.groups} 个群 · ${r.errors.length ? esc(r.errors[0]) : '公告已读回'}</span></span>
+      <span class="recent-badge ${r.errors.length ? 'warn' : 'ok'}">${r.errors.length ? '有告警' : '完成'}</span>
+    </div>`).join('');
+  return `<div class="shift-grid">
+    <section class="shift-hero">
+      <div class="shift-kicker"><i class="dot"></i>当前班次 · 缓存于 ${esc(SNAPSHOT.captured_hm)}</div>
+      <div class="shift-current">
+        <div class="big">${esc(cur.name)}</div>
+        <div class="shift-label">${esc(cur.label)}</div>
+        <div class="shift-hours">${esc(cur.start)}–${esc(cur.end)}<small>下一班 ${esc(cur.next)}</small></div>
+      </div>
+      <div class="shift-track" aria-label="24 小时班次">
+        <div class="shift-seg s4 ${cur.role_id === 'xiaofen' ? 'on' : ''}" style="width:25%">小粉 00–06</div>
+        <div class="shift-seg s1 ${cur.role_id === 'xiaozao' ? 'on' : ''}" style="width:25%">小早 06–12</div>
+        <div class="shift-seg s2 ${cur.role_id === 'xiaolv' ? 'on' : ''}" style="width:25%">小绿 12–18</div>
+        <div class="shift-seg s3 ${cur.role_id === 'xiaomeng' ? 'on' : ''}" style="width:25%">小梦 18–24</div>
+      </div>
+      <div class="shift-scale"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+      <div class="shift-facts">
+        <div class="shift-fact"><span>最近切换</span><b>00:00:33</b></div>
+        <div class="shift-fact"><span>公告回读</span><b class="ok">已确认</b></div>
+        <div class="shift-fact"><span>当前群名片</span><b>小粉</b></div>
+      </div>
+      <div class="shift-notice">
+        <div class="sn-head">${ico('i-chat')}<b>当前群公告（只读）</b><span class="sn-meta">gateway 回读 OK</span></div>
+        <pre>【当前班次】小粉 · 夜班 00:00–06:00
+职责：夜里陪聊、接住情绪，记住你说过的事。
+下一班：小早 06:00 接班。</pre>
+      </div>
+      <div style="display:flex;gap:7px;align-items:center;margin-top:auto;flex-wrap:wrap">
+        <button class="btn sm" data-action="shift-refresh">${ico('i-refresh')}刷新班次</button>
+        <button class="btn sm" data-action="shift-history">${ico('i-clock')}切班记录</button>
+        <span class="hint" style="margin-left:auto">数据源 /api/roles/state · 仅本 bot</span>
+      </div>
+    </section>
+    <section class="shift-panel">
+      <div class="panel-head"><h3>四班名单</h3><span class="ph-sub">时间 · 职责 · 人设字数</span><span class="ph-right"><span class="badge">${SNAPSHOT.roles.length} 班</span></span></div>
+      <div class="role-list">${roles}</div>
+      <div class="panel-head" style="border-top:1px solid var(--line)"><h3>最近换班</h3><span class="ph-sub">role.switch</span></div>
+      <div class="recent-list">${recent}</div>
+      <div class="shift-panel-foot">每日 00:00 / 06:00 / 12:00 / 18:00 自动切班 · 只显示本 bot 的最近 2 条记录</div>
+    </section>
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ 记忆 */
+function renderMemoryTab(bot) {
+  const m = bot.memory;
+  const empty = bot.demo;
+  const rows = empty
+    ? `<div class="memory-empty">未接入，暂无人物事实与群事实。</div>`
+    : `<div class="memory-row"><i class="memory-dot"></i><div class="memory-main"><b>人物 2472…814</b><span>4 条事实 · 最近命中 00:47 · 档案 3 人</span></div><span class="memory-tag">姓名 / 职业 / 宠物 / 项目</span></div>
+       <div class="memory-row"><i class="memory-dot pink"></i><div class="memory-main"><b>群 984074316</b><span>1 条群事实 · 班次相关 · 最近命中 00:50</span></div><span class="memory-tag">班次</span></div>
+       <div class="memory-row"><i class="memory-dot green"></i><div class="memory-main"><b>会话摘要</b><span>0 条 · interaction_summaries 当前为空</span></div><span class="memory-tag">session</span></div>
+       <div class="memory-row"><i class="memory-dot"></i><div class="memory-main"><b>删除墓碑</b><span>0 条 · deleted_facts 当前为空</span></div><span class="memory-tag">tombstone</span></div>`;
+  const runs = empty
+    ? `<div class="memory-empty">未接入，没有抽取记录。</div>`
+    : SNAPSHOT.memory_runs.map((r) => `<div class="memory-run"><span class="run-time">${esc(r.at)}</span><span class="run-role">${esc(r.role)}</span><span class="run-status">${esc(r.status)}</span><span class="run-facts">+${r.facts} facts</span></div>`).join('');
+  return `<div class="stat-grid">
+      <div class="stat-card"><span>${ico('i-persona')}人物事实</span><b>${m.person_facts}<small>条</small></b></div>
+      <div class="stat-card"><span>${ico('i-users')}群事实</span><b>${m.group_facts}<small>条</small></b></div>
+      <div class="stat-card"><span>${ico('i-memory')}抽取记录</span><b>${m.extract_runs}<small>次</small></b></div>
+      <div class="stat-card"><span>${ico('i-shield')}人物档案</span><b>${m.profiles}<small>人</small></b></div>
+    </div>
+    <div class="memory-grid">
+      <section class="panel">
+        <div class="panel-head"><h3>记忆分区</h3><span class="ph-sub">按 bot_id 隔离</span><span class="ph-right"><span class="badge">只读</span></span></div>
+        <div class="memory-list">${rows}</div>
+        <div style="padding:8px 12px;border-top:1px solid var(--line);color:var(--ink-3);font-size:9px;line-height:1.55">事实正文不在评审稿中展示，避免把生产隐私复制到截图；正式页面按 (bot_id, role_id/person_id) 读取。</div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h3>最近抽取</h3><span class="ph-sub">memory_extract_runs · 最近 5 条</span></div>
+        <div class="memory-list">${runs}</div>
+        <div style="padding:8px 12px;border-top:1px solid var(--line);color:var(--ink-3);font-size:9px">快照：15 条抽取记录，全部 status=ok；本页只展示元数据。</div>
+      </section>
+    </div>`;
+}
+
+/* ------------------------------------------------------------------ 人设 */
+const PERSONA_META = {
+  xiaozao: { line: '占星师 · 塔罗 / 星盘 · 先问出生时间', tone: '#fcd34d' },
+  xiaolv: { line: '江湖算命 · 八字 / 流年 · 半文半白', tone: '#6ee7b7' },
+  xiaomeng: { line: '赛博女友 · 深夜电台 · 18:00–24:00', tone: '#93c5fd' },
+  xiaofen: { line: '赛博女友 · 深夜电台 · 00:00–06:00', tone: '#f9a8d4' }
+};
+
+function renderPersonaTab(bot) {
+  if (bot.demo) {
+    return `<div class="empty-state" style="min-height:300px"><div class="empty-card">
+      <div class="state-ico violet">${ico('i-persona')}</div>
+      <h2>未接入，暂无独立人设</h2>
+      <p>绑定 QQ 后，这个 bot 会拥有自己的 4 份班次人设。<br>未接入时不会读取或覆盖其他 bot 的人设。</p>
+      <div class="state-actions"><button class="btn primary" data-tab="ops">${ico('i-ops')}去运维接入</button></div>
+      <div class="state-code">personas = 0 rows · bot_id = ${esc(bot.id)}</div>
+    </div></div>`;
+  }
+  const cards = SNAPSHOT.roles.map((r) => {
+    const meta = PERSONA_META[r.id];
+    const current = bot.shift && bot.shift.role_id === r.id;
+    return `<article class="persona-card ${current ? 'current' : ''}">
+      <div class="persona-head"><span class="persona-name">${esc(r.name)}</span><span class="persona-badge">${esc(r.label)} ${esc(r.start)}–${esc(r.end)}</span>${current ? '<span class="status-pill" style="margin-left:auto;color:#f9a8d4;border-color:rgba(244,114,182,.25);background:rgba(244,114,182,.07)"><i class="dot" style="background:#f472b6"></i>当前</span>' : ''}</div>
+      <div class="p-meta"><span>${esc(r.chars)} 字</span><span>sha16 ${esc(r.hash)}</span><span>已同步</span></div>
+      <div class="persona-preview" style="color:${meta.tone}">${esc(meta.line)}<br><span style="color:var(--ink-3)">人设正文按 bot_id + role_id 读取；评审稿不复制生产全文。</span></div>
+      <div class="persona-foot"><span style="font-size:9px;color:var(--ink-3)">${ico('i-lock')} 只作用于 ${esc(bot.name)}</span><button class="btn sm" data-action="persona-view" data-role="${esc(r.id)}">查看</button></div>
+    </article>`;
+  }).join('');
+  return `<div class="scope-banner" style="border-color:rgba(16,132,254,.22);background:rgba(16,132,254,.055);color:#b9dcff">${ico('i-lock')}<div><b>按 bot 隔离：</b>保存人设只写 <span class="mono">${esc(bot.id)}</span>；切到小粉（演示）看不到这里的 4 份文本。</div><span class="badge" style="margin-left:auto">4 份</span></div>
+    <div class="persona-grid">${cards}</div>`;
+}
+
+/* ------------------------------------------------------------------ 运维 */
+function renderOpsTab(bot, st, gw) {
+  const inst = SNAPSHOT.instance;
+  const real = SNAPSHOT.bots.find((b) => !b.demo);
+  const demo = SNAPSHOT.bots.find((b) => b.demo);
+  const deployLine = inst.deployments.map((d) => `<span><i class="dot ${d.state === '当前' ? 'ok' : 'muted'}"></i><b style="color:var(--ink-2);font-weight:500">${esc(d.tag)}</b> <span style="color:var(--ink-3)">· ${esc(d.at)} · ${esc(d.state)}</span></span>`).join('');
+  const realCard = renderBotOpsCard(real, statusOf(real), gatewayOf(real));
+  const demoCard = renderBotOpsCard(demo, statusOf(demo), gatewayOf(demo));
+  return `<div class="ops-section" data-ops-scope="instance">
+      <div class="ops-section-head"><h2>${ico('i-ops')}实例级 <span class="ops-kicker">一套</span></h2><span class="ops-desc">版本 / tag / 发版 / 回滚 / 备份 / 端口 / 部署历史 · 不与 bot 字段混排</span><span class="ops-right"><span class="readonly-note">${ico('i-lock')}生产只读</span></span></div>
+      <div class="ops-instance">
+        <div class="instance-grid">
+          <div class="instance-cell"><span>当前版本</span><b>v${esc(inst.version)}</b><small>${esc(inst.tag)}</small></div>
+          <div class="instance-cell"><span>回滚点</span><b class="mono">${esc(inst.commit)}</b><small>${esc(inst.tag)} · annotated</small></div>
+          <div class="instance-cell"><span>端口</span><b class="mono">8787 / 3000 / 3001</b><small>控制面 · OneBot · WS</small></div>
+          <div class="instance-cell"><span>最近生产备份</span><b class="mono">${esc(inst.backup.name)}</b><small>${esc(inst.backup.at)} · ${esc(inst.backup.size)}</small></div>
+        </div>
+        <div class="instance-actions">
+          <button class="btn sm" disabled title="生产只读：发版需在 staging 执行">${ico('i-play')}发版</button>
+          <button class="btn sm" disabled title="生产只读：回滚需阿构执行、阿验验证">${ico('i-refresh')}回滚</button>
+          <button class="btn sm" disabled title="生产只读：备份由计划任务执行">${ico('i-shield')}备份</button>
+          <button class="btn sm quiet" data-action="ops-history">${ico('i-clock')}部署历史</button>
+          <span class="readonly-note" style="margin-left:auto">${ico('i-info')}危险操作不在此页执行；确认词不预填</span>
+        </div>
+        <div class="deploy-line" style="display:flex;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:9px;padding-top:8px;font-size:9.5px;color:var(--ink-3)">${deployLine}</div>
+      </div>
+    </div>
+    <div class="ops-section">
+      <div class="ops-section-head"><h2>${ico('i-bot')}机器人级 <span class="ops-kicker">每个 bot 一套</span></h2><span class="ops-desc">网关 / 账号 / 群白名单 / 模型 / 会话提示词 / 驱动进程</span><span class="ops-right"><span class="badge">${SNAPSHOT.bots.length} 个 bot</span></span></div>
+      <div class="bot-cards">${realCard}${demoCard}</div>
+    </div>`;
+}
+
+function renderBotOpsCard(bot, st, gw) {
+  const demo = bot.demo;
+  const groups = demo ? `<span class="muted">0 个 · 未接入</span>` : bot.group_ids.map((g) => `<span class="group-tag">${ico('i-users')}${esc(g)}</span>`).join('') + `<div style="font-size:9px;color:var(--ink-3);margin-top:2px">${esc(bot.group_name)}</div>`;
+  const gatewayVal = demo ? `<span class="muted">未接入</span>` : gw.key === 'ready' ? `<span style="color:var(--ok-2)">ready</span> · ${SNAPSHOT.instance.gateway.driver} ${SNAPSHOT.instance.gateway.driver_version} · 3000/3001` : gw.key === 'unknown' ? `<span style="color:var(--warn-2)">状态未知</span>` : `<span style="color:var(--bad-2)">已断开</span>`;
+  const actions = demo
+    ? `<button class="btn sm primary" data-action="bind" data-bot="${esc(bot.id)}">${ico('i-qq')}绑定 QQ</button><button class="btn sm quiet" data-action="bind-help">接入说明</button><span class="hint">未接入，不参与切班/公告</span>`
+    : `<button class="btn sm" data-action="gateway-log">${ico('i-chat')}网关日志</button><button class="btn sm" data-action="session-settings">${ico('i-ops')}会话提示词</button><span class="hint">${bot.prompt_sessions} 个会话提示词</span>`;
+  return `<article class="bot-card ${demo ? 'unbound' : ''}" data-ops-scope="bot" data-bot-id="${esc(bot.id)}">
+    <div class="bot-card-head">
+      <span class="bot-avatar ${demo ? 'grey' : ''}">${ico('i-qq')}<i class="presence ${st.dot}"></i></span>
+      <div class="bot-card-title"><b>${esc(bot.name)}${demo ? '<span class="mini" style="font-size:8.5px;color:#c4b5fd;border:1px solid rgba(167,139,250,.28);border-radius:3px;padding:0 3px">演示</span>' : ''}</b><span>${esc(bot.id)}</span></div>
+      ${pill(st)}
+    </div>
+    <div class="bot-card-body">
+      <div class="bot-field"><span class="bf-key">网关</span><span class="bf-val">${gatewayVal}</span></div>
+      <div class="bot-field"><span class="bf-key">QQ 账号</span><span class="bf-val mono">${bot.account ? esc(bot.account) : '<span class="muted">未绑定</span>'}</span></div>
+      <div class="bot-field"><span class="bf-key">群白名单</span><span class="bf-val">${groups}</span></div>
+      <div class="bot-field"><span class="bf-key">模型</span><span class="bf-val">${esc(bot.model)} <span class="muted">· ${esc(bot.provider)}</span></span></div>
+      <div class="bot-field"><span class="bf-key">会话提示词</span><span class="bf-val">${bot.prompt_sessions} 个会话 <span class="muted">· 按 (bot_id, session_id)</span></span></div>
+      <div class="bot-field"><span class="bf-key">驱动进程</span><span class="bf-val">${esc(bot.driver)}</span></div>
+    </div>
+    <div class="bot-card-foot">${actions}</div>
+  </article>`;
+}
+
+/* --------------------------------------------------------------------------
+   弹层：选择器 / 批量 / 行操作确认 / 接入 / 人设 / 标注
+   -------------------------------------------------------------------------- */
+function openOverlay(kind) {
+  S.lastFocus = document.activeElement;
+  S.overlay = kind;
+  renderOverlay();
+}
+function closeOverlay() {
+  S.overlay = null;
+  clearInterval(S.tokenTimer);
+  S.tokenTimer = null;
+  const overlay = $('#overlay');
+  const host = $('#overlayHost');
+  if (overlay) overlay.hidden = true;
+  if (host) host.innerHTML = '';
+  setDataset();
+  if (S.lastFocus && typeof S.lastFocus.focus === 'function') {
+    try { S.lastFocus.focus(); } catch (e) { /* 忽略 */ }
+  }
+}
+
+function renderOverlay() {
+  const overlay = $('#overlay');
+  const host = $('#overlayHost');
+  if (!overlay || !host) return;
+  if (!S.overlay) { overlay.hidden = true; host.innerHTML = ''; return; }
+  overlay.hidden = false;
+  let html = '';
+  if (S.overlay === 'picker') html = pickerHTML();
+  else if (S.overlay === 'bulk') html = bulkHTML();
+  else if (S.overlay === 'confirm') html = confirmHTML();
+  else if (S.overlay === 'bind') html = bindHTML();
+  else if (S.overlay === 'persona') html = personaDialogHTML();
+  else if (S.overlay === 'annotations') html = annotationsHTML();
+  host.innerHTML = html;
+  setDataset();
+
+  if (S.overlay === 'picker') {
+    const input = $('#pickerSearch');
+    if (input) {
+      input.value = S.pickerFilter || '';
+      filterPicker(input.value);
+      setTimeout(() => input.focus(), 30);
+    }
+  } else if (S.overlay === 'bulk' && S.bulk && S.bulk.step === 'preview') {
+    startTokenTimer();
+  }
+}
+
+/* ------------------------------------------------------------------ picker */
+function pickerHTML() {
+  const loading = S.state === 'loading';
+  const empty = S.state === 'empty';
+  const denied = S.state === 'denied';
+  let rows = '';
+  if (loading) {
+    rows = `<div class="picker-empty"><div class="sk sk-line" style="width:220px;margin:0 auto 9px"></div><div class="sk sk-line" style="width:150px;margin:0 auto"></div></div>`;
+  } else {
+    const allActive = S.view === 'all';
+    rows += `<button class="picker-row ${allActive ? 'active' : ''}" data-picker-row="all" data-search="全部 all 矩阵 总览">
+      <span class="p-ico">${ico('i-grid')}</span>
+      <span class="p-main"><span class="p-name">全部机器人 <span class="mini" style="color:#a9cdef;border-color:rgba(16,132,254,.25)">矩阵</span></span><span class="p-meta">跨 bot 总览 · 批量启停/切班/公告</span></span>
+      <span class="p-side"><span class="status-pill" style="color:#a9cdef"><i class="dot ok"></i>${SNAPSHOT.bots.length} 个</span><span style="font-size:9px;color:var(--ink-3)">按需要处理排序</span></span>
+      <span class="p-check ${allActive ? 'on' : ''}">${allActive ? ico('i-check') : ''}</span>
+    </button>`;
+    if (!empty && !denied) {
+      rows += `<div class="picker-sep"></div>`;
+      SNAPSHOT.bots.forEach((bot) => {
+        const st = statusOf(bot);
+        const active = S.view === 'single' && S.bot === bot.id;
+        const sub = bot.demo
+          ? '未绑定 QQ · 不参与值班/公告'
+          : `QQ ${bot.account} · ${bot.groups} 群 · ${bot.shift ? bot.shift.name + bot.shift.label : '无班次'}`;
+        rows += `<button class="picker-row ${active ? 'active' : ''}" data-picker-row="${esc(bot.id)}" data-search="${esc((bot.name + ' ' + (bot.account || '') + ' ' + bot.id).toLowerCase())}">
+          <span class="p-ico ${bot.demo ? 'grey' : ''}">${ico('i-qq')}</span>
+          <span class="p-main"><span class="p-name">${esc(bot.name)}${bot.demo ? '<span class="mini">演示 · 未接入</span>' : ''}</span><span class="p-meta"><span class="mono">${esc(bot.id)}</span><span>${esc(sub)}</span></span></span>
+          <span class="p-side">${pill(st)}<span style="font-size:9px;color:var(--ink-3)">${bot.shift ? esc(bot.shift.start + '–' + bot.shift.end) : '—'}</span></span>
+          <span class="p-check ${active ? 'on' : ''}">${active ? ico('i-check') : ''}</span>
+        </button>`;
+      });
+    }
+  }
+  return `<div class="modal-wrap"><section class="modal picker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="modal-head">
+      <div><h2 id="pickerTitle">${ico('i-search')}切换机器人</h2><div class="m-sub">选择后五页签全部跟随；选择写入 URL <span class="mono">?bot=</span> 与本地，刷新保持。</div></div>
+      <button class="icon-btn close-x" data-action="close-overlay" aria-label="关闭">${ico('i-close')}</button>
+    </div>
+    <div class="modal-body">
+      <div class="picker-search">${ico('i-search')}<input id="pickerSearch" type="search" placeholder="搜索名称 / QQ 账号 / bot_id" autocomplete="off" aria-label="搜索机器人"></div>
+      <div class="picker-list" id="pickerList">${rows}</div>
+      <div class="picker-empty" id="pickerEmpty" hidden>没有匹配的机器人</div>
+      <div class="picker-foot"><span class="keys"><kbd>↑</kbd><kbd>↓</kbd> 移动</span><span class="keys"><kbd>Enter</kbd> 进入</span><span class="keys"><kbd>Esc</kbd> 关闭</span><span class="spacer"></span><span>${S.state === 'loading' ? '读取中…' : S.state === 'empty' ? '0 个机器人' : S.state === 'denied' ? '管理面受限' : '选择只影响作用域，不改数据'}</span></div>
+    </div>
+  </section></div>`;
+}
+
+function filterPicker(value) {
+  S.pickerFilter = value || '';
+  const needle = S.pickerFilter.trim().toLowerCase();
+  let visible = 0;
+  $$('.picker-row').forEach((row) => {
+    const hay = row.dataset.search || '';
+    const show = !needle || hay.indexOf(needle) >= 0;
+    row.hidden = !show;
+    if (show) visible += 1;
+  });
+  const empty = $('#pickerEmpty');
+  if (empty) empty.hidden = visible > 0;
+}
+
+/* ------------------------------------------------------------------- bulk */
+function openBulk(opts) {
+  opts = opts || {};
+  if (S.state !== 'normal') { showToast('当前状态不允许批量写操作', 'bad'); return; }
+  if (S.state === 'empty' || S.state === 'denied') { showToast('当前没有可操作的机器人'); return; }
+  let selected = [];
+  if (Array.isArray(opts.selected)) selected = opts.selected.filter((id) => botById(id));
+  else if (opts.selected === 'both' || opts.sel === 'both' || opts.sel === 'all') selected = SNAPSHOT.bots.map((b) => b.id);
+  else selected = Array.from(S.selected);
+  S.bulk = {
+    step: opts.step === 'preview' ? 'preview' : 'select',
+    action: opts.action && ACTION_DEFS[opts.action] ? opts.action : 'start',
+    selected: new Set(selected),
+    role: opts.role || 'xiaozao',
+    text: opts.text || '',
+    typed: '',
+    token: '',
+    expires: 0,
+    result: null,
+    error: ''
+  };
+  if (S.bulk.step === 'preview') issueBulkToken();
+  openOverlay('bulk');
+}
+
+function issueBulkToken() {
+  const bytes = new Uint8Array(8);
+  if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  S.bulk.token = Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+  S.bulk.expires = Date.now() + 5 * 60 * 1000;
+  S.bulk.typed = '';
+  S.bulk.error = '';
+}
+
+function bulkWord() {
+  if (!S.bulk) return '';
+  return ACTION_DEFS[S.bulk.action].word + ' ' + S.bulk.selected.size;
+}
+
+function bulkStats() {
+  const selected = Array.from(S.bulk.selected).map(botById).filter(Boolean);
+  const affected = selected.filter((b) => !b.demo);
+  const skipped = selected.filter((b) => b.demo);
+  const groups = affected.reduce((sum, b) => sum + (b.groups || 0), 0);
+  return { selected, affected, skipped, groups };
+}
+
+function remainingText() {
+  const ms = Math.max(0, (S.bulk.expires || 0) - Date.now());
+  const s = Math.ceil(ms / 1000);
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
+function startTokenTimer() {
+  clearInterval(S.tokenTimer);
+  S.tokenTimer = setInterval(() => {
+    if (!S.bulk || S.bulk.step !== 'preview') { clearInterval(S.tokenTimer); S.tokenTimer = null; return; }
+    const el = $('#bulkTokenCount');
+    if (el) el.textContent = remainingText();
+    if (Date.now() >= S.bulk.expires) {
+      clearInterval(S.tokenTimer);
+      S.tokenTimer = null;
+      const btn = $('#bulkExec');
+      if (btn) btn.disabled = true;
+      const err = $('#bulkError');
+      if (err) err.textContent = '预览 token 已过期，请返回上一步重新预览。';
+    }
+  }, 1000);
+}
+
+function stepsHTML(step) {
+  const order = ['select', 'preview', 'result'];
+  const idx = order.indexOf(step);
+  const labels = ['选择范围', '预览确认', '执行结果'];
+  return `<div class="steps" aria-label="批量操作步骤">${labels.map((label, i) => `
+    <span class="step ${i === idx ? 'on' : i < idx ? 'done' : ''}"><span class="num">${i < idx ? '✓' : i + 1}</span>${label}</span>
+    ${i < labels.length - 1 ? '<span class="step-line"></span>' : ''}`).join('')}</div>`;
+}
+
+function actionGridHTML() {
+  return `<div class="action-grid" role="group" aria-label="批量动作">
+    ${Object.keys(ACTION_DEFS).map((key) => {
+      const a = ACTION_DEFS[key];
+      return `<button class="action-card ${S.bulk.action === key ? 'on' : ''} ${a.danger ? 'danger' : ''}" data-bulk-action="${key}" aria-pressed="${S.bulk.action === key}"><b>${ico(a.icon)}${a.label}</b><span>${a.note}</span></button>`;
+    }).join('')}
+  </div>`;
+}
+
+function bulkHTML() {
+  if (!S.bulk) return '';
+  const b = S.bulk;
+  const stats = bulkStats();
+  const disabledNext = b.selected.size === 0;
+  let body = '';
+  let foot = '';
+
+  if (b.step === 'select') {
+    body = `<div class="sim-note">${ico('i-info')}<div>默认全不选。未接入 bot 可以被勾选，但执行时会跳过并逐项说明；预览阶段不改任何状态。</div></div>
+      ${stepsHTML('select')}
+      ${actionGridHTML()}
+      <div class="bulk-list">
+        ${SNAPSHOT.bots.map((bot) => {
+          const st = statusOf(bot);
+          const checked = b.selected.has(bot.id);
+          return `<label class="bulk-row ${bot.demo ? 'unbound' : ''}">
+            <input type="checkbox" data-bulk-toggle="${esc(bot.id)}" ${checked ? 'checked' : ''} aria-label="选择 ${esc(bot.name)}">
+            <span class="bot-avatar ${bot.demo ? 'grey' : ''}" style="width:28px;height:28px;border-radius:8px">${ico('i-qq')}</span>
+            <span class="b-main"><span class="b-name">${esc(bot.name)}${bot.demo ? '<span class="mini">演示 · 未接入</span>' : ''}</span><span class="b-sub">${bot.demo ? '无 self_id / 无群 / 不参与执行' : 'QQ ' + esc(bot.account) + ' · ' + bot.groups + ' 群 · ' + esc(bot.shift ? bot.shift.name + bot.shift.label : '无班次')}</span></span>
+            ${bot.demo ? '<span class="skip-note">执行时跳过</span>' : ''}
+            ${pill(st)}
+          </label>`;
+        }).join('')}
+      </div>
+      <div class="selection-meta"><span>已选 <b id="bulkSelectedCount">${b.selected.size}</b> / ${SNAPSHOT.bots.length}</span><span>·</span><span id="bulkSelectedHint">${b.selected.size ? '下一步显示影响面与确认词' : '先选择机器人'}</span></div>`;
+    foot = `<span class="m-note">只允许 <b>启停 / 切班 / 公告</b>；没有删除、合并或改绑。</span><button class="btn" data-action="close-overlay">取消</button><button class="btn primary" id="bulkNext" data-action="bulk-next" ${disabledNext ? 'disabled' : ''}>预览影响面 ${ico('i-arrow')}</button>`;
+  } else if (b.step === 'preview') {
+    const a = ACTION_DEFS[b.action];
+    const shiftOptions = SNAPSHOT.roles.map((r) => `<button class="shift-option ${b.role === r.id ? 'on' : ''}" data-bulk-role="${r.id}"><b>${esc(r.name)} · ${esc(r.label)}</b><span>${esc(r.start)}–${esc(r.end)}</span></button>`).join('');
+    body = `<div class="sim-note">${ico('i-lock')}<div>这是静态原型。下方执行只演示流程与逐 bot 结果，不会调用 <span class="mono">/api/fleet/bulk/execute</span>，不会写入生产。</div></div>
+      ${stepsHTML('preview')}
+      <div class="preview-box">
+        <h3>${ico('i-alert')}影响面预览</h3>
+        <div class="impact-grid">
+          <div class="impact"><span>影响 bot</span><b data-impact="bots">${stats.affected.length}<small>个</small></b></div>
+          <div class="impact"><span>影响群</span><b data-impact="groups">${stats.groups}<small>个</small></b></div>
+          <div class="impact"><span>跳过 · 未接入</span><b data-impact="skipped">${stats.skipped.length}<small>个</small></b></div>
+        </div>
+        <div class="preview-list">
+          <div class="ok-line">将${a.label}：${stats.affected.length ? stats.affected.map((x) => esc(x.name)).join('、') : '无'}</div>
+          ${stats.skipped.length ? `<div class="warn-line">跳过：${stats.skipped.map((x) => esc(x.name) + '（未接入，不发任何请求）').join('、')}</div>` : ''}
+          <div>${a.danger ? '危险操作：执行前需要确认词；确认词不会预填。' : '执行后逐 bot 显示结果，失败项可单独重试，不整体回滚已成功项。'}</div>
+        </div>
+      </div>
+      ${b.action === 'shift' ? `<div class="field-label">目标班次 <span class="hint">只改选中的已接入 bot</span></div><div class="shift-options">${shiftOptions}</div>` : ''}
+      ${b.action === 'announce' ? `<div class="field-label">公告正文 <span class="req">必填</span><span class="hint">仅发送到已接入 bot 的白名单群</span></div><textarea class="text-input" id="bulkAnnounceText" rows="3" style="height:68px;padding:8px 10px;resize:vertical" placeholder="例如：今晚 22:00 群活动，记得来">${esc(b.text)}</textarea>` : ''}
+      <div class="field-label">确认词 <span class="req">必填</span><span class="hint">按已选数量生成 · 不会预填</span></div>
+      <input class="text-input ${b.error ? 'bad' : ''}" id="bulkConfirm" autocomplete="off" placeholder="输入 ${esc(bulkWord())}" aria-label="批量操作确认词" value="${esc(b.typed)}">
+      <div class="token-line">${ico('i-clock')}预览 token <span class="mono">${esc(b.token.slice(0, 12))}…</span> · 剩余 <span class="mono" id="bulkTokenCount">${remainingText()}</span> · 一次性</div>
+      <div class="confirm-error" id="bulkError">${esc(b.error || '')}</div>`;
+    foot = `<span class="m-note"><b>原型演示</b>：执行不会写入生产；正式接口需 preview_token + 确认词。</span><button class="btn" data-action="bulk-back">${ico('i-arrow')}返回</button><button class="btn danger" id="bulkExec" data-action="bulk-exec" ${b.typed === bulkWord() ? '' : 'disabled'}>执 行 ${esc(ACTION_DEFS[b.action].label)}</button>`;
+  } else {
+    const results = b.result || [];
+    body = `<div class="sim-note">${ico('i-shield')}<div>演示执行完成：以下只是原型结果，真实生产未收到任何请求。正式页面会在此显示逐 bot 进度、失败重试与审计事件。</div></div>
+      ${stepsHTML('result')}
+      <div class="execute-results">
+        ${results.map((r) => `<div class="exec-row"><span class="exec-ico ${r.ok ? 'ok' : 'skip'}">${ico(r.ok ? 'i-check' : 'i-info')}</span><span class="exec-main"><b>${esc(r.name)}</b><span>${esc(r.detail)}</span></span><span class="status-pill ${r.ok ? 'ok' : 'unbound'}">${r.ok ? '演示成功' : '已跳过'}</span></div>`).join('')}
+      </div>
+      <div class="exec-note">${results.length} 个选中项 · ${results.filter((r) => r.ok).length} 个演示成功 · ${results.filter((r) => !r.ok).length} 个跳过 · 2 条审计事件（正式实现）</div>`;
+    foot = `<span class="m-note">未写入生产，未发送群消息，未改班次。</span><button class="btn primary" data-action="close-overlay">完成</button>`;
+  }
+
+  return `<div class="modal-wrap"><section class="modal bulk" role="dialog" aria-modal="true" aria-labelledby="bulkTitle">
+    <div class="modal-head"><div><h2 id="bulkTitle">${ico('i-grid')}批量操作 <span class="badge" style="font-weight:400">${esc(ACTION_DEFS[b.action].label)}</span></h2><div class="m-sub">默认全不选 · 先预览影响 N 个 bot / M 个群 · 再输入确认词</div></div><button class="icon-btn close-x" data-action="close-overlay" aria-label="关闭">${ico('i-close')}</button></div>
+    <div class="modal-body">${body}</div>
+    <div class="modal-foot">${foot}</div>
+  </section></div>`;
+}
+
+function updateBulkValidation() {
+  if (!S.bulk || S.bulk.step !== 'preview') return;
+  const input = $('#bulkConfirm');
+  const btn = $('#bulkExec');
+  const err = $('#bulkError');
+  if (!input || !btn) return;
+  S.bulk.typed = input.value;
+  const word = bulkWord();
+  if (err) err.textContent = '';
+  input.classList.remove('bad');
+  let ok = S.bulk.typed === word && Date.now() < S.bulk.expires;
+  if (S.bulk.typed && S.bulk.typed !== word) {
+    input.classList.add('bad');
+    if (err) err.textContent = `确认词不一致：应为 ${word}`;
+    ok = false;
+  }
+  if (Date.now() >= S.bulk.expires) {
+    if (err) err.textContent = '预览 token 已过期，请返回上一步重新预览。';
+    ok = false;
+  }
+  btn.disabled = !ok;
+}
+
+function executeBulk() {
+  if (!S.bulk) return;
+  const stats = bulkStats();
+  if (S.bulk.typed !== bulkWord()) { updateBulkValidation(); return; }
+  if (Date.now() >= S.bulk.expires) { updateBulkValidation(); return; }
+  S.bulk.result = stats.selected.map((bot) => {
+    if (bot.demo) return { id: bot.id, name: bot.name, ok: false, detail: '未接入：无 self_id / 无网关，跳过且未发送任何请求。' };
+    if (S.bulk.action === 'stop') return { id: bot.id, name: bot.name, ok: true, detail: '演示：已停止网关与自动回复；正式接口会返回审计事件。' };
+    if (S.bulk.action === 'start') return { id: bot.id, name: bot.name, ok: true, detail: '演示：已请求启动网关；正式接口先检查端口/账号冲突。' };
+    if (S.bulk.action === 'shift') {
+      const role = SNAPSHOT.roles.find((r) => r.id === S.bulk.role) || SNAPSHOT.roles[0];
+      return { id: bot.id, name: bot.name, ok: true, detail: `演示：已切到 ${role.name} · ${role.label} ${role.start}–${role.end}。` };
+    }
+    return { id: bot.id, name: bot.name, ok: true, detail: '演示：公告已加入发送队列；正式接口会逐群回读。' };
+  });
+  S.bulk.step = 'result';
+  clearInterval(S.tokenTimer);
+  S.tokenTimer = null;
+  renderOverlay();
+}
+
+/* ----------------------------------------------------------------- 行操作 */
+function openConfirm(kind, botId) {
+  const bot = botById(botId) || activeBot();
+  if (!bot) return;
+  if (bot.demo && kind !== 'bind') { showToast('未接入的机器人不参与切班/公告/停用', 'bad'); return; }
+  S.dialog = { kind: kind, botId: bot.id, roleId: SNAPSHOT.roles[0].id, text: '', typed: '', error: '' };
+  openOverlay('confirm');
+}
+
+function confirmHTML() {
+  const d = S.dialog;
+  if (!d) return '';
+  const bot = botById(d.botId) || realBot();
+  const isStop = d.kind === 'stop';
+  const isShift = d.kind === 'shift';
+  const isAnnounce = d.kind === 'announce';
+  const title = isStop ? '停用机器人' : isShift ? '切换班次' : '发送公告';
+  const impact = isStop
+    ? `<div class="confirm-impact">${ico('i-alert')}<p>将停止 <b>${esc(bot.name)}</b> 的网关与自动回复，影响 <b>${bot.groups} 个群</b>。可再次启动，不删除数据；不会影响其他 bot。</p></div>`
+    : isShift
+      ? `<div class="confirm-impact warn">${ico('i-shift')}<p>只切换 <b>${esc(bot.name)}</b> 的班次，影响 <b>${bot.groups} 个群</b>的群名片与公告。其他 bot 的班次不变。</p></div>`
+      : `<div class="confirm-impact warn">${ico('i-megaphone')}<p>将向 <b>${esc(bot.name)}</b> 的 <b>${bot.groups} 个白名单群</b>发送 1 条公告；发送后不可撤回，需逐群回读。</p></div>`;
+  let fields = '';
+  if (isStop) {
+    fields = `<div class="field-label">确认词 <span class="req">必填</span><span class="hint">输入机器人名称，不会预填</span></div>
+      <input class="text-input" id="confirmName" autocomplete="off" placeholder="输入 ${esc(bot.name)}" aria-label="停用确认词">
+      <div class="confirm-error" id="confirmError"></div>`;
+  } else if (isShift) {
+    fields = `<div class="field-label">目标班次 <span class="hint">当前 ${esc(bot.shift ? bot.shift.name + ' · ' + bot.shift.label : '—')}</span></div>
+      <div class="shift-options">${SNAPSHOT.roles.map((r) => `<button class="shift-option ${d.roleId === r.id ? 'on' : ''}" data-confirm-role="${r.id}"><b>${esc(r.name)} · ${esc(r.label)}</b><span>${esc(r.start)}–${esc(r.end)}</span></button>`).join('')}</div>`;
+  } else {
+    fields = `<div class="field-label">公告正文 <span class="req">必填</span><span class="hint">${bot.groups} 个群 · 不可撤回</span></div>
+      <textarea class="text-input" id="announceText" rows="4" style="height:92px;padding:9px 10px;resize:vertical" placeholder="例如：今晚 22:00 群活动，记得来">${esc(d.text)}</textarea>
+      <div class="confirm-error" id="confirmError"></div>`;
+  }
+  const ok = isShift || (isStop ? d.typed === bot.name : d.text.trim().length > 0);
+  return `<div class="modal-wrap"><section class="modal confirm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-head"><div><h2 id="confirmTitle">${isStop ? ico('i-stop') : isShift ? ico('i-shift') : ico('i-megaphone')}${title} <span class="badge">${esc(bot.name)}</span></h2><div class="m-sub">逐项确认 · 只作用于当前 bot · ${isStop || isAnnounce ? '危险操作' : '可回退'}</div></div><button class="icon-btn close-x" data-action="close-overlay" aria-label="关闭">${ico('i-close')}</button></div>
+    <div class="modal-body">${impact}${fields}
+      <div class="sim-note" style="margin-top:12px;margin-bottom:0">${ico('i-lock')}<div>静态原型：确认只演示流程，不会停用、切班或发群公告。</div></div>
+    </div>
+    <div class="modal-foot"><span class="m-note">${isStop ? '需要输入机器人名称；确认词不预填。' : isShift ? '切班后当前页会刷新为新的班次。' : '发送前会再次校验群白名单与公告内容。'}</span><button class="btn" data-action="close-overlay">取消</button><button class="btn ${isStop ? 'danger' : 'primary'}" id="confirmExec" data-action="confirm-exec" ${ok ? '' : 'disabled'}>${isStop ? '确认停用' : isShift ? '确认切班' : '确认发送'}</button></div>
+  </section></div>`;
+}
+
+function updateConfirmValidation() {
+  if (!S.dialog) return;
+  const bot = botById(S.dialog.botId) || realBot();
+  const btn = $('#confirmExec');
+  if (!btn) return;
+  let ok = false;
+  if (S.dialog.kind === 'stop') {
+    const input = $('#confirmName');
+    if (!input) return;
+    S.dialog.typed = input.value;
+    ok = input.value === bot.name;
+    const err = $('#confirmError');
+    if (err) err.textContent = input.value && !ok ? `名称不一致：应为 ${bot.name}` : '';
+    input.classList.toggle('bad', !!input.value && !ok);
+  } else if (S.dialog.kind === 'announce') {
+    const ta = $('#announceText');
+    if (!ta) return;
+    S.dialog.text = ta.value;
+    ok = ta.value.trim().length > 0;
+  }
+  btn.disabled = !ok;
+}
+
+function executeConfirm() {
+  const d = S.dialog;
+  if (!d) return;
+  const bot = botById(d.botId) || realBot();
+  if (d.kind === 'stop') {
+    if (d.typed !== bot.name) { updateConfirmValidation(); return; }
+    closeOverlay();
+    showToast(`演示：未停用 ${bot.name}；生产未写入`, 'ok');
+  } else if (d.kind === 'shift') {
+    const role = SNAPSHOT.roles.find((r) => r.id === d.roleId) || SNAPSHOT.roles[0];
+    closeOverlay();
+    showToast(`演示：${bot.name} 切到 ${role.name} · ${role.label}；生产未写入`, 'ok');
+  } else {
+    if (!d.text.trim()) { updateConfirmValidation(); return; }
+    closeOverlay();
+    showToast(`演示：未发送公告到 ${bot.groups} 个群；生产未写入`, 'ok');
+  }
+}
+
+/* ------------------------------------------------------------------- 接入 */
+function openBind(botId, opts) {
+  const bot = botById(botId) || SNAPSHOT.bots.find((b) => b.demo);
+  S.dialog = { kind: 'bind', botId: bot.id, value: (opts && opts.value) || '', error: (opts && opts.error) || '' };
+  openOverlay('bind');
+}
+
+function bindHTML() {
+  const d = S.dialog;
+  const bot = botById(d.botId) || SNAPSHOT.bots.find((b) => b.demo);
+  return `<div class="modal-wrap"><section class="modal confirm" role="dialog" aria-modal="true" aria-labelledby="bindTitle">
+    <div class="modal-head"><div><h2 id="bindTitle">${ico('i-qq')}接入机器人 <span class="badge">${esc(bot.name)} · 演示</span></h2><div class="m-sub">绑定 QQ 与网关 · 一个 QQ 只能绑一个 bot</div></div><button class="icon-btn close-x" data-action="close-overlay" aria-label="关闭">${ico('i-close')}</button></div>
+    <div class="modal-body">
+      <div class="sim-note">${ico('i-info')}<div>这是模拟未接入 bot 的接入流程。生产真实 bot 的账号为 <span class="mono">2147314156</span>，填入它应原地报 409，不覆盖、不跳转。</div></div>
+      <div class="field-label">QQ 账号 <span class="req">必填</span><span class="hint">只允许数字</span></div>
+      <input class="text-input ${d.error ? 'bad' : ''}" id="bindInput" autocomplete="off" placeholder="输入 QQ 号，例如 2147314156" value="${esc(d.value)}" aria-label="QQ 账号">
+      <div class="confirm-error" id="bindError">${esc(d.error)}</div>
+      <div class="confirm-impact" style="margin-top:10px">${ico('i-shield')}<p>绑定后会独立登录、独立值班、独立记忆；不会与值班小舟共用群或提示词。v1.3.0 不接第二个真实网关，绑定只做记录与校验。</p></div>
+    </div>
+    <div class="modal-foot"><span class="m-note">原型不写入；正式接口 POST /api/bots 返回 409 qq_already_bound。</span><button class="btn" data-action="close-overlay">取消</button><button class="btn primary" id="bindExec" data-action="bind-exec">${ico('i-check')}校验并绑定</button></div>
+  </section></div>`;
+}
+
+function submitBind() {
+  const d = S.dialog;
+  if (!d) return;
+  const input = $('#bindInput');
+  if (!input) return;
+  const value = input.value.trim();
+  const err = $('#bindError');
+  if (!value) {
+    if (err) err.textContent = '请输入 QQ 账号';
+    input.classList.add('bad');
+    return;
+  }
+  if (!/^\d{5,12}$/.test(value)) {
+    if (err) err.textContent = 'QQ 账号应为 5–12 位数字';
+    input.classList.add('bad');
+    return;
+  }
+  const real = realBot();
+  if (value === real.account) {
+    if (err) err.textContent = `该 QQ 已绑定给 ${real.name}（${real.id}），不能重复绑定。`;
+    input.classList.add('bad');
+    return;
+  }
+  closeOverlay();
+  showToast('演示：账号格式通过，未写入生产', 'ok');
+}
+
+/* ------------------------------------------------------------------- 人设 */
+function openPersona(roleId) {
+  S.dialog = { kind: 'persona', roleId: roleId };
+  openOverlay('persona');
+}
+
+function personaDialogHTML() {
+  const role = SNAPSHOT.roles.find((r) => r.id === S.dialog.roleId) || SNAPSHOT.roles[0];
+  const meta = PERSONA_META[role.id];
+  return `<div class="modal-wrap"><section class="modal confirm" role="dialog" aria-modal="true" aria-labelledby="personaTitle">
+    <div class="modal-head"><div><h2 id="personaTitle">${ico('i-persona')}${esc(role.name)} · ${esc(role.label)}人设</h2><div class="m-sub">bot_080846a0515c · role_id=${esc(role.id)}</div></div><button class="icon-btn close-x" data-action="close-overlay" aria-label="关闭">${ico('i-close')}</button></div>
+    <div class="modal-body">
+      <div class="field-label">元数据</div>
+      <div class="instance-grid" style="grid-template-columns:repeat(3,1fr)">
+        <div class="instance-cell"><span>字数</span><b>${role.chars}</b><small>persona_chars</small></div>
+        <div class="instance-cell"><span>sha16</span><b class="mono" style="font-size:9.5px">${esc(role.hash)}</b><small>内容指纹</small></div>
+        <div class="instance-cell"><span>状态</span><b style="color:var(--ok-2)">已同步</b><small>只作用于本 bot</small></div>
+      </div>
+      <div class="field-label" style="margin-top:14px">正文</div>
+      <div class="notice-preview" style="color:var(--ink-3)">人设正文不复制到评审稿，避免把生产文本与隐私带进截图。正式页面按 <span class="mono">GET /api/personas?bot_id=…</span> 读取全文，保存时只写当前 bot 的 (bot_id, role_id)。</div>
+      <div style="margin-top:9px;color:${meta.tone};font-size:10.5px">${esc(meta.line)}</div>
+    </div>
+    <div class="modal-foot"><span class="m-note">评审稿只展示结构与作用域。</span><button class="btn primary" data-action="close-overlay">关闭</button></div>
+  </section></div>`;
+}
+
+/* ------------------------------------------------------------------- 标注 */
+function openAnnotations() { openOverlay('annotations'); }
+
+function annotationsHTML() {
+  return `<div class="drawer-wrap"><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="annTitle">
+    <div class="drawer-head"><div><h2 id="annTitle">${ico('i-info')}设计标注</h2><div class="d-sub">组件 · 数据来源 · 状态 · 验收口径</div></div><button class="icon-btn" data-action="close-overlay" aria-label="关闭">${ico('i-close')}</button></div>
+    <div class="drawer-body">
+      <div class="annotation"><h3><span class="a-num">1</span>顶栏作用域选择器</h3><p><b>组件</b> <code>.scope-rail</code> / <code>.picker-row</code></p><p><b>数据</b> <code>/api/fleet/bots</code>：名称、账号、在线、班次、群数、未接入；选择写 <code>?bot=</code> + localStorage。</p><p><b>状态</b> 加载骨架；0 bot 只留“全部”；未接入灰点虚线；异常角标；窄屏横向滚动。</p></div>
+      <div class="annotation"><h3><span class="a-num">2</span>全部矩阵</h3><p><b>组件</b> <code>.matrix</code> / <code>.matrix-mobile</code></p><p><b>数据</b> <code>/api/fleet/overview</code>（待实现）：平台/账号/在线/网关 ready/群数/班次/今日消息/5m 错误/最近换班。快照来自生产只读。</p><p><b>规则</b> 未接入/异常置顶；点行进单 bot；未知不写成离线；5 秒刷新；窄屏降级为卡片。生产只读快照不轮询，角标写“静态”。</p></div>
+      <div class="annotation"><h3><span class="a-num">3</span>单 bot 五页签</h3><p><b>组件</b> <code>.tabbar</code> + <code>.single-body</code></p><p><b>数据</b> 全部 bot 级接口带 <code>bot_id</code>；对话 / 值班 / 记忆 / 人设 / 运维分别读会话、roles、memory、personas、ops。</p><p><b>规则</b> 选择后全部跟随；写操作只作用于当前 bot；未接入五页签为空；离线禁用发送；无权限不加载数据。</p></div>
+      <div class="annotation"><h3><span class="a-num">4</span>批量预览</h3><p><b>组件</b> <code>.bulk</code> / <code>.preview-box</code></p><p><b>数据</b> <code>/api/fleet/bulk/preview</code>：影响 N bot / M 群 / K 跳过，返回 5 分钟一次性 token；执行需确认词。</p><p><b>规则</b> 默认全不选；确认词不预填；未接入跳过；只允许启停/切班/公告；逐 bot 结果，不整体回滚。</p></div>
+      <div class="annotation"><h3><span class="a-num">5</span>运维分层</h3><p><b>组件</b> <code>[data-ops-scope="instance"]</code> 恰好 1 个；<code>[data-ops-scope="bot"]</code> = bot 数。</p><p><b>数据</b> <code>/api/ops/summary</code> 的 <code>instance</code> 与 <code>bots</code> 两段；当前快照 v1.2.2 / tag / commit / 端口 / 生产备份。</p><p><b>规则</b> 实例字段不出现在 bot 卡；bot 字段不出现在实例区；生产页发版/回滚/备份禁用。</p></div>
+      <div class="annotation"><h3><span class="a-num">6</span>状态矩阵</h3><p><b>入口</b> 评审条：正常 / 加载 / 空 / 离线 / 错误 / 无权限；窄屏截图为 820×900 实际窗口。</p><p><b>口径</b> 加载不显示假 0；错误显示“状态未知”；离线是评审演示，生产当前 ready；未接入是任务指定模拟 bot；无权限按 403 本机管理面处理。</p></div>
+      <div class="annotation"><h3><span class="a-num">7</span>数据与隐私</h3><p>快照时间 <b>2026-11-23 04:08 CST</b>；真实 bot 1 个；模拟“未接入”1 个。对话正文为演示文案；记忆与人设只展示计数/元数据，不复制生产正文。</p></div>
+    </div>
+    <div class="drawer-foot">验收：三屏可切、状态齐全、危险操作二次确认、生产零改动。路径 D:/Chatbot/staging/docs/design/v1.3.0/ui/</div>
+  </aside></div>`;
+}
+
+/* --------------------------------------------------------------------------
+   交互与初始化
+   -------------------------------------------------------------------------- */
+function selectBot(id) {
+  if (!id || id === 'all') {
+    S.view = 'all';
+    S.bot = 'all';
+  } else {
+    if (!botById(id)) return;
+    if (S.view !== 'single') S.tab = 'chat';
+    S.view = 'single';
+    S.bot = id;
+  }
+  closeOverlay();
+  render();
+  setUrlState();
+}
+
+function selectTab(tab) {
+  if (VALID_TABS.indexOf(tab) < 0) return;
+  if (S.bot === 'all') S.bot = realBot().id;
+  S.view = 'single';
+  S.tab = tab;
+  render();
+  setUrlState();
+}
+
+function goHome() {
+  S.view = 'all';
+  S.bot = 'all';
+  closeOverlay();
+  render();
+  setUrlState();
+}
+
+function setState(state) {
+  if (VALID_STATES.indexOf(state) < 0) return;
+  S.state = state;
+  if (state === 'empty') { S.view = 'all'; S.bot = 'all'; }
+  if (state === 'denied') { S.view = 'all'; S.bot = 'all'; }
+  if (state === 'loading' || state === 'empty' || state === 'denied') closeOverlay();
+  render();
+  setUrlState();
+}
+
+function refreshSnapshot() {
+  if (S.state !== 'normal') {
+    setState('normal');
+    showToast('已恢复到正常快照', 'ok');
+    return;
+  }
+  S.state = 'loading';
+  render();
+  clearTimeout(S.refreshTimer);
+  S.refreshTimer = setTimeout(() => {
+    S.state = 'normal';
+    render();
+    setUrlState();
+    showToast('快照已刷新（原型不请求生产）', 'ok');
+  }, 760);
+}
+
+function syncSelectionUI() {
+  $$('[data-check-bot]').forEach((cb) => { cb.checked = S.selected.has(cb.dataset.checkBot); });
+  const head = $('#matrixSelectAll');
+  if (head) {
+    const all = SNAPSHOT.bots.length > 0 && SNAPSHOT.bots.every((b) => S.selected.has(b.id));
+    head.checked = all;
+    head.indeterminate = !all && S.selected.size > 0;
+  }
+  const btn = $('#bulkBtn');
+  if (btn && btn.dataset.action === 'open-bulk') {
+    btn.innerHTML = `${ico('i-grid')}批量操作${S.selected.size ? ` (${S.selected.size})` : ''}`;
+  }
+}
+
+function sendDemoMessage() {
+  if (S.state !== 'normal') { showToast('当前状态不允许发送', 'bad'); return; }
+  const input = $('#chatInput');
+  const messages = $('#messages');
+  if (!input || !messages) return;
+  const text = input.value.trim();
+  if (!text) return;
+  const div = document.createElement('div');
+  const b = activeBot();
+  div.innerHTML = messageHTML('me', `${b.shift ? b.shift.name : b.name} · ${b.shift ? b.shift.label : 'BOT'}`, SNAPSHOT.captured_hm, text);
+  messages.appendChild(div.firstElementChild);
+  input.value = '';
+  messages.scrollTop = messages.scrollHeight;
+  showToast('演示消息已加入界面；不会发送到 QQ', 'ok');
+}
+
+function openNarrowPreview() {
+  try {
+    const url = new URL(location.href);
+    url.search = '?view=all';
+    const w = window.open(url.href, 'chatbot_v130_narrow', 'width=820,height=900,noopener');
+    if (!w) showToast('弹窗被拦截：请把窗口宽度缩到 900px 以下，或看 shots/10-narrow.png');
+  } catch (e) {
+    showToast('请把窗口宽度缩到 900px 以下，或看 shots/10-narrow.png');
+  }
+}
+
+/* 点击统一委托 */
+document.addEventListener('click', (e) => {
+  const stateBtn = e.target.closest('#reviewStates [data-state]');
+  if (stateBtn) { setState(stateBtn.dataset.state); return; }
+
+  const tabBtn = e.target.closest('button[data-tab]');
+  if (tabBtn) { e.preventDefault(); selectTab(tabBtn.dataset.tab); return; }
+
+  const pickerRow = e.target.closest('[data-picker-row]');
+  if (pickerRow) { e.preventDefault(); selectBot(pickerRow.dataset.pickerRow); return; }
+
+  const rowAction = e.target.closest('[data-row-action]');
+  if (rowAction) {
+    e.preventDefault();
+    e.stopPropagation();
+    const wrap = rowAction.closest('[data-enter-bot]');
+    const botId = wrap ? wrap.dataset.enterBot : (S.view === 'single' ? S.bot : null);
+    const kind = rowAction.dataset.rowAction;
+    if (!botId) return;
+    if (kind === 'bind') openBind(botId);
+    else openConfirm(kind, botId);
+    return;
+  }
+
+  const selectBotEl = e.target.closest('[data-select-bot]');
+  if (selectBotEl) {
+    e.preventDefault();
+    selectBot(selectBotEl.dataset.selectBot);
+    return;
+  }
+
+  const scopeAll = e.target.closest('[data-scope-all]');
+  if (scopeAll) {
+    e.preventDefault();
+    if (S.view === 'all') openOverlay('picker');
+    else goHome();
+    return;
+  }
+
+  const actionEl = e.target.closest('[data-action]');
+  if (actionEl) {
+    const action = actionEl.dataset.action;
+    e.preventDefault();
+    switch (action) {
+      case 'home': goHome(); return;
+      case 'refresh': refreshSnapshot(); return;
+      case 'retry': setState('normal'); showToast('已重新请求快照（原型）', 'ok'); return;
+      case 'open-picker': openOverlay('picker'); return;
+      case 'close-overlay': closeOverlay(); return;
+      case 'annotations': openAnnotations(); return;
+      case 'narrow': openNarrowPreview(); return;
+      case 'open-bulk': openBulk(); return;
+      case 'empty-add': showToast('原型不创建机器人；正式入口 POST /api/bots'); return;
+      case 'view-shift': S.view = 'single'; S.bot = realBot().id; S.tab = 'shift'; render(); setUrlState(); return;
+      case 'send': sendDemoMessage(); return;
+      case 'bind': openBind(actionEl.dataset.bot || (S.view === 'single' ? S.bot : SNAPSHOT.bots.find((b) => b.demo).id)); return;
+      case 'bind-help': openAnnotations(); return;
+      case 'bind-exec': submitBind(); return;
+      case 'confirm-exec': executeConfirm(); return;
+      case 'bulk-next':
+        if (!S.bulk) return;
+        if (S.bulk.step === 'select') {
+          if (S.bulk.selected.size === 0) { showToast('先选择机器人', 'bad'); return; }
+          S.bulk.step = 'preview';
+          issueBulkToken();
+          renderOverlay();
+        } else if (S.bulk.step === 'preview') {
+          executeBulk();
+        }
+        return;
+      case 'bulk-back':
+        if (!S.bulk) return;
+        S.bulk.step = 'select';
+        clearInterval(S.tokenTimer); S.tokenTimer = null;
+        renderOverlay();
+        return;
+      case 'bulk-exec': executeBulk(); return;
+      case 'persona-view': openPersona(actionEl.dataset.role); return;
+      case 'session-settings':
+        showToast('会话提示词按 (bot_id, session_id) 隔离；原型不打开编辑面板', 'ok');
+        return;
+      case 'session-list':
+      case 'session-current':
+        showToast('当前只有 1 个群会话；切换 bot 不会串会话');
+        return;
+      case 'shift-refresh':
+        refreshSnapshot();
+        return;
+      case 'shift-history':
+        showToast('最近 2 次切班：00:00:33 小粉；昨天 23:41:08 小梦（群名片 ReadError）');
+        return;
+      case 'ops-history':
+        showToast('部署历史：v1.2.2 当前；v1.2.3 已打 tag 未上线');
+        return;
+      case 'gateway-log':
+        showToast('原型不读取驱动日志；生产 /api/gateway/status ready，驱动 SnowLuma 2.4.2');
+        return;
+      default:
+        return;
+    }
+  }
+
+  const roleBtn = e.target.closest('[data-confirm-role]');
+  if (roleBtn) {
+    if (!S.dialog) return;
+    S.dialog.roleId = roleBtn.dataset.confirmRole;
+    renderOverlay();
+    return;
+  }
+
+  const bulkRole = e.target.closest('[data-bulk-role]');
+  if (bulkRole) {
+    if (!S.bulk) return;
+    S.bulk.role = bulkRole.dataset.bulkRole;
+    renderOverlay();
+    return;
+  }
+
+  const bulkAction = e.target.closest('[data-bulk-action]');
+  if (bulkAction) {
+    if (!S.bulk) return;
+    S.bulk.action = bulkAction.dataset.bulkAction;
+    renderOverlay();
+    return;
+  }
+
+  // 行进入单 bot：按钮/输入不触发
+  const enter = e.target.closest('[data-enter-bot]');
+  if (enter) {
+    if (e.target.closest('button:not([data-enter-bot]), input, a, textarea, select, label')) return;
+    selectBot(enter.dataset.enterBot);
+  }
+});
+
+/* 选择与勾选 */
+document.addEventListener('change', (e) => {
+  if (e.target.matches('[data-check-bot]')) {
+    const id = e.target.dataset.checkBot;
+    if (e.target.checked) S.selected.add(id); else S.selected.delete(id);
+    syncSelectionUI();
+    return;
+  }
+  if (e.target.matches('[data-check-all]')) {
+    if (e.target.checked) SNAPSHOT.bots.forEach((b) => S.selected.add(b.id));
+    else S.selected.clear();
+    syncSelectionUI();
+    return;
+  }
+  if (e.target.matches('[data-bulk-toggle]')) {
+    if (!S.bulk) return;
+    const id = e.target.dataset.bulkToggle;
+    if (e.target.checked) S.bulk.selected.add(id); else S.bulk.selected.delete(id);
+    const count = $('#bulkSelectedCount');
+    const hint = $('#bulkSelectedHint');
+    const next = $('#bulkNext');
+    if (count) count.textContent = S.bulk.selected.size;
+    if (hint) hint.textContent = S.bulk.selected.size ? '下一步显示影响面与确认词' : '先选择机器人';
+    if (next) next.disabled = S.bulk.selected.size === 0;
+    return;
+  }
+});
+
+/* 输入：选择器过滤 / 批量确认词 / 行操作确认 */
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'pickerSearch') {
+    filterPicker(e.target.value);
+    return;
+  }
+  if (e.target.id === 'bulkConfirm') {
+    updateBulkValidation();
+    return;
+  }
+  if (e.target.id === 'bulkAnnounceText') {
+    if (S.bulk) S.bulk.text = e.target.value;
+    return;
+  }
+  if (e.target.id === 'confirmName') {
+    updateConfirmValidation();
+    return;
+  }
+  if (e.target.id === 'announceText') {
+    if (S.dialog) S.dialog.text = e.target.value;
+    updateConfirmValidation();
+    return;
+  }
+  if (e.target.id === 'bindInput') {
+    const err = $('#bindError');
+    if (err) err.textContent = '';
+    e.target.classList.remove('bad');
+  }
+});
+
+/* 键盘 */
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openOverlay('picker');
+    return;
+  }
+  if (e.key === 'Escape' && S.overlay) {
+    e.preventDefault();
+    closeOverlay();
+    return;
+  }
+  if (e.key === 'Tab' && S.overlay) {
+    const host = $('#overlayHost');
+    if (!host) return;
+    const focusables = $$('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex="0"]', host)
+      .filter((el) => el.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    return;
+  }
+  if (e.target && e.target.id === 'chatInput' && e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendDemoMessage();
+    return;
+  }
+  if (e.target && e.target.id === 'pickerSearch' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    e.preventDefault();
+    const rows = $$('.picker-row').filter((r) => !r.hidden);
+    if (!rows.length) return;
+    rows[e.key === 'ArrowDown' ? 0 : rows.length - 1].focus();
+    return;
+  }
+  if (e.key === 'Enter' || e.key === ' ') {
+    const row = e.target.closest('[data-enter-bot]');
+    if (row && (e.target === row || e.target.classList.contains('m-card') || e.target.classList.contains('matrix'))) {
+      e.preventDefault();
+      selectBot(row.dataset.enterBot);
+    }
+  }
+});
+
+/* --------------------------------------------------------------------------
+   初始化：URL 深链接 + 评审状态
+   -------------------------------------------------------------------------- */
+function initFromUrl() {
+  const q = new URLSearchParams(location.search);
+  const hasQuery = Array.from(q.keys()).length > 0;
+  let state = q.get('state') || 'normal';
+  if (VALID_STATES.indexOf(state) < 0) state = 'normal';
+  S.state = state;
+
+  let view = q.get('view') || 'all';
+  const pickerParam = q.get('picker') === '1' || view === 'selector';
+  if (view === 'selector') view = 'all';
+  let bot = q.get('bot') || 'all';
+  let tab = q.get('tab') || 'chat';
+  if (VALID_TABS.indexOf(tab) < 0) tab = 'chat';
+
+  if (state === 'empty' || state === 'denied' || state === 'loading') {
+    S.view = 'all'; S.bot = 'all'; S.tab = tab;
+  } else if (view === 'single') {
+    if (!botById(bot)) bot = realBot().id;
+    S.view = 'single'; S.bot = bot; S.tab = tab;
+  } else {
+    S.view = 'all'; S.bot = 'all'; S.tab = tab;
+  }
+
+  if (!hasQuery) {
+    try {
+      const saved = localStorage.getItem('chatbot.v130.scope');
+      if (saved && saved !== 'all' && botById(saved)) { S.view = 'single'; S.bot = saved; S.tab = 'chat'; }
+    } catch (e) { /* 忽略 */ }
+  }
+
+  render();
+
+  const modal = q.get('modal');
+  if (state === 'normal' || state === 'offline' || state === 'error') {
+    if (pickerParam) {
+      openOverlay('picker');
+    } else if (modal === 'bulk') {
+      const selected = q.get('sel') === 'both' || q.get('sel') === 'all' ? 'both' : undefined;
+      openBulk({
+        step: q.get('step') || 'select',
+        action: q.get('action') || 'start',
+        selected: selected,
+        role: q.get('role') || 'xiaozao',
+        text: q.get('text') || ''
+      });
+    } else if (modal === 'bind' || modal === 'bind-duplicate') {
+      const demo = SNAPSHOT.bots.find((b) => b.demo);
+      const duplicate = modal === 'bind-duplicate';
+      openBind(demo.id, {
+        value: duplicate ? realBot().account : (q.get('qq') || ''),
+        error: duplicate ? `该 QQ 已绑定给 ${realBot().name}（${realBot().id}），不能重复绑定。` : ''
+      });
+    } else if (modal === 'annotations') {
+      openAnnotations();
+    }
+  }
+
+  document.documentElement.dataset.uiErrors = '0';
+  updateUiErrors();
+  window.__uiReady = true;
+  document.documentElement.dataset.ready = '1';
+  setTimeout(updateUiErrors, 50);
+}
+
+initFromUrl();
+
+</script>
+</body>
+</html>

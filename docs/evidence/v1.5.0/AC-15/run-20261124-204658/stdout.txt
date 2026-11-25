@@ -1,0 +1,3 @@
+
+
+BLOCKED：AC15-approve-flow 页面真实批准 POST 未执行：正确 hash 启用批准；未输入 approver token 时点击只显示本地错误，未提交写请求。真实批准 POST 需 approver token，本轮不把 token 写入页面/证据，故成功路径未验证。

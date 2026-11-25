@@ -1,0 +1,47 @@
+﻿COMMAND: .venv\Scripts\python.exe tmp\v140-rework\migrate_live_copy.py
+{
+  "source": "D:\\Chatbot\\staging\\data\\ccp.db",
+  "copy": "D:\\Chatbot\\staging\\tmp\\v140-rework\\ccp-live-copy.db",
+  "before": {
+    "xiaofen": {
+      "persona_sha16": "e22fbfc3f63653cd",
+      "persona_chars": 736,
+      "shift": [
+        "00:00",
+        "06:00",
+        "夜班"
+      ]
+    },
+    "xiaomeng": {
+      "persona_sha16": "e22fbfc3f63653cd",
+      "persona_chars": 736,
+      "shift": [
+        "18:00",
+        "24:00",
+        "晚班"
+      ]
+    }
+  },
+  "after": {
+    "xiaofen": {
+      "persona_sha16": "e22fbfc3f63653cd",
+      "persona_chars": 736,
+      "shift": [
+        "00:00",
+        "12:00",
+        "夜班"
+      ]
+    },
+    "xiaomeng": {
+      "persona_sha16": "e22fbfc3f63653cd",
+      "persona_chars": 736,
+      "shift": [
+        "12:00",
+        "24:00",
+        "日班"
+      ]
+    }
+  }
+}
+OK: shifts migrated, persona hashes unchanged
+EXIT=0

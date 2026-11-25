@@ -1,0 +1,34 @@
+{
+  "schema": "channel-accept/1",
+  "item": "AC-19",
+  "title": "生产零改动",
+  "status": "FAIL",
+  "summary": "FAIL：AC-19-head app HEAD dc6b1dab04bc087e4014cefe62358e4bf7bd32e1 / 基线 ca01d3f9bcb5b8f115976696b87f56d4cdf3b488；AC-19-status git status 19 行不一致；AC-19-pid PID=22776 / 基线 38252；AC-19-start 启动时间=2026-11-24 16:30:36 / 基线 2026-11-23 14:37:00；AC-19-db-size 大小=962560 / 基线 823296；AC-19-db-mtime mtime=2026-11-24 16:30:37 / 基线 2026-11-23 14:37:01",
+  "finished_at": "2026-11-24T21:00:01+08:00",
+  "operator": "Administrator",
+  "host": "WIN-20260731YJX",
+  "base": "http://127.0.0.1:8790",
+  "db": "D:\\Chatbot\\staging\\data\\channel.db",
+  "ccp_db": "D:\\Chatbot\\data\\ccp.db",
+  "python": "D:\\Chatbot\\staging\\.venv\\Scripts\\python.exe",
+  "staging_head": "4b24ccb4a01430d527de566a407fc1803774640f",
+  "staging_branch": "feat/v150-channel-p0",
+  "harness_version": "1.0.0",
+  "tokens": {
+    "collector": {
+      "present": true,
+      "prefix": "col_",
+      "sha256_8": "7a9a7fdf"
+    },
+    "publisher": {
+      "present": true,
+      "prefix": "pub_",
+      "sha256_8": "d46e1bd6"
+    },
+    "approver": {
+      "present": true,
+      "prefix": "app_",
+      "sha256_8": "faeba2e7"
+    }
+  }
+}

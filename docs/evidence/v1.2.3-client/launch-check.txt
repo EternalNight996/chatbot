@@ -1,0 +1,10 @@
+﻿time=2026-11-23 05:04:26
+client_pid=27404
+client_alive=True
+client_window_hwnd=17767858
+client_window_visible=True
+visible_console_windows=0
+launch_method=explorer.exe (ShellExecute, same as double-click)
+stale_test_console_hidden=hwnd=8330798 owner_pid=13316 title=管理员: C:\Program Files\Chatbot\chatbot-desktop.exe
+port8787_pid=27408
+port8787_http=200

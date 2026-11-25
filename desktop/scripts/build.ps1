@@ -1,5 +1,6 @@
 # 构建 Windows 桌面端（Tauri 2）
-# 前置：Rust 工具链 + Node（已安装）+ WebView2
+# 本轮定位：连接已有控制面的瘦客户端；不打包、不拉起 sidecar。
+# 前置：Rust 工具链 + Node + WebView2
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -9,19 +10,18 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
   exit 1
 }
 
-# 1) 构建 Python sidecar（PyInstaller onedir）
-& "$root\scripts\build-sidecar.ps1"
+# 版本一致性：package.json / tauri.conf.json / Cargo.toml 必须同为 1.2.3
+$pkgVersion = (Get-Content (Join-Path $root 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
+$confVersion = (Get-Content (Join-Path $root 'src-tauri\tauri.conf.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
+$cargoVersion = (Select-String -Path (Join-Path $root 'src-tauri\Cargo.toml') -Pattern '^version\s*=\s*"([^"]+)"').Matches.Groups[1].Value
+if ($pkgVersion -ne $confVersion -or $confVersion -ne $cargoVersion) {
+  Write-Host "版本不一致: package=$pkgVersion conf=$confVersion cargo=$cargoVersion" -ForegroundColor Red
+  exit 1
+}
 
-# 2) 拷贝 sidecar 到 Tauri resources
-$dst = Join-Path $root 'src-tauri\resources\ccp'
-if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
-New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
-Copy-Item (Join-Path $root 'dist\ccp') $dst -Recurse
-
-# 3) 安装前端 CLI（首次）
-Set-Location $root
+# 安装前端 CLI（首次）
 if (-not (Test-Path 'node_modules')) { npm install --no-audit --no-fund }
 
-# 4) 构建安装包（NSIS；MSI 需要英文字节集，暂不启用）
+# 只出 NSIS；MSI 在 Tauri 2 下是 perUser，会误导 Program Files 安装
 npx tauri build --bundles nsis
-Write-Host '产物: desktop\src-tauri\target\release\bundle\nsis\' -ForegroundColor Green
+Write-Host "产物: desktop\src-tauri\target\release\bundle\nsis\Chatbot_${pkgVersion}_x64-setup.exe" -ForegroundColor Green

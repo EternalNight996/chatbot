@@ -1,0 +1,19 @@
+﻿{
+  "generatedAt": "2026-11-24T12:06:07.002Z",
+  "messageRowsWithKeys": 1,
+  "memoryRowsWithKeys": 0,
+  "timeline": [
+    {
+      "where": "messages",
+      "threadId": "65a8085e-ffc6-4d10-b842-6665f79335e4",
+      "botName": "MengBot（总经理）",
+      "at": "2026-11-24T03:25:57.738Z",
+      "role": "user",
+      "kind": "text",
+      "keys": [
+        "sk-gl-… (len=38, sha256:1ba56fb6fdbb)"
+      ]
+    }
+  ],
+  "memory": []
+}

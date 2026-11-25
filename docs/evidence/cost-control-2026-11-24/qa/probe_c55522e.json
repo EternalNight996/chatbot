@@ -1,0 +1,138 @@
+{
+  "total": 22,
+  "passed": 22,
+  "results": [
+    {
+      "id": "C1-a",
+      "title": "400000 放行",
+      "status": "PASS",
+      "detail": "CONTEXT_WITHIN_LIMIT"
+    },
+    {
+      "id": "C1-b",
+      "title": "400001 要求压缩",
+      "status": "PASS",
+      "detail": "CONTEXT_COMPRESSION_REQUIRED/413 msg=上下文 400001 tokens 超过上限 400000；下一次模型调用前必须压缩"
+    },
+    {
+      "id": "C1-c",
+      "title": "超限可压缩",
+      "status": "PASS",
+      "detail": "before=502010 after=399602 dropped=102"
+    },
+    {
+      "id": "C1-d",
+      "title": "不可压缩返回失败",
+      "status": "PASS",
+      "detail": "reason=system_plus_last_message_exceeds_limit after=400010"
+    },
+    {
+      "id": "C1-e",
+      "title": "压缩失败终止",
+      "status": "PASS",
+      "detail": "CONTEXT_COMPRESSION_FAILED/413 msg=压缩后仍为 400010 tokens，超过上限 400000；本轮必须终止"
+    },
+    {
+      "id": "C2-a",
+      "title": "120 放行",
+      "status": "PASS",
+      "detail": "STEP_ALLOWED"
+    },
+    {
+      "id": "C2-b",
+      "title": "121 拒绝且原因可读",
+      "status": "PASS",
+      "detail": "STEP_LIMIT_EXCEEDED/429 msg=单回合最多 120 步；第 121 步已拒绝（turn=-）"
+    },
+    {
+      "id": "C3-a",
+      "title": "depth=1 放行",
+      "status": "PASS",
+      "detail": "DELEGATION_ALLOWED"
+    },
+    {
+      "id": "C3-b",
+      "title": "depth=2 拒绝且不改派",
+      "status": "PASS",
+      "detail": "DELEGATION_DEPTH_EXCEEDED/409 msg=bot 互派最多 1 层；depth=2 已拒绝（- -> -）"
+    },
+    {
+      "id": "C4-a",
+      "title": "白名单放行",
+      "status": "PASS",
+      "detail": "MODEL_WHITELIST_ALLOWED"
+    },
+    {
+      "id": "C4-b",
+      "title": "非白名单降级 flash",
+      "status": "PASS",
+      "detail": "MODEL_DOWNGRADED effective=deepseek-flash"
+    },
+    {
+      "id": "C4-c",
+      "title": "降级事件可落",
+      "status": "PASS",
+      "detail": "cost.model.downgraded"
+    },
+    {
+      "id": "C5-a",
+      "title": "99 自主",
+      "status": "PASS",
+      "detail": "BUDGET_ALLOWED"
+    },
+    {
+      "id": "C5-b",
+      "title": "150 小梦",
+      "status": "PASS",
+      "detail": "单日预计 ¥150.00 进入 ¥100-¥200 区间，需小梦审批"
+    },
+    {
+      "id": "C5-c",
+      "title": "250 老板",
+      "status": "PASS",
+      "detail": "单日预计 ¥250.00 超过 ¥200，需老板审批"
+    },
+    {
+      "id": "C5-d",
+      "title": "月 90% 老板",
+      "status": "PASS",
+      "detail": "月累计 ¥2700.00 已达月预算的 90%（¥2700.00），需老板审批"
+    },
+    {
+      "id": "C5-e",
+      "title": "单 bot 30.01 小梦",
+      "status": "PASS",
+      "detail": "单 bot 预计 ¥30.01 超过 ¥30/天，需小梦审批"
+    },
+    {
+      "id": "C6",
+      "title": "新增密钥/充值只签字不自动执行",
+      "status": "PASS",
+      "detail": "key=OWNER_SIGNOFF_REQUIRED recharge=OWNER_SIGNOFF_REQUIRED auto_action=False"
+    },
+    {
+      "id": "R1",
+      "title": "AutoReply 真接 v4-pro 降级",
+      "status": "PASS",
+      "detail": "effective=deepseek-flash events=['cost.model.downgraded']"
+    },
+    {
+      "id": "R2",
+      "title": "AutoReply 真接 >400k 压缩",
+      "status": "PASS",
+      "detail": "after=399602 events=['cost.context.compressed']"
+    },
+    {
+      "id": "R3",
+      "title": "AutoReply 压缩失败终止",
+      "status": "PASS",
+      "detail": "raised=CONTEXT_COMPRESSION_FAILED events=['cost.context.compression_failed']"
+    },
+    {
+      "id": "B1",
+      "title": "预算/步数/互派未接 AutoReply",
+      "status": "PASS",
+      "detail": "runtime_module_absent=True budget=True steps=True delegation=True"
+    }
+  ]
+}

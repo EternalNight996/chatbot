@@ -5,7 +5,9 @@
     python scripts/smoke_isolated.py --port 8790 --onebot-port 3011 --keep
 
 流程：起一个临时控制面（独立 data_dir / 独立 DB / `--no-mock`），再起
-`fake_onebot.py` 扮演协议端；14 项检查全部在这套隔离实例上完成。
+`fake_onebot.py` 扮演协议端；起服后先跑 `seed_two_bots.py --base` 造 A/B 两个 bot
+（self_id 20001/20002，D13 隔离库口径），再跑 14 项检查。S10 断言
+`bots>=2 duty>=1 dup_account=0`，不再用 `1 if bot else 0`。
 真实群只读：若本机存在生产库，只读统计 `qq:group:*` 消息数，前后必须不变。
 退出码 0 = 14/14，1 = 有失败；无论成败都会停掉两个子进程。
 """
@@ -32,6 +34,10 @@ PYTHON = sys.executable
 TOKEN = secrets.token_hex(16)
 PROD_PORTS = {8787, 3000, 3001, 5099}
 PROD_DB = Path(r"D:\Chatbot\data\ccp.db")
+# D13：隔离库不复用生产号 2147314156。
+A_SELF_ID = "20001"
+B_SELF_ID = "20002"
+SEED_SCRIPT = Path(__file__).resolve().parent / "seed_two_bots.py"
 
 PASS = 0
 FAIL = 0
@@ -156,6 +162,51 @@ def wait_bot(base: str, seconds: float = 20.0) -> dict | None:
     return None
 
 
+def effective_account(bot: dict) -> str:
+    cfg = bot.get("config") or {}
+    return str(cfg.get("self_id") or cfg.get("uin") or "").strip()
+
+
+def fleet_stats(items: list[dict]) -> dict:
+    """S10 口径：bots 条数、值班人数、重复账号数（同一 self_id 多于 1 条）。"""
+    accounts: dict[str, int] = {}
+    for item in items:
+        account = effective_account(item)
+        if account:
+            accounts[account] = accounts.get(account, 0) + 1
+    duty = sum(1 for item in items if str(item.get("duty") or "").strip())
+    dup_account = sum(count - 1 for count in accounts.values() if count > 1)
+    return {
+        "bots": len(items),
+        "duty": duty,
+        "dup_account": dup_account,
+        "accounts": accounts,
+    }
+
+
+def seed_two_bots(base: str, data_dir: Path) -> tuple[bool, str]:
+    """起服后先造 A/B：复用 W1-07 的 seed 脚本，--base 模式不启停实例、不占端口。"""
+    fixture = data_dir / "fixture-two-bots.json"
+    log_path = data_dir / "seed-two-bots.log"
+    cmd = [
+        PYTHON, str(SEED_SCRIPT), "--base", base,
+        "--json", str(fixture),
+        "--a-self-id", A_SELF_ID, "--b-self-id", B_SELF_ID,
+    ]
+    try:
+        proc = subprocess.run(
+            cmd, cwd=str(REPO_ROOT), capture_output=True, text=True,
+            timeout=180, encoding="utf-8", errors="replace",
+        )
+        output = (proc.stdout or "") + (proc.stderr or "")
+        log_path.write_text(output, encoding="utf-8")
+        for line in output.strip().splitlines()[-8:]:
+            print(f"SEED  {line}", flush=True)
+        return proc.returncode == 0, f"seed_exit={proc.returncode} log={log_path.name}"
+    except Exception as exc:  # noqa: BLE001
+        return False, f"seed_error={type(exc).__name__}"
+
+
 def prod_group_count() -> int | None:
     if not PROD_DB.exists():
         return None
@@ -185,6 +236,12 @@ def main() -> int:
         return 2
     if args.port == args.onebot_port:
         print("refuse: --port and --onebot-port must differ", file=sys.stderr)
+        return 2
+    # Windows 上 SO_REUSEADDR 允许两个进程绑同一端口，必须先确认端口空闲，
+    # 否则会连到别人（如阿拓的 8791 fixture）的实例，证据作废。
+    busy = [port for port in (args.port, args.onebot_port) if port_open(port)]
+    if busy:
+        print(f"refuse: port already in use: {busy}; pick other free ports (e.g. 8793/13007)", file=sys.stderr)
         return 2
 
     data_dir = Path(args.data_dir) if args.data_dir else Path(tempfile.mkdtemp(prefix="ccp-smoke-"))
@@ -220,6 +277,7 @@ def main() -> int:
         fake_proc = subprocess.Popen(
             [PYTHON, str(REPO_ROOT / "scripts" / "fake_onebot.py"), "serve",
              "--port", str(args.onebot_port), "--token", TOKEN,
+             "--self-id", A_SELF_ID,
              "--ccp", f"{base}/api/onebot/event", "--ccp-token", TOKEN],
             cwd=str(REPO_ROOT), env=env, stdout=fake_log, stderr=subprocess.STDOUT,
         )
@@ -279,10 +337,26 @@ def main() -> int:
         add("S09", "isolated ports avoid production", not ({args.port, args.onebot_port} & PROD_PORTS),
             f"ccp={args.port} onebot={args.onebot_port}")
 
-        bot = wait_bot(base)
-        add("S10", "synced bot is readable and state is valid",
-            bot is not None and bot.get("work_state") in {"working", "paused"},
-            f"bots={1 if bot else 0} state={(bot or {}).get('work_state')}")
+        wait_bot(base)
+        seed_ok, seed_detail = seed_two_bots(base, data_dir)
+        try:
+            items = bot_list(base)
+        except Exception:
+            items = []
+        stats = fleet_stats(items)
+        states_ok = bool(items) and all(
+            item.get("work_state") in {"working", "paused", "stopped"} for item in items
+        )
+        add("S10", "fleet has >=2 bots, duty>=1, no duplicate account",
+            seed_ok and stats["bots"] >= 2 and stats["duty"] >= 1
+            and stats["dup_account"] == 0 and states_ok,
+            f"bots={stats['bots']} duty={stats['duty']} dup_account={stats['dup_account']} "
+            f"{seed_detail}")
+        bot = next((item for item in items if effective_account(item) == A_SELF_ID), None)
+        if bot is None and items:
+            bot = items[0]
+        print(f"INFO  S10 accounts={stats['accounts']} bots={stats['bots']} "
+              f"duty={stats['duty']} dup_account={stats['dup_account']}", flush=True)
 
         groups = (bot or {}).get("config", {}).get("groups")
         add("S11", "group allow-list is a list", isinstance(groups, list), f"groups={len(groups or [])}")

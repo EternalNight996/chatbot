@@ -72,8 +72,16 @@ def test_console_contracts_and_persona_verbatim(tmp_path):
         fact_id = _seed(settings.db_path)
 
         state = client.get("/api/roles/state").json()
-        assert state["role_id"] in {"xiaozao", "xiaolv", "xiaomeng", "xiaofen"}
-        assert len(state["roles"]) == 4
+        assert state["role_id"] in {"xiaomeng", "xiaofen"}
+        assert len(state["roles"]) == 2
+        assert {role["role_id"] for role in state["roles"]} == {"xiaomeng", "xiaofen"}
+        assert {
+            role["role_id"]: (role["shift_start"], role["shift_end"], role["shift_label"])
+            for role in state["roles"]
+        } == {
+            "xiaomeng": ("12:00", "24:00", "日班"),
+            "xiaofen": ("00:00", "12:00", "夜班"),
+        }
         assert all(role["duty"] for role in state["roles"])
         assert all(role["persona_chars"] > 0 for role in state["roles"])
         assert state["next_at"] > 0
@@ -99,12 +107,38 @@ def test_console_contracts_and_persona_verbatim(tmp_path):
         assert saved_item["builtin_match"] is True
 
         personas = client.get("/api/personas").json()["items"]
+        assert len(personas) == 2
+        assert {item["role_id"] for item in personas} == {"xiaomeng", "xiaofen"}
         xiaomeng = next(item for item in personas if item["role_id"] == "xiaomeng")
         assert xiaomeng["persona"] == persona_text  # 末尾换行必须保留
         assert xiaomeng["chars"] == 736
         xiaofen = next(item for item in personas if item["role_id"] == "xiaofen")
         assert xiaofen["cyber_gf"] is True
         assert xiaofen["cyber_ok"] is True
+
+        # 人设页与值班页必须使用同一套两班字段（GET /api/personas vs /api/roles/state）。
+        state_by_role = {item["role_id"]: item for item in state["roles"]}
+        for item in personas:
+            role = state_by_role[item["role_id"]]
+            assert (
+                item["shift_start"],
+                item["shift_end"],
+                item["shift_label"],
+            ) == (
+                role["shift_start"],
+                role["shift_end"],
+                role["shift_label"],
+            )
+        assert (xiaomeng["shift_start"], xiaomeng["shift_end"], xiaomeng["shift_label"]) == (
+            "12:00",
+            "24:00",
+            "日班",
+        )
+        assert (xiaofen["shift_start"], xiaofen["shift_end"], xiaofen["shift_label"]) == (
+            "00:00",
+            "12:00",
+            "夜班",
+        )
 
         facts = client.get("/api/memory/facts?role_id=xiaomeng").json()
         assert any(item["id"] == fact_id for item in facts["items"])

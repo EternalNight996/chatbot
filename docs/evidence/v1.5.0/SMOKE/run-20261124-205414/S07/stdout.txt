@@ -1,0 +1,3 @@
+
+
+FAIL：S7-state 最终 state=queued，attempts=0；S7-calls publish 调用增量=0（期望 1）

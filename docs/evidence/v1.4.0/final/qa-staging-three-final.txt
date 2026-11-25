@@ -1,0 +1,4 @@
+﻿CMD: .venv\Scripts\python.exe -m pytest tests/test_multibot.py tests/test_onebot.py tests/test_console_api.py -p no:cacheprovider -q  TMP=D:\Chatbot\staging\tmp\qa-three
+.......................                                                  [100%]
+23 passed in 46.58s
+EXIT=0

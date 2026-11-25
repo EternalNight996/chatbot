@@ -1,0 +1,27 @@
+﻿.............................................ssssFssssssssssssss........ [ 23%]
+........................................................................ [ 47%]
+........................................................................ [ 70%]
+........................................................................ [ 94%]
+.................                                                        [100%]
+================================== FAILURES ===================================
+______________________ test_ac19_production_zero_change _______________________
+
+tmp_path = WindowsPath('D:/Chatbot/worktrees/cost-control/.pytest_tmp/test_ac19_production_zero_chan0')
+
+    def test_ac19_production_zero_change(tmp_path: Path) -> None:
+        ctx = make_ctx(tmp_path, SHARED_DB)
+        result = run_item(ctx, "AC-19", channel_accept.ac19)
+        assert result.status != "BLOCKED", f"{result.summary}\n֤��: {result.run_dir}"
+        # AC-19 ��Ӳբ�ţ�FAIL ������ pytest �죬���� skip/xfail��
+>       assert result.status == "PASS", f"{result.summary}\n֤��: {result.run_dir}"
+E       AssertionError: FAIL��AC-19-head app HEAD dc6b1dab04bc087e4014cefe62358e4bf7bd32e1 / ���� ca01d3f9bcb5b8f115976696b87f56d4cdf3b488��AC-19-status git status 19 �в�һ�£�AC-19-pid PID=22776 / ���� 38252��AC-19-start ���ʱ��=2026-11-24 16:30:36 / ���� 2026-11-23 14:37:00��AC-19-db-size ��С=962560 / ���� 823296��AC-19-db-mtime mtime=2026-11-24 16:30:37 / ���� 2026-11-23 14:37:01
+E         ֤��: D:\Chatbot\worktrees\cost-control\.pytest_tmp\test_ac19_production_zero_chan0\evidence\AC-19\run-20261124-202738
+E       assert 'FAIL' == 'PASS'
+E         
+E         - PASS
+E         + FAIL
+
+tests\test_channel_accept.py:111: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_channel_accept.py::test_ac19_production_zero_change - Asser...
+1 failed, 286 passed, 18 skipped in 59.77s

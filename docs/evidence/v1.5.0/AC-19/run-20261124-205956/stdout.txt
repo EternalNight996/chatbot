@@ -1,0 +1,7 @@
+app HEAD=dc6b1dab04bc087e4014cefe62358e4bf7bd32e1
+app status 19 行 sha256=2c2944f9c62693be40ded33051b148c18e8c2b48e3e8cbb01f3506e3eb8313ec
+8787 PID=22776 start=2026-11-24 16:30:36 path=D:\Chatbot\app\.venv\Scripts\chatbot-ccp.exe
+ccp.db size=962560 mtime=2026-11-24 16:30:37 schema_meta=schema_version=2; memory_schema_version=1; roles_schema_version=2
+wal={'path': 'D:\\Chatbot\\data\\ccp.db-wal', 'size': 1273112, 'mtime': '2026-11-24 20:56:35'}
+
+FAIL：AC-19-head app HEAD dc6b1dab04bc087e4014cefe62358e4bf7bd32e1 / 基线 ca01d3f9bcb5b8f115976696b87f56d4cdf3b488；AC-19-status git status 19 行不一致；AC-19-pid PID=22776 / 基线 38252；AC-19-start 启动时间=2026-11-24 16:30:36 / 基线 2026-11-23 14:37:00；AC-19-db-size 大小=962560 / 基线 823296；AC-19-db-mtime mtime=2026-11-24 16:30:37 / 基线 2026-11-23 14:37:01

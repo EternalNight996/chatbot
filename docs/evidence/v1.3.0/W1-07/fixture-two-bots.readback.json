@@ -1,0 +1,94 @@
+{
+  "schema": "fixture-two-bots/v1",
+  "generated_at": "2026-11-23T04:21:02+08:00",
+  "pending_v130": [
+    "personas: 缺 bot_id 列（v1.2.x HEAD），v1.3.0 迁移后重跑本脚本",
+    "person_facts: 缺 bot_id 列（v1.2.x HEAD），v1.3.0 迁移后重跑本脚本",
+    "role_switch_state: 缺 bot_id 列（v1.2.x HEAD），v1.3.0 迁移后重跑本脚本",
+    "/api/bots/{bot_id}/gateway 不存在（HTTP 404），B=unbound 无法在 v1.2.x 断言"
+  ],
+  "base": "http://127.0.0.1:8791",
+  "onebot": "http://127.0.0.1:13005",
+  "db": "D:\\Chatbot\\staging\\.pytest_tmp\\seed-two-bots-20261123-042103\\ccp.db",
+  "staging_head": "8f72f8a532f168facfa9060ece487c6ca67f9172",
+  "instance_version": "1.2.3",
+  "a_source": "onebot_sync_adopted",
+  "v130_rows": {
+    "personas": "skipped",
+    "person_facts": "skipped",
+    "role_switch_state": "skipped"
+  },
+  "bot_a": {
+    "id": "bot_fb4c76c1c485",
+    "name": "值班小舟",
+    "self_id": "2147314156",
+    "groups": [
+      984074316
+    ],
+    "work_state": "working",
+    "status": "online",
+    "transport": "onebot",
+    "persona": "你是值班小舟（QA fixture A）。只做测试，不接真实群；回答先给结论，再给一句依据。",
+    "config": {
+      "self_id": "2147314156",
+      "nickname": "FakeOneBot",
+      "groups": [
+        984074316
+      ],
+      "discovered_groups": [],
+      "group_names": {},
+      "users": [],
+      "auto": false,
+      "fixture": "qa-fixture-v130",
+      "driver_auto": false
+    },
+    "tags": [
+      "qa-fixture-v130",
+      "A"
+    ]
+  },
+  "bot_b": {
+    "id": "bot_3a2a693996e2",
+    "name": "未接入-B",
+    "self_id": "10002",
+    "groups": [],
+    "work_state": "stopped",
+    "status": "offline",
+    "transport": "mock",
+    "persona": "",
+    "config": {
+      "groups": [],
+      "fixture": "qa-fixture-v130",
+      "driver_auto": false,
+      "self_id": "10002",
+      "auto": false
+    },
+    "tags": [
+      "qa-fixture-v130",
+      "B"
+    ]
+  },
+  "assertions": {
+    "fleet_bots_count": 2,
+    "fleet_bot_ids": [
+      "bot_fb4c76c1c485",
+      "bot_3a2a693996e2"
+    ],
+    "real_group_messages_before": 160,
+    "real_group_messages_after": 160,
+    "real_group_delta": 0,
+    "fake_sent_to_real_group": 0,
+    "b_gateway": {
+      "available": false,
+      "status": 404,
+      "body": "{\"detail\":\"Not Found\"}"
+    },
+    "a_gateway": {
+      "available": false,
+      "status": 404,
+      "body": "{\"detail\":\"Not Found\"}"
+    },
+    "status_shim": "bots.status=offline for B on v1.2.x"
+  },
+  "warnings": []
+}
