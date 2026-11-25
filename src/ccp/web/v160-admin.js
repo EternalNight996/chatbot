@@ -74,7 +74,7 @@
   function normLayers(x) { if (Array.isArray(x)) return x; var out = []; if (x && typeof x === "object") { ["default", "global", "bot", "group"].forEach(function (k) { if (x[k]) out.push({ key: k, source: x[k].source || k, values: x[k].values || x[k] }); }); } return out; }
   function normDiff(x) { if (Array.isArray(x)) return x; var c = (x && x.changes) || {}; return Object.keys(c).map(function (k) { return { path: k, from: c[k] && c[k].from, to: c[k] && c[k].to }; }); }
   function normGroup(g) { var f = parse(g.allowed_features); if (!Array.isArray(f)) f = []; return Object.assign({}, g, { allowed_features: f, hourly_cap: g.hourly_cap == null ? 0 : Number(g.hourly_cap), daily_cap: g.daily_cap == null ? 0 : Number(g.daily_cap) }); }
-  function normEvent(e) { var d = parse(e.detail || {}); return { ts: e.created_at || e.ts || 0, actor: e.actor || "", action: e.action || "", from: (d && d.from) || e.from || "—", to: (d && d.to) || e.to || "—", reason: e.reason || (d && d.reason) || "" }; }
+  function normEvent(e) { var d = parse(e.detail || {}); var from = (d && d.from) || e.from || ""; var to = (d && d.to) || e.to || ""; if (!from || !to) { var m = { create: ["—", "pending"], submit: ["—", "pending"], approve: ["pending", "active"], reject: ["pending", "rejected"], suspend: ["active", "suspended"], resume: ["suspended", "active"], revoke: ["active", "revoked"] }; if (m[e.action]) { from = from || m[e.action][0]; to = to || m[e.action][1]; } } return { ts: e.created_at || e.ts || 0, actor: e.actor || "", action: e.action || "", from: from || "—", to: to || "—", reason: e.reason || (d && d.reason) || "" }; }
   function groupKey(g) { return g.group_id + "|" + g.bot_id; }
   function groupByKey(k) { return S.groups.filter(function (g) { return groupKey(g) === k; })[0]; }
   function botName(id) { var b = S.bots.filter(function (x) { return x.id === id; })[0]; return b ? b.name : id; }
@@ -277,16 +277,18 @@
   }
   function openRollback() {
     if (!S.cfg) return;
-    var target = Math.max(1, S.cfg.revision - 1);
-    overlay('<div class="modal-wrap"><div class="modal narrow"><div class="modal-head"><h3>回滚二次确认</h3><span class="spacer"></span><button class="sm" data-act="close">关闭</button></div><div class="modal-body"><div class="banner bad show">回滚到 revision ' + target + " 会覆盖当前 revision " + S.cfg.revision + "；确认后写新版本行并保留历史。</div><div class=\"hint\">差异见下方 diff 面板。</div></div><div class=\"modal-foot\"><button data-act=\"close\">取消</button><button class=\"danger\" data-act=\"do-rollback\" data-target=\"' + target + '\">确认回滚</button></div></div></div>");
+    var target = Math.max(1, S.cfg.revision - 1); S.rollbackTarget = target;
+    overlay('<div class="modal-wrap"><div class="modal narrow"><div class="modal-head"><h3>回滚二次确认</h3><span class="spacer"></span><button class="sm" data-act="close">关闭</button></div><div class="modal-body"><div class="banner bad show">回滚到 revision ' + target + " 会覆盖当前 revision " + S.cfg.revision + "；确认后写新版本行并保留历史。</div><div class=\"hint\">差异见下方 diff 面板。</div></div><div class=\"modal-foot\"><button data-act=\"close\">取消</button><button class=\"danger\" data-act=\"do-rollback\">确认回滚</button></div></div></div>");
   }
-  async function doRollback(target) {
-    try { await api("/api/bots/" + encodeURIComponent(S.cfgBot) + "/config/rollback", { method: "POST", body: JSON.stringify({ revision: +target, base_revision: S.cfg.revision }) }); closeOverlay(); await loadConfig(); toast("已回滚"); } catch (e) { banner("config", "回滚失败：" + e.message, true); }
+  async function doRollback() {
+    var target = S.rollbackTarget || Math.max(1, S.cfg.revision - 1);
+    try { await api("/api/bots/" + encodeURIComponent(S.cfgBot) + "/config/rollback", { method: "POST", body: JSON.stringify({ revision: +target, base_revision: S.cfg.revision }) }); S.rollbackTarget = null; closeOverlay(); await loadConfig(); toast("已回滚"); } catch (e) { banner("config", "回滚失败：" + e.message, true); }
   }
   function renderPersona() {
     if (!S.persona) { $("#personaSource").textContent = "来源：—"; $("#previewBox").innerHTML = '<div class="empty">无机器人。</div>'; $("#personaHistory").innerHTML = '<div class="empty">无机器人。</div>'; $("#personaHistCount").textContent = "0 版"; return; }
     var p = S.persona.profile || {};
-    $("#personaSource").textContent = "来源：" + (S.persona.source || "bot");
+    var src = S.persona.source || ""; var srcLabel = src === "bot" ? "机器人自定义" : src === "template" ? "班次模板" : (src || "—");
+    $("#personaSource").textContent = "来源：" + srcLabel;
     $("#pName").value = p.display_name || ""; $("#pToneStrength").value = p.tone_strength == null ? 3 : p.tone_strength; $("#pTone").value = (p.tone || []).join(", "); $("#pLengthMax").value = p.length_max == null ? 40 : p.length_max; $("#pStepMax").value = p.step_length_max == null ? 80 : p.step_length_max; $("#pFallback").value = p.fallback_line || ""; $("#pForbidden").value = (p.forbidden_phrases || []).join(", "); $("#pDelayMin").value = p.delay_min_ms == null ? 800 : p.delay_min_ms; $("#pDelayMax").value = p.delay_max_ms == null ? 1500 : p.delay_max_ms; $("#pDelayByLength").checked = !!p.delay_by_length; $("#pHumanize").checked = !!p.humanize_enabled;
     $$("#pSelfDisclosure button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-self") === p.self_disclosure); });
     $("#personaFields").disabled = !p.humanize_enabled; $("#rawNotice").hidden = !!p.humanize_enabled;
@@ -359,7 +361,7 @@
     else if (act === "show-diff") showDiff();
     else if (act === "simulate-409") simulate409();
     else if (act === "open-rollback") openRollback();
-    else if (act === "do-rollback") doRollback(t.getAttribute("data-target"));
+    else if (act === "do-rollback") doRollback();
     else if (act === "copy-template") { if (!S.persona) return; S.persona.source = "班次模板 → 机器人自定义"; S.persona.profile.display_name = $("#pName").value || "值班小舟"; renderPersona(); toast("已从班次模板复制；发布后写入 bots.persona"); }
     else if (act === "publish-persona") publishPersona();
   });

@@ -1,0 +1,34 @@
+{
+  "status": 200,
+  "revision": 3,
+  "effective": {
+    "llm_provider": "",
+    "llm_model": "deepseek-chat",
+    "model": "deepseek-chat",
+    "ai_enabled": true,
+    "strategy_passive": "mention",
+    "strategy_proactive": "faq",
+    "ai_require_mention": true,
+    "cooldown_s": 8,
+    "max_tokens": 300,
+    "active_hours": "8-23",
+    "hourly_cap": 120,
+    "daily_cap": 800,
+    "rate_limits": {
+      "daily": 800,
+      "hourly": 120
+    },
+    "persona": "我是值班小舟，说话简短。",
+    "persona_profile": {
+      "display_name": "值班小舟"
+    },
+    "reply_policy": {
+      "max_chars": 50
+    },
+    "recommend_enabled": true,
+    "recruit_enabled": false,
+    "duty": null,
+    "driver_auto": false,
+    "self_id": "30001"
+  }
+}
