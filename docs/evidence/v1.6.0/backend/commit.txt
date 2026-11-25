@@ -1,1 +1,1 @@
-﻿f69ff4f feat(v160): expire group auth in background
+﻿53d7b51 fix(v160): align persona disclosure and config contract
