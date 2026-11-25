@@ -16,6 +16,8 @@ from typing import Any
 
 import httpx
 
+from .memory_rules import core_guard, decide
+
 logger = logging.getLogger(__name__)
 
 HOST_TAG = "host:"
@@ -136,13 +138,48 @@ class EternalMemory:
     ) -> dict:
         if not self.enabled or not str(text or "").strip():
             return {"ok": False, "error": "disabled_or_empty"}
-        kind = "core" if core else KNOWLEDGE
-        meta_type = memtype if memtype in (DAILY, KNOWLEDGE) else classify(text)
+        decision = decide(text, memtype=memtype, source=source)
+        if decision["sensitive_hit"]:
+            # R1：命中敏感信息直接拒绝，不降级、不脱敏后写入。
+            return {
+                "ok": False,
+                "error": "sensitive_blocked",
+                "sensitive_hit": True,
+                "reason_code": decision["reason_code"],
+            }
+        meta_type = decision["mem_type"]
+        card_title = (str(title or "").strip() or str(text).strip()[:40])[:80]
+        existing = await self.cards(host=host, limit=500)
+        if core:
+            # R6/R7/R8：只允许 approved 卡、单 host ≤6 条/≤2000 字、时效内容不得 core。
+            current_core = [card for card in existing if card.get("core")]
+            guard = core_guard(
+                str(text),
+                current_core,
+                extra_chars=len(card_title) + len(str(text).strip()),
+            )
+            if not guard["ok"]:
+                return {"ok": False, "error": "core_rejected", **guard}
+        body = str(text).strip()
+        for card in existing:
+            # R10：同一 host 的完全相同内容只保留一张卡。
+            summary = str(card.get("summary") or card.get("excerpt") or "").strip()
+            if str(card.get("title") or "") == card_title and (
+                not summary or summary[:80] == body[:80]
+            ):
+                return {
+                    "ok": True,
+                    "path": card.get("path") or "",
+                    "memtype": card.get("memtype") or meta_type,
+                    "core": bool(card.get("core")),
+                    "deduped": True,
+                    "reason_code": "R10:deduped",
+                }
         payload = {
-            "kind": kind,
-            "title": (str(title or "").strip() or str(text).strip()[:40])[:80],
+            "kind": "core" if core else KNOWLEDGE,
+            "title": card_title,
             "tags": [HOST_TAG + str(host), TYPE_TAG + meta_type],
-            "body": str(text).strip()[:8000],
+            "body": body[:8000],
             "source": source,
             "reason": "chatbot R1 memory write",
         }
@@ -157,7 +194,15 @@ class EternalMemory:
                     json={"path": path, **({"kind": "core"} if core else {})},
                 )
                 approve.raise_for_status()
-            return {"ok": True, "path": path, "memtype": meta_type, "core": core}
+            if core:
+                self._audit_core(path, core=True)
+            return {
+                "ok": True,
+                "path": path,
+                "memtype": meta_type,
+                "core": core,
+                "reason_code": decision["reason_code"],
+            }
         except Exception as exc:
             logger.warning("memory-eternal write failed: %s", type(exc).__name__)
             return {"ok": False, "error": type(exc).__name__}
@@ -245,24 +290,84 @@ class EternalMemory:
             return ""
         return "【核心记忆·必须遵守】\n" + "\n".join(lines)
 
-    async def set_core(self, path: str, *, core: bool) -> dict:
+    async def set_core(self, path: str, *, core: bool, confirm: bool = False) -> dict:
         if not self.enabled or not path:
             return {"ok": False, "error": "disabled_or_no_path"}
+        if core:
+            # R6：只允许已审核通过的卡片；R7/R8：同一 host 的 core 上限与内容形态。
+            approved = await self.cards(host="", limit=500)
+            card = next(
+                (item for item in approved if str(item.get("path") or "") == str(path)),
+                None,
+            )
+            if card is None:
+                return {
+                    "ok": False,
+                    "error": "core_rejected",
+                    "reason_code": "R6:approved_only",
+                    "reason": "只有已审核通过的卡片才能标为核心记忆。",
+                }
+            if str(card.get("memtype") or KNOWLEDGE) == KNOWLEDGE and not confirm:
+                # R9：knowledge 标 core 会对所有 bot 注入，必须主管显式确认。
+                return {
+                    "ok": False,
+                    "error": "core_rejected",
+                    "reason_code": "R9:confirm_required",
+                    "reason": "知识卡设为核心会对所有机器人生效，需要主管确认。",
+                }
+            host = str(card.get("host") or "")
+            siblings = [
+                item
+                for item in approved
+                if item.get("core")
+                and str(item.get("host") or "") == host
+                and str(item.get("path") or "") != str(path)
+            ]
+            content = str(card.get("title") or "") + str(
+                card.get("summary") or card.get("excerpt") or ""
+            )
+            guard = core_guard(content, siblings, extra_chars=len(content))
+            if not guard["ok"]:
+                return {"ok": False, "error": "core_rejected", **guard}
         try:
             resp = await self._http().post(
                 self.base_url + "/api/audit/approve",
                 json={"path": str(path), "kind": "core" if core else KNOWLEDGE},
             )
             resp.raise_for_status()
+            self._audit_core(path, core=core)
             return {"ok": True, "path": path, "core": bool(core)}
         except Exception as exc:
             return {"ok": False, "error": type(exc).__name__}
+
+    def _audit_core(self, path: str, *, core: bool) -> None:
+        """核心记忆变更留痕；写失败不影响主操作。"""
+        if not self.vault or not path:
+            return
+        try:
+            from datetime import datetime, timezone
+            from pathlib import Path
+
+            audit = Path(self.vault) / "core-audit.log"
+            audit.parent.mkdir(parents=True, exist_ok=True)
+            line = "%s %s %s\n" % (
+                datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "set" if core else "unset",
+                str(path),
+            )
+            with audit.open("a", encoding="utf-8") as handle:
+                handle.write(line)
+        except Exception:
+            logger.debug("core audit write skipped")
 
     async def delete(self, path: str) -> dict:
         if not self.enabled or not path:
             return {"ok": False, "error": "disabled_or_no_path"}
         try:
-            resp = await self._http().post(self.base_url + "/api/delete", json={"path": str(path)})
+            resp = await self._http().post(
+                self.base_url + "/api/delete",
+                params={"path": str(path), "permanent": "1"},
+            )
             resp.raise_for_status()
             return {"ok": True, "path": path}
         except Exception as exc:

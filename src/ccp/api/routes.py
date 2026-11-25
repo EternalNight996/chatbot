@@ -2640,7 +2640,7 @@ async def eternal_write(request: Request, body: dict) -> dict:
     text = str((body or {}).get("text") or "").strip()
     if not host or not text:
         raise HTTPException(status_code=400, detail="host_and_text_required")
-    return await ctx.eternal_memory.write(
+    result = await ctx.eternal_memory.write(
         host=host,
         text=text,
         title=str((body or {}).get("title") or ""),
@@ -2648,6 +2648,16 @@ async def eternal_write(request: Request, body: dict) -> dict:
         source="chatbot:manual",
         core=bool((body or {}).get("core")),
     )
+    if not result.get("ok"):
+        raise HTTPException(
+            status_code=400 if result.get("error") in {"sensitive_blocked", "core_rejected"} else 502,
+            detail={
+                "error": result.get("error"),
+                "reason_code": result.get("reason_code"),
+                "reason": result.get("reason", ""),
+            },
+        )
+    return result
 
 
 @router.post("/memory/eternal/search")
@@ -2673,7 +2683,21 @@ async def eternal_set_core(request: Request, body: dict) -> dict:
     path = str((body or {}).get("path") or "").strip()
     if not path:
         raise HTTPException(status_code=400, detail="path_required")
-    return await ctx.eternal_memory.set_core(path, core=bool((body or {}).get("core", True)))
+    result = await ctx.eternal_memory.set_core(
+        path,
+        core=bool((body or {}).get("core", True)),
+        confirm=bool((body or {}).get("confirm")),
+    )
+    if not result.get("ok"):
+        raise HTTPException(
+            status_code=400 if result.get("error") == "core_rejected" else 502,
+            detail={
+                "error": result.get("error"),
+                "reason_code": result.get("reason_code"),
+                "reason": result.get("reason", ""),
+            },
+        )
+    return result
 
 
 # ------------------------------------------------------------- R1 product

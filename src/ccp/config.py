@@ -96,8 +96,9 @@ class Settings:
     ai_enabled: bool = False
     memory_enabled: bool = False
     # R1：memory-eternal 0.54 独立服务（独立端口/独立库名），不复用 ccp.db。
+    # 实际值：8792 + memory-eternal-r1.db（8791 曾被另一个隔离实例占用）。
     memory_eternal_enabled: bool = False
-    memory_eternal_url: str = "http://127.0.0.1:8791"
+    memory_eternal_url: str = "http://127.0.0.1:8792"
     memory_eternal_db: str = "memory-eternal-r1.db"
     memory_eternal_vault: str = ""
     memory_eternal_timeout: float = 2.0
@@ -197,7 +198,7 @@ class Settings:
             memory_enabled=_env_bool("CCP_MEMORY", False),
             memory_eternal_enabled=_env_bool("CCP_MEMORY_ETERNAL", False),
             memory_eternal_url=os.environ.get(
-                "CCP_MEMORY_ETERNAL_URL", "http://127.0.0.1:8791"
+                "CCP_MEMORY_ETERNAL_URL", "http://127.0.0.1:8792"
             ).strip(),
             memory_eternal_db=os.environ.get(
                 "CCP_MEMORY_ETERNAL_DB", "memory-eternal-r1.db"

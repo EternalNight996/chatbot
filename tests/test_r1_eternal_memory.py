@@ -34,7 +34,7 @@ CARDS = [
 
 @pytest.fixture()
 def fake_service():
-    calls = {"write": [], "approve": []}
+    calls = {"write": [], "approve": [], "delete": []}
 
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -51,6 +51,9 @@ def fake_service():
         if path == "/api/audit/approve":
             body = json.loads(request.content or b"{}")
             calls["approve"].append(body)
+            return httpx.Response(200, json={"ok": True})
+        if path == "/api/delete":
+            calls["delete"].append(dict(request.url.params))
             return httpx.Response(200, json={"ok": True})
         return httpx.Response(404, json={"ok": False})
 
@@ -134,6 +137,26 @@ async def test_set_core_toggles_kind(fake_service):
         assert calls["approve"][-1] == {"path": "a-daily.md", "kind": "knowledge"}
     finally:
         await client.aclose()
+
+
+async def test_delete_passes_path_as_query(fake_service):
+    service, calls, client = fake_service
+    try:
+        result = await service.delete("a-daily.md")
+        assert result["ok"] is True
+        assert calls["delete"][-1] == {"path": "a-daily.md", "permanent": "1"}
+    finally:
+        await client.aclose()
+
+
+def test_settings_default_memory_port_and_db(tmp_path, monkeypatch):
+    monkeypatch.delenv("CCP_MEMORY_ETERNAL_URL", raising=False)
+    monkeypatch.delenv("CCP_MEMORY_ETERNAL_DB", raising=False)
+    from ccp.config import Settings
+
+    settings = Settings.load(data_dir=tmp_path, db_path=tmp_path / "ccp.db")
+    assert settings.memory_eternal_url == "http://127.0.0.1:8792"
+    assert settings.memory_eternal_db == "memory-eternal-r1.db"
 
 
 def test_classify_daily_vs_knowledge():

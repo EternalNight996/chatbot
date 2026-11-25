@@ -104,7 +104,7 @@ td.mono{font-family:Consolas,monospace;font-size:12px;color:var(--muted)}
   function $(id){return document.getElementById(id)}
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function toast(msg,bad){var t=$('toast');t.textContent=msg;t.style.display='block';t.style.borderColor=bad?'#ff7d72':'#22303f';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},3600)}
-  function api(path,opt){return fetch(path,opt).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.detail&&JSON.stringify(j.detail)||('HTTP '+r.status));return j})})}
+  function api(path,opt){return fetch(path,opt).then(function(r){return r.json().then(function(j){if(!r.ok){var d=j.detail;var msg=typeof d==='string'?d:(d&&(d.reason||d.error||d.reason_code))||('HTTP '+r.status);throw new Error(msg)}return j})})}
   function tagsOf(c){var t=c.tags;if(Array.isArray(t))return t;try{return JSON.parse(t||'[]')}catch(e){return []}}
   function metaOf(c){var host='',type='knowledge';tagsOf(c).forEach(function(t){if(String(t).indexOf('host:')===0)host=String(t).slice(5);if(String(t).indexOf('memtype:')===0)type=String(t).slice(8)});return {host:host||'—',type:type,core:c.kind==='core'}}
   function filtered(){return state.items.filter(function(c){var m=metaOf(c);if(state.type&&m.type!==state.type)return false;if(state.coreOnly&&!m.core)return false;return true})}
@@ -137,7 +137,7 @@ td.mono{font-family:Consolas,monospace;font-size:12px;color:var(--muted)}
   document.querySelector('[data-core]').addEventListener('click',function(){var b=this;state.coreOnly=!state.coreOnly;b.classList.toggle('on',state.coreOnly);render()});
   $('host').addEventListener('change',loadCards);
   $('refresh').addEventListener('click',function(){loadHealth();loadCards()});
-  $('list').addEventListener('click',function(ev){var b=ev.target.closest('button[data-path]');if(!b)return;var core=b.getAttribute('data-core')==='1';b.disabled=true;api('/api/memory/eternal/core',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({path:b.getAttribute('data-path'),core:core})}).then(function(r){if(!r.ok)throw new Error(r.error||'失败');toast(core?'已标为核心记忆':'已取消核心');return loadCards()}).catch(function(e){toast('操作失败：'+e.message,true)}).finally(function(){b.disabled=false})});
+  $('list').addEventListener('click',function(ev){var b=ev.target.closest('button[data-path]');if(!b)return;var core=b.getAttribute('data-core')==='1';var path=b.getAttribute('data-path');var card=state.items.filter(function(c){return String(c.path||'')===String(path)})[0]||{};var meta=metaOf(card);if(core&&meta.type==='knowledge'&&!confirm('知识卡设为核心会对所有机器人生效，确认？'))return;b.disabled=true;api('/api/memory/eternal/core',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({path:path,core:core,confirm:true})}).then(function(r){if(!r.ok)throw new Error(r.reason||r.reason_code||r.error||'失败');toast(core?'已标为核心记忆':'已取消核心');return loadCards()}).catch(function(e){toast('操作失败：'+e.message,true)}).finally(function(){b.disabled=false})});
   $('add').addEventListener('click',function(){
     var host=$('newHost').value,text=$('newText').value.trim();
     if(!host||!text){toast('宿主和正文都要填',true);return}

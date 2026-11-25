@@ -42,7 +42,7 @@ class FakeEternal:
     async def recall(self, query, *, host, limit=6):
         return [{"path": "a-daily.md", "title": "A 日常", "memtype": "daily", "core": False, "score": 1.0}]
 
-    async def set_core(self, path, *, core):
+    async def set_core(self, path, *, core, confirm=False):
         return {"ok": True, "path": path, "core": core}
 
     async def close(self):
@@ -140,6 +140,38 @@ def test_memory_endpoints_and_page(client):
     page = c.get("/memory-eternal")
     assert page.status_code == 200
     assert "memory-eternal" in page.text
+
+
+def test_memory_sensitive_and_core_rejections_are_400(client):
+    c, app = client
+
+    class RejectEternal:
+        async def write(self, **kwargs):
+            return {
+                "ok": False,
+                "error": "sensitive_blocked",
+                "sensitive_hit": True,
+                "reason_code": "R1:contact",
+            }
+
+        async def set_core(self, path, *, core, confirm=False):
+            return {
+                "ok": False,
+                "error": "core_rejected",
+                "reason_code": "R7:core_cards_limit",
+                "reason": "每个机器人最多 6 条核心记忆。",
+            }
+
+    app.state.ctx.eternal_memory = RejectEternal()
+    blocked = c.post(
+        "/api/memory/eternal/cards",
+        json={"host": "A", "text": "手机号 13800138000"},
+    )
+    assert blocked.status_code == 400, blocked.text
+    assert blocked.json()["detail"]["reason_code"] == "R1:contact"
+    core = c.post("/api/memory/eternal/core", json={"path": "x.md", "core": True})
+    assert core.status_code == 400, core.text
+    assert core.json()["detail"]["reason_code"] == "R7:core_cards_limit"
 
 
 def test_recommend_and_recruit_config(client, tmp_path):
