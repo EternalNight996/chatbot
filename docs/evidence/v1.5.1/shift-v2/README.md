@@ -54,6 +54,7 @@ AC-S1~S5 后端与 AC-S7 迁移全部通过；全量 `pytest -q` 为 **335 passe
 | 最终迁移（`bot_id` 主键） | `migration-final.txt`、`migration-final-report.json` |
 | 迁移后 staging 查询 | `migration-after.txt` |
 | 冲突矩阵 | `conflict-matrix.txt` |
+| 健康检查 | `smoke-health.txt`（`/api/system/info` 200，mcp_endpoint=/mcp） |
 | 全量 pytest | `pytest.txt` |
 
 ### 冲突矩阵输出

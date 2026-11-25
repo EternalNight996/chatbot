@@ -1,0 +1,2 @@
+system/info 200 1.5.0
+mcp_endpoint /mcp
