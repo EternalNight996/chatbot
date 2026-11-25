@@ -8,7 +8,8 @@
 - 主控制台左侧新增「调度台」入口，指向单端口 `/channel/dispatch`（8788 提供，不依赖 8790）
 - title / meta / rail-ver / About 统一 1.5.0
 - MSI 固定 ProductCode `{6F3C1E2A-9B7D-4C5E-8A21-3D4F5B6C7E80}`、UpgradeCode `{234B8122-D306-539D-8DBB-AC8AC1093AF2}`，自定义 `wix/main.wxs`
-- MSI 保持 perUser（`%LOCALAPPDATA%\Chatbot`）；1.2.16 覆盖升级记录：旧 HKCU 1.2.16 卸载项与旧 `uninstall.exe` 会残留，需清理
+- MSI 为 perMachine 注册（ALLUSERS=1，HKLM 卸载项）；升级机沿用旧 `HKCU\Software\eternal\Chatbot\InstallDir` 的 `%LOCALAPPDATA%` 路径，**干净机默认 Program Files 路径尚未验证**
+- 1.2.16 覆盖升级记录：旧 HKCU 1.2.16 卸载项与旧 `uninstall.exe` 会残留，需清理；本机 1.2.16 已从 `pkg-extract` 还原
 
 ## v1.5.0 — 2026-11-25（渠道 P0 + v1.5 控制台 + 首次使用法律门禁）
 
