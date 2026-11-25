@@ -41,6 +41,9 @@ class Database:
             r1_sql = self.schema_dir / "r1_groups.sql"
             if r1_sql.exists():
                 conn.executescript(r1_sql.read_text(encoding="utf-8"))
+            v160_sql = self.schema_dir / "v160.sql"
+            if v160_sql.exists():
+                conn.executescript(v160_sql.read_text(encoding="utf-8"))
             self._ensure_columns(conn)
             # v1.1.2 起不再执行 v1.1.1 的三班迁移：它会无条件把 xiaomeng 的
             # 班次改回 09:00–18:00，并在每次启动时覆盖四班人设。
@@ -99,6 +102,10 @@ class Database:
                 "shift_end": "TEXT NOT NULL DEFAULT ''",
                 "shift_label": "TEXT NOT NULL DEFAULT ''",
                 "shift_active": "INTEGER NOT NULL DEFAULT 0",
+                "shift_explicit": "INTEGER",
+                "persona": "TEXT NOT NULL DEFAULT ''",
+                "persona_profile": "TEXT NOT NULL DEFAULT '{}'",
+                "persona_revision": "INTEGER NOT NULL DEFAULT 0",
             },
             "messages": {
                 "sender": "TEXT",

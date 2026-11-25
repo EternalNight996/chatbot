@@ -33,6 +33,12 @@ from ..services.bots import BotService
 from ..services.commands import CommandService
 from ..services.fleet import FleetService
 from ..services.groups import GroupRegistry
+from ..services.v160 import (
+    BotConfigService,
+    ComplianceService,
+    GroupAuthService,
+    PersonaProfileService,
+)
 from ..services.memory import MemoryService
 from ..services.observe import ObserveService
 from ..services.onboarding import OnboardingService
@@ -210,6 +216,10 @@ async def lifespan(app: FastAPI):
             logger.exception("persona seed failed")
     bots = BotService(db, writer, ingest, memory)
     groups = GroupRegistry(db, writer)
+    compliance = ComplianceService(db, writer)
+    group_auth = GroupAuthService(db, writer, compliance=compliance)
+    bot_config = BotConfigService(db, writer, bots)
+    persona_profile = PersonaProfileService(db, writer)
     try:
         migrated = await groups.migrate_legacy()
         if migrated.get("inserted") or migrated.get("cleaned_bots"):
@@ -307,6 +317,7 @@ async def lifespan(app: FastAPI):
                 (bot or {}).get("persona_role_id") or ""
             ),
             groups=groups,
+            group_auth=group_auth,
             eternal=eternal_memory,
             recommend=recommendation,
             recruit=recruit,
@@ -370,6 +381,10 @@ async def lifespan(app: FastAPI):
         shift_manager=shift_manager,
         notifier=notifier,
         groups=groups,
+        group_auth=group_auth,
+        bot_config=bot_config,
+        persona_profile=persona_profile,
+        compliance=compliance,
         eternal_memory=eternal_memory,
         recommendation=recommendation,
         recruit=recruit,

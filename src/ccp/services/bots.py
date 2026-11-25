@@ -37,6 +37,16 @@ PERSONA_KEY = "persona"
 _SECRET_CONFIG_KEYS = ("app_secret", "client_secret")
 
 
+def _json_dict(raw) -> dict:
+    if isinstance(raw, dict):
+        return raw
+    try:
+        value = json.loads(raw or "{}")
+    except (ValueError, TypeError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
 def _public_config(row: dict) -> dict:
     raw = (row or {}).get("config") or "{}"
     try:
@@ -83,6 +93,7 @@ class BotService:
         shift_start: str = "",
         shift_end: str = "",
         shift_label: str = "",
+        shift_explicit: int = 0,
         actor: str = "human",
     ) -> dict:
         if platform not in PLATFORM_META:
@@ -109,8 +120,9 @@ class BotService:
             INSERT INTO bots
               (id, name, platform, adapter, transport, endpoint, status, title, work_state,
                antirevoke_enabled, avatar_color, tags, config, description, last_seen_at,
-               created_at, updated_at, mode, shift_id, shift_start, shift_end, shift_label)
-            VALUES (?, ?, ?, ?, ?, ?, 'online', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               created_at, updated_at, mode, shift_id, shift_start, shift_end, shift_label,
+               persona, persona_revision)
+            VALUES (?, ?, ?, ?, ?, ?, 'online', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
             """,
             [
                 bot_id,
@@ -134,7 +146,14 @@ class BotService:
                 shift["shift_start"],
                 shift["shift_end"],
                 shift["shift_label"],
+                persona,
             ],
+        )
+        # 区分“显式排班”和旧调用/单 bot：未传任何 shift 字段的建号按常开处理，
+        # 避免升级后旧测试/旧单 bot 在非 12:00–24:00 被误判 off_shift。
+        explicit = 1 if int(shift_explicit) else 0
+        await self._writer.sql(
+            "UPDATE bots SET shift_explicit = ? WHERE id = ?", [explicit, bot_id]
         )
         await self._seed_persona_row(bot_id, name, persona, shift, actor=actor)
         await self._writer.sql(
@@ -290,8 +309,16 @@ class BotService:
             "shift_active": bool(row.get("shift_active") or 0),
             "last_seen_at": row["last_seen_at"],
             "created_at": row["created_at"],
-            "persona": str(bot_persona.get("persona") or (persona or {}).get("content", {}).get("text", "")),
-            "persona_revision": (persona or {}).get("revision", 0),
+            "persona": str(
+                row.get("persona")
+                or bot_persona.get("persona")
+                or (persona or {}).get("content", {}).get("text", "")
+            ),
+            "persona_profile": _json_dict(row.get("persona_profile")),
+            "persona_revision": max(
+                int(row.get("persona_revision") or 0),
+                int((persona or {}).get("revision") or 0),
+            ),
             "persona_role_id": str(bot_persona.get("role_id") or ""),
             "persona_name": str(bot_persona.get("name") or row["name"]),
             "capabilities": [
@@ -538,6 +565,10 @@ class BotService:
         await self._writer.sql(
             "UPDATE personas SET persona = ?, updated_at = ? WHERE bot_id = ?",
             [str(text or ""), now_ms(), bot_id],
+        )
+        await self._writer.sql(
+            "UPDATE bots SET persona = ?, persona_revision = ?, updated_at = ? WHERE id = ?",
+            [str(text or ""), int(result.get("revision") or 0), now_ms(), bot_id],
         )
         row = await self._db.query_one(
             "SELECT role_id FROM personas WHERE bot_id = ? LIMIT 1", [bot_id]

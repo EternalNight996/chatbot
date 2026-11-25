@@ -507,6 +507,7 @@ class AutoReply:
         cost_control: CostControl | None = None,
         budget_gate: BudgetGate | None = None,
         groups=None,
+        group_auth=None,
         eternal=None,
         recommend=None,
         recruit=None,
@@ -526,6 +527,7 @@ class AutoReply:
         self._strategies = StrategyStore(settings.data_dir / "strategies.json")
         self._limiter = RateLimiter()
         self._groups = groups
+        self._group_auth = group_auth
         self._eternal = eternal
         self._recommend = recommend
         self._recruit = recruit
@@ -578,7 +580,11 @@ class AutoReply:
         if is_group:
             from .groups import effective_policy
 
-            group_policy = await effective_policy(self._groups, bot, group_id)
+            if self._group_auth is not None:
+                # group_auth 是新准入源；没有记录时才回落旧 group_channels。
+                group_policy = await self._group_auth.policy(bot["id"], group_id)
+            if group_policy is None:
+                group_policy = await effective_policy(self._groups, bot, group_id)
             if group_policy is None:
                 return
         cfg = resolve_config(bot, group_policy)

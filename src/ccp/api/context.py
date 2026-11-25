@@ -40,6 +40,10 @@ class AppContext:
     shift_manager: Any = None
     notifier: Any = None
     groups: Any = None
+    group_auth: Any = None
+    bot_config: Any = None
+    persona_profile: Any = None
+    compliance: Any = None
     eternal_memory: Any = None
     recommendation: Any = None
     recruit: Any = None

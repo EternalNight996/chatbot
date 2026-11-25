@@ -173,7 +173,14 @@ def is_active_at(shift: dict, now: datetime | None = None) -> bool:
 
 
 def has_explicit_shift(row: dict) -> bool:
-    """历史 bot 没有 shift_id/start/end 时按“常开”处理，避免升级后静默。"""
+    """显式排班才按时间路由；历史/单 bot 没有标记时回退字段判断。
+
+    v1.6 建号时没有传任何 shift 字段会写 ``shift_explicit=0``，按常开处理；
+    显式传了 day/night 才写 1，才参与两班时间路由。
+    """
+    marker = (row or {}).get("shift_explicit")
+    if marker is not None:
+        return bool(int(marker))
     return any(
         str((row or {}).get(key) or "").strip()
         for key in ("shift_id", "shift_start", "shift_end")

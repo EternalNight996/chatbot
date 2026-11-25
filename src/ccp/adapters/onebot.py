@@ -247,7 +247,7 @@ class OneBotAdapter(Adapter):
         """同 self_id 多行时按当前时间选当班；非当班返回代表行 + off_shift。"""
         rows = await self._db.query(
             "SELECT id, name, platform, transport, config, work_state,"
-            " shift_id, shift_start, shift_end, shift_label, shift_active"
+            " shift_id, shift_start, shift_end, shift_label, shift_active, shift_explicit"
             " FROM bots WHERE transport = 'onebot' ORDER BY created_at ASC, id ASC"
         )
         matched: list[dict] = []

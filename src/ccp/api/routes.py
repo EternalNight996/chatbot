@@ -16,6 +16,11 @@ from ..ids import now_ms
 from ..models import BotListOut, BotOut, EventListOut, HealthListOut, OverviewOut
 from ..services.memory import RevisionConflict
 from ..services.personas_v112 import FINAL_PERSONAS
+from ..services.v160 import (
+    ConfigConflict,
+    PersonaConflict,
+    V160Error,
+)
 from ..services.shift_v2 import (
     DEFAULT_SHIFTS,
     ShiftError,
@@ -73,6 +78,32 @@ def _require_loopback(request: Request) -> None:
     host = (request.client.host if request.client else "") or ""
     if host not in {"127.0.0.1", "::1", "localhost"}:
         raise HTTPException(status_code=403, detail="loopback_only")
+
+
+def _actor(request: Request, *, required: bool = True) -> str:
+    """会话 actor：管理端口用 X-CCP-Actor；请求体里的 approved_by 一律不认。"""
+    actor = (request.headers.get("x-ccp-actor") or request.headers.get("x-actor") or "").strip()
+    if not actor:
+        if required:
+            raise HTTPException(status_code=401, detail={"code": "actor_required"})
+        return "loopback-admin"
+    return actor
+
+
+def _v160_response(exc: Exception):
+    if isinstance(exc, ConfigConflict):
+        return JSONResponse(
+            status_code=409,
+            content={"code": "config_revision_conflict", "current_revision": exc.current, "diff": exc.diff},
+        )
+    if isinstance(exc, PersonaConflict):
+        return JSONResponse(
+            status_code=409,
+            content={"code": "persona_revision_conflict", "current_revision": exc.current},
+        )
+    if isinstance(exc, V160Error):
+        return JSONResponse(status_code=exc.status, content=exc.detail)
+    return None
 
 
 def _raise(exc: Exception) -> None:
@@ -659,6 +690,10 @@ async def create_bot(request: Request, body: CreateBotIn) -> dict:
         shift = _shift_from_body(body)
     except ShiftError as exc:
         raise HTTPException(status_code=400, detail={"code": exc.code}) from exc
+    shift_explicit = 1 if any(
+        str(getattr(body, key, "") or "").strip()
+        for key in ("shift_id", "shift_start", "shift_end", "shift_label")
+    ) else 0
     conflict = await find_account_shift_conflict(
         ctx,
         bot_id="",
@@ -686,6 +721,7 @@ async def create_bot(request: Request, body: CreateBotIn) -> dict:
             shift_start=shift["shift_start"],
             shift_end=shift["shift_end"],
             shift_label=shift["shift_label"],
+            shift_explicit=shift_explicit,
         )
     except Exception as exc:
         _raise(exc)
@@ -834,10 +870,19 @@ async def set_work(request: Request, bot_id: str, body: WorkIn) -> dict:
 
 @router.get("/bots/{bot_id}/persona")
 async def get_persona(request: Request, bot_id: str) -> dict:
-    bot = await get_ctx(request).bots.get(bot_id)
+    ctx = get_ctx(request)
+    if ctx.persona_profile is not None:
+        try:
+            return await ctx.persona_profile.get(bot_id)
+        except Exception as exc:
+            response = _v160_response(exc)
+            if response is not None:
+                return response
+            raise
+    bot = await ctx.bots.get(bot_id)
     if bot is None:
         raise HTTPException(status_code=404, detail="bot_not_found")
-    return {"text": bot["persona"], "revision": bot["persona_revision"]}
+    return {"text": bot["persona"], "persona": bot["persona"], "revision": bot["persona_revision"]}
 
 
 @router.post("/bots/{bot_id}/persona")
@@ -852,9 +897,109 @@ async def set_persona(request: Request, bot_id: str, body: PersonaIn) -> dict:
         raise
 
 
+@router.put("/bots/{bot_id}/persona")
+async def put_persona(request: Request, bot_id: str, body: dict) -> dict:
+    ctx = get_ctx(request)
+    if ctx.persona_profile is None:
+        raise HTTPException(status_code=503, detail="persona_profile_unavailable")
+    try:
+        return await ctx.persona_profile.update(bot_id, body or {}, actor=_actor(request))
+    except Exception as exc:
+        response = _v160_response(exc)
+        if response is not None:
+            return response
+        raise
+
+
+@router.post("/bots/{bot_id}/persona/preview")
+async def preview_persona(request: Request, bot_id: str, body: dict | None = None) -> dict:
+    ctx = get_ctx(request)
+    if ctx.persona_profile is None:
+        raise HTTPException(status_code=503, detail="persona_profile_unavailable")
+    try:
+        return await ctx.persona_profile.preview(bot_id, body or {})
+    except Exception as exc:
+        response = _v160_response(exc)
+        if response is not None:
+            return response
+        raise
+
+
 @router.get("/bots/{bot_id}/persona/history")
 async def persona_history(request: Request, bot_id: str, limit: int = 20) -> dict:
-    return {"items": await get_ctx(request).bots._memory.history(bot_id, "persona", "persona", limit)}
+    ctx = get_ctx(request)
+    if ctx.persona_profile is not None:
+        return {"items": await ctx.persona_profile.history(bot_id, limit)}
+    return {"items": await ctx.bots._memory.history(bot_id, "persona", "persona", limit)}
+
+
+# ------------------------------------------------------ v1.6 bot config
+@router.get("/bots/{bot_id}/config")
+async def get_bot_config(request: Request, bot_id: str) -> dict:
+    ctx = get_ctx(request)
+    if ctx.bot_config is None:
+        raise HTTPException(status_code=503, detail="bot_config_unavailable")
+    try:
+        return await ctx.bot_config.get(bot_id)
+    except Exception as exc:
+        response = _v160_response(exc)
+        if response is not None:
+            return response
+        raise
+
+
+@router.put("/bots/{bot_id}/config")
+async def put_bot_config(request: Request, bot_id: str, body: dict) -> dict:
+    ctx = get_ctx(request)
+    if ctx.bot_config is None:
+        raise HTTPException(status_code=503, detail="bot_config_unavailable")
+    try:
+        return await ctx.bot_config.put(bot_id, body or {}, actor=_actor(request))
+    except Exception as exc:
+        response = _v160_response(exc)
+        if response is not None:
+            return response
+        raise
+
+
+@router.get("/bots/{bot_id}/config/versions")
+async def bot_config_versions(
+    request: Request, bot_id: str, limit: int = 20, offset: int = 0
+) -> dict:
+    ctx = get_ctx(request)
+    if ctx.bot_config is None:
+        raise HTTPException(status_code=503, detail="bot_config_unavailable")
+    return {"items": await ctx.bot_config.versions(bot_id, limit, offset)}
+
+
+@router.get("/bots/{bot_id}/config/diff")
+async def bot_config_diff(
+    request: Request, bot_id: str, from_: int = Query(0, alias="from"), to: int = 0
+) -> dict:
+    ctx = get_ctx(request)
+    if ctx.bot_config is None:
+        raise HTTPException(status_code=503, detail="bot_config_unavailable")
+    try:
+        return await ctx.bot_config.diff(bot_id, from_, to)
+    except Exception as exc:
+        response = _v160_response(exc)
+        if response is not None:
+            return response
+        raise
+
+
+@router.post("/bots/{bot_id}/config/rollback")
+async def bot_config_rollback(request: Request, bot_id: str, body: dict) -> dict:
+    ctx = get_ctx(request)
+    if ctx.bot_config is None:
+        raise HTTPException(status_code=503, detail="bot_config_unavailable")
+    try:
+        return await ctx.bot_config.rollback(bot_id, body or {}, actor=_actor(request))
+    except Exception as exc:
+        response = _v160_response(exc)
+        if response is not None:
+            return response
+        raise
 
 
 # ---------------------------------------------------------------- commands
@@ -2531,15 +2676,39 @@ async def ops_tests_run(request: Request, body: dict) -> JSONResponse:
 
 # ---------------------------------------------------------------- R1 groups
 @router.get("/groups")
-async def list_groups(request: Request, bot_id: str = "", enabled: str = "") -> dict:
+async def list_groups(
+    request: Request,
+    bot_id: str = "",
+    enabled: str = "",
+    owner_id: str = "",
+    status: str = "",
+    expires_before: int = 0,
+) -> dict:
     _require_loopback(request)
     ctx = get_ctx(request)
+    if owner_id or status or expires_before:
+        if ctx.group_auth is None:
+            raise HTTPException(status_code=503, detail="group_auth_unavailable")
+        items = await ctx.group_auth.list(
+            owner_id=owner_id,
+            status=status,
+            expires_before=expires_before,
+            bot_id=bot_id,
+        )
+        return {"items": items, "total": len(items)}
     if ctx.groups is None:
         raise HTTPException(status_code=503, detail="groups_unavailable")
     enabled_value = None
     if enabled in {"0", "1"}:
         enabled_value = int(enabled)
     items = await ctx.groups.list(bot_id=bot_id, enabled=enabled_value)
+    # 兼容旧 group_channels 列表：auth-only 群也出现在默认 GET 里；
+    # 两边同键时以旧运行参数行为准，避免重复行。
+    if ctx.group_auth is not None and enabled == "":
+        existing = {(str(row.get("group_id")), str(row.get("bot_id"))) for row in items}
+        for row in await ctx.group_auth.list(bot_id=bot_id):
+            if (str(row.get("group_id")), str(row.get("bot_id"))) not in existing:
+                items.append(row)
     return {"items": items, "total": len(items)}
 
 
@@ -2557,10 +2726,21 @@ async def get_group(request: Request, group_id: str) -> dict:
 async def create_group(request: Request, body: dict) -> dict:
     _require_loopback(request)
     ctx = get_ctx(request)
+    body = body or {}
+    if "owner_id" in body or "allowed_features" in body or "status" in body:
+        if ctx.group_auth is None:
+            raise HTTPException(status_code=503, detail="group_auth_unavailable")
+        try:
+            return await ctx.group_auth.create(body, actor=_actor(request, required=False))
+        except Exception as exc:
+            response = _v160_response(exc)
+            if response is not None:
+                return response
+            raise
     if ctx.groups is None:
         raise HTTPException(status_code=503, detail="groups_unavailable")
     try:
-        return await ctx.groups.upsert(str((body or {}).get("group_id") or ""), body or {})
+        return await ctx.groups.upsert(str(body.get("group_id") or ""), body)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -2596,6 +2776,172 @@ async def migrate_groups(request: Request) -> dict:
     if ctx.groups is None:
         raise HTTPException(status_code=503, detail="groups_unavailable")
     return await ctx.groups.migrate_legacy()
+
+
+@router.put("/groups/{group_id}/{bot_id}")
+async def update_group_auth(request: Request, group_id: str, bot_id: str, body: dict) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.group_auth is None:
+        raise HTTPException(status_code=503, detail="group_auth_unavailable")
+    try:
+        return await ctx.group_auth.update(
+            group_id, bot_id, body or {}, actor=_actor(request, required=False)
+        )
+    except Exception as exc:
+        response = _v160_response(exc)
+        if response is not None:
+            return response
+        raise
+
+
+@router.get("/groups/{group_id}/{bot_id}/events")
+async def group_auth_events(
+    request: Request, group_id: str, bot_id: str, limit: int = 50
+) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.group_auth is None:
+        raise HTTPException(status_code=503, detail="group_auth_unavailable")
+    return {"items": await ctx.group_auth.events(group_id, bot_id, limit)}
+
+
+@router.get("/groups/{group_id}/{bot_id}/rules")
+async def get_group_rules(request: Request, group_id: str, bot_id: str) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.compliance is None:
+        raise HTTPException(status_code=503, detail="compliance_unavailable")
+    item = await ctx.compliance.get_rules(group_id, bot_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail={"code": "group_rules_not_found"})
+    return item
+
+
+@router.put("/groups/{group_id}/{bot_id}/rules")
+async def put_group_rules(
+    request: Request, group_id: str, bot_id: str, body: dict
+) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.compliance is None:
+        raise HTTPException(status_code=503, detail="compliance_unavailable")
+    try:
+        return await ctx.compliance.set_rules(
+            group_id, bot_id, str((body or {}).get("rules_text") or ""), actor=_actor(request)
+        )
+    except Exception as exc:
+        response = _v160_response(exc)
+        if response is not None:
+            return response
+        raise
+
+
+async def _group_transition(
+    request: Request, group_id: str, bot_id: str, action: str, body: dict
+) -> dict:
+    ctx = get_ctx(request)
+    if ctx.group_auth is None:
+        raise HTTPException(status_code=503, detail="group_auth_unavailable")
+    try:
+        return await ctx.group_auth.transition(
+            group_id, bot_id, action, body or {}, actor=_actor(request)
+        )
+    except Exception as exc:
+        response = _v160_response(exc)
+        if response is not None:
+            return response
+        raise
+
+
+@router.post("/groups/{group_id}/{bot_id}/submit")
+async def submit_group_auth(request: Request, group_id: str, bot_id: str, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    return await _group_transition(request, group_id, bot_id, "submit", body or {})
+
+
+@router.post("/groups/{group_id}/{bot_id}/approve")
+async def approve_group_auth(request: Request, group_id: str, bot_id: str, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    return await _group_transition(request, group_id, bot_id, "approve", body or {})
+
+
+@router.post("/groups/{group_id}/{bot_id}/reject")
+async def reject_group_auth(request: Request, group_id: str, bot_id: str, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    return await _group_transition(request, group_id, bot_id, "reject", body or {})
+
+
+@router.post("/groups/{group_id}/{bot_id}/suspend")
+async def suspend_group_auth(request: Request, group_id: str, bot_id: str, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    return await _group_transition(request, group_id, bot_id, "suspend", body or {})
+
+
+@router.post("/groups/{group_id}/{bot_id}/resume")
+async def resume_group_auth(request: Request, group_id: str, bot_id: str, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    return await _group_transition(request, group_id, bot_id, "resume", body or {})
+
+
+@router.post("/groups/{group_id}/{bot_id}/revoke")
+async def revoke_group_auth(request: Request, group_id: str, bot_id: str, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    return await _group_transition(request, group_id, bot_id, "revoke", body or {})
+
+
+@router.post("/groups/{group_id}/{bot_id}/renew")
+async def renew_group_auth(request: Request, group_id: str, bot_id: str, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    return await _group_transition(request, group_id, bot_id, "renew", body or {})
+
+
+@router.post("/groups/{group_id}/{bot_id}/rebind")
+async def rebind_group_auth(request: Request, group_id: str, bot_id: str, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    return await _group_transition(request, group_id, bot_id, "rebind", body or {})
+
+
+@router.get("/complaints")
+async def list_complaints(request: Request, status: str = "", limit: int = 100) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.compliance is None:
+        raise HTTPException(status_code=503, detail="compliance_unavailable")
+    return {"items": await ctx.compliance.list_complaints(status=status, limit=limit)}
+
+
+@router.post("/complaints")
+async def create_complaint(request: Request, body: dict) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.compliance is None:
+        raise HTTPException(status_code=503, detail="compliance_unavailable")
+    try:
+        return await ctx.compliance.create_complaint(body or {}, actor=_actor(request))
+    except Exception as exc:
+        response = _v160_response(exc)
+        if response is not None:
+            return response
+        raise
+
+
+@router.get("/compliance/official-entry")
+async def get_official_entry(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.compliance is None:
+        raise HTTPException(status_code=503, detail="compliance_unavailable")
+    return await ctx.compliance.official_entry()
+
+
+@router.put("/compliance/official-entry")
+async def put_official_entry(request: Request, body: dict) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.compliance is None:
+        raise HTTPException(status_code=503, detail="compliance_unavailable")
+    return await ctx.compliance.set_official_entry(body or {}, actor=_actor(request))
 
 
 # ------------------------------------------------------- R1 memory-eternal
