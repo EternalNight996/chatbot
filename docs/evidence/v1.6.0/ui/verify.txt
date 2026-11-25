@@ -1,0 +1,23 @@
+UI_PAGE=D:\Chatbot\worktrees\r1-on-v151\src\ccp\web\v160-admin.html
+PAGE_SHA256=F25FFBFCA964A60EE85D774A8044ECDADF8ADC80C4F70964B83484BB8B36E520
+PAGE_BYTES=47972
+
+U-01=PASS 8 fields visible (groups-list.png)
+U-02=PASS duplicate group_bot_exists 409, existing row located/highlighted (duplicate-409.png)
+U-03=PASS group_id/bot_id locked; rebind second confirm (edit-locked.png + rebind-confirm.png)
+U-04=PASS submit->approve->revoke timeline with actor/time/reason/from/to (approval-events.png)
+U-05=PASS effective + default/global/bot/group layers + revision (config-effective-layers.png)
+U-06=PASS 409 current revision/diff, structured diff, rollback confirm (config-409.png + config-diff.png + rollback-confirm.png)
+U-07=PASS writes bots.persona source shown; humanize off read-only + 原始策略 (persona-raw-readonly.png)
+U-08=PASS 3 fixed preview cases; proactive/on_ask/minimal all admit AI; revision/history visible (persona-preview.png + persona-history.png)
+UI_RESULT=8/8 PASS (fixture contract preview; API 404/contract mismatch fallback)
+
+A06_DOC_ONLY=7ce722e (D:\Chatbot\worktrees\r1\docs\design\v1.6.0\UI-GAP.md)
+BACKEND_HEAD=no v1.6.0 contract endpoints
+BACKEND_WORKTREE=partial uncommitted implementation by 阿拓
+GAP_A01=GET /api/groups without owner_id returns empty after seeding 3 rows; 8-field readback needs owner/filter contract check
+GAP_A02=GET config effective uses old v1.5.1 keys; layers object; PUT rate_limits.per_minute -> 400 unknown_rate_limit; PRD model/reply_policy shape not aligned
+GAP_A03=GET persona missing history; backend self_disclosure enum off/on_ask/always vs PRD proactive/on_ask/minimal
+GAP_A06=SSO/audit/delete/0.55.5 are v1.7.0; no code this round
+
+PREVIEW=http://127.0.0.1:8791/v160-admin.html
