@@ -330,7 +330,7 @@ global knowledge: ["host_id:<host_id>", "scope:global_knowledge",
 ### 6.3 迁移步骤
 
 1. **冻结写入 + 备份**：停 chatbot 的 memory 写入（或切只读），复制 `memory-eternal-r1.db`（含 `-wal`/`-shm`）到带日期的备份；记录 `/api/health` 的 `cards/pending/quarantined`。
-2. **确定 host_id**：新增 `CCP_HOST_ID`；首次启动生成 UUID 并持久化到 `data/host-id`（不要每次重启变）。所有 bot 共用。
+2. **确定 host_id**：新增 `CCP_HOST_ID`；首次启动生成 UUID 并持久化到该部署的 `data/host-id`（不要每次重启变）。同一部署内所有 bot 共用；同机不同部署（8787/8788）必须不同。
 3. **dry-run 扫描**：分页 `GET /api/cards?status=approved&limit=500&offset=N`，对每张卡解析 `tags`：
    - 有 `host:<bot_id>` + `kind != core` → `bot_daily`（若 `memtype:knowledge` 且来源是人工/导入，则 `global_knowledge`）。
    - 有 `host:<bot_id>` + `kind == core` → `bot_core`。
