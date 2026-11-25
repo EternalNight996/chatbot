@@ -15,7 +15,7 @@
 2. r1 原有测试 **95 passed**；shift-v2 测试 **52 passed**；全量 pytest **440 passed / 25 skipped / 3 failed**（100.62s）。
 3. 3 个失败全部是基线测试的**运行时段依赖**：默认班次 12:00–24:00，本次在 00:0x 运行，入站被判 `off_shift`。同一组用例在 shift-v2 基线同样失败（见 §5.3），非本次合并引入。
 4. 唯一为合并做的测试适配：`tests/test_r1_api.py` 建机器人断言由 `200` 改为 `in (200, 201)`，因为 v1.5.1 基线已统一返回 201（`routes.py:655`）。单独提交 `7ce98aa`，不混进业务提交。
-5. `memory-eternal 0.55.5` 本地可得：`F:\MyApp\eternal\memory-eternal`，tag `v0.55.5`，commit `a8bdd75`；npm 未发布（registry latest 仍 `0.49.11`）。详见 `MEMORY-055-DIFF.md`。
+5. `memory-eternal 0.55.5` **是最新版本**（老板 2026-11-26 00:04 确认；A-04 表里的 0.54 是笔误，不按 0.54 回退）。本地可得：`F:\MyApp\eternal\memory-eternal`，tag `v0.55.5`，commit `a8bdd75`；npm 尚未发布（registry latest 仍 `0.49.11`）。A-04 独立部署端口 8540、独立库建议 `memory-eternal-0555.db`。详见 `MEMORY-055-DIFF.md`。
 
 ## 1. 基线关系与 rebase 策略
 
@@ -146,7 +146,7 @@ ca7ae37 fix(shift): route inbound by active bot and share official app id
 
 # 文档提交在其上，不改变业务内容
 $ git diff --stat 6a86f86..HEAD
-46 files changed, 4397 insertions(+), 100 deletions(-)
+46 files changed, 4461 insertions(+), 100 deletions(-)
 ```
 
 冲突文件清单：`pyproject.toml`、`src/ccp/__init__.py`、`src/ccp/api/app.py`。
@@ -159,7 +159,7 @@ $ git diff --stat 6a86f86..HEAD
 | 版本号 | 暂定 `1.6.0-r1` | 正式合入 staging 时改为 `1.6.0`，需阿策确认 |
 | 合并基线 | 以 `6a86f86` 为准 | staging 当前 HEAD `37f9357`，比 shift-v2 基底多 7 个 docs/asset 文件（`d543f6f..37f9357`，+381/−1）。`6a86f86` 不是 `37f9357` 的祖先；最终进 staging 还需 replay/merge 到 `37f9357`。预计仅 docs 与 `qq.png`，未验证 |
 | A-05 host_id 拆分 | 仅方案 | 见 `MEMORY-055-DIFF.md` §6；本分支未改代码 |
-| 0.55.5 的生产部署 | 未做 | npm 无 0.55.5；需按本地 tag 部署/打包，且不得直接改生产 |
+| 0.55.5 的生产部署 | 未做 | npm 无 0.55.5；需按本地 tag 部署/打包，且不得直接改生产。A-04 端口 8540，独立库建议 `memory-eternal-0555.db`；0.54.1 库副本升级已验证（见 `MEMORY-055-DIFF.md` §1.5） |
 
 ## 8. 生产与 staging 零改动证据
 

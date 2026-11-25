@@ -1,8 +1,9 @@
 # memory-eternal 0.55.5 差异核对与 A-05 迁移方案
 
-- 日期：2026-11-26 00:10（UTC+8）
+- 日期：2026-11-26 00:20（UTC+8）
 - 负责人：阿拓（后端与控制面）
-- 结论先行：**0.55.5 真实可得，来源是本机 git 仓库 `F:\MyApp\eternal\memory-eternal` 的 tag `v0.55.5`（commit `a8bdd75`，package version `0.55.5`）；npm 上没有 0.55.5，registry latest 仍是 `0.49.11`。**
+- 口径确认（老板 2026-11-26 00:04）：**0.55.5 是最新版本**；A-04 表里的 0.54 是笔误，**不按 0.54 回退**。本文目标参数以 0.55.5 为准，0.54.1 仅作为 r1 现状与迁移来源。
+- 结论先行：**0.55.5 真实可得，来源是本机 git 仓库 `F:\MyApp\eternal\memory-eternal` 的 tag `v0.55.5`（commit `a8bdd75`，package version `0.55.5`）；npm 尚未发布 0.55.5，registry latest 仍是 `0.49.11`（发布滞后，不代表版本不存在）。**
 - **0.55.5 的 `cards` 表仍没有原生 `host_id / bot_id / scope / type` 列**；只新增了同步身份列 `uid / field_hlc / origin_device / vv` 和 `card_events / sync_devices / sync_tasks` 三张表。A-05 的 host/bot 拆分仍要在 chatbot 侧做。
 - r1 的 `src/ccp/services/eternal_memory.py` **可以原样复用**：本次用真实 0.55.5 进程跑了写/审/检索，daily 按 bot 隔离、knowledge 跨 bot 共享、core 仅本 bot，全部符合预期。
 
@@ -69,7 +70,7 @@ npm view memory-eternal version dist-tags --json
 
 > 另有一个易混项：`F:\MengBotJob\memory-eternal-cloud` 的 `package.json` 是 `memory-eternal-cloud` version `0.5.55`，这是**云端多租户服务端**，不是插件 0.55.5。A1 中的 0.55.5 指插件；不要把 `0.5.55` 当成插件版本，也不要把两者混部。
 
-### 1.4 默认运行参数
+### 1.4 默认运行参数与 A-04 独立部署
 
 | 项 | 0.54.1 | 0.55.5 | 证据 |
 |---|---|---|---|
@@ -79,8 +80,67 @@ npm view memory-eternal version dist-tags --json
 | 库名覆盖 | `MEMORY_DB_FILE` | 同左 | 同上 |
 | 健康检查 | `GET /api/health` | 同左 | `lib/api.js` `case '/health'` |
 | API 前缀 | `/api`（兼容 `/memory-eternal/api`） | 同左 | `API_PREFIX='/api'`，`LEGACY_API_PREFIX='/memory-eternal/api'` |
+| **A-04 独立端口** | — | **8540** | A-04/`R1-SCOPE-GAP-20261125.md` 指定；本次检查 8540 无监听（空闲） |
+| **A-04 独立库名** | — | **`memory-eternal-0555.db`**（建议） | A-04 只写“独立库名”，未给字面值；按 0.55.5 版本固定，独立于 `ccp.db` 与 r1 的 `memory-eternal-r1.db` |
+
+A-04 部署建议配置：
+
+```text
+MEMORY_WEB_PORT=8540
+MEMORY_DB_FILE=memory-eternal-0555.db
+CCP_MEMORY_ETERNAL_URL=http://127.0.0.1:8540
+CCP_MEMORY_ETERNAL_DB=memory-eternal-0555.db
+```
+
+启动示例（chatbot 侧只连 loopback；不要暴露到非 loopback）：
+
+```powershell
+cd F:\MyApp\eternal\memory-eternal
+$env:MEMORY_DB_FILE='memory-eternal-0555.db'
+node lib/web.js --port 8540 --vault <独立 vault 目录>
+```
+
+**不要复用 r1 的 `memory-eternal-r1.db` 作为 0.55.5 的长期库名**：r1 是 0.54.1 的库；升级时先复制为 `memory-eternal-0555.db` 再让 0.55.5 打开，保留原库作回滚。
 
 **库名回落坑**：`dbFileIn()` 在设置了自定义 `MEMORY_DB_FILE`、但该文件不存在且目录里已有默认 `memory-eternal.db` 时，会**回落到默认库**（`lib/db.js:34-57`）。启动后必须读 `/api/health.db` 确认实际打开的路径，不能只看环境变量。
+
+### 1.5 0.54.1 库 → 0.55.5 升级验证（真实副本）
+
+脚本：`D:\Chatbot\.v160-research\probe_upgrade_0555.py`。步骤：只读备份 r1 的 `memory-eternal-r1.db` → 存为 `memory-eternal-0555.db` → 用 0.55.5 打开（临时端口 8796+，`MEMORY_DB_FILE` 指定新库名）→ 读 health/cards → 停止。
+
+```powershell
+D:\Chatbot\staging\.venv\Scripts\python.exe D:\Chatbot\.v160-research\probe_upgrade_0555.py
+```
+
+结果：
+
+```json
+{
+  "health": {
+    "ok": true,
+    "db": "...\\vault-upgrade-0555\\memory-eternal-0555.db",
+    "version": "0.55.5",
+    "cards": 8,
+    "pending": 0,
+    "quarantined": 9,
+    "schema_version": 2
+  },
+  "cards_total": 8,
+  "cards_returned": 8,
+  "uid_column": true,
+  "cards_count_sql": 8,
+  "cards_with_uid": 8,
+  "cards_with_host_tag": 8,
+  "card_events_table": true
+}
+```
+
+结论：
+
+- 0.55.5 能直接打开 0.54.1 的库并自动补齐 `uid/field_hlc/origin_device/vv` 与 `card_events`；本次 8/8 张卡全部回填 uid。
+- 旧 `host:` 标签 8/8 保留，旧 daily/knowledge/core 语义不被升级破坏。
+- `quarantine` 9 条仍在；`cards` 8 条未丢。
+- 升级是**一次性、向前兼容**的；但正式迁移前仍应再备份生产/预发库，并在副本上跑一遍完整 recall 抽样。
 
 ## 2. cards 表结构差异
 
@@ -297,13 +357,14 @@ global knowledge: ["host_id:<host_id>", "scope:global_knowledge",
 
 | 项 | 状态 |
 |---|---|
-| npm 0.55.5 | **不可得**（latest=0.49.11）；只能本地 tag 部署，需固定版本 |
+| npm 0.55.5 | **未发布**（latest=0.49.11）；只能本地 tag 部署，需固定版本 |
 | 0.55.5 云端模式鉴权 | 未验证（私有模块，不在开源 `lib/api.js`） |
 | 0.55.5 多端同步 + chatbot 并发写 | 未验证；本轮只验证单机 loopback |
 | `dbFileIn` 回落默认库 | 已验证代码逻辑；部署时必须读 `/api/health.db` 确认 |
 | A-05 迁移脚本 | 仅方案，未实现、未跑真实迁移 |
-| 0.54.1 → 0.55.5 升级 | 未在 r1 生产库副本上演练；只验证了空库 + 真实 r1 库结构 |
-| 当前 8792 | 未监听；无长期实例在跑 |
+| 0.54.1 → 0.55.5 升级 | **已在 0.54.1 库副本上演练**：cards 8/8、uid 8/8、host 标签 8/8、quarantine 9、`card_events` 建表；**未在生产/预发库上演练** |
+| A-04 独立库名/端口 | 端口 8540 当前空闲；库名建议 `memory-eternal-0555.db`（A-04 未给字面值） |
+| 当前 8792 | 未监听；本次临时探针均起停，无长期实例 |
 
 ## 8. 复现命令汇总
 
@@ -324,6 +385,9 @@ python D:\Chatbot\.v160-research\schema_probe.py "0.55.5" "D:\Chatbot\.v160-rese
 # 真实兼容探针（自动起停，使用空闲 8796+ 端口）
 cd D:\Chatbot\.v160-research
 D:\Chatbot\staging\.venv\Scripts\python.exe probe_eternal_0555.py
+
+# 0.54.1 库副本 → 0.55.5 升级验证（自动起停，使用空闲 8796+ 端口）
+D:\Chatbot\staging\.venv\Scripts\python.exe probe_upgrade_0555.py
 ```
 
-> 本次所有临时实例均在探针结束即 `Stop-Process`；未启动 8790/8792 长期实例，未触碰生产 `D:\Chatbot\app` 与 `D:\Chatbot\data\ccp.db`。
+> 本次所有临时实例均在探针结束即 `Stop-Process`；未启动 8790/8792 长期实例，也未在 8540 起长期服务。未触碰生产 `D:\Chatbot\app` 与 `D:\Chatbot\data\ccp.db`。
