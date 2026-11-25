@@ -1,1 +1,1 @@
-﻿02a9605 fix(v160): honor persona humanize switch in reply path
+﻿2972c33 fix(v160): allow loopback admin on non-approval writes
