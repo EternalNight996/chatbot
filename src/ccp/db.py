@@ -289,6 +289,67 @@ class Database:
                 )
 
             cls._ensure_bot_persona(conn, item, shift)
+            cls._copy_role_memory(
+                conn,
+                item["id"],
+                str(config_data.get("role_id") or shift.get("role_id") or ""),
+            )
+
+    @classmethod
+    def _copy_role_memory(
+        cls, conn: sqlite3.Connection, bot_id: str, source_role: str
+    ) -> None:
+        """把历史 role 维度的记忆复制到 bot 维度，避免迁移后旧记忆读不到。
+
+        只用 INSERT OR IGNORE / NOT EXISTS，重复启动不会膨胀。
+        """
+        source_role = str(source_role or "").strip()
+        synthetic = "bot:" + bot_id
+        if not source_role or source_role == synthetic:
+            return
+        try:
+            conn.execute(
+                "INSERT OR IGNORE INTO person_profiles"
+                " (role_id, person_id, nickname, aliases, first_seen, last_seen,"
+                "  msg_count, relationship_stage, summary)"
+                " SELECT ?, person_id, nickname, aliases, first_seen, last_seen,"
+                "  msg_count, relationship_stage, summary"
+                " FROM person_profiles WHERE role_id = ?",
+                [synthetic, source_role],
+            )
+            conn.execute(
+                "INSERT OR IGNORE INTO person_facts"
+                " (role_id, person_id, fact, fact_key, tags_json, confidence,"
+                "  source_msg_id, created_at, updated_at, last_hit_at, hit_count)"
+                " SELECT ?, person_id, fact, fact_key, tags_json, confidence,"
+                "  source_msg_id, created_at, updated_at, last_hit_at, hit_count"
+                " FROM person_facts WHERE role_id = ?",
+                [synthetic, source_role],
+            )
+            conn.execute(
+                "INSERT INTO deleted_facts"
+                " (kind, role_id, person_id, group_id, fact, deleted_at)"
+                " SELECT kind, ?, person_id, group_id, fact, deleted_at"
+                " FROM deleted_facts src WHERE src.role_id = ?"
+                " AND NOT EXISTS (SELECT 1 FROM deleted_facts d"
+                "  WHERE d.role_id = ? AND d.kind = src.kind"
+                "   AND d.person_id = src.person_id AND d.group_id = src.group_id"
+                "   AND d.fact = src.fact AND d.deleted_at = src.deleted_at)",
+                [synthetic, source_role, synthetic],
+            )
+            conn.execute(
+                "INSERT INTO interaction_summaries"
+                " (role_id, session_id, person_id, summary, created_at)"
+                " SELECT ?, session_id, person_id, summary, created_at"
+                " FROM interaction_summaries src WHERE src.role_id = ?"
+                " AND NOT EXISTS (SELECT 1 FROM interaction_summaries s"
+                "  WHERE s.role_id = ? AND s.session_id = src.session_id"
+                "   AND s.person_id = src.person_id AND s.summary = src.summary"
+                "   AND s.created_at = src.created_at)",
+                [synthetic, source_role, synthetic],
+            )
+        except sqlite3.Error:
+            logger.warning("role memory copy skipped bot=%s", bot_id, exc_info=True)
 
     @classmethod
     def _ensure_bot_persona(

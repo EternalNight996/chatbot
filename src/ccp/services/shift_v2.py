@@ -172,6 +172,41 @@ def is_active_at(shift: dict, now: datetime | None = None) -> bool:
     return any(start <= minute < end for start, end in shift["segments"])
 
 
+def has_explicit_shift(row: dict) -> bool:
+    """历史 bot 没有 shift_id/start/end 时按“常开”处理，避免升级后静默。"""
+    return any(
+        str((row or {}).get(key) or "").strip()
+        for key in ("shift_id", "shift_start", "shift_end")
+    )
+
+
+def bot_shift_state(row: dict, now: datetime | None = None) -> str:
+    """``active`` / ``off_shift``；无显式班次的旧 bot 视为常开。"""
+    if not has_explicit_shift(row):
+        return "active"
+    try:
+        shift = shift_from_row(row)
+    except ShiftError:
+        return "off_shift"
+    return "active" if is_active_at(shift, now) else "off_shift"
+
+
+def select_active_bot(
+    rows: list[dict], now: datetime | None = None
+) -> tuple[dict | None, str]:
+    """同账号多条 bot 中选当班者；返回 (代表 bot, active|off_shift)。
+
+    没有当班 bot 时返回第一条作为“落库代表”，调用方必须按 ``off_shift``
+    标记 skipped，不能把它当成回复者。
+    """
+    if not rows:
+        return None, "off_shift"
+    active = [row for row in rows if bot_shift_state(row, now) == "active"]
+    if active:
+        return active[0], "active"
+    return rows[0], "off_shift"
+
+
 def next_change_at(shift: dict, now: datetime | None = None) -> datetime:
     """严格晚于 now 的下一个班次起点/终点（本地时间）。"""
     current = (now or datetime.now()).replace(second=0, microsecond=0)

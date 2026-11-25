@@ -7,6 +7,7 @@ import logging
 import re
 import time
 from collections import OrderedDict
+from datetime import datetime
 from typing import Any, Awaitable, Callable
 
 import httpx
@@ -15,6 +16,7 @@ from ..db import Database
 from ..ids import new_id, now_ms
 from ..ingest import Ingest
 from ..services.bots import BotService
+from ..services.shift_v2 import select_active_bot
 from .base import Adapter
 
 logger = logging.getLogger(__name__)
@@ -122,6 +124,7 @@ class OneBotAdapter(Adapter):
         queue_maxsize: int = 1000,
         dedupe_maxsize: int = 4096,
         drain_budget: float = 2.0,
+        now_fn: Callable[[], datetime] | None = None,
     ) -> None:
         self._ingest = ingest
         self._db = db
@@ -132,6 +135,7 @@ class OneBotAdapter(Adapter):
         self._queue_maxsize = queue_maxsize
         self._dedupe_maxsize = dedupe_maxsize
         self._drain_budget = drain_budget
+        self._now_fn = now_fn or datetime.now
         self._queue: asyncio.Queue[tuple[dict, dict, str, float, str | None]] | None = None
         self._worker: asyncio.Task[None] | None = None
         self._closed = False
@@ -239,24 +243,31 @@ class OneBotAdapter(Adapter):
                 queue.task_done()
 
     # ------------------------------------------------------------- inbound
-    async def _resolve_bot(self, self_id: Any) -> dict | None:
+    async def _resolve_bot(self, self_id: Any) -> tuple[dict | None, str]:
+        """同 self_id 多行时按当前时间选当班；非当班返回代表行 + off_shift。"""
         rows = await self._db.query(
-            "SELECT id, name, platform, transport, config, work_state FROM bots WHERE transport = 'onebot'"
+            "SELECT id, name, platform, transport, config, work_state,"
+            " shift_id, shift_start, shift_end, shift_label, shift_active"
+            " FROM bots WHERE transport = 'onebot' ORDER BY created_at ASC, id ASC"
         )
+        matched: list[dict] = []
         for row in rows:
             try:
                 config = json.loads(row.get("config") or "{}")
             except json.JSONDecodeError:
                 config = {}
             if str(config.get("self_id") or "") == str(self_id):
-                return row
-        return rows[0] if rows else None
+                matched.append(row)
+        if not matched:
+            # 兼容没有 self_id 的旧单 bot：仍落到第一行。
+            return (rows[0], "active") if rows else (None, "off_shift")
+        return select_active_bot(matched, self._now_fn())
 
     async def handle_event(self, payload: dict) -> dict:
         """Webhook 入口：只做快速判定 + 入队，不在这里 await ingest/LLM。"""
         post_type = payload.get("post_type")
         self_id = payload.get("self_id")
-        bot = await self._resolve_bot(self_id)
+        bot, shift_state = await self._resolve_bot(self_id)
         if bot is None:
             return {"ok": False, "reason": "no_onebot_bot"}
 
@@ -264,17 +275,13 @@ class OneBotAdapter(Adapter):
             text = _text_of(payload.get("message")) or str(payload.get("raw_message") or "")
             if not text.strip():
                 return {"ok": True, "skipped": "non_text"}
-            # paused 只表示「不回复」，不能把消息静默丢掉：仍然入队落库并写
-            # message.received，payload 标记 skipped=paused，供事后审计与看板统计。
+            # paused/off_shift 都只表示「不回复」，消息仍入队落库并写
+            # message.received，payload 标记 skipped，供事后审计与看板统计。
             paused = (bot.get("work_state") or "working") == "paused"
-            queued = self._enqueue(
-                bot,
-                payload,
-                "message.received",
-                skipped="paused" if paused else None,
-            )
-            if paused and queued.get("ok"):
-                return {"ok": True, "skipped": "paused"}
+            skipped = "paused" if paused else ("off_shift" if shift_state == "off_shift" else None)
+            queued = self._enqueue(bot, payload, "message.received", skipped=skipped)
+            if skipped and queued.get("ok"):
+                return {"ok": True, "skipped": skipped}
             return queued
 
         if post_type == "notice" and payload.get("notice_type") in {"group_recall", "friend_recall"}:

@@ -547,8 +547,8 @@ class AutoReply:
         if not self.enabled:
             return
         payload = event.get("payload") or {}
-        if payload.get("skipped") == "paused":
-            # paused 期间入站只落库留痕，绝不能补回复。
+        if payload.get("skipped") in {"paused", "off_shift"}:
+            # paused/off_shift 期间入站只落库留痕，绝不能补回复或调 LLM。
             return
         chat = payload.get("chat") or {}
         text = str(payload.get("text") or "").strip()
