@@ -1,0 +1,31 @@
+﻿{
+  "create_caps": [
+    2,
+    10
+  ],
+  "update_caps": [
+    7,
+    40
+  ],
+  "event_details": {
+    "submit": {
+      "from": "pending",
+      "to": "pending"
+    },
+    "approve": {
+      "from": "pending",
+      "to": "active"
+    },
+    "revoke": {
+      "from": "active",
+      "to": "revoked"
+    },
+    "rebind": {
+      "from_bot": "bot_ee879edfe32e",
+      "to_bot": "bot_c809b1cd294f",
+      "from": "revoked",
+      "to": "revoked"
+    }
+  },
+  "rebind_rows": 2
+}

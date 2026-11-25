@@ -1,1 +1,1 @@
-﻿53d7b51 fix(v160): align persona disclosure and config contract
+﻿50ca5ed fix(v160): persist group caps and event transitions

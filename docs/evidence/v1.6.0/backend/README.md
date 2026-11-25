@@ -2,14 +2,14 @@
 
 - 日期：2026-11-26（UTC+8）
 - 分支 / worktree：`feat/r1-on-v151` / `D:\Chatbot\worktrees\r1-on-v151`
-- 代码 commit：`eea6d38 feat(v160): implement A-01/02/03 and A-08 backend` + `02a9605 fix(v160): honor persona humanize switch in reply path` + `2972c33 fix(v160): allow loopback admin on non-approval writes` + `f69ff4f feat(v160): expire group auth in background` + `53d7b51 fix(v160): align persona disclosure and config contract`
+- 代码 commit：`eea6d38 feat(v160): implement A-01/02/03 and A-08 backend` + `02a9605 fix(v160): honor persona humanize switch in reply path` + `2972c33 fix(v160): allow loopback admin on non-approval writes` + `f69ff4f feat(v160): expire group auth in background` + `53d7b51 fix(v160): align persona disclosure and config contract` + `50ca5ed fix(v160): persist group caps and event transitions`
 - 文档 commit：`ff73d20 docs(v160): fix 0.55.5 db name and host_id definition`、`7ed675c docs(v160): clarify host-id is per deployment`
 - 未 push、未合并 staging；未改生产 `D:\Chatbot\app` / `D:\Chatbot\data\ccp.db` / 8787
 
 ## 结论
 
-A-01/02/03 + A-08 基础已按 PRD 5.1–5.4 落后端；29 条验收用例全绿，
-全量 `pytest -q` 为 **472 passed / 25 skipped / 0 failed**。
+A-01/02/03 + A-08 基础已按 PRD 5.1–5.4 落后端；32 条验收用例全绿，
+全量 `pytest -q` 为 **475 passed / 25 skipped / 0 failed**。
 
 ## 实现
 
@@ -21,7 +21,7 @@ A-01/02/03 + A-08 基础已按 PRD 5.1–5.4 落后端；29 条验收用例全�
 | A-03 | `bots.persona` / `persona_profile` / `persona_revision`；不写 personas 模板；预览/历史/禁语/humanize 开关；canonical `proactive/on_ask/minimal`，`always/off` 写入归一化 | `schema/v160.sql`、`db.py`、`services/v160.py::PersonaProfileService`、`autoreply.py` |
 | A-08 | `group_rules`、`complaints`、`official_entry`；未登记群规不能 active；无入群私聊；2/小时限流；撤销/投诉审计 | `schema/v160.sql`、`services/v160.py::ComplianceService`、`api/routes.py` |
 
-## 29 条验收
+## 32 条验收
 
 ```powershell
 $env:PYTHONPATH='D:\Chatbot\worktrees\r1-on-v151\src'
@@ -34,10 +34,10 @@ D:\Chatbot\staging\.venv\Scripts\python.exe -m pytest -q `
 
 ```text
 ............................. [100%]
-29 passed in 14.95s
+32 passed in 17.36s
 ```
 
-- A-01：9 条（未授权静默、feature gate、过期静默、重复 409、bot_id 不可变、撤销停答、审批人取会话、字段读回、列表限额/owner 过滤）
+- A-01：12 条（未授权静默、feature gate、过期静默、重复 409、bot_id 不可变、撤销停答、审批人取会话、字段读回、列表限额/owner 过滤、create 限额落库、update 限额/运行参数保留、事件 from→to/rebind）
 - A-02：8 条（按 bot 隔离、revision 1→2、旧 base 409、rollback 字节一致、四层来源/未知键、model 生效、rate_limits 生效、reply_policy 截断）
 - A-03：7 条（写 bots.persona 不写模板、关闭拟人回原策略、三档不否认 AI、20 样本去重、预览规则命中、历史 revision、旧别名归一化）
 - A-08：5 条（群规前置、无自动私聊、2/小时限流、撤销+投诉审计、官方入口回读/审计）
@@ -45,7 +45,7 @@ D:\Chatbot\staging\.venv\Scripts\python.exe -m pytest -q `
 ## 全量
 
 ```text
-472 passed, 25 skipped in 111.21s (0:01:51)
+475 passed, 25 skipped in 112.35s (0:01:52)
 ```
 
 25 个 skip 是既有依赖外部分支/环境用例，未伪造通过。
@@ -71,6 +71,27 @@ D:\Chatbot\staging\.venv\Scripts\python.exe -m pytest -q `
 同时验证 `GET /api/groups` 每行有 `hourly_cap=5,daily_cap=30`；配置
 `rate_limits` 后 `effective.hourly_cap=2,daily_cap=9`。`recommend_enabled`
 未接入 A-07，仅存不生效。
+
+### A-01 限额与事件探针
+
+`probe-caps.txt`：
+
+```json
+{
+  "create_caps": [2, 10],
+  "update_caps": [7, 40],
+  "event_details": {
+    "submit": {"from": "pending", "to": "pending"},
+    "approve": {"from": "pending", "to": "active"},
+    "revoke": {"from": "active", "to": "revoked"},
+    "rebind": {"from": "revoked", "to": "revoked", "from_bot": "bot_old", "to_bot": "bot_new"}
+  },
+  "rebind_rows": 2
+}
+```
+
+创建 2/10 后 GET 读回 2/10；PUT 7/40 后读回 7/40；rebind 旧行 revoked + 新行 pending，
+总行数 2。
 
 ## 生产 / staging
 
