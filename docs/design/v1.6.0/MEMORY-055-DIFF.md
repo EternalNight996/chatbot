@@ -81,32 +81,32 @@ npm view memory-eternal version dist-tags --json
 | 健康检查 | `GET /api/health` | 同左 | `lib/api.js` `case '/health'` |
 | API 前缀 | `/api`（兼容 `/memory-eternal/api`） | 同左 | `API_PREFIX='/api'`，`LEGACY_API_PREFIX='/memory-eternal/api'` |
 | **A-04 独立端口** | — | **8540** | A-04/`R1-SCOPE-GAP-20261125.md` 指定；本次检查 8540 无监听（空闲） |
-| **A-04 独立库名** | — | **`memory-eternal-0555.db`**（建议） | A-04 只写“独立库名”，未给字面值；按 0.55.5 版本固定，独立于 `ccp.db` 与 r1 的 `memory-eternal-r1.db` |
+| **A-04 独立库名** | — | **`memory_eternal_0555.db`**（建议） | A-04 只写“独立库名”，未给字面值；按 0.55.5 版本固定，独立于 `ccp.db` 与 r1 的 `memory-eternal-r1.db` |
 
 A-04 部署建议配置：
 
 ```text
 MEMORY_WEB_PORT=8540
-MEMORY_DB_FILE=memory-eternal-0555.db
+MEMORY_DB_FILE=memory_eternal_0555.db
 CCP_MEMORY_ETERNAL_URL=http://127.0.0.1:8540
-CCP_MEMORY_ETERNAL_DB=memory-eternal-0555.db
+CCP_MEMORY_ETERNAL_DB=memory_eternal_0555.db
 ```
 
 启动示例（chatbot 侧只连 loopback；不要暴露到非 loopback）：
 
 ```powershell
 cd F:\MyApp\eternal\memory-eternal
-$env:MEMORY_DB_FILE='memory-eternal-0555.db'
+$env:MEMORY_DB_FILE='memory_eternal_0555.db'
 node lib/web.js --port 8540 --vault <独立 vault 目录>
 ```
 
-**不要复用 r1 的 `memory-eternal-r1.db` 作为 0.55.5 的长期库名**：r1 是 0.54.1 的库；升级时先复制为 `memory-eternal-0555.db` 再让 0.55.5 打开，保留原库作回滚。
+**不要复用 r1 的 `memory-eternal-r1.db` 作为 0.55.5 的长期库名**：r1 是 0.54.1 的库；升级时先复制为 `memory_eternal_0555.db` 再让 0.55.5 打开，保留原库作回滚。
 
 **库名回落坑**：`dbFileIn()` 在设置了自定义 `MEMORY_DB_FILE`、但该文件不存在且目录里已有默认 `memory-eternal.db` 时，会**回落到默认库**（`lib/db.js:34-57`）。启动后必须读 `/api/health.db` 确认实际打开的路径，不能只看环境变量。
 
 ### 1.5 0.54.1 库 → 0.55.5 升级验证（真实副本）
 
-脚本：`D:\Chatbot\.v160-research\probe_upgrade_0555.py`。步骤：只读备份 r1 的 `memory-eternal-r1.db` → 存为 `memory-eternal-0555.db` → 用 0.55.5 打开（临时端口 8796+，`MEMORY_DB_FILE` 指定新库名）→ 读 health/cards → 停止。
+脚本：`D:\Chatbot\.v160-research\probe_upgrade_0555.py`。步骤：只读备份 r1 的 `memory-eternal-r1.db` → 存为 `memory_eternal_0555.db` → 用 0.55.5 打开（临时端口 8796+，`MEMORY_DB_FILE` 指定新库名）→ 读 health/cards → 停止。
 
 ```powershell
 D:\Chatbot\staging\.venv\Scripts\python.exe D:\Chatbot\.v160-research\probe_upgrade_0555.py
@@ -118,7 +118,7 @@ D:\Chatbot\staging\.venv\Scripts\python.exe D:\Chatbot\.v160-research\probe_upgr
 {
   "health": {
     "ok": true,
-    "db": "...\\vault-upgrade-0555\\memory-eternal-0555.db",
+    "db": "...\\vault-upgrade-0555\\memory_eternal_0555.db",
     "version": "0.55.5",
     "cards": 8,
     "pending": 0,
@@ -284,14 +284,25 @@ GET /api/cards?status=approved&limit=5
 
 | 逻辑字段 | 含义 | 取值 |
 |---|---|---|
-| `host_id` | 部署/机器/实例标识，**同一台 Chatbot 上的所有 bot 共用一个** | 稳定 UUID 或配置值，写入 `CCP_HOST_ID` / `data/host-id` |
+| `host_id` | **部署实例 ID**：一个 Chatbot 部署一个稳定 UUID，同一部署内所有 bot 共用一个；不是机器 ID | 首次启动生成并持久化到该部署的 `data/host-id`，`CCP_HOST_ID` 可覆盖；同机 8787 与 8788 必须是不同 host_id；重启不变；`bot_id=bots.id` |
 | `bot_id` | 机器人 ID，来自 `bots.id` | `bot_xxx` |
 | `scope` | 记忆作用域 | `global_knowledge` / `bot_daily` / `bot_core` |
 | `type` | 内容类型 | `daily` / `knowledge`（保留 `memtype:` 兼容） |
 | `sensitivity` | 敏感级别（后续） | `normal` / `sensitive`（R1 已拒绝敏感写入） |
 | `ttl` | 过期时间（后续） | 空=永久 |
 
-`host_id` 不能再用 `bot_id` 代替：一个桌面端可以托管多个 bot，换机器时 `host_id` 变、`bot_id` 不变。
+`host_id` 不能再用 `bot_id` 代替：一个部署可以托管多个 bot，部署迁移时 `host_id` 变、`bot_id` 不变。**同一台机器上并行跑 8787 与 8788 时，各部署的 `data/host-id` 必须不同，不能共用同一个 host_id。**
+
+可执行验收：
+
+```text
+1. 同机启动两个部署（如 8787 生产、8788 staging），各自 data 目录首次生成 data/host-id；
+2. 读取两个文件：内容必须是不同 UUID；
+3. 两个部署各重启一次，再读：两个值分别与首次一致；
+4. 同一部署内所有 bot 共用该 host_id；bot_id 仍取 bots.id。
+```
+
+判定：第 2 步任一相等即失败；第 3 步任一变化即失败。
 
 ### 6.2 旧标签 → 新标签映射
 
@@ -363,7 +374,7 @@ global knowledge: ["host_id:<host_id>", "scope:global_knowledge",
 | `dbFileIn` 回落默认库 | 已验证代码逻辑；部署时必须读 `/api/health.db` 确认 |
 | A-05 迁移脚本 | 仅方案，未实现、未跑真实迁移 |
 | 0.54.1 → 0.55.5 升级 | **已在 0.54.1 库副本上演练**：cards 8/8、uid 8/8、host 标签 8/8、quarantine 9、`card_events` 建表；**未在生产/预发库上演练** |
-| A-04 独立库名/端口 | 端口 8540 当前空闲；库名建议 `memory-eternal-0555.db`（A-04 未给字面值） |
+| A-04 独立库名/端口 | 端口 8540 当前空闲；库名建议 `memory_eternal_0555.db`（A-04 未给字面值） |
 | 当前 8792 | 未监听；本次临时探针均起停，无长期实例 |
 
 ## 8. 复现命令汇总
