@@ -1,0 +1,68 @@
+[
+  {
+    "name": "AC15-http",
+    "status": "PASS",
+    "detail": "GET /dispatch HTTP 200 (text/html; charset=utf-8)",
+    "data": {}
+  },
+  {
+    "name": "AC15-fields",
+    "status": "PASS",
+    "detail": "12 组字段齐全",
+    "data": {}
+  },
+  {
+    "name": "AC15-hash-disabled",
+    "status": "PASS",
+    "detail": "hash 校验与 disabled 逻辑存在",
+    "data": {}
+  },
+  {
+    "name": "AC15-console",
+    "status": "PASS",
+    "detail": "console_errors=0",
+    "data": {}
+  },
+  {
+    "name": "AC15-dom-fields",
+    "status": "PASS",
+    "detail": "fields=12",
+    "data": {}
+  },
+  {
+    "name": "AC15-disabled",
+    "status": "PASS",
+    "detail": "hash 未填时批准 disabled",
+    "data": {}
+  },
+  {
+    "name": "AC15-hash-enables",
+    "status": "PASS",
+    "detail": "正确 hash 前 6 位后批准启用",
+    "data": {}
+  },
+  {
+    "name": "AC15-token-error",
+    "status": "PASS",
+    "detail": "未配置 token 提示=未配置审批 token：请在顶栏输入 approver token（仅本机会话）。",
+    "data": {}
+  },
+  {
+    "name": "AC15-overflow",
+    "status": "PASS",
+    "detail": "1280×720 无横向溢出",
+    "data": {}
+  },
+  {
+    "name": "AC15-screens",
+    "status": "PASS",
+    "detail": "PNG=['approval-verified-1280x720.png', 'dispatch-full.png', 'dispatch-hash-matched.png', 'dispatch-waiting-approval.png', 's14-dispatch-full.png']",
+    "data": {}
+  },
+  {
+    "name": "AC15-approve-flow",
+    "status": "PASS",
+    "detail": "页面批准 POST 成功",
+    "data": {}
+  }
+]
