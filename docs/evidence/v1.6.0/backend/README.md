@@ -1,8 +1,8 @@
-# v1.6.0 后端验收证据（A-01/02/03 + A-08 基础）
+﻿# v1.6.0 后端验收证据（A-01/02/03 + A-08 基础）
 
 - 日期：2026-11-26（UTC+8）
 - 分支 / worktree：`feat/r1-on-v151` / `D:\Chatbot\worktrees\r1-on-v151`
-- 代码 commit：`eea6d38 feat(v160): implement A-01/02/03 and A-08 backend`
+- 代码 commit：`eea6d38 feat(v160): implement A-01/02/03 and A-08 backend` + `02a9605 fix(v160): honor persona humanize switch in reply path`
 - 文档 commit：`ff73d20 docs(v160): fix 0.55.5 db name and host_id definition`、`7ed675c docs(v160): clarify host-id is per deployment`
 - 未 push、未合并 staging；未改生产 `D:\Chatbot\app` / `D:\Chatbot\data\ccp.db` / 8787
 
@@ -34,7 +34,7 @@ D:\Chatbot\staging\.venv\Scripts\python.exe -m pytest -q `
 
 ```text
 ....................... [100%]
-23 passed in 12.82s
+23 passed in 12.11s
 ```
 
 - A-01：8 条（未授权静默、feature gate、过期静默、重复 409、bot_id 不可变、撤销停答、审批人取会话、字段读回）
@@ -45,7 +45,7 @@ D:\Chatbot\staging\.venv\Scripts\python.exe -m pytest -q `
 ## 全量
 
 ```text
-466 passed, 25 skipped in 109.50s (0:01:49)
+466 passed, 25 skipped in 105.83s (0:01:45)
 ```
 
 25 个 skip 是既有依赖外部分支/环境用例，未伪造通过。
