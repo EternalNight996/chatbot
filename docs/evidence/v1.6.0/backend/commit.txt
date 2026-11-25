@@ -1,1 +1,1 @@
-﻿50ca5ed fix(v160): persist group caps and event transitions
+﻿fc8aa85 fix(v160): enforce group caps in reply policy
