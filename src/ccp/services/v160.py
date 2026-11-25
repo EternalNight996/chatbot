@@ -150,6 +150,14 @@ class GroupAuthService:
                 " WHERE group_id = ? AND bot_id = ?",
                 [now_ms(), str(group_id), str(bot_id)],
             )
+        defaults = resolve_config(None)
+        channel = await self._db.query_one(
+            "SELECT hourly_cap, daily_cap FROM group_channels"
+            " WHERE group_id = ? AND bot_id = ?",
+            [str(group_id), str(bot_id)],
+        ) or {}
+        current["hourly_cap"] = int(channel.get("hourly_cap") or defaults["hourly_cap"])
+        current["daily_cap"] = int(channel.get("daily_cap") or defaults["daily_cap"])
         return current
 
     async def list(
@@ -416,8 +424,8 @@ class GroupAuthService:
             "allowed_features": features,
             "proactive_enabled": "proactive" in features,
             "recruit_enabled": "recruit" in features,
-            "hourly_cap": 0,
-            "daily_cap": 0,
+            "hourly_cap": int(row["hourly_cap"]),
+            "daily_cap": int(row["daily_cap"]),
             "persona_override": "",
         }
 

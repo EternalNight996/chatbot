@@ -208,6 +208,7 @@
 - `hourly_cap` 0–1000，`daily_cap` 0–10000；0 表示未设置，读回回落 5/30。
 - 写 auth 时同事务 upsert `group_channels`，保留已有 `proactive_enabled` / `recruit_enabled` / `persona_override` 等运行参数。
 - 非法值 → 400 `invalid_cap`。
+- `POST /api/groups` 与 `PUT /api/groups/{group_id}/{bot_id}` 的返回行也含 `hourly_cap/daily_cap`，与 GET 同行口径。
 
 `GET .../events` 的 `detail`：
 

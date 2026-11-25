@@ -136,7 +136,9 @@ def test_group_auth_list_limits_and_owner_filter(tmp_path, monkeypatch):
 def test_group_create_persists_caps(tmp_path, monkeypatch):
     with v160_client(tmp_path, monkeypatch) as (client, _app):
         bot = make_bot(client)
-        create_auth(client, "111111", bot["id"], hourly_cap=2, daily_cap=10)
+        created = create_auth(client, "111111", bot["id"], hourly_cap=2, daily_cap=10)
+        assert created["hourly_cap"] == 2
+        assert created["daily_cap"] == 10
         create_auth(client, "222222", bot["id"])
         items = {
             item["group_id"]: item for item in client.get("/api/groups").json()["items"]
@@ -169,6 +171,8 @@ def test_group_update_persists_caps(tmp_path, monkeypatch):
             json={"hourly_cap": 7, "daily_cap": 40},
         )
         assert updated.status_code == 200, updated.text
+        assert updated.json()["hourly_cap"] == 7
+        assert updated.json()["daily_cap"] == 40
         item = next(
             row for row in client.get("/api/groups").json()["items"]
             if row["group_id"] == "111111"
@@ -241,6 +245,42 @@ def test_group_event_detail_from_to(tmp_path, monkeypatch):
         finally:
             conn.close()
         assert count == 2
+
+
+def test_group_caps_enforced_in_reply_path(tmp_path, monkeypatch):
+    with v160_client(tmp_path, monkeypatch) as (client, app):
+        bot = make_bot(client)
+        create_auth(client, "111111", bot["id"], hourly_cap=2, daily_cap=10)
+        approve(client, "111111", bot["id"])
+        policy = client.portal.call(app.state.ctx.group_auth.policy, bot["id"], "111111")
+        assert policy["hourly_cap"] == 2
+        assert policy["daily_cap"] == 10
+        client.portal.call(
+            lambda: app.state.ctx.groups.quota_record(
+                "111111", bot["id"], kind="proactive"
+            )
+        )
+        client.portal.call(
+            lambda: app.state.ctx.groups.quota_record(
+                "111111", bot["id"], kind="proactive"
+            )
+        )
+        allowed = client.portal.call(
+            lambda: app.state.ctx.groups.quota_allow(
+                "111111",
+                bot["id"],
+                hourly_cap=policy["hourly_cap"],
+                daily_cap=policy["daily_cap"],
+            )
+        )
+        assert allowed is False
+        create_auth(client, "222222", bot["id"])
+        approve(client, "222222", bot["id"])
+        fallback = client.portal.call(
+            app.state.ctx.group_auth.policy, bot["id"], "222222"
+        )
+        assert fallback["hourly_cap"] == 5
+        assert fallback["daily_cap"] == 30
 
 
 def test_group_auth_fields_readback(tmp_path, monkeypatch):
