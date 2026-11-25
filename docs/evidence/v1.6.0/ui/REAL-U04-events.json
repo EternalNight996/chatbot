@@ -1,0 +1,58 @@
+{
+  "status": 200,
+  "items": [
+    {
+      "id": 7,
+      "group_id": "555000111",
+      "bot_id": "bot_dde12c3e3169",
+      "action": "revoke",
+      "actor": "web-admin",
+      "reason": "群规复核未通过",
+      "detail": {
+        "from": "active",
+        "to": "revoked"
+      },
+      "created_at": 1795632533943
+    },
+    {
+      "id": 6,
+      "group_id": "555000111",
+      "bot_id": "bot_dde12c3e3169",
+      "action": "approve",
+      "actor": "web-admin",
+      "reason": "资料齐全",
+      "detail": {
+        "from": "pending",
+        "to": "active"
+      },
+      "created_at": 1795632525951
+    },
+    {
+      "id": 5,
+      "group_id": "555000111",
+      "bot_id": "bot_dde12c3e3169",
+      "action": "submit",
+      "actor": "web-admin",
+      "reason": "",
+      "detail": {
+        "from": "pending",
+        "to": "pending"
+      },
+      "created_at": 1795632505169
+    },
+    {
+      "id": 4,
+      "group_id": "555000111",
+      "bot_id": "bot_dde12c3e3169",
+      "action": "create",
+      "actor": "web-admin",
+      "reason": "",
+      "detail": {
+        "to": "pending",
+        "hourly_cap": 2,
+        "daily_cap": 10
+      },
+      "created_at": 1795632439606
+    }
+  ]
+}
