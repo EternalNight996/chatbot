@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import asyncio
 import hashlib
@@ -903,7 +903,7 @@ async def put_persona(request: Request, bot_id: str, body: dict) -> dict:
     if ctx.persona_profile is None:
         raise HTTPException(status_code=503, detail="persona_profile_unavailable")
     try:
-        return await ctx.persona_profile.update(bot_id, body or {}, actor=_actor(request))
+        return await ctx.persona_profile.update(bot_id, body or {}, actor=_actor(request, required=False))
     except Exception as exc:
         response = _v160_response(exc)
         if response is not None:
@@ -954,7 +954,7 @@ async def put_bot_config(request: Request, bot_id: str, body: dict) -> dict:
     if ctx.bot_config is None:
         raise HTTPException(status_code=503, detail="bot_config_unavailable")
     try:
-        return await ctx.bot_config.put(bot_id, body or {}, actor=_actor(request))
+        return await ctx.bot_config.put(bot_id, body or {}, actor=_actor(request, required=False))
     except Exception as exc:
         response = _v160_response(exc)
         if response is not None:
@@ -994,7 +994,7 @@ async def bot_config_rollback(request: Request, bot_id: str, body: dict) -> dict
     if ctx.bot_config is None:
         raise HTTPException(status_code=503, detail="bot_config_unavailable")
     try:
-        return await ctx.bot_config.rollback(bot_id, body or {}, actor=_actor(request))
+        return await ctx.bot_config.rollback(bot_id, body or {}, actor=_actor(request, required=False))
     except Exception as exc:
         response = _v160_response(exc)
         if response is not None:
@@ -2828,7 +2828,7 @@ async def put_group_rules(
         raise HTTPException(status_code=503, detail="compliance_unavailable")
     try:
         return await ctx.compliance.set_rules(
-            group_id, bot_id, str((body or {}).get("rules_text") or ""), actor=_actor(request)
+            group_id, bot_id, str((body or {}).get("rules_text") or ""), actor=_actor(request, required=False)
         )
     except Exception as exc:
         response = _v160_response(exc)
@@ -2918,7 +2918,7 @@ async def create_complaint(request: Request, body: dict) -> dict:
     if ctx.compliance is None:
         raise HTTPException(status_code=503, detail="compliance_unavailable")
     try:
-        return await ctx.compliance.create_complaint(body or {}, actor=_actor(request))
+        return await ctx.compliance.create_complaint(body or {}, actor=_actor(request, required=False))
     except Exception as exc:
         response = _v160_response(exc)
         if response is not None:
@@ -2941,7 +2941,7 @@ async def put_official_entry(request: Request, body: dict) -> dict:
     ctx = get_ctx(request)
     if ctx.compliance is None:
         raise HTTPException(status_code=503, detail="compliance_unavailable")
-    return await ctx.compliance.set_official_entry(body or {}, actor=_actor(request))
+    return await ctx.compliance.set_official_entry(body or {}, actor=_actor(request, required=False))
 
 
 # ------------------------------------------------------- R1 memory-eternal
