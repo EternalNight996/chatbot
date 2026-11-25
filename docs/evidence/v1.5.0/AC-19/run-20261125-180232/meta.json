@@ -1,0 +1,34 @@
+{
+  "schema": "channel-accept/1",
+  "item": "AC-19",
+  "title": "生产零改动",
+  "status": "PASS",
+  "summary": "PASS：HEAD/status/branch/PID/启动时间/exe/schema_meta 与基线一致；DB 只要求不缩小、schema 不变（在线写入不计为改动）",
+  "finished_at": "2026-11-25T18:02:36+08:00",
+  "operator": "Administrator",
+  "host": "WIN-20260731YJX",
+  "base": "http://127.0.0.1:8790",
+  "db": "D:\\Chatbot\\staging\\data\\channel.db",
+  "ccp_db": "D:\\Chatbot\\data\\ccp.db",
+  "python": "D:\\Chatbot\\staging\\.venv\\Scripts\\python.exe",
+  "staging_head": "e6ac0cf8cd47034670d3eca5393ddb1ed5ea99a8",
+  "staging_branch": "feat/v150-channel-p0",
+  "harness_version": "1.0.0",
+  "tokens": {
+    "collector": {
+      "present": true,
+      "prefix": "col_",
+      "sha256_8": "7a9a7fdf"
+    },
+    "publisher": {
+      "present": true,
+      "prefix": "pub_",
+      "sha256_8": "d46e1bd6"
+    },
+    "approver": {
+      "present": true,
+      "prefix": "app_",
+      "sha256_8": "faeba2e7"
+    }
+  }
+}

@@ -176,7 +176,7 @@ CCP_CHANNEL_DB=D:\Chatbot\staging\data\channel.db
 | 阿拓被多 QQ 拉满 | 11/25 AC-01/02/06 未绿 | 阿策砍 P0 非核心（页面/工具桩），保迁移+幂等；报小梦 |
 | 8790 与现有端口冲突 | 启动 bind 失败 | 只用 8790；8791 留 RPA；8792 已占用不用 |
 | 前后端契约漂移 | tools/list 与 JSON 不一致 | 以 `mcp-tools-v1.5.0.json` 为唯一事实源；阿验逐项 diff |
-| 测试污染生产 | `ccp.db` mtime 变 | 迁移只认 `data/channel.db`；AC-19 每次比对 |
+| 测试污染生产 | `ccp.db` 变小或 schema 变 | 迁移只认 `data/channel.db`；AC-19 每次比对（size 只判不缩小，mtime 仅记录） |
 | 假证据 | 证据目录只有结论无命令 | 证据必须含命令、stdout、退出码、时间；没有就写“未执行” |
 
 ## 10. 证据规则

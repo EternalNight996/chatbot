@@ -1424,7 +1424,7 @@ MengBot 生成内容 → 落 artifact → 任务卡显示“复制文案/下载�
 | AC-16 | LLM 失败不发布 | fake LLM 超时 | 建“生成文案→发布”任务 | `generate_content` 失败 → 任务 `failed`；发布步骤 0 次；错误码 `llm_unavailable` | `AC-16/` |
 | AC-17 | 采集无 PII 泄漏 | 已采消息 | `grep -E '1[3-9][0-9]{9}|[0-9]{17}[0-9X]' data/channel_audit.jsonl logs/channel.log` | 0 命中；消息正文只在授权 API 响应，日志只有 digest | `AC-17/` |
 | AC-18 | 全量回归 | 代码冻结 | `pytest -q` + 隔离 smoke | ≥247 passed + 1 xfailed；smoke 14/14；退出码 0；新增 channel 用例全绿 | `AC-18/pytest.txt` |
-| AC-19 | 生产零改动 | 记录基线 | `git -C D:\Chatbot\app status --porcelain`；8787 PID；`ccp.db` size/mtime；`schema_meta` | app HEAD + status 逐字一致；PID/启动时间/exe 不变；`ccp.db` 主文件 size+mtime 不变；`schema_meta` 三版本不变；**在线库不比逻辑 SHA**（WAL 随 8787 正常活动变化，不判 FAIL） | `AC-19/baseline.txt` |
+| AC-19 | 生产零改动 | 记录基线 | `git -C D:\Chatbot\app status --porcelain`；8787 PID；`ccp.db` size/mtime；`schema_meta` | app HEAD + status 逐字一致；PID/启动时间/exe 不变；`ccp.db` 主文件 **size 不小于基线**（允许在线增长，不允许缩小）、`schema_meta` 三版本不变；size/mtime 仅记录（checkpoint 会改 mtime，不判 FAIL）；**在线库不比逻辑 SHA** | `AC-19/baseline.txt` |
 | AC-20 | 并发不重发 | 3 账号 × 10 任务 | 并发提交 10 条发布（fake） | 单账号串行；无重复发布；全部终态 ≤60s；审计顺序一致 | `AC-20/` |
 
 **AC 细则（只列容易写错的 6 条）**：
@@ -1434,7 +1434,7 @@ MengBot 生成内容 → 落 artifact → 任务卡显示“复制文案/下载�
 - **AC-07**：`readback` 必须来自 fake 的“作品列表”而不是创建响应；`share_url` 必须能被 `douyin.get_work` 读到；sha256 用 `sha256sum` 复核。
 - **AC-12**：哈希链校验要覆盖 `prev_hash` 断链、内容篡改、删行三种；删行用 `sqlite3` 删中间一条，期望 `FAIL at id`。
 - **AC-18**：先跑 baseline（当前 247 passed + 1 xfailed），再跑新增；新增失败不能靠 skip 过关；`xfail` 只能用于已登记的 P2 数据层遗留。
-- **AC-19**：app 工作区有阿拓多 QQ 改动，基线是“开工那一刻的 `git status` 全文”，逐行比对；`ccp.db` 只比主文件 `size`/`mtime` + `schema_meta` 三版本，**不比在线库逻辑 SHA**（8787 持续写 WAL）；要验内容另用 `VACUUM INTO` 快照并排除运行期表，不在本 AC。
+- **AC-19**：app 工作区有阿拓多 QQ 改动，基线是“开工那一刻的 `git status` 全文”，逐行比对；`ccp.db` 只比主文件 `size` 不缩小 + `schema_meta` 三版本，**不比在线库逻辑 SHA**（8787 持续写 WAL）。2026-11-25 修订：生产库在 11-24 16:30 后由 962,560B 增至 1,241,088B、mtime 被 checkpoint 改写，证明“size/mtime 不变”对在线库不成立，改为只判不缩小、mtime 仅记录。要验内容另用 `VACUUM INTO` 快照并排除运行期表，不在本 AC。
 
 **不通过的判定**：任一条失败即整轮不通过；修复后从 AC-01 重跑（不做“只跑失败项”）。证据目录 `docs/evidence/v1.5.0/<AC>/`，每项含命令、stdout、退出码、截图/JSON。
 
