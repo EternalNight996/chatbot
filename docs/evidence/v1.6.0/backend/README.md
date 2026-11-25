@@ -1,0 +1,74 @@
+# v1.6.0 后端验收证据（A-01/02/03 + A-08 基础）
+
+- 日期：2026-11-26（UTC+8）
+- 分支 / worktree：`feat/r1-on-v151` / `D:\Chatbot\worktrees\r1-on-v151`
+- 代码 commit：`eea6d38 feat(v160): implement A-01/02/03 and A-08 backend`
+- 文档 commit：`ff73d20 docs(v160): fix 0.55.5 db name and host_id definition`、`7ed675c docs(v160): clarify host-id is per deployment`
+- 未 push、未合并 staging；未改生产 `D:\Chatbot\app` / `D:\Chatbot\data\ccp.db` / 8787
+
+## 结论
+
+A-01/02/03 + A-08 基础已按 PRD 5.1–5.4 落后端；23 条验收用例全绿，
+全量 `pytest -q` 为 **466 passed / 25 skipped / 0 failed**。
+
+## 实现
+
+| AC | 内容 | 文件 |
+|---|---|---|
+| A-01 | `group_auth` / `group_auth_events`；create/list/update/submit/approve/reject/suspend/resume/revoke/renew/rebind/events；同班/重叠不在此处判（由班次层负责） | `schema/v160.sql`、`services/v160.py::GroupAuthService`、`api/routes.py` |
+| A-01 运行态 | group_auth 为第一准入源，无记录回落 group_channels；`active` + `reply` 才回；撤销/过期立即/读时失效 | `services/autoreply.py` |
+| A-02 | `bot_config_versions`；revision、base_revision 409、diff、rollback、四层 layers | `schema/v160.sql`、`services/v160.py::BotConfigService`、`api/routes.py` |
+| A-03 | `bots.persona` / `persona_profile` / `persona_revision`；不写 personas 模板；预览/历史/禁语/humanize 开关 | `schema/v160.sql`、`db.py`、`services/v160.py::PersonaProfileService`、`api/routes.py` |
+| A-08 | `group_rules`、`complaints`、`official_entry`；未登记群规不能 active；无入群私聊；2/小时限流；撤销/投诉审计 | `schema/v160.sql`、`services/v160.py::ComplianceService`、`api/routes.py` |
+
+## 23 条验收
+
+```powershell
+$env:PYTHONPATH='D:\Chatbot\worktrees\r1-on-v151\src'
+D:\Chatbot\staging\.venv\Scripts\python.exe -m pytest -q `
+  tests/test_v160_group_auth.py `
+  tests/test_v160_bot_config.py `
+  tests/test_v160_persona.py `
+  tests/test_v160_compliance.py
+```
+
+```text
+....................... [100%]
+23 passed in 12.82s
+```
+
+- A-01：8 条（未授权静默、feature gate、过期静默、重复 409、bot_id 不可变、撤销停答、审批人取会话、字段读回）
+- A-02：5 条（按 bot 隔离、revision 1→2、旧 base 409、rollback 字节一致、四层来源/未知键）
+- A-03：6 条（写 bots.persona 不写模板、关闭拟人回原策略、三档不否认 AI、20 样本去重、预览规则命中、历史 revision）
+- A-08：4 条（群规前置、无自动私聊、2/小时限流、撤销+投诉审计）
+
+## 全量
+
+```text
+466 passed, 25 skipped in 109.50s (0:01:49)
+```
+
+25 个 skip 是既有依赖外部分支/环境用例，未伪造通过。
+
+## 生产 / staging
+
+见 `production-check.txt`：
+
+- 8787 PID `22776`，`D:\Chatbot\app` 最后写入 `2026-11-24T16:33:37`
+- `D:\Chatbot\data\ccp.db` 最后写入 `2026-11-25T18:51:27`，大小 1,294,336
+- `D:\Chatbot\staging` 跟踪文件改动 `0`（未合并 staging）
+
+## 文档订正
+
+`docs/design/v1.6.0/MEMORY-055-DIFF.md`：
+
+- 0.55.5 库名统一为 `memory_eternal_0555.db`，端口 8540 不变；
+- `host_id` 改为部署实例 ID：首次生成 `data/host-id`、`CCP_HOST_ID` 可覆盖、同机 8787/8788 不同、重启不变、`bot_id=bots.id`；
+- 增加同机两部署 host_id 不相等/重启不变的执行验收。
+
+## 未验证 / 风险
+
+- memory-eternal 0.55.5 实际部署、A-05 迁移、A-06 SSO、A-07 推荐仍属 v1.7.0，本次未做。
+- 真实 QQ/官方 WS 未在本次运行；A-01 运行态用隔离 app/SQLite 验证。
+- A-08 只做基础；自动入群私聊在代码层无实现，人工审查项未代替签字。
+- `GET /api/groups` 保留旧 group_channels 默认列表；同时合并 auth-only 行，避免破坏 R1 旧页面。

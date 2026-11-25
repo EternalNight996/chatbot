@@ -1,0 +1,5 @@
+﻿8787_pid=22776
+app_last_write=2026-11-24T16:33:37
+ccp_db_last_write=2026-11-25T18:51:27
+ccp_db_size=1294336
+staging_tracked_changes=0
