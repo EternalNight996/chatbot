@@ -780,8 +780,18 @@ class AutoReply:
             return
 
         # B：拟人化收口 + 字数口径；D：知识类回答按窗口推荐一次。
-        persona_profile = bot.get("persona_profile") if isinstance(bot.get("persona_profile"), dict) else {}
-        reply = self._finalize_reply(reply, profile=persona_profile)
+        persona_profile = (
+            cfg.get("persona_profile")
+            if isinstance(cfg.get("persona_profile"), dict) and cfg.get("persona_profile")
+            else (bot.get("persona_profile") if isinstance(bot.get("persona_profile"), dict) else {})
+        )
+        reply_policy = cfg.get("reply_policy") if isinstance(cfg.get("reply_policy"), dict) else {}
+        configured_max = reply_policy.get("max_chars")
+        if not isinstance(configured_max, int) or configured_max <= 0:
+            configured_max = persona_profile.get("length_max") if isinstance(persona_profile, dict) else None
+        if not isinstance(configured_max, int) or configured_max <= 0:
+            configured_max = None
+        reply = self._finalize_reply(reply, max_chars=configured_max, profile=persona_profile)
         knowledge = bool(memory_meta.get("knowledge")) or classify_memory(text) == "knowledge"
         if self._recommend is not None:
             reply, recommended = await self._recommend.maybe_append(
@@ -1000,13 +1010,16 @@ class AutoReply:
         prov = str(cfg.get("llm_provider") or self._settings.llm_provider or "")
         if not prov or prov == self._settings.llm_provider:
             base, model, key = self._llm_cfg()
-            model = str(cfg.get("llm_model") or model)
+            model = str(cfg.get("llm_model") or cfg.get("model") or model)
             return base, self._model_for_bot(bot, model), key
         from ..ai_presets import find
 
         preset = find(prov) or {}
         base = str(preset.get("base") or self._settings.llm_base or "")
-        model = str(cfg.get("llm_model") or preset.get("model") or self._settings.llm_model or "")
+        model = str(
+            cfg.get("llm_model") or cfg.get("model") or preset.get("model")
+            or self._settings.llm_model or ""
+        )
         keys = getattr(self._settings, "provider_keys", {}) or {}
         key = keys.get(prov) or self._settings.llm_key or _read_env_key(
             self._settings.llm_key_file, self._settings.llm_key_name

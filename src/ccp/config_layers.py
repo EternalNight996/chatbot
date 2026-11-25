@@ -14,6 +14,7 @@ from typing import Any
 DEFAULTS: dict[str, Any] = {
     "llm_provider": "",
     "llm_model": "",
+    "model": "",
     "ai_enabled": True,
     "strategy_passive": "mention",
     "strategy_proactive": "faq",
@@ -23,7 +24,11 @@ DEFAULTS: dict[str, Any] = {
     "active_hours": "8-23",
     "hourly_cap": 5,
     "daily_cap": 30,
+    "rate_limits": {"hourly": 5, "daily": 30},
     "persona": "",
+    "persona_profile": {},
+    "reply_policy": {},
+    "recommend_enabled": False,
     "recruit_enabled": False,
     "duty": None,
 }
@@ -87,13 +92,42 @@ def resolve_config(
     *,
     global_defaults: dict | None = None,
 ) -> dict:
-    """固定优先级：代码默认 < 全局默认 < bot.config < 单群配置。"""
-    cfg = dict(DEFAULTS)
+    """固定优先级：代码默认 < 全局默认 < bot.config < 单群配置。
+
+    v1.6 新五键在这里映射到运行时旧键：model→llm_model、
+    rate_limits.{hourly,daily}→hourly_cap/daily_cap；reply_policy 由
+    AutoReply 读取 max_chars。recommend_enabled 仅存，A-07 前不生效。
+    """
+    cfg = {
+        key: (dict(value) if isinstance(value, dict) else value)
+        for key, value in DEFAULTS.items()
+    }
     if global_defaults:
         for key, value in global_defaults.items():
             if value is not None and value != "":
                 cfg[key] = value
-    cfg.update(_as_dict((bot or {}).get("config")))
+    raw_bot = _as_dict((bot or {}).get("config"))
+    cfg.update(raw_bot)
+
+    # v1.6 五键 → 现有运行键。
+    model = str(cfg.get("model") or "").strip()
+    legacy_model = str(cfg.get("llm_model") or "").strip()
+    if model:
+        cfg["llm_model"] = model
+    elif legacy_model:
+        cfg["model"] = legacy_model
+    # 只有显式 rate_limits 才覆盖旧 hourly_cap/daily_cap；默认值不能压旧配置。
+    explicit_rate = "rate_limits" in raw_bot or bool(
+        global_defaults and "rate_limits" in global_defaults
+    )
+    if explicit_rate:
+        rate_limits = _as_dict(cfg.get("rate_limits"))
+        for key in ("hourly", "daily"):
+            if key in rate_limits:
+                cfg[f"{key}_cap"] = rate_limits[key]
+    cfg["reply_policy"] = _as_dict(cfg.get("reply_policy"))
+    cfg["persona_profile"] = _as_dict(cfg.get("persona_profile"))
+    cfg["recommend_enabled"] = bool(cfg.get("recommend_enabled", False))
 
     # 机器人自己的 persona（bot 表 persona 列由 BotService 读成 persona 字段）。
     if (bot or {}).get("persona"):
@@ -130,6 +164,11 @@ def resolve_config(
         cfg["daily_cap"] = 30
         cfg["cooldown_s"] = 8
         cfg["max_tokens"] = 300
+    # effective 里 rate_limits 始终是最终生效的限额（含群级覆盖）。
+    cfg["rate_limits"] = {
+        "hourly": int(cfg["hourly_cap"]),
+        "daily": int(cfg["daily_cap"]),
+    }
     return cfg
 
 

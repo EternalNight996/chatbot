@@ -55,12 +55,26 @@ def test_persona_disable_restores_original(tmp_path, monkeypatch):
 def test_persona_never_denies_ai(tmp_path, monkeypatch):
     with v160_client(tmp_path, monkeypatch) as (_client, app):
         service = app.state.ctx.persona_profile
-        for mode in ("off", "on_ask", "always"):
+        for mode in ("proactive", "on_ask", "minimal"):
             text = service.identity_reply({"self_disclosure": mode})
             assert ("AI" in text) or ("程序" in text)
             assert "不是AI" not in text
             assert "不是人工智能" not in text
             assert "不是机器人" not in text
+
+
+def test_persona_legacy_disclosure_aliases(tmp_path, monkeypatch):
+    with v160_client(tmp_path, monkeypatch) as (client, _app):
+        bot = make_bot(client)
+        first = _put_persona(client, bot["id"], "旧 always", {"self_disclosure": "always"}, 0)
+        assert first.status_code == 200, first.text
+        assert first.json()["profile"]["self_disclosure"] == "proactive"
+        second = _put_persona(client, bot["id"], "旧 off", {"self_disclosure": "off"}, 1)
+        assert second.status_code == 200, second.text
+        assert second.json()["profile"]["self_disclosure"] == "minimal"
+        current = client.get(f"/api/bots/{bot['id']}/persona").json()
+        assert current["profile"]["self_disclosure"] == "minimal"
+        assert "off" not in {current["profile"]["self_disclosure"]}
 
 
 def test_persona_no_fixed_template_20_samples(tmp_path, monkeypatch):

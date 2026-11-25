@@ -117,6 +117,22 @@ def test_approval_actor_from_session(tmp_path, monkeypatch):
         assert body["approved_at"] is not None
 
 
+def test_group_auth_list_limits_and_owner_filter(tmp_path, monkeypatch):
+    with v160_client(tmp_path, monkeypatch) as (client, _app):
+        bot = make_bot(client)
+        create_auth(client, "111111", bot["id"], owner="owner-1")
+        create_auth(client, "222222", bot["id"], owner="owner-2")
+        create_auth(client, "333333", bot["id"], owner="owner-2")
+        items = client.get("/api/groups").json()["items"]
+        assert len(items) == 3
+        for item in items:
+            assert item["hourly_cap"] == 5
+            assert item["daily_cap"] == 30
+        filtered = client.get("/api/groups", params={"owner_id": "owner-1"}).json()["items"]
+        assert len(filtered) == 1
+        assert filtered[0]["group_id"] == "111111"
+
+
 def test_group_auth_fields_readback(tmp_path, monkeypatch):
     with v160_client(tmp_path, monkeypatch) as (client, _app):
         bot = make_bot(client)

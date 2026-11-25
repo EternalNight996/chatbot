@@ -131,8 +131,18 @@ class GroupAuthService:
             params.append(bot_id)
         sql += " ORDER BY updated_at DESC, group_id ASC"
         rows = [_public_auth(row) for row in await self._db.query(sql, params)]
-        # 读时翻转已过期行；只写状态，不动审批人/理由。
+        defaults = resolve_config(None)
+        channels = {
+            (str(row["group_id"]), str(row["bot_id"])): row
+            for row in await self._db.query(
+                "SELECT group_id, bot_id, hourly_cap, daily_cap FROM group_channels"
+            )
+        }
         for row in rows:
+            channel = channels.get((str(row["group_id"]), str(row["bot_id"]))) or {}
+            row["hourly_cap"] = int(channel.get("hourly_cap") or defaults["hourly_cap"])
+            row["daily_cap"] = int(channel.get("daily_cap") or defaults["daily_cap"])
+            # 读时翻转已过期行；只写状态，不动审批人/理由。
             if row["status"] == "expired":
                 await self._writer.sql(
                     "UPDATE group_auth SET status = 'expired', updated_at = ?"
@@ -499,6 +509,14 @@ class BotConfigService:
         cfg = _json(row.get("config"), {})
         effective = resolve_config({"id": bot_id, "config": cfg, "persona": row.get("persona") or ""})
         effective.update({key: cfg[key] for key in CONFIG_KEYS if key in cfg})
+        effective.setdefault("model", effective.get("llm_model") or "")
+        effective.setdefault("persona_profile", {})
+        effective.setdefault("reply_policy", {})
+        effective.setdefault("recommend_enabled", False)
+        effective.setdefault("rate_limits", {
+            "hourly": int(effective.get("hourly_cap") or 0),
+            "daily": int(effective.get("daily_cap") or 0),
+        })
         return {
             "bot_id": bot_id,
             "effective": effective,
@@ -674,9 +692,16 @@ def normalize_profile(profile: dict | None) -> dict:
                 raise V160Error("invalid_forbidden_regex", phrase=text)
         clean.append(text)
     out["forbidden_phrases"] = clean
-    if out.get("self_disclosure") not in {"off", "on_ask", "always"}:
-        raise V160Error("invalid_persona_profile", field="self_disclosure")
+    out["self_disclosure"] = _canonical_disclosure(out.get("self_disclosure"))
     return out
+
+
+def _canonical_disclosure(value: Any) -> str:
+    mode = str(value or "on_ask").strip().lower()
+    mode = {"always": "proactive", "off": "minimal"}.get(mode, mode)
+    if mode not in {"proactive", "on_ask", "minimal"}:
+        raise V160Error("invalid_persona_profile", field="self_disclosure")
+    return mode
 
 
 class PersonaProfileService:
@@ -776,9 +801,11 @@ class PersonaProfileService:
         }
 
     def identity_reply(self, profile: dict) -> str:
-        mode = profile.get("self_disclosure", "on_ask")
-        if mode == "off":
-            return "这个我不展开，但我确实是程序在回你，不是真人。"
+        mode = _canonical_disclosure(profile.get("self_disclosure", "on_ask"))
+        if mode == "minimal":
+            return "我是 AI 程序，在这里值班回话。"
+        if mode == "proactive":
+            return "我是这个群里的值班助手，也是 AI 程序；不是真人，有事先说事。"
         return "我是这个群里的值班助手，也是 AI 程序；有事先说事。"
 
     def apply_reply(self, text: str, profile: dict | None) -> str:

@@ -1,4 +1,4 @@
-﻿"""v1.6.0 A-08 合规基础：4 条验收用例。"""
+"""v1.6.0 A-08 合规基础：4 条验收用例。"""
 from __future__ import annotations
 
 import json
@@ -55,6 +55,34 @@ def test_rate_limit_2_per_hour(tmp_path, monkeypatch):
         client.portal.call(service.rate_record, "111111", "bot-a")
         assert client.portal.call(lambda: service.rate_allow("111111", "bot-a", cap=2)) is False
         assert client.portal.call(lambda: service.rate_allow("111111", "bot-b", cap=2)) is True
+
+
+def test_official_entry_roundtrip_and_audit(tmp_path, monkeypatch):
+    with v160_client(tmp_path, monkeypatch) as (client, app):
+        default = client.get("/api/compliance/official-entry").json()
+        assert default["author_name"] == "梦神"
+        saved = client.put(
+            "/api/compliance/official-entry",
+            headers=ACTOR,
+            json={
+                "invite_url": "https://example.com/group",
+                "profile_text": "官方入口，只展示不私聊",
+            },
+        )
+        assert saved.status_code == 200, saved.text
+        data = client.get("/api/compliance/official-entry").json()
+        assert data["author_name"] == "梦神"
+        assert data["invite_url"] == "https://example.com/group"
+        assert data["profile_text"] == "官方入口，只展示不私聊"
+        conn = sqlite3.connect(str(app.state.ctx.settings.db_path))
+        try:
+            row = conn.execute(
+                "SELECT actor, detail FROM audit_log WHERE action='official_entry.update'"
+            ).fetchone()
+        finally:
+            conn.close()
+        assert row is not None
+        assert row[0] == "alice"
 
 
 def test_revoke_and_complaint_audited(tmp_path, monkeypatch):
