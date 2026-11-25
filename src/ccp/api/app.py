@@ -429,6 +429,12 @@ async def lifespan(app: FastAPI):
             await watchdog.stop()
         if supervisor:
             await supervisor.stop()
+        channel_app = getattr(app.state, "channel_app", None)
+        if channel_app is not None:
+            try:
+                channel_app.state.store.close()
+            except Exception:  # pragma: no cover - channel.db 关闭失败不阻塞主应用退出
+                logger.warning("channel store close failed", exc_info=True)
         await writer.stop()
         logger.info("chatbot-cp stopped")
 
@@ -513,4 +519,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         transport_security=security,
     )
     app.mount("/mcp", mcp_app)
+
+    # P0.5：渠道调度台并回主控制面，8788 单端口提供 /channel/dispatch。
+    # channel 库固定落在 CCP_DATA_DIR/channel.db，和 ccp.db 分开。
+    try:
+        from ..channel.mcp_server import create_app as create_channel_app
+
+        channel_app = create_channel_app(db_path=settings.data_dir / "channel.db")
+        app.state.channel_app = channel_app
+        app.mount("/channel", channel_app, name="channel")
+    except Exception:  # pragma: no cover - 调度台故障不拖垮值班主链路
+        logger.exception("channel dispatch mount failed; /channel unavailable")
     return app

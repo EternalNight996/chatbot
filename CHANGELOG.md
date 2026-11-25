@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.5.0-rc.2 — 2026-11-25（生产控制台基线 + 10 平台 + 调度台单端口）
+
+- 控制台换生产 4,492 行页基线：10 个平台卡（QQ 个人/官方、企微、飞书、微信、抖音、小红书、快手、Telegram、Discord），4 个 ready、6 个规划中禁用
+- 保留右侧「账号预览 / 群里会这样出现 / 试说一句」，不再只剩协议下拉
+- 首次使用法律门禁移植到新基线：v2026-11-24-v1、勾选 + 姓名≥2、同意前不请求 `/api`、拒绝阻断
+- 主控制台左侧新增「调度台」入口，指向单端口 `/channel/dispatch`（8788 提供，不依赖 8790）
+- title / meta / rail-ver / About 统一 1.5.0
+- MSI 固定 ProductCode `{6F3C1E2A-9B7D-4C5E-8A21-3D4F5B6C7E80}`、UpgradeCode `{234B8122-D306-539D-8DBB-AC8AC1093AF2}`，自定义 `wix/main.wxs`
+- MSI 保持 perUser（`%LOCALAPPDATA%\Chatbot`）；1.2.16 覆盖升级记录：旧 HKCU 1.2.16 卸载项与旧 `uninstall.exe` 会残留，需清理
+
 ## v1.5.0 — 2026-11-25（渠道 P0 + v1.5 控制台 + 首次使用法律门禁）
 
 - 渠道 P0：调度台任务看板、审批 content_sha256 前 6 位校验、发布/回滚链路，20 条 AC 验收

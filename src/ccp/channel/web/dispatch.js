@@ -1,7 +1,7 @@
 /* ==========================================================================
    CCP Channel · 调度台（任务看板）
-   - 数据：GET /api/channel/tasks?limit=20；接口未就绪时用内置样例并标记“演示数据”
-   - 批准：content_sha256 前 6 位匹配后启用；POST /api/channel/tasks/{id}/approve
+   - 数据：GET /channel/api/channel/tasks?limit=20；接口未就绪时用内置样例并标记“演示数据”
+   - 批准：content_sha256 前 6 位匹配后启用；POST /channel/api/channel/tasks/{id}/approve
      携带 approver token（仅 sessionStorage，不写 URL / 持久存储 / 控制台）
    - 只读 / 离线 / 演示态不发起写请求
    - 无外链、无 CDN、无 console 输出
@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var API_URL = '/api/channel/tasks?limit=20';
+  var API_URL = '/channel/api/channel/tasks?limit=20';
   var CACHE_KEY = 'ccp.dispatch.snapshot.v1';
   var APPROVER_KEY = 'ccp.dispatch.approver.v1';
   var APPROVE_TIMEOUT = 10000;
@@ -384,7 +384,7 @@
   }
 
   function postApproval(taskId, hash, confirmWord, token) {
-    var url = '/api/channel/tasks/' + encodeURIComponent(taskId) + '/approve';
+    var url = '/channel/api/channel/tasks/' + encodeURIComponent(taskId) + '/approve';
     var controller = new AbortController();
     var timer = window.setTimeout(function () { controller.abort(); }, APPROVE_TIMEOUT);
     return fetch(url, {
@@ -543,7 +543,7 @@
     return {
       code: 'network',
       title: '网络错误',
-      detail: 'GET ' + API_URL + '\n' + (err && err.message ? err.message : '无法连接 8790 接口。')
+      detail: 'GET ' + API_URL + '\n' + (err && err.message ? err.message : '无法连接控制面接口。')
     };
   }
 
@@ -1152,7 +1152,7 @@
     idRow.appendChild(el('button', {
       type: 'button',
       class: 'mini',
-      'data-copy': location.origin + '/dispatch#/dispatch/' + encodeURIComponent(t.task_id),
+      'data-copy': location.origin + '/channel/dispatch#/dispatch/' + encodeURIComponent(t.task_id),
       title: '复制任务深链',
       'aria-label': '复制任务深链'
     }, '链接'));

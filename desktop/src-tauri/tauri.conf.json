@@ -25,12 +25,17 @@
   "bundle": {
     "active": true,
     "targets": [
-      "nsis"
+      "nsis",
+      "msi"
     ],
     "windows": {
       "nsis": {
         "installMode": "perMachine",
         "installerIcon": "icons/icon.ico"
+      },
+      "wix": {
+        "upgradeCode": "{234B8122-D306-539D-8DBB-AC8AC1093AF2}",
+        "template": "wix/main.wxs"
       }
     },
     "icon": [
