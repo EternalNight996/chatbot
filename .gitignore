@@ -50,3 +50,19 @@ docs/**/_chrome3/
 docs/**/.pytest-full/
 docs/**/.pytest_tmp/
 docs/**/.pytest-tmp*/
+
+# --- v1.7.0 freeze: local probe / test scratch (not deliverables) ---
+.channels-evidence/
+.qa-tmp/
+.cost-pytest-tmp/
+.cost-pytest-tmp2/
+.tmp-pytest/
+.tmp-smoke/
+.tmp-test-exit/
+.preview-data/
+.preview-data-*/
+.preview-*.err
+/tmp/
+/wtest-qa/
+docs/evidence/v1.5.0/INSTALL-20261125/webview2-*/
+docs/evidence/v1.5.0/RC2-FINAL/webview2-*/

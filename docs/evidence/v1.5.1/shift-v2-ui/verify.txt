@@ -1,0 +1,31 @@
+﻿PASS  fleet HTTP 200  | total=3
+PASS  3 bots in isolated DB  | 值班小舟,夜班小粉,答疑小满
+PASS  same account has day bot  | bot_3bcea5c37f27
+PASS  same account has night bot  | bot_835f66480cd3
+PASS  coverage HTTP 200
+PASS  coverage 00:00-24:00  | [[0, 1440]]
+PASS  coverage has no gap  | []
+PASS  coverage has no overlap  | []
+PASS  coverage 1440 minutes  | 1440
+PASS  detail shift HTTP 200
+PASS  detail fixed day shift
+PASS  detail active at 21:xx  | True
+PASS  detail next_change_at set  | 1795622400000
+PASS  same account same shift -> 409  | http=409
+PASS  conflict code account_shift_conflict  | {"code": "account_shift_conflict", "account": "10001", "shift_id": "day", "existing_bot": "bot_3bcea5c37f27"}
+PASS  same account overlap -> 409  | http=409
+PASS  conflict code shift_overlap  | {"code": "shift_overlap", "account": "10001", "shift_id": "custom", "existing_bot": "bot_3bcea5c37f27"}
+PASS  page marker nbShiftPanel
+PASS  page marker 账号级班次编排
+PASS  page marker nbShiftError
+PASS  page marker account_shift_conflict
+PASS  page marker shift_overlap
+PASS  page marker 同班不同账号
+PASS  page removed 发起切班
+PASS  page removed 切换人格
+PASS  page removed 记忆体
+PASS  page removed 班次角色
+PASS  page references 24:00
+PAGE_SHA256  8958127EFE8A4100B39AB171374E75D10D7E15F26DB04FF8FF7FD3931040FF9C
+PAGE_BYTES   447276
+RESULT        PASS

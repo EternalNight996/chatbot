@@ -1,0 +1,84 @@
+........................................................................ [ 14%]
+....................................................s................... [ 28%]
+........................................................................ [ 42%]
+........................................................................ [ 56%]
+........................................................................ [ 70%]
+................ssssss.................................................. [ 84%]
+......................................................F................. [ 98%]
+.........                                                                [100%]
+================================== FAILURES ===================================
+_____________ test_seven_forty_caps_reach_decide_after_two_sends ______________
+
+tmp_path = WindowsPath('C:/Users/Administrator/AppData/Local/Temp/dsh-aICT8E/pytest-of-Administrator/pytest-5/test_seven_forty_caps_reach_de0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000255F20F2970>
+
+    def test_seven_forty_caps_reach_decide_after_two_sends(tmp_path, monkeypatch):
+        with v160_client(tmp_path, monkeypatch) as (client, app):
+            bot = make_bot(client)
+            create_auth(
+                client, "444444", bot["id"], features=["reply", "proactive"],
+                hourly_cap=2, daily_cap=12,
+            )
+            approve(client, "444444", bot["id"])
+            updated = client.put(
+                "/api/groups/444444/" + bot["id"],
+                headers=ACTOR,
+                json={"hourly_cap": 7, "daily_cap": 40},
+            )
+            assert updated.status_code == 200, updated.text
+            effective = client.portal.call(
+                app.state.ctx.config_resolver.resolve, bot["id"], "444444"
+            )
+            assert effective.values["proactive_enabled"] is True
+            assert effective.values["proactive_hourly_limit"] == 7
+            assert effective.values["proactive_daily_limit"] == 40
+    
+            payload = client.portal.call(app.state.ctx.bots.get, bot["id"])
+            payload["config"]["strategy_proactive"] = "companion"
+            payload["config"]["duty"] = {"weekdays": [1, 2, 3, 4, 5, 6, 7], "start": 0, "end": 24}
+            payload["authorized_groups"] = ["444444"]
+            store = StrategyStore(tmp_path / "strategies.json")
+            limiter = RateLimiter()
+            now = time.time()
+            limiter.mark("compq:qq:group:444444", now=now - 40)
+            limiter.mark("compq:qq:group:444444", now=now - 30)
+            allowed, strategy = decide(
+                bot=payload,
+                event={"session_id": "qq:group:444444"},
+                text="这个报错怎么解决？",
+                is_group=True,
+                at_me=False,
+                mentions=[],
+                store=store,
+                limiter=limiter,
+                now=now,
+                group_limits=effective.values,
+            )
+>           assert allowed is True, strategy
+E           AssertionError: night_proactive_off
+E           assert False is True
+
+tests\test_v160_rc6_group_policy.py:297: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     ccp.api.app:app.py:477 chatbot-cp ready (db=C:\Users\Administrator\AppData\Local\Temp\dsh-aICT8E\pytest-of-Administrator\pytest-5\test_seven_forty_caps_reach_de0\v160.db, mock=False)
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:162 StreamableHTTP session manager started
+INFO     httpx2:_client.py:1079 HTTP Request: POST http://testserver/api/bots "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1079 HTTP Request: POST http://testserver/api/groups "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1079 HTTP Request: PUT http://testserver/api/groups/444444/bot_ea3cb873b307/rules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1079 HTTP Request: POST http://testserver/api/groups/444444/bot_ea3cb873b307/approve "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1079 HTTP Request: PUT http://testserver/api/groups/444444/bot_ea3cb873b307 "HTTP/1.1 200 OK"
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:166 StreamableHTTP session manager shutting down
+INFO     ccp.api.app:app.py:517 chatbot-cp stopped
+============================== warnings summary ===============================
+..\..\app\.venv\Lib\site-packages\_pytest\cacheprovider.py:487
+  D:\Chatbot\app\.venv\Lib\site-packages\_pytest\cacheprovider.py:487: PytestCacheWarning: could not create cache path D:\Chatbot\worktrees\port-v160-ui\.pytest_cache\v\cache\nodeids: [WinError 5] 拒绝访问。: 'D:\\Chatbot\\worktrees\\port-v160-ui\\pytest-cache-files-yrvp2lwy'
+    config.cache.set("cache/nodeids", sorted(str(n) for n in self.cached_nodeids))
+
+..\..\app\.venv\Lib\site-packages\_pytest\cacheprovider.py:439
+  D:\Chatbot\app\.venv\Lib\site-packages\_pytest\cacheprovider.py:439: PytestCacheWarning: could not create cache path D:\Chatbot\worktrees\port-v160-ui\.pytest_cache\v\cache\lastfailed: [WinError 5] 拒绝访问。: 'D:\\Chatbot\\worktrees\\port-v160-ui\\pytest-cache-files-szb3pmu7'
+    config.cache.set("cache/lastfailed", current_lastfailed)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_v160_rc6_group_policy.py::test_seven_forty_caps_reach_decide_after_two_sends
+1 failed, 505 passed, 7 skipped, 2 warnings in 73.62s (0:01:13)

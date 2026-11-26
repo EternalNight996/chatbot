@@ -1,0 +1,13 @@
+﻿system_info: HTTP 200 version=1.5.0 db=D:\Chatbot\staging\.preview-data\ccp.db
+/channel/dispatch: HTTP 200 bytes=4037
+/channel/dispatch.js: HTTP 200 bytes=75465
+/channel/dispatch.css: HTTP 200 bytes=26927
+/channel/api/channel/tasks?limit=3: HTTP 200 bytes=707
+console_nav: HTTP 200 channel_link=True dispatch_text=True title_v150=True old_title=False
+create: HTTP 201 state=waiting_approval risk=high
+approve: HTTP 200 state=queued
+audit_db: D:\Chatbot\staging\.preview-data\channel.db
+audit_actions: ["task.create", "tools/call", "http.write", "task.transition", "task.approve", "http.write"]
+audit_required: True
+8790_listening: False
+8788_listening: True pid=51848

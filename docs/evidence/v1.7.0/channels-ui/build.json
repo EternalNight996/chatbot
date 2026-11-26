@@ -1,0 +1,12 @@
+{
+  "command": "cd desktop && npx tauri build --bundles nsis",
+  "log": "D:\\Chatbot\\logs\\build-v170-channel-ui.log",
+  "exit_code": 0,
+  "rust_build_seconds": 15.42,
+  "artifacts": [
+    "desktop/src-tauri/target/release/chatbot-desktop.exe",
+    "desktop/src-tauri/target/release/bundle/nsis/Chatbot_1.6.0_x64-setup.exe"
+  ],
+  "bundles": "nsis",
+  "msi": "not built for this branch; release-line full package still pending"
+}

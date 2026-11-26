@@ -1,0 +1,15 @@
+........................................................................ [ 14%]
+....................................................s................... [ 28%]
+........................................................................ [ 42%]
+........................................................................ [ 56%]
+........................................................................ [ 70%]
+................ssssss.................................................. [ 84%]
+........................................................................ [ 98%]
+........                                                                 [100%]
+============================== warnings summary ===============================
+..\..\app\.venv\Lib\site-packages\_pytest\cacheprovider.py:487
+  D:\Chatbot\app\.venv\Lib\site-packages\_pytest\cacheprovider.py:487: PytestCacheWarning: could not create cache path D:\Chatbot\worktrees\port-v160-ui\.pytest_cache\v\cache\nodeids: [WinError 5] 拒绝访问。: 'D:\\Chatbot\\worktrees\\port-v160-ui\\pytest-cache-files-d4ktsj_2'
+    config.cache.set("cache/nodeids", sorted(str(n) for n in self.cached_nodeids))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+505 passed, 7 skipped, 1 deselected, 1 warning in 73.87s (0:01:13)

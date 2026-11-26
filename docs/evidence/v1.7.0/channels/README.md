@@ -3,10 +3,10 @@
 分支：`feat/channels-all`（从 `feat/v150-channel-p0` / `41f53db` 拉出）
 范围：Telegram、Discord、飞书自建应用、企业微信自建应用、微信公众号 5 个真适配器；
 抖音、快手、小红书 3 个半适配器；微信个人号明确 not_supported。
-生产 `D:\Chatbot\app` 未动，8787 未重启（见 `app-hash-*.json`）。
-生产树 SHA256：`6189203763b82bbb8aacd72b24bfb66220205020a61ecaf7824e373ada42d86e`
-（开工前 02:09 与收尾 02:35 一致，15228 files / 2,069,525,440 B）；8787 仍为
-PID 22776，启动时间 2026-11-24 16:30:36。
+生产 `D:\Chatbot\app` 源码未动，8787 未重启（可复现口径见 `app-zero-change.md`）：
+app HEAD=`dc6b1dab04bc087e4014cefe62358e4bf7bd32e1`，`git status --porcelain` 19 行逐字一致；
+8787 仍为 PID 22776，启动时间 2026-11-24 16:30:36。
+（旧 tree_sha256 已撤掉：生产 app 在运行，pycache/日志会让文件数/字节漂移，不能作为稳定签字项。）
 
 ## A. 适配层现状与统一协议
 
@@ -68,7 +68,7 @@ token 刷新由 `_token_keepalive` 刷新后睡到 `expiry-60s`，避免 `Reconn
 ## D. 凭证与连接测试
 
 - `src/ccp/channels/security.py`：Fernet 加密，密文前缀 `enc:v1:`，密钥来自
-  `CCP_CREDENTIAL_KEY` 或 `data_dir/credential.key`（0600）；兼容历史明文读取。
+  `CCP_CREDENTIAL_KEY` 或 `data_dir/credential.key`；POSIX 尝试 0600，Windows 为继承 ACL，实测口径见 `credential-key-acl.txt`；兼容历史明文读取。
 - 凭证只写 `bots.config.credentials.<field>`；`BotService._public_config` 已把
   `credentials` 整体剔除，API 只返回 `configured + last4`。
 - 新增接口：`GET/PUT /api/channels[/{platform}]`、`GET /api/channels/matrix`、

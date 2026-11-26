@@ -1,0 +1,8 @@
+﻿修复提交不在 staging 工作树，而在 v1.6.0 发布工作树：
+  repo: D:\Chatbot\worktrees\port-v160-ui
+  branch: fix/remove-terminal
+  commit: 3f0bba4ff678a69be9c2d779c043dfbfdc7d1146
+
+staging（feat/v150-channel-p0）的 desktop/src-tauri/src/main.rs:5 早已有
+windows_subsystem 属性，本身不产生终端窗口；本次未改 staging 代码。
+1.6.0 的终端来自 port-v160-ui 沿用的 1.2.x 旧 main.rs。

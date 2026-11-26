@@ -1,0 +1,3 @@
+331 passed, 18 skipped, 2 warnings in 123.83s
+EXIT=0
+source: docs/evidence/v1.5.0/RC2-PREFLIGHT/pytest-rc2.log

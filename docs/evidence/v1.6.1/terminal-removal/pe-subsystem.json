@@ -1,0 +1,29 @@
+﻿[
+  {
+    "label": "shipped_1.6.0",
+    "path": "D:\\Chatbot\\worktrees\\port-v160-ui\\desktop\\dist-v1.6.0\\chatbot-desktop-1.6.0.exe",
+    "exists": true,
+    "size": 8947712,
+    "subsystem": 3,
+    "subsystem_name": "WINDOWS_CUI",
+    "sha256": "05F5D1EFC96882D43E5C6A11D91614A30DA169DD4036C329FDAFF7C1F95B3140"
+  },
+  {
+    "label": "installed_1.2.16",
+    "path": "C:\\Program Files\\Chatbot\\chatbot-desktop.exe",
+    "exists": true,
+    "size": 8919040,
+    "subsystem": 2,
+    "subsystem_name": "WINDOWS_GUI",
+    "sha256": "C00F8EBB340D28D21A9AAD8E31E1097B7CDE86FA96E4F2C596BE57C82B55EB01"
+  },
+  {
+    "label": "rebuilt_fix",
+    "path": "D:\\Chatbot\\worktrees\\port-v160-ui\\desktop\\src-tauri\\target\\release\\chatbot-desktop.exe",
+    "exists": true,
+    "size": 8949760,
+    "subsystem": 2,
+    "subsystem_name": "WINDOWS_GUI",
+    "sha256": "6D3BA539C5872E4E58A323EDBB9C6B79E2D3822D0B95510D0C0927B683F9BA6E"
+  }
+]
