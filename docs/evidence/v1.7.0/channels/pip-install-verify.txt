@@ -1,0 +1,21 @@
+﻿=== 2026-11-27T03:03:00.0040232+08:00 ===
+--- pip check ---
+No broken requirements found.
+exit=0
+--- versions ---
+Name: lark-channel-sdk
+Version: 1.4.0
+Name: discord.py
+Version: 2.7.1
+Name: websockets
+Version: 15.0.1
+Name: httpx
+Version: 0.28.1
+Name: pydantic
+Version: 2.14.4
+--- freeze relevant ---
+D:\Chatbot\staging\requirements-channels.txt:16:discord.py==2.7.1
+D:\Chatbot\staging\requirements-channels.txt:23:httpx==0.28.1
+D:\Chatbot\staging\requirements-channels.txt:29:lark-channel-sdk==1.4.0
+D:\Chatbot\staging\requirements-channels.txt:40:pydantic==2.14.4
+D:\Chatbot\staging\requirements-channels.txt:66:websockets==15.0.1

@@ -1,0 +1,5 @@
+# v1.7.0 渠道共享依赖约束（唯一钉死 websockets 的地方）
+# 用法：pip install -c constraints.txt -e ".[channels]"
+websockets==15.0.1
+httpx<1.0
+pydantic<3.0

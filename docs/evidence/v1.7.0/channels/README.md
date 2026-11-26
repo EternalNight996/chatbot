@@ -45,7 +45,7 @@ PID 22776，启动时间 2026-11-24 16:30:36。
 |---|---|---|---|---|
 | Telegram | `src/ccp/channels/telegram.py` | getUpdates 长轮询 / webhook secret 验签 | sendMessage / sendPhoto | 429 retry_after、5xx 退避、update_id 去重、轮询重连 |
 | Discord | `src/ccp/channels/discord.py` | Gateway WS + MESSAGE_CREATE | REST messages，`Authorization: Bot` | 心跳、op7/op9 重连、429 retry_after、消息 id 去重 |
-| 飞书 | `src/ccp/channels/feishu.py` | 事件 v2 回调（sha256 签名 + AES 解密）/ JSON 长连接 | 租户 token + im/v1/messages；图片先上传 | token 刷新、429/5xx 退避、event_id 去重、WS 重连 |
+| 飞书 | `src/ccp/channels/feishu.py` | **默认 lark-channel-sdk FeishuChannel（WS 长连接 / webhook adapter）；`feishu_impl=raw` 回退手写 JSON 帧 + 验签解密** | SDK `send` 文本/图片 | SDK 自带 WS/去重/重连；raw 保留 429/5xx 退避与 event_id 去重 |
 | 企业微信 | `src/ccp/channels/wecom.py` | 应用回调 msg_signature + AES 解密；GET echostr | 应用消息 / 群机器人 webhook；图片先上传 | token 刷新、429/5xx 退避、MsgId 去重 |
 | 微信公众号 | `src/ccp/channels/wechat_mp.py` | 服务器回调 sha1 验签（可选 AES） | 客服消息；图片先上传 | stable_token 刷新、429/5xx 退避、MsgId 去重 |
 
@@ -102,8 +102,8 @@ HTTP 400 {"ok":false,"error_code":"not_supported",
 
 | 套件 | 结果 |
 |---|---|
-| 全量 `pytest -q` | **621 passed, 18 skipped**（基线 483/18；跳过数未增加） |
-| 渠道专项 `pytest tests/channels -q` | **136 passed, 0 skipped**（`pytest-channels.txt`） |
+| 全量 `pytest -q` | **633 passed, 18 skipped**（基线 483/18；跳过数未增加） |
+| 渠道专项 `pytest tests/channels -q` | **148 passed, 0 skipped**（`pytest-channels-final.txt`） |
 | 半适配器专项 | 36 passed（3 平台 × 12 条） |
 
 `baseline-pytest.txt` / `pytest-full.txt` 为原始输出。18 条跳过均为既有
@@ -131,8 +131,8 @@ can_send_text / can_send_image / can_receive / notes`，由
 
 - 没有真实平台凭证，5 个真适配器的 live 调用均只对本机 mock server 验证；
   Telegram/Discord/飞书/企微/公众号的真实账号 UAT 未做。
-- 飞书长连接按 JSON 帧实现（`event_ws_url`），官方 SDK 的 protobuf 帧未做
-  LIVE 对拍；webhook 验签/解密路径已单测。
+- 飞书默认走 `lark-channel-sdk` 官方 WS；真实凭证 live UAT 未做，`strict` 模式与真实事件的兼容性待联调。
+- `feishu_impl=raw` 的手写 JSON 帧仅作回退，仍未与官方 protobuf 帧 live 对拍。
 - 抖音/快手/小红书未发真实请求；小红书无公开开放平台。
 - 企微群机器人只出站不能收；公众号客服消息受 48 小时会话窗口限制。
 

@@ -34,6 +34,7 @@ def make(server, **config):
         "app_secret": APP_SECRET,
         "api_base": server.base_url,
         "verification_token": "placeholder-verify-token",
+        "feishu_impl": "raw",
         **config,
     }
     return FeishuAdapter(base, sleep=Sleeps(), clock=time.monotonic), base
@@ -239,7 +240,7 @@ async def test_start_refreshes_token_once_and_idles(mock_server):
     mock_server.on("POST", TOKEN_PATH, json=token_response(), times=1000)
     sleeper = BlockingSleep()
     adapter = FeishuAdapter(
-        {"app_id": APP_ID, "app_secret": APP_SECRET, "api_base": mock_server.base_url},
+        {"app_id": APP_ID, "app_secret": APP_SECRET, "api_base": mock_server.base_url, "feishu_impl": "raw"},
         sleep=sleeper,
         clock=time.monotonic,
     )
@@ -266,7 +267,7 @@ async def test_token_keepalive_refreshes_at_expiry_window(mock_server):
         now[0] += delay
 
     adapter = FeishuAdapter(
-        {"app_id": APP_ID, "app_secret": APP_SECRET, "api_base": mock_server.base_url},
+        {"app_id": APP_ID, "app_secret": APP_SECRET, "api_base": mock_server.base_url, "feishu_impl": "raw"},
         sleep=fake_sleep,
         clock=lambda: now[0],
     )
@@ -292,6 +293,7 @@ async def test_long_connection_frame_and_reconnect(mock_server):
             "api_base": mock_server.base_url,
             "event_ws_url": "ws://127.0.0.1:1/ws",
             "verification_token": "placeholder-verify-token",
+            "feishu_impl": "raw",
         },
         ws_factory=factory,
         sleep=Sleeps(),
