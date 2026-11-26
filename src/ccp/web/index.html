@@ -4309,23 +4309,24 @@ var LEGAL_VERSION = '2026-11-24-v1';
       { k: 'api_base', label: 'API Base', ph: '留空用 https://discord.com/api/v10', adv: true }
     ],
     feishu: [
-      { k: 'app_id', label: 'App ID', req: true, secret: true, ph: 'cli_...', hint: '开放平台 → 凭证与基础信息。' },
+      { k: 'app_id', label: 'App ID', req: true, ph: 'cli_...', hint: '开放平台 → 凭证与基础信息；公开字段，不按密文存。' },
       { k: 'app_secret', label: 'App Secret', req: true, secret: true, ph: '应用密钥' },
       { k: 'verification_token', label: 'Verification Token', secret: true, ph: '事件订阅 → 验证令牌', hint: '回调验签用；和开放平台里的一致。' },
       { k: 'encrypt_key', label: 'Encrypt Key', secret: true, ph: '可选；开启加密推送再填', adv: true },
+      { k: 'feishu_impl', label: '连接实现', type: 'select', options: [['', '默认 SDK（lark-channel-sdk）'], ['sdk', 'SDK 显式'], ['raw', 'raw 回退（手写 HTTP/WS）']], hint: 'SDK 未安装或需要回退时选 raw；默认 sdk。', adv: true },
       { k: 'api_base', label: 'API Base', ph: '留空用 https://open.feishu.cn', adv: true }
     ],
     wecom: [
-      { k: 'corp_id', label: 'CorpID', req: true, secret: true, ph: 'ww...', hint: '企微后台 → 我的企业 → 企业 ID。' },
-      { k: 'secret', label: 'CorpSecret', req: true, secret: true, ph: '自建应用 Secret' },
-      { k: 'agent_id', label: 'AgentID', req: true, secret: true, ph: '1000002' },
-      { k: 'webhook_url', label: '群机器人 Webhook', secret: true, ph: '可选；只接群机器人时填', hint: '只填这一项也可接入群机器人，此时可跳过上面三项。webhook 无法只读探活，测试成功仅代表已配置。', adv: true },
+      { k: 'corp_id', label: 'CorpID', cond: '自建应用必填', ph: 'ww...', hint: '企微后台 → 我的企业 → 企业 ID；自建应用必填，群机器人可跳过。' },
+      { k: 'secret', label: 'CorpSecret', cond: '自建应用必填', secret: true, ph: '自建应用 Secret', hint: '自建应用必填；只配群机器人 webhook 时可跳过。' },
+      { k: 'agent_id', label: 'AgentID', cond: '自建应用必填', ph: '1000002', hint: '自建应用必填，群机器人可跳过。' },
+      { k: 'webhook_url', label: '群机器人 Webhook', secret: true, ph: '可选；只接群机器人时填', hint: '只填这一项也可接入群机器人，此时可跳过 corp_id / secret / agent_id。webhook 无法只读探活，测试成功仅代表已配置。', adv: true },
       { k: 'token', label: '回调 Token', secret: true, ph: '可选；接收回调时填', adv: true },
       { k: 'encoding_aes_key', label: 'EncodingAESKey', secret: true, ph: '可选；AES 模式', adv: true },
       { k: 'api_base', label: 'API Base', ph: '留空用 https://qyapi.weixin.qq.com', adv: true }
     ],
     wechat_mp: [
-      { k: 'app_id', label: 'AppID', req: true, secret: true, ph: 'wx...' },
+      { k: 'app_id', label: 'AppID', req: true, ph: 'wx...', hint: '公开字段，不按密文存。' },
       { k: 'app_secret', label: 'AppSecret', req: true, secret: true, ph: '公众平台 → 开发 → 基本配置' },
       { k: 'token', label: 'Token', req: true, secret: true, ph: '服务器配置里的 Token' },
       { k: 'encoding_aes_key', label: 'EncodingAESKey', secret: true, ph: '可选；安全模式再填', adv: true },
@@ -4397,19 +4398,19 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var form = state.channels.forms[card.key] || {};
     var val = form[f.k] == null ? '' : form[f.k];
     var id = 'chf-' + card.key + '-' + f.k;
-    var saved = it && it.credentials && it.credentials[f.k];
+    var saved = f.secret && it && it.credentials && it.credentials[f.k];
     var hint = f.hint ? esc(f.hint) : '';
     if (saved && saved.configured) hint += (hint ? ' · ' : '') + '已保存 <span class="mono">••••' + esc(saved.last4 || '') + '</span>';
-    var lab = '<label for="' + id + '">' + esc(f.label) + (f.req ? '<span class="req">必填</span>' : '<span class="faint" style="font-size:9.5px">可选</span>') + '</label>';
+    var lab = '<label for="' + id + '">' + esc(f.label) + (f.req ? '<span class="req">必填</span>' : f.cond ? '<span class="faint" style="font-size:9.5px">' + esc(f.cond) + '</span>' : '<span class="faint" style="font-size:9.5px">可选</span>') + '</label>';
     var note = hint ? '<div class="ch-hint">' + hint + '</div>' : '';
     if (f.type === 'select') {
       return '<div class="ch-field">' + lab + '<select class="input" id="' + id + '" data-ch-platform="' + card.key + '" data-ch-field="' + f.k + '">' +
         (f.options || []).map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === val ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') +
         '</select>' + note + '</div>';
     }
-    var type = f.type === 'number' ? 'number' : 'password';
+    var type = f.type === 'number' ? 'number' : f.secret ? 'password' : 'text';
     return '<div class="ch-field">' + lab + '<div class="ch-input-row"><input class="input" id="' + id + '" data-ch-platform="' + card.key + '" data-ch-field="' + f.k + '" type="' + type + '" value="' + esc(val) + '" placeholder="' + esc(f.ph || '') + '" autocomplete="off" spellcheck="false">' +
-      (f.type === 'number' ? '' : '<button type="button" class="ch-eye" data-act="ch-eye" data-target="' + id + '" aria-label="显示或隐藏" title="显示 / 隐藏">' + icon('key', 'sm') + '</button>') +
+      (!f.secret ? '' : '<button type="button" class="ch-eye" data-act="ch-eye" data-target="' + id + '" aria-label="显示或隐藏" title="显示 / 隐藏">' + icon('key', 'sm') + '</button>') +
       '</div>' + note + '</div>';
   }
   function chFormHTML(card) {
@@ -4474,14 +4475,25 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (r && r.ok) {
       t.state = 'success'; t.title = '连接成功'; t.message = '平台已响应' + (ms ? ' · 延迟 ' + ms + ' ms' : '');
       if (platform === 'wecom') {
-        var wc = chItem('wecom'), wcCreds = (wc && wc.credentials) || {};
-        if (!(wcCreds.corp_id && wcCreds.corp_id.configured)) {
+        var wcMode = (r && r.detail && r.detail.mode) || '';
+        if (wcMode === 'webhook') {
           t.message += '（webhook 模式无法只读探活，成功仅代表已配置）';
         }
       }
       return t;
     }
-    if (code === 'not_configured' || code === 'credential_missing' || code === 'channel_not_configured') {
+    if (code === 'feishu_not_ready') {
+      t.state = 'credential'; t.title = '飞书 SDK 未就绪';
+      t.message = 'SDK 连接没有建立：优先核对 App ID / App Secret 是否正确、应用是否已启用机器人能力；网络正常仍报此码时，展开技术详情看异常类型，或在高级字段把连接实现切到 raw 回退再测。';
+    } else if (code === 'sdk_unavailable') {
+      t.state = 'config'; t.title = '飞书 SDK 未安装';
+      t.message = '当前环境没有 lark-channel-sdk（channels extra）。安装依赖，或在高级字段把连接实现切到 raw 回退。';
+    } else if (code === 'feishu_sdk_connect_failed') {
+      t.state = 'network'; t.title = '飞书 SDK 连接失败'; t.message = 'SDK 建立连接失败：检查网络 / API Base，或改用 raw 回退。';
+    } else if (code === 'bot_platform_mismatch' || code === 'channel_bot_not_found') {
+      t.state = 'config'; t.title = '机器人记录不匹配';
+      t.message = code === 'channel_bot_not_found' ? '这条渠道对应的机器人记录已不存在，刷新后重新保存。' : '这条机器人记录属于别的平台，刷新后重试。';
+    } else if (code === 'not_configured' || code === 'credential_missing' || code === 'channel_not_configured') {
       t.state = 'config'; t.title = '还没配置完整'; t.message = '先补齐必填凭证再测试。缺失：' + ((r.detail && r.detail.missing) || []).join('、');
     } else if (code === 'unauthorized' || code === 'feishu_auth_error' || code === 'wecom_auth_error' || code === 'wechat_auth_error' || code === 'credential_decrypt_failed') {
       t.state = 'credential'; t.title = '凭证错';
@@ -4547,7 +4559,13 @@ var LEGAL_VERSION = '2026-11-24-v1';
       state.channels.test = chErrorOf(key, r || {});
       renderApp();
     }).catch(function (e) {
-      state.channels.test = { platform: key, state: 'network', title: '请求没有到达控制面', message: '控制面没有返回渠道测试接口：可能版本还没启用渠道 API。', code: 'request_failed', detail: { error: String((e && e.message) || e) }, latency: 0 };
+      if (e && e.body && e.body.error_code) {
+        state.channels.test = chErrorOf(key, e.body);
+      } else if (e && e.status) {
+        state.channels.test = { platform: key, state: 'config', title: '控制面异常（HTTP ' + e.status + '）', message: '测试接口在控制面内部失败，凭证是否正确还没判定；请查控制面日志。', code: 'http_' + e.status, detail: { status: e.status, error: String((e && e.message) || e) }, latency: 0 };
+      } else {
+        state.channels.test = { platform: key, state: 'network', title: '控制面没有响应', message: '请求没有拿到任何响应：控制面进程可能已退出、端口不通，或这个版本还没启用渠道接口。先查控制面健康状态与日志。', code: 'request_failed', detail: { error: String((e && e.message) || e) }, latency: 0 };
+      }
       renderApp();
     });
   }
@@ -4578,7 +4596,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
       chLoad(true);
     }).catch(function (e) {
       state.channels.saving = false;
-      showToast('保存失败：' + String((e && e.message) || e), true);
+      var code = e && e.body && e.body.error_code ? '（' + e.body.error_code + '）' : '';
+      showToast('保存失败' + code + '：' + String((e && e.message) || e), true);
       renderApp();
     });
   }
@@ -4920,7 +4939,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
       return r.text().then(function (txt) {
         var j = {};
         try { j = txt ? JSON.parse(txt) : {}; } catch (e) { j = {}; }
-        if (!r.ok) throw new Error((j && (j.detail || j.error)) || ('HTTP ' + r.status));
+        if (!r.ok) {
+          var err = new Error((j && (j.detail || j.error || j.error_code)) || ('HTTP ' + r.status));
+          err.status = r.status;
+          err.body = j;
+          throw err;
+        }
         return j;
       });
     });
