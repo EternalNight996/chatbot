@@ -1031,6 +1031,91 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
  .legal-actions{flex-direction:column-reverse}
  .legal-actions .btn{width:100%}
 }
+/* ============================== 渠道接入（v1.7.0） ============================== */
+.ch-page{display:flex;flex-direction:column;gap:12px}
+.ch-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ch-sum{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.ch-sum i{width:8px;height:8px;border-radius:50%;background:var(--text-3);flex:0 0 auto}
+.ch-sum.ok i{background:var(--ok)}
+.ch-sum.warn i{background:var(--warn)}
+.ch-sum.bad i{background:var(--bad)}
+.ch-sum div{min-width:0}
+.ch-sum b{display:block;font:600 16px/1.1 var(--font-mono);letter-spacing:-.02em}
+.ch-sum span{display:block;color:var(--text-3);font-size:10.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-layout{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:12px;align-items:start}
+.ch-col{min-width:0}
+.ch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ch-card{position:relative;display:flex;flex-direction:column;gap:9px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);text-align:left;color:var(--text);cursor:pointer;transition:border-color var(--dur-1),background var(--dur-1),transform var(--dur-1)}
+.ch-card:hover{border-color:var(--line-2);background:var(--surface-2)}
+.ch-card:focus-visible{outline:none;box-shadow:var(--focus)}
+.ch-card.sel{border-color:var(--accent-line);background:linear-gradient(180deg,var(--accent-soft),transparent 70%),var(--surface);box-shadow:inset 0 0 0 1px var(--accent-line)}
+.ch-card.is-connected{border-left:3px solid var(--ok)}
+.ch-card.is-pending{border-left:3px solid var(--warn)}
+.ch-card.is-unsupported{border-left:3px solid var(--bad)}
+.ch-card.is-idle{border-left:3px solid var(--line-2)}
+.ch-top{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.ch-top .plat-ico{width:36px;height:36px;border-radius:10px}
+.ch-name{flex:1;min-width:0}
+.ch-name b{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;line-height:1.3}
+.ch-name small{display:block;color:var(--text-3);font-size:10.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-desc{font-size:11px;line-height:1.6;color:var(--text-2);min-height:34px}
+.ch-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:20px;font-size:10.5px;color:var(--text-3)}
+.ch-meta .mono{font-size:10px}
+.ch-foot{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:2px}
+.ch-foot .spacer{flex:1}
+.ch-foot .btn{height:26px;padding:0 8px;font-size:11.5px}
+.ch-panel{position:sticky;top:12px;overflow:hidden}
+.ch-panel-head{display:flex;align-items:flex-start;gap:10px;padding:13px 14px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--surface-2),transparent)}
+.ch-panel-head .plat-ico{width:38px;height:38px}
+.ch-panel-title{flex:1;min-width:0}
+.ch-panel-title h3{margin:0;font-size:14px;display:flex;align-items:center;gap:7px}
+.ch-panel-title p{margin:3px 0 0;color:var(--text-3);font-size:10.5px;line-height:1.5}
+.ch-panel-body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 190px);overflow:auto}
+.ch-note{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:10px;font-size:11.5px;line-height:1.75;color:var(--text-2)}
+.ch-note b{color:var(--text)}
+.ch-note.bad{border-color:rgba(255,125,114,.28);background:var(--bad-soft)}
+.ch-note.warn{border-color:rgba(243,182,77,.28);background:var(--warn-soft)}
+.ch-note.ok{border-color:rgba(61,219,164,.28);background:var(--ok-soft)}
+.ch-form{display:flex;flex-direction:column;gap:10px}
+.ch-field{display:flex;flex-direction:column;gap:4px}
+.ch-field label{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--text-2)}
+.ch-field label .req{color:var(--bad);font-size:10px}
+.ch-input-row{display:flex;gap:6px}
+.ch-input-row .input{flex:1;width:100%}
+.ch-eye{width:32px;height:32px;flex:0 0 auto;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--text-3);display:grid;place-items:center}
+.ch-eye:hover{color:var(--text);border-color:var(--line-2)}
+.ch-hint{font-size:10px;line-height:1.55;color:var(--text-3)}
+.ch-hint .mono{font-size:10px;color:var(--text-2)}
+.ch-adv-toggle{align-self:flex-start}
+.ch-adv{border-top:1px dashed var(--line);padding-top:9px;display:flex;flex-direction:column;gap:9px}
+.ch-webhook{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:9px 10px}
+.ch-webhook .wh-head{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2);margin-bottom:5px}
+.ch-webhook .wh-url{display:flex;gap:5px;align-items:center}
+.ch-webhook .wh-url code{flex:1;min-width:0;overflow-wrap:anywhere;word-break:break-all;white-space:normal;font:10.5px/1.5 var(--font-mono);color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:6px 7px}
+.ch-webhook .wh-tip{font-size:10px;color:var(--text-3);line-height:1.55;margin-top:5px}
+.ch-testbox{border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:11.5px;line-height:1.6;background:var(--surface-2)}
+.ch-testbox b{display:block;font-size:12px;margin-bottom:2px}
+.ch-testbox.success{border-color:rgba(61,219,164,.34);background:var(--ok-soft)}
+.ch-testbox.success b{color:var(--ok)}
+.ch-testbox.credential{border-color:rgba(255,125,114,.34);background:var(--bad-soft)}
+.ch-testbox.credential b{color:var(--bad)}
+.ch-testbox.platform{border-color:rgba(243,182,77,.34);background:var(--warn-soft)}
+.ch-testbox.platform b{color:var(--warn)}
+.ch-testbox.network{border-color:rgba(243,182,77,.34);background:var(--warn-soft)}
+.ch-testbox.network b{color:var(--warn)}
+.ch-testbox.config{border-color:var(--line-2);background:var(--surface-3)}
+.ch-testbox.approval,.ch-testbox.unsupported{border-color:rgba(184,156,255,.3);background:var(--info-soft)}
+.ch-testbox.approval b,.ch-testbox.unsupported b{color:var(--info)}
+.ch-testbox details{margin-top:5px}
+.ch-testbox summary{cursor:pointer;font-size:10px;color:var(--text-3)}
+.ch-testbox pre{margin:4px 0 0;padding:6px;border-radius:4px;background:var(--bg);font:10px/1.5 var(--font-mono);color:var(--text-3);white-space:pre-wrap;word-break:break-all;max-height:110px;overflow:auto}
+.ch-run{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1s infinite}
+.ch-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
+.ch-actions .spacer{flex:1}
+.ch-reco{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ch-reco .btn{height:34px}
+@media (max-width:1180px){.ch-layout{grid-template-columns:1fr}.ch-panel{position:static}.ch-panel-body{max-height:none}}
+@media (max-width:760px){.ch-summary{grid-template-columns:repeat(2,1fr)}.ch-grid{grid-template-columns:1fr}}
 </style>
 <link rel="icon" type="image/png" href="/static/favicon.png">
 </head>
@@ -2420,7 +2505,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       r.conv = seg[3] || null;
       if (!botById(r.bot)) { r.name = 'bots'; r.bot = null; }
       else if (!PAGE_LABELS[r.name]) { r.name = 'chat'; }
-    } else if (['overview', 'bots', 'duty', 'memory', 'ops', 'config', 'billing', 'system', 'settings'].indexOf(seg[0] || 'overview') >= 0) {
+    } else if (['overview', 'bots', 'channels', 'duty', 'memory', 'ops', 'config', 'billing', 'system', 'settings'].indexOf(seg[0] || 'overview') >= 0) {
       r.name = seg[0] || 'overview';
     }
     return r;
@@ -2536,6 +2621,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var nav1 = [
       { id: 'overview', label: '总览', icon: 'grid', raw: '/overview' },
       { id: 'bots', label: '机器人', icon: 'bot', raw: '/bots', count: BOTS.length },
+      { id: 'channels', label: '渠道接入', icon: 'link', raw: '/channels' },
       { id: 'chat', label: '会话', icon: 'chat', raw: '/bot/' + (bot ? bot.id : state.lastBot) + '/chat' },
       { id: 'duty', label: '值班', icon: 'clock', raw: '/duty' },
       { id: 'memory', label: '记忆', icon: 'brain', raw: '/memory', count: 36 }
@@ -2568,6 +2654,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var pieces = ['<a href="' + href('/overview') + '" data-href="/overview">工作区</a>'];
     if (r.name === 'overview') pieces.push('<span class="sep">/</span><span class="cur">总览</span>');
     else if (r.name === 'bots') pieces.push('<span class="sep">/</span><span class="cur">机器人矩阵</span>');
+    else if (r.name === 'channels') pieces.push('<span class="sep">/</span><span class="cur">渠道接入</span>');
     else if (r.bot) {
       pieces.push('<span class="sep">/</span><a href="' + href('/bots') + '" data-href="/bots">机器人</a>');
       pieces.push('<span class="sep">/</span><a href="' + href('/bot/' + bot.id + '/chat') + '" data-href="/bot/' + bot.id + '/chat">' + esc(bot.name) + '</a>');
@@ -2620,6 +2707,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (override) return override;
     if (r.name === 'overview') return overviewHTML();
     if (r.name === 'bots') return botsHTML();
+    if (r.name === 'channels') return channelsHTML();
     if (r.name === 'duty') return dutyHTML();
     if (r.name === 'memory' && !r.bot) return globalMemoryHTML();
     if (r.name === 'ops' && !r.bot) return globalOpsHTML();
@@ -3693,6 +3781,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var items = [
       { group: '导航', label: '总览', desc: '班次、在线、风险', icon: 'grid', href: '/overview' },
       { group: '导航', label: '机器人矩阵', desc: '全部机器人 · L2 入口', icon: 'bot', href: '/bots' },
+      { group: '导航', label: '渠道接入', desc: '10 平台四态 · 凭证与连接测试', icon: 'link', href: '/channels' },
       { group: '导航', label: '值班台', desc: '覆盖矩阵与交接队列', icon: 'clock', href: '/duty' },
       { group: '导航', label: '记忆库', desc: '覆盖、冲突、抽取运行', icon: 'brain', href: '/memory' },
       { group: '导航', label: '配置中心', desc: '设置内 · 多选下发模型与人设', icon: 'sliders', href: '/settings?set=config' },
@@ -3779,7 +3868,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     document.documentElement.dataset.accent = state.accent;
     document.documentElement.dataset.density = state.density;
     document.documentElement.dataset.ann = state.ann === false ? 'off' : 'on';
-    var titles = { overview: '总览', bots: '机器人矩阵', duty: '值班台', memory: '记忆库', ops: '运维台', config: '配置中心', billing: '使用账单', system: '系统与日志', settings: '设置' };
+    var titles = { overview: '总览', bots: '机器人矩阵', channels: '渠道接入', duty: '值班台', memory: '记忆库', ops: '运维台', config: '配置中心', billing: '使用账单', system: '系统与日志', settings: '设置' };
     document.title = (r.bot ? bot.name + ' · ' + (PAGE_LABELS[r.name] || '') : (titles[r.name] || '指挥台')) + ' · Chatbot 指挥台';
     $('#app').innerHTML = shellHTML(r, bot, conv);
     try { pvMount(); } catch (e) { window.__uiErrors.push('pvMount: ' + String(e && e.message || e)); }
@@ -4193,6 +4282,343 @@ var LEGAL_VERSION = '2026-11-24-v1';
 }
 
   /* =====================================================================
+     7b. 渠道接入（v1.7.0）：10 平台四态 / 动态表单 / 连接测试 / 回调地址
+     ===================================================================== */
+  var CH_CARDS = [
+    { key: 'telegram', label: 'Telegram', brand: 'telegram', mode: 'live', sub: 'Bot API · 长轮询 / Webhook', desc: '找 @BotFather 发 /newbot 拿 Bot Token；群聊要关 Privacy Mode 或给机器人管理员。' },
+    { key: 'discord', label: 'Discord', brand: 'discord', mode: 'live', sub: 'Gateway WebSocket · Bot', desc: 'Developer Portal 建应用，开 Message Content intent 再邀请进服务器。' },
+    { key: 'feishu', label: '飞书', brand: 'feishu', mode: 'live', sub: '自建应用 · 事件订阅 v2', desc: '开放平台建自建应用，开机器人能力，配事件订阅与回调地址。' },
+    { key: 'wecom', label: '企业微信', brand: 'wecom', mode: 'live', sub: '自建应用 · 回调验签', desc: '企微后台建自建应用，拿 CorpID / Secret / AgentID，配可信 IP。' },
+    { key: 'wechat_mp', label: '微信公众号', brand: 'wechat', mode: 'live', sub: '服务号 / 订阅号 · 客服消息', desc: '公众平台基本配置拿 AppID / AppSecret，服务器配置填 URL / Token / AESKey。' },
+    { key: 'douyin', label: '抖音企业号', brand: 'douyin', mode: 'approval', sub: '开放平台 · 企业资质审核', desc: '需企业资质与评论/私信经营能力审核；当前交付 client 与回放夹具（live=false）。' },
+    { key: 'kuaishou', label: '快手企业号', brand: 'kuaishou', mode: 'approval', sub: '开放平台 · 企业资质审核', desc: '需企业资质审核；当前交付 client 与回放夹具（live=false）。' },
+    { key: 'xiaohongshu', label: '小红书专业号', brand: 'xhs', mode: 'approval', sub: '无公开开放平台', desc: '私信/发布无公开 API；当前只有回放夹具与 not_supported 发送口径。' },
+    { key: 'wechat_personal', label: '微信个人号', brand: 'wechat', mode: 'unsupported', sub: '无官方 API · 明确不做', desc: '协议 hook 违规、会封号，明确不做；改用企业微信自建应用或公众号。' },
+    { key: 'qq', label: 'QQ 个人号', brand: 'qq', mode: 'qq', sub: 'OneBot v11 · 本机协议端', desc: '沿用现有 NapCat / Lagrange 协议端，在机器人矩阵里创建和管理。' }
+  ];
+  var CH_FIELDS = {
+    telegram: [
+      { k: 'bot_token', label: 'Bot Token', req: true, secret: true, ph: '123456789:AA...', hint: 'BotFather 发的新 token；保存后只显示后 4 位。' },
+      { k: 'webhook_secret', label: 'Webhook Secret', secret: true, ph: '可选；webhook 模式验签用', hint: '对应 X-Telegram-Bot-Api-Secret-Token。' },
+      { k: 'mode', label: '接收模式', type: 'select', options: [['', '保持当前'], ['polling', '长轮询（推荐）'], ['webhook', 'Webhook']], adv: true },
+      { k: 'api_base', label: 'API Base', ph: '留空用 https://api.telegram.org', adv: true }
+    ],
+    discord: [
+      { k: 'bot_token', label: 'Bot Token', req: true, secret: true, ph: 'Developer Portal → Bot → Token', hint: '重置 Token 后旧的立即失效。' },
+      { k: 'intents', label: 'Intents', type: 'number', ph: '33281', hint: '必须含 Message Content intent；默认 33281。', adv: true },
+      { k: 'api_base', label: 'API Base', ph: '留空用 https://discord.com/api/v10', adv: true }
+    ],
+    feishu: [
+      { k: 'app_id', label: 'App ID', req: true, secret: true, ph: 'cli_...', hint: '开放平台 → 凭证与基础信息。' },
+      { k: 'app_secret', label: 'App Secret', req: true, secret: true, ph: '应用密钥' },
+      { k: 'verification_token', label: 'Verification Token', secret: true, ph: '事件订阅 → 验证令牌', hint: '回调验签用；和开放平台里的一致。' },
+      { k: 'encrypt_key', label: 'Encrypt Key', secret: true, ph: '可选；开启加密推送再填', adv: true },
+      { k: 'api_base', label: 'API Base', ph: '留空用 https://open.feishu.cn', adv: true }
+    ],
+    wecom: [
+      { k: 'corp_id', label: 'CorpID', req: true, secret: true, ph: 'ww...', hint: '企微后台 → 我的企业 → 企业 ID。' },
+      { k: 'secret', label: 'CorpSecret', req: true, secret: true, ph: '自建应用 Secret' },
+      { k: 'agent_id', label: 'AgentID', req: true, secret: true, ph: '1000002' },
+      { k: 'token', label: '回调 Token', secret: true, ph: '可选；接收回调时填', adv: true },
+      { k: 'encoding_aes_key', label: 'EncodingAESKey', secret: true, ph: '可选；AES 模式', adv: true },
+      { k: 'api_base', label: 'API Base', ph: '留空用 https://qyapi.weixin.qq.com', adv: true }
+    ],
+    wechat_mp: [
+      { k: 'app_id', label: 'AppID', req: true, secret: true, ph: 'wx...' },
+      { k: 'app_secret', label: 'AppSecret', req: true, secret: true, ph: '公众平台 → 开发 → 基本配置' },
+      { k: 'token', label: 'Token', req: true, secret: true, ph: '服务器配置里的 Token' },
+      { k: 'encoding_aes_key', label: 'EncodingAESKey', secret: true, ph: '可选；安全模式再填', adv: true },
+      { k: 'api_base', label: 'API Base', ph: '留空用 https://api.weixin.qq.com', adv: true }
+    ]
+  };
+  var CH_HOOKS = {
+    telegram: { path: '/api/channels/telegram/webhook', label: 'Webhook 地址', tip: 'Telegram setWebhook 时填这个地址；secret_token 与上面的 Webhook Secret 一致。' },
+    feishu: { path: '/api/channels/feishu/event', label: '事件订阅地址', tip: '飞书开放平台 → 事件订阅 → 请求地址；先完成 URL 校验（challenge 会原样回显）。' },
+    wecom: { path: '/api/channels/wecom/callback', label: '回调 URL', tip: '企微自建应用 → 接收消息 → 设置 API 接收；URL 校验会回显 echostr。' },
+    wechat_mp: { path: '/api/channels/wechat_mp/callback', label: '服务器地址(URL)', tip: '公众平台 → 基本配置 → 服务器配置；Token 与 EncodingAESKey 要和这里一致。' }
+  };
+  state.channels = { loaded: false, loading: false, error: '', items: [], matrix: [], sel: 'telegram', forms: {}, test: null, saving: false, adv: {} };
+
+  function chCard(key) { return CH_CARDS.filter(function (c) { return c.key === key; })[0] || null; }
+  function chItem(key) { var a = state.channels.items || []; return a.filter(function (x) { return x && x.platform === key; })[0] || null; }
+  function chCap(key) { var a = (state.channels.matrix || []); return a.filter(function (x) { return x && x.platform === key; })[0] || null; }
+  function chQQBot() {
+    var a = (BOTS || []).filter(function (b) { return b && (b.transport === 'onebot' || b.transport === 'official'); });
+    return a[0] || null;
+  }
+  function chStateOf(card) {
+    if (card.mode === 'unsupported') return { key: 'unsupported', label: '不支持', tone: 'bad', cls: 'is-unsupported' };
+    if (card.mode === 'approval') return { key: 'pending', label: '待审核', tone: 'warn', cls: 'is-pending' };
+    if (card.mode === 'qq') return chQQBot() ? { key: 'connected', label: '已接', tone: 'ok', cls: 'is-connected' } : { key: 'idle', label: '未接', tone: '', cls: 'is-idle' };
+    var it = chItem(card.key);
+    if (it && it.configured) return { key: 'connected', label: '已接', tone: 'ok', cls: 'is-connected' };
+    return { key: 'idle', label: '未接', tone: '', cls: 'is-idle' };
+  }
+  function chCredLine(it) {
+    var creds = (it && it.credentials) || {};
+    var keys = Object.keys(creds).filter(function (k) { return creds[k] && creds[k].configured; });
+    if (!keys.length) return '凭证已保存';
+    return keys.slice(0, 2).map(function (k) { return k + ' ••••' + (creds[k].last4 || ''); }).join(' · ');
+  }
+  function chSummaryHTML() {
+    var n = { connected: 0, idle: 0, pending: 0, unsupported: 0 };
+    CH_CARDS.forEach(function (c) { n[chStateOf(c).key] += 1; });
+    function cell(cls, num, label) { return '<div class="ch-sum ' + cls + '"><i></i><div><b>' + num + '</b><span>' + label + '</span></div></div>'; }
+    return '<div class="ch-summary">' + cell('ok', n.connected, '已接 · 可以收发') + cell('', n.idle, '未接 · 待配置') + cell('warn', n.pending, '待审核 · 资质未过') + cell('bad', n.unsupported, '不支持 · 已明确不做') + '</div>';
+  }
+  function chCardHTML(card) {
+    var st = chStateOf(card), it = chItem(card.key), meta = '', foot = '';
+    if (card.mode === 'qq') {
+      var qb = chQQBot();
+      meta = qb ? ('<span class="badge mono">' + esc(qb.name || qb.id) + '</span><span>' + esc(qb.account || '') + '</span>') : '<span>还没建 QQ 机器人</span>';
+      foot = qb ? '<button class="btn sm" data-act="nav" data-href="/bots">机器人矩阵</button>' : '<button class="btn sm primary" data-act="nav" data-href="/bots">新建 QQ 机器人</button>';
+    } else if (card.mode === 'approval') {
+      meta = '<span class="badge warn">live=false</span><span>资质通过后再开真实请求</span>';
+      foot = '<button class="btn sm" data-act="ch-select" data-v="' + card.key + '">查看审核要求</button>';
+    } else if (card.mode === 'unsupported') {
+      meta = '<span class="badge bad">官方无 API</span><span>换企微或公众号</span>';
+      foot = '<button class="btn sm" data-act="ch-select" data-v="' + card.key + '">为什么不做</button>';
+    } else {
+      meta = it && it.configured
+        ? ('<span class="badge mono">' + esc(it.name || card.label) + '</span><span>' + esc(chCredLine(it)) + '</span>' + (it.connected ? '<span class="badge ok">运行中</span>' : ''))
+        : '<span>未配置凭证 · 支持真实探活</span>';
+      foot = '<button class="btn sm" data-act="ch-select" data-v="' + card.key + '">' + (it && it.configured ? '编辑配置' : '接入') + '</button>' +
+        (it && it.configured ? '<button class="btn sm" data-act="ch-test" data-v="' + card.key + '">测试连接</button>' : '');
+    }
+    return '<article class="ch-card ' + st.cls + (state.channels.sel === card.key ? ' sel' : '') + '" data-act="ch-select" data-v="' + card.key + '" aria-label="' + esc(card.label + ' · ' + st.label) + '">' +
+      '<div class="ch-top"><span class="plat-ico ' + card.brand + '">' + brandSVG(card.brand) + '</span><span class="ch-name"><b>' + esc(card.label) + '<span class="badge ' + (st.tone || '') + '">' + st.label + '</span></b><small>' + esc(card.sub) + '</small></span></div>' +
+      '<div class="ch-desc">' + esc(card.desc) + '</div>' +
+      '<div class="ch-meta">' + meta + '</div>' +
+      '<div class="ch-foot">' + foot + '<span class="spacer"></span><span class="faint" style="font-size:9.5px">' + (card.mode === 'live' ? '真适配器' : card.mode === 'approval' ? '半适配器' : card.mode === 'qq' ? '沿用现有' : '不做') + '</span></div>' +
+      '</article>';
+  }
+  function chFieldHTML(card, f, it) {
+    var form = state.channels.forms[card.key] || {};
+    var val = form[f.k] == null ? '' : form[f.k];
+    var id = 'chf-' + card.key + '-' + f.k;
+    var saved = it && it.credentials && it.credentials[f.k];
+    var hint = f.hint ? esc(f.hint) : '';
+    if (saved && saved.configured) hint += (hint ? ' · ' : '') + '已保存 <span class="mono">••••' + esc(saved.last4 || '') + '</span>';
+    var lab = '<label for="' + id + '">' + esc(f.label) + (f.req ? '<span class="req">必填</span>' : '<span class="faint" style="font-size:9.5px">可选</span>') + '</label>';
+    var note = hint ? '<div class="ch-hint">' + hint + '</div>' : '';
+    if (f.type === 'select') {
+      return '<div class="ch-field">' + lab + '<select class="input" id="' + id + '" data-ch-platform="' + card.key + '" data-ch-field="' + f.k + '">' +
+        (f.options || []).map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === val ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') +
+        '</select>' + note + '</div>';
+    }
+    var type = f.type === 'number' ? 'number' : 'password';
+    return '<div class="ch-field">' + lab + '<div class="ch-input-row"><input class="input" id="' + id + '" data-ch-platform="' + card.key + '" data-ch-field="' + f.k + '" type="' + type + '" value="' + esc(val) + '" placeholder="' + esc(f.ph || '') + '" autocomplete="off" spellcheck="false">' +
+      (f.type === 'number' ? '' : '<button type="button" class="ch-eye" data-act="ch-eye" data-target="' + id + '" aria-label="显示或隐藏" title="显示 / 隐藏">' + icon('key', 'sm') + '</button>') +
+      '</div>' + note + '</div>';
+  }
+  function chFormHTML(card) {
+    var fields = CH_FIELDS[card.key] || [];
+    var it = chItem(card.key);
+    var adv = !!state.channels.adv[card.key];
+    var main = fields.filter(function (f) { return !f.adv; });
+    var extra = fields.filter(function (f) { return f.adv; });
+    var html = main.map(function (f) { return chFieldHTML(card, f, it); }).join('');
+    if (extra.length) {
+      html += '<button type="button" class="btn ghost sm ch-adv-toggle" data-act="ch-adv" data-v="' + card.key + '">' + (adv ? '收起高级字段' : '高级字段：API Base / 回调 / 超时') + '</button>';
+      if (adv) html += '<div class="ch-adv">' + extra.map(function (f) { return chFieldHTML(card, f, it); }).join('') + '</div>';
+    }
+    return '<div class="ch-form">' + html + '</div>';
+  }
+  function chCopy(text) {
+    if (!text) { showToast('没有可复制的内容', true); return; }
+    function done() { showToast('已复制回调地址'); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', 'readonly');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) done(); else showToast('复制失败，请手动选择文本', true);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  }
+  function chWebhookHTML(card) {
+    var h = CH_HOOKS[card.key];
+    if (!h) return '';
+    var origin = (location.origin && location.origin.indexOf('http') === 0) ? location.origin : 'https://你的域名';
+    var url = origin + h.path;
+    return '<div class="ch-webhook"><div class="wh-head">' + icon('link', 'sm') + '<b>' + esc(h.label) + '</b></div><div class="wh-url"><code>' + esc(url) + '</code><button class="btn sm" data-act="ch-copy" data-text="' + esc(url) + '">' + icon('copy', 'sm') + '复制</button></div><div class="wh-tip">' + esc(h.tip) + '<br><span style="color:var(--warn)">控制面默认只监听 127.0.0.1:8787；公网回调需要反代/隧道把该路径转进来，不要把 8787 直接暴露。</span></div></div>';
+  }
+  function chDetailText(t) {
+    var detail = t.detail;
+    var text = 'error_code: ' + (t.code || '(none)');
+    if (t.latency) text += '\nlatency_ms: ' + t.latency;
+    if (detail && Object.keys(detail).length) {
+      try { text += '\ndetail: ' + JSON.stringify(detail); } catch (e) { text += '\ndetail: ' + String(detail); }
+    }
+    return text;
+  }
+  function chTestBoxHTML(card) {
+    var t = state.channels.test;
+    if (!t || t.platform !== card.key) return '';
+    if (t.state === 'running') return '<div class="ch-testbox"><b><span class="ch-run"></span> 正在测试连接…</b><span>向 ' + esc(card.label) + ' 发一次只读探活请求，不会发消息。</span></div>';
+    return '<div class="ch-testbox ' + t.state + '"><b>' + esc(t.title) + '</b><span>' + esc(t.message) + '</span><details><summary>技术详情（给运维排查用）</summary><pre>' + esc(chDetailText(t)) + '</pre></details></div>';
+  }
+  function chErrorOf(platform, r) {
+    var code = String((r && r.error_code) || '');
+    var ms = Number((r && r.latency_ms) || 0);
+    var t = { platform: platform, code: code, latency: ms, detail: (r && r.detail) || {}, state: 'platform', title: '平台拒绝了请求', message: '' };
+    if (r && r.ok) { t.state = 'success'; t.title = '连接成功'; t.message = '平台已响应' + (ms ? ' · 延迟 ' + ms + ' ms' : ''); return t; }
+    if (code === 'not_configured' || code === 'credential_missing' || code === 'channel_not_configured') {
+      t.state = 'config'; t.title = '还没配置完整'; t.message = '先补齐必填凭证再测试。缺失：' + ((r.detail && r.detail.missing) || []).join('、');
+    } else if (code === 'unauthorized' || code === 'feishu_auth_error' || code === 'wecom_auth_error' || code === 'wechat_auth_error' || code === 'credential_decrypt_failed') {
+      t.state = 'credential'; t.title = '凭证错';
+      t.message = code === 'feishu_auth_error' ? '飞书鉴权失败：App ID 或 App Secret 不对。'
+        : code === 'wecom_auth_error' ? '企业微信鉴权失败：CorpID、Secret 或 AgentID 不匹配。'
+        : code === 'wechat_auth_error' ? '公众号鉴权失败：AppID 或 AppSecret 不对。'
+        : code === 'credential_decrypt_failed' ? '本地凭证解密失败，需要重新保存一次凭证。'
+        : '凭证无效或已过期。重新复制 Token / Secret，注意不要带多余空格。';
+    } else if (code === 'network_error') {
+      t.state = 'network'; t.title = '网络不通'; t.message = '连不上平台：DNS、TLS 或出口被拦。检查本机网络/代理，或 API Base 是否可达。';
+    } else if (code === 'timeout') {
+      t.state = 'network'; t.title = '连接超时'; t.message = '平台在限定时间内没有响应。检查网络，或把 timeout 调大后重试。';
+    } else if (code === 'requires_approval') {
+      t.state = 'approval'; t.title = '待平台审核'; t.message = '该平台需要企业资质/经营能力审核，当前 live=false，不能发真实请求。';
+    } else if (code === 'not_supported' || code === 'unsupported_platform' || code === 'not_implemented') {
+      t.state = 'unsupported'; t.title = '暂不支持'; t.message = '这个平台没有可用的官方接口，或当前版本还没实现。';
+    } else if (code === 'http_error' || code === 'not_found') {
+      t.message = code === 'not_found' ? '接口路径不存在：检查 API Base，或应用类型是否支持该接口。' : '平台返回 4xx：检查应用权限、IP 白名单、接口权限是否开通。';
+    } else if (code === 'rate_limited') {
+      t.message = '平台限流了，等 1 分钟再试。';
+    } else if (code === 'upstream_error') {
+      t.message = '平台服务暂时不可用（5xx），稍后重试。';
+    } else if (code === 'telegram_api_error' || code === 'discord_api_error' || code === 'feishu_api_error') {
+      t.message = '平台返回 ok=false：凭证能通，但机器人被限制（权限/被踢/封禁）。';
+    } else if (code === 'health_failed') {
+      t.message = '平台探活失败，但没有给出具体错误码。';
+    } else {
+      t.message = '平台没有接受这次探活请求。展开技术详情看返回码。';
+    }
+    return t;
+  }
+  function chLoad(force) {
+    var c = state.channels;
+    if (c.loading) return;
+    if (c.loaded && !force) return;
+    c.loading = true;
+    if (force) c.error = '';
+    apiCall('/api/channels').then(function (d) {
+      c.items = (d && d.items) || [];
+      c.matrix = (d && d.matrix && d.matrix.items) || [];
+      c.loaded = true; c.loading = false; c.error = '';
+      renderApp();
+    }).catch(function (e) {
+      c.loading = false; c.loaded = true;
+      c.error = String((e && e.message) || e || 'channel_api_unavailable');
+      renderApp();
+    });
+  }
+  function chSelect(key) {
+    if (!chCard(key)) return;
+    state.channels.sel = key;
+    state.channels.test = null;
+    if (state.route.name === 'channels') setParam('p', key); else renderApp();
+  }
+  function chRunTest(key) {
+    var card = chCard(key), it = chItem(key);
+    if (!card) return;
+    state.channels.sel = key;
+    state.channels.test = { platform: key, state: 'running', title: '测试中', message: '', code: '', detail: {}, latency: 0 };
+    renderApp();
+    var body = it && it.bot_id ? { bot_id: it.bot_id } : {};
+    apiCall('/api/channels/' + encodeURIComponent(key) + '/test', 'POST', body).then(function (r) {
+      state.channels.test = chErrorOf(key, r || {});
+      renderApp();
+    }).catch(function (e) {
+      state.channels.test = { platform: key, state: 'network', title: '请求没有到达控制面', message: '控制面没有返回渠道测试接口：可能版本还没启用渠道 API。', code: 'request_failed', detail: { error: String((e && e.message) || e) }, latency: 0 };
+      renderApp();
+    });
+  }
+  function chCollect(key) {
+    var out = {};
+    var nodes = document.querySelectorAll('[data-ch-platform="' + key + '"][data-ch-field]');
+    Array.prototype.forEach.call(nodes, function (el) {
+      var v = String(el.value == null ? '' : el.value).trim();
+      if (!v) return;
+      if (el.getAttribute('type') === 'number') { var n = Number(v); out[el.getAttribute('data-ch-field')] = isNaN(n) ? v : n; }
+      else out[el.getAttribute('data-ch-field')] = v;
+    });
+    return out;
+  }
+  function chSave(key) {
+    var card = chCard(key), it = chItem(key);
+    if (!card) return;
+    var values = chCollect(key);
+    if (!Object.keys(values).length) { showToast('没有填写要保存的字段', true); return; }
+    state.channels.saving = true;
+    renderApp();
+    var body = { config: values, name: (it && it.name) || card.label };
+    if (it && it.bot_id) body.bot_id = it.bot_id;
+    apiCall('/api/channels/' + encodeURIComponent(key) + '/config', 'PUT', body).then(function () {
+      state.channels.saving = false;
+      state.channels.forms[key] = {};
+      showToast('已保存，适配器已热加载');
+      chLoad(true);
+    }).catch(function (e) {
+      state.channels.saving = false;
+      showToast('保存失败：' + String((e && e.message) || e), true);
+      renderApp();
+    });
+  }
+  function chPanelHTML(card) {
+    var st = chStateOf(card), it = chItem(card.key), body = '', actions = '';
+    if (card.mode === 'unsupported') {
+      var cap = chCap('wechat_personal');
+      body = '<div class="ch-note bad"><b>不做微信个人号</b><br>微信个人号没有官方 API。市面上的协议 hook 属于非官方客户端，违反平台规则、会封号，也不能保证消息可靠送达。这不是"暂时没做"，是产品上明确不做。</div>' +
+        '<div class="ch-note">推荐替代：<b>企业微信自建应用</b>（群/应用消息、回调验签）或 <b>微信公众号</b>（服务号/订阅号、客服消息）。两者都在这页直接可配。</div>' +
+        (cap && cap.notes ? '<div class="ch-note warn">' + esc(cap.notes) + '</div>' : '') +
+        '<div class="ch-reco"><button class="btn primary" data-act="ch-select" data-v="wecom">改用企业微信</button><button class="btn" data-act="ch-select" data-v="wechat_mp">改用公众号</button></div>';
+    } else if (card.mode === 'approval') {
+      var cap2 = chCap(card.key);
+      var why = card.key === 'xiaohongshu' ? '小红书没有公开开放平台，私信/发布都没有 API；只能交付回放夹具，不能做真实收发。' : '开放平台要求企业资质 + 评论/私信经营能力审核；没通过之前只能跑回放夹具。';
+      body = '<div class="ch-note warn"><b>待平台审核 · 当前 live=false</b><br>' + why + '</div>' +
+        '<div class="ch-note">审核通过后需要补齐：企业主体资质、应用审核、接口权限（评论/私信）、可信 IP 与回调地址。代码侧 client 与回放夹具已经就位，审核通过后只需把 live 打开并配凭证。</div>' +
+        (cap2 && cap2.notes ? '<div class="ch-note">' + esc(cap2.notes) + '</div>' : '') +
+        '<div class="ch-actions"><button class="btn" data-act="nav" data-href="/ops">查看发版与回滚</button><span class="spacer"></span><span class="faint" style="font-size:10px">不会向平台发真实请求</span></div>';
+    } else if (card.mode === 'qq') {
+      var qb = chQQBot();
+      var list = (BOTS || []).filter(function (b) { return b && (b.transport === 'onebot' || b.transport === 'official'); });
+      body = '<div class="ch-note ok"><b>QQ 走现有 OneBot 通道，不在这页配凭证</b><br>协议端（NapCat / Lagrange）和账号绑定在「机器人矩阵 → 绑定与网关」里管理；这页只做状态展示。</div>' +
+        (list.length ? list.map(function (b) { return '<div class="ch-note"><b>' + esc(b.name) + '</b> · ' + esc(b.platform || 'QQ') + ' · ' + esc(b.account || '') + '<br><span class="faint">' + esc(b.duty || '') + ' ' + esc(b.window || '') + '</span></div>'; }).join('') : '<div class="ch-note warn">还没有 QQ 机器人。去机器人矩阵新建一个。</div>') +
+        '<div class="ch-actions"><button class="btn primary" data-act="nav" data-href="/bots">打开机器人矩阵</button><button class="btn" data-act="nav" data-href="/system">查看网关状态</button></div>';
+    } else {
+      body = chFormHTML(card) + chWebhookHTML(card) + chTestBoxHTML(card) +
+        '<div class="ch-actions"><button class="btn primary" data-act="ch-save" data-v="' + card.key + '"' + (state.channels.saving ? ' disabled' : '') + '>' + icon('check', 'sm') + (state.channels.saving ? '保存中…' : '保存配置') + '</button>' +
+        '<button class="btn" data-act="ch-test" data-v="' + card.key + '">' + icon('zap', 'sm') + '测试连接</button><span class="spacer"></span><span class="faint" style="font-size:10px">保存后热加载适配器</span></div>';
+    }
+    return '<section class="card ch-panel" aria-label="' + esc(card.label) + ' 配置">' +
+      '<div class="ch-panel-head"><span class="plat-ico ' + card.brand + '">' + brandSVG(card.brand) + '</span><span class="ch-panel-title"><h3>' + esc(card.label) + '<span class="badge ' + (st.tone || '') + '">' + st.label + '</span></h3><p>' + esc(card.sub) + '</p></span></div>' +
+      '<div class="ch-panel-body">' + body + '</div></section>';
+  }
+  function channelsHTML() {
+    var c = state.channels;
+    var qp = state.route.q.get('p');
+    if (qp && chCard(qp)) c.sel = qp;
+    if (!c.loaded && !c.loading) setTimeout(function () { chLoad(false); }, 0);
+    if (!c.loaded) return '<div class="page"><div class="card" style="padding:22px;display:flex;align-items:center;gap:10px"><span class="spin"></span><div><b>正在读取渠道配置</b><div class="faint" style="font-size:11px;margin-top:3px">/api/channels · 只读凭证状态，不回显 token</div></div></div></div>';
+    if (c.error) return '<div class="page">' + statePanel({ tone: 'bad', icon: 'alert', title: '渠道接口不可用', desc: '控制面没有返回 <span class="mono">/api/channels</span>。如果这是 v1.7.0 之前的版本，渠道接口还没接线；如果是新版本，检查控制面日志。', code: c.error, actions: '<button class="btn primary" data-act="ch-refresh">' + icon('refresh', 'sm') + '重试</button><button class="btn" data-act="nav" data-href="/system">查看系统日志</button>' }) + '</div>';
+    var sel = chCard(c.sel) || CH_CARDS[0];
+    return '<div class="page ch-page">' +
+      pageHead('L1 · 全局层', '渠道接入', '10 个平台一张表：未接 / 已接 / 待审核 / 不支持。凭证只回显后 4 位，保存后热加载。', '<button class="btn sm" data-act="ch-refresh">' + icon('refresh', 'sm') + '刷新</button>') +
+      chSummaryHTML() +
+      '<div class="ch-layout"><div class="ch-col"><div class="ch-grid">' + CH_CARDS.map(chCardHTML).join('') + '</div>' +
+      '<div class="ch-note" style="margin-top:10px"><b>口径</b>：5 家真适配器（Telegram / Discord / 飞书 / 企微 / 公众号）可发真实请求；抖音 / 快手 / 小红书是半适配器，卡平台资质审核，live=false；微信个人号明确不做；QQ 沿用现有 OneBot 协议端。<br><span class="faint">任何状态响应都不返回 token / secret / webhook key；配置只写白名单字段。</span></div></div>' +
+      chPanelHTML(sel) + '</div></div>';
+  }
+
+  /* =====================================================================
      8. 事件 / 键盘 / 初始化
      ===================================================================== */
   document.addEventListener('click', function (e) {
@@ -4334,6 +4760,18 @@ var LEGAL_VERSION = '2026-11-24-v1';
       return;
     }
 
+    if (act === 'ch-refresh') { chLoad(true); return; }
+    if (act === 'ch-select') { chSelect(el.dataset.v); return; }
+    if (act === 'ch-test') { chRunTest(el.dataset.v); return; }
+    if (act === 'ch-save') { chSave(el.dataset.v); return; }
+    if (act === 'ch-copy') { chCopy(el.dataset.text || ''); return; }
+    if (act === 'ch-adv') { var chk = el.dataset.v; state.channels.adv[chk] = !state.channels.adv[chk]; renderApp(); return; }
+    if (act === 'ch-eye') {
+      var chin = document.getElementById(el.dataset.target);
+      if (chin) { var chShow = chin.type === 'password'; chin.type = chShow ? 'text' : 'password'; el.classList.toggle('on', chShow); }
+      return;
+    }
+
     if (act === 'palette-close') { closePalette(); return; }
   });
 
@@ -4364,6 +4802,13 @@ var LEGAL_VERSION = '2026-11-24-v1';
   }, true);
   document.addEventListener('input', function (e) {
     var t = e.target;
+    if (t && t.getAttribute && t.getAttribute('data-ch-platform') && t.getAttribute('data-ch-field')) {
+      var chPlat = t.getAttribute('data-ch-platform');
+      var chField = t.getAttribute('data-ch-field');
+      state.channels.forms[chPlat] = state.channels.forms[chPlat] || {};
+      state.channels.forms[chPlat][chField] = t.value;
+      return;
+    }
     if (t && t.id) pvHandleInput(t);
     if (t.id === 'nbOffNameQr' && state.offQr) {
       invalidateOfficialQr();
