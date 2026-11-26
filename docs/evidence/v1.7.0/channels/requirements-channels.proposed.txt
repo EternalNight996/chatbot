@@ -1,0 +1,30 @@
+# v1.7.0 渠道 SDK 精确 pin（提案，未安装；等主管确认后再 pip install）
+# 目标：Feishu=lark-channel-sdk / Discord=discord.py；Telegram 因 license 口径冲突暂 HOLD；
+# 企业微信 SDK 因 httpx 降级 + 仓库 404 被拒绝，继续手写；公众号手写 + pycryptodome。
+
+# --- 新增直接依赖（精确版本，无范围） ---
+lark-channel-sdk==1.4.0
+discord.py==2.7.1
+pycryptodome==4.6.0
+
+# --- 新增传递依赖（lark-channel-sdk / discord.py 带入，全部精确 pin） ---
+requests==2.34.2
+requests-toolbelt==1.0.0
+charset-normalizer==3.5.3
+urllib3==2.8.0
+aiohttp==3.14.5
+aiohappyeyeballs==2.7.1
+aiosignal==1.4.0
+audioop-lts==0.2.2
+frozenlist==1.8.0
+multidict==7.2.1
+propcache==0.5.4
+yarl==1.25.1
+
+# --- 共享依赖：保持当前已验证版本（websockets 由 lark 要求 <16 触发降级） ---
+websockets==15.0.1
+httpx==0.28.1
+pydantic==2.14.4
+
+# --- Telegram：技术上只新增 1 个包，但 PyPI=LGPL-3.0-only、GitHub=GPL-3.0，先不安装 ---
+# python-telegram-bot==22.8
