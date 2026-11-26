@@ -15,6 +15,10 @@ class CreateBotIn(BaseModel):
     endpoint: str | None = None
     config: dict = Field(default_factory=dict)
     mode: str = "official"
+    shift_id: str = ""
+    shift_start: str = ""
+    shift_end: str = ""
+    shift_label: str = ""
 
 
 class PatchBotIn(BaseModel):
@@ -24,6 +28,10 @@ class PatchBotIn(BaseModel):
     antirevoke_enabled: bool | None = None
     config: dict | None = None
     mode: str | None = None
+    shift_id: str | None = None
+    shift_start: str | None = None
+    shift_end: str | None = None
+    shift_label: str | None = None
 
 
 class WorkIn(BaseModel):

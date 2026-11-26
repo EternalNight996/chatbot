@@ -13,7 +13,8 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from typing import Any
+from datetime import datetime
+from typing import Any, Callable
 
 import httpx
 
@@ -21,12 +22,26 @@ from ..db import Database
 from ..ids import new_id, now_ms
 from ..ingest import Ingest
 from ..services.bots import BotService
+from ..services.shift_v2 import select_active_bot
 from .base import Adapter
 
 logger = logging.getLogger(__name__)
 
 INTENT_GROUP_AT = 1 << 25  # GROUP_AT_MESSAGE_CREATE
 INTENT_C2C = 1 << 25
+
+
+def _config_of(row: dict) -> dict:
+    raw = (row or {}).get("config")
+    if isinstance(raw, dict):
+        return raw
+    if isinstance(raw, str):
+        try:
+            parsed = json.loads(raw or "{}")
+        except ValueError:
+            return {}
+        return parsed if isinstance(parsed, dict) else {}
+    return {}
 
 
 class OfficialAdapter(Adapter):
@@ -45,11 +60,13 @@ class OfficialAdapter(Adapter):
         api_base: str = "https://api.sgroup.qq.com",
         timeout: float = 10.0,
         bot_id: str | None = None,
+        now_fn: Callable[[], datetime] | None = None,
     ) -> None:
         self._ingest = ingest
         self._db = db
         self._bots = bots
         self._bot_id = str(bot_id or "") or None
+        self._now_fn = now_fn or datetime.now
         self._app_id = app_id
         self._secret = client_secret
         self._sandbox = sandbox
@@ -311,21 +328,27 @@ class OfficialAdapter(Adapter):
             logger.debug("official: heartbeat stopped", exc_info=True)
 
     # -------------------------------------------------------------- dispatch
-    async def _bot_for_event(self) -> dict | None:
+    async def _bot_for_event(self) -> tuple[dict | None, str]:
         if self._bot_id:
             # 绑定实例只认自己的 bot；查不到就丢弃，绝不回落到别的 AppID。
-            return await self._db.query_one(
+            row = await self._db.query_one(
                 "SELECT * FROM bots WHERE id = ? AND transport = 'official'", [self._bot_id]
             )
-        rows = await self._db.query("SELECT * FROM bots WHERE transport = 'official' LIMIT 1")
-        if not rows:
-            return None
-        return rows[0]
+            if row is None:
+                return None, "off_shift"
+            return select_active_bot([row], self._now_fn())
+        rows = await self._db.query(
+            "SELECT * FROM bots WHERE transport = 'official' ORDER BY created_at ASC, id ASC"
+        )
+        same_app = [
+            row for row in rows if str(_config_of(row).get("app_id") or "") == self._app_id
+        ]
+        return select_active_bot(same_app, self._now_fn())
 
     async def _dispatch(self, event_type: str, d: dict) -> None:
         if event_type not in ("GROUP_AT_MESSAGE_CREATE", "C2C_MESSAGE_CREATE", "GROUP_MESSAGE_CREATE"):
             return
-        bot = await self._bot_for_event()
+        bot, shift_state = await self._bot_for_event()
         if bot is None:
             return
         author = d.get("author") or {}
@@ -336,6 +359,17 @@ class OfficialAdapter(Adapter):
         user_openid = str(author.get("user_openid") or author.get("member_openid") or author.get("id") or "")
         session_id = f"qq:group:{group_openid}" if is_group else f"qq:user:{user_openid}"
         mentioned = event_type == "GROUP_AT_MESSAGE_CREATE" or "@" in text
+        payload = {
+            "text": text,
+            "platform_msg_id": msg_id,
+            "at_me": mentioned,
+            "mentions": [mentioned],
+            "user": {"id": user_openid, "name": author.get("username") or author.get("nick") or ""},
+            "chat": {"type": "group" if is_group else "private"},
+            "reply_to": {"message_id": msg_id, "msg_seq": 1},
+        }
+        if shift_state == "off_shift":
+            payload["skipped"] = "off_shift"
         await self._ingest.emit(
             [
                 {
@@ -346,15 +380,7 @@ class OfficialAdapter(Adapter):
                     "session_id": session_id,
                     "trace_id": new_id("tr"),
                     "level": "info",
-                    "payload": {
-                        "text": text,
-                        "platform_msg_id": msg_id,
-                        "at_me": mentioned,
-                        "mentions": [mentioned],
-                        "user": {"id": user_openid, "name": author.get("username") or author.get("nick") or ""},
-                        "chat": {"type": "group" if is_group else "private"},
-                        "reply_to": {"message_id": msg_id, "msg_seq": 1},
-                    },
+                    "payload": payload,
                 }
             ]
         )

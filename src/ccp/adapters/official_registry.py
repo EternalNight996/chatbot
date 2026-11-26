@@ -16,11 +16,13 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from typing import Any
+from datetime import datetime
+from typing import Any, Callable
 
 from ..db import Database
 from ..ingest import Ingest
 from ..services.bots import BotService
+from ..services.shift_v2 import select_active_bot, shift_from_row, windows_overlap
 from .official import OfficialAdapter
 
 logger = logging.getLogger(__name__)
@@ -53,6 +55,14 @@ def _secret_of(cfg: dict) -> str:
     return ""
 
 
+class OfficialBindingConflict(ValueError):
+    """同 AppID 绑定兄弟 bot 时的班次冲突；携带与 POST /api/bots 一致的错误体。"""
+
+    def __init__(self, conflict: dict) -> None:
+        self.conflict = dict(conflict)
+        super().__init__(str(conflict.get("code") or "shift_conflict"))
+
+
 class OfficialRegistry:
     """official transport 的路由适配器 + 生命周期管理。"""
 
@@ -66,12 +76,14 @@ class OfficialRegistry:
         *,
         token_url: str,
         api_base: str,
+        now_fn: Callable[[], datetime] | None = None,
     ) -> None:
         self._ingest = ingest
         self._db = db
         self._bots = bots
         self._token_url = token_url
         self._api_base = api_base
+        self._now_fn = now_fn or datetime.now
         self._meta: dict[str, dict] = {}
         self._adapters: dict[str, OfficialAdapter] = {}
 
@@ -88,8 +100,16 @@ class OfficialRegistry:
                 await self._install(row["id"], row.get("name"), cfg)
 
     async def stop(self) -> None:
-        for bot_id in list(self._adapters):
-            await self._stop_adapter(bot_id)
+        seen: set[int] = set()
+        for adapter in list(self._adapters.values()):
+            if id(adapter) in seen:
+                continue
+            seen.add(id(adapter))
+            try:
+                await adapter.stop()
+            except Exception:  # pragma: no cover - defensive
+                logger.debug("official: stop shared adapter failed", exc_info=True)
+        self._adapters.clear()
         self._meta.clear()
 
     async def remove_bot(self, bot_id: str) -> None:
@@ -163,13 +183,37 @@ class OfficialRegistry:
                 if row is None:
                     raise KeyError("official_bot_not_found")
 
-        # 同一个 AppID 只能绑定一个 bot。
-        others = await self._db.query("SELECT id, name, config FROM bots WHERE transport = 'official'")
+        # 同 AppID 允许不同班次（两班倒），但同班/时间重叠必须拒绝；
+        # 错误体与 POST /api/bots 的 shift conflict 保持一致。
+        target_shift = shift_from_row(row)
+        others = await self._db.query(
+            "SELECT id, name, config, shift_id, shift_start, shift_end, shift_label"
+            " FROM bots WHERE transport = 'official'"
+        )
         for other in others:
             if other["id"] == row["id"]:
                 continue
-            if str(_config_of(other).get("app_id") or "") == app_id:
-                raise ValueError("app_id_already_bound")
+            if str(_config_of(other).get("app_id") or "") != app_id:
+                continue
+            other_shift = shift_from_row(other)
+            if other_shift["shift_id"] == target_shift["shift_id"]:
+                raise OfficialBindingConflict(
+                    {
+                        "code": "account_shift_conflict",
+                        "account": app_id,
+                        "shift_id": target_shift["shift_id"],
+                        "existing_bot": other["id"],
+                    }
+                )
+            if windows_overlap(other_shift, target_shift):
+                raise OfficialBindingConflict(
+                    {
+                        "code": "shift_overlap",
+                        "account": app_id,
+                        "shift_id": target_shift["shift_id"],
+                        "existing_bot": other["id"],
+                    }
+                )
 
         cfg = _config_of(row)
         cfg.update({"app_id": app_id, "app_secret": secret, "sandbox": bool(sandbox)})
@@ -180,9 +224,25 @@ class OfficialRegistry:
         return {"bot_id": row["id"], "status": self.status()}
 
     # --------------------------------------------------------------- routing
+    async def _siblings_for_app(self, app_id: str) -> list[dict]:
+        if not app_id:
+            return []
+        rows = await self._db.query(
+            "SELECT * FROM bots WHERE transport = 'official' ORDER BY created_at ASC, id ASC"
+        )
+        return [
+            row for row in rows if str(_config_of(row).get("app_id") or "") == app_id
+        ]
+
     async def invoke(
         self, action: str, bot: dict, args: dict, *, command_id: str | None = None
     ) -> dict:
+        app_id = str(_config_of(bot).get("app_id") or "")
+        siblings = await self._siblings_for_app(app_id)
+        if len(siblings) > 1:
+            active, state = select_active_bot(siblings, self._now_fn())
+            if state != "active" or active is None or str(active.get("id")) != str(bot.get("id")):
+                raise RuntimeError("official_off_shift")
         adapter = self._adapter_for(bot)
         if adapter is None:
             # bot 可能是启动后新建的，或配置刚变更过。
@@ -243,8 +303,23 @@ class OfficialRegistry:
         }
 
     async def _install(self, bot_id: str, name: Any, cfg: dict) -> OfficialAdapter:
+        app_id = str(cfg.get("app_id") or "")
+        # 同 AppID 的多班 bot 共用一个 adapter：只保留一条 WS，事件按当班路由。
+        shared = next(
+            (
+                adapter
+                for owner, adapter in self._adapters.items()
+                if owner != bot_id and app_id and adapter.app_id == app_id
+            ),
+            None,
+        )
+        if shared is not None:
+            self._adapters[bot_id] = shared
+            self._remember(bot_id, name, cfg)
+            logger.info("official: reuse adapter app_id=%s for bot=%s", app_id, bot_id)
+            return shared
         old = self._adapters.pop(bot_id, None)
-        if old is not None:
+        if old is not None and not any(item is old for item in self._adapters.values()):
             try:
                 await old.stop()
             except Exception:  # pragma: no cover - defensive
@@ -253,12 +328,13 @@ class OfficialRegistry:
             self._ingest,
             self._db,
             self._bots,
-            app_id=str(cfg.get("app_id") or ""),
+            app_id=app_id,
             client_secret=_secret_of(cfg),
             sandbox=bool(cfg.get("sandbox", False)),
             token_url=self._token_url,
             api_base=self._api_base,
-            bot_id=bot_id,
+            bot_id=None,
+            now_fn=self._now_fn,
         )
         self._adapters[bot_id] = adapter
         self._remember(bot_id, name, cfg)
@@ -268,6 +344,9 @@ class OfficialRegistry:
     async def _stop_adapter(self, bot_id: str) -> None:
         adapter = self._adapters.pop(bot_id, None)
         if adapter is None:
+            return
+        if any(item is adapter for item in self._adapters.values()):
+            # 同 AppID 还有别的班次 bot 在用同一个连接，不能停。
             return
         try:
             await adapter.stop()

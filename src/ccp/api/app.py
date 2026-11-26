@@ -32,11 +32,22 @@ from ..services.antirevoke import AntirevokeService
 from ..services.bots import BotService
 from ..services.commands import CommandService
 from ..services.fleet import FleetService
+from ..services.groups import GroupRegistry
+from ..services.v160 import (
+    BotConfigService,
+    ComplianceService,
+    GroupAuthService,
+    PersonaProfileService,
+)
 from ..services.memory import MemoryService
 from ..services.observe import ObserveService
 from ..services.onboarding import OnboardingService
 from ..services.persona_memory import PersonaMemory, scrub_sensitive
+from ..services.recommend import RecommendationService
+from ..services.recruit import RecruitService
+from ..services.eternal_memory import from_settings as eternal_from_settings
 from ..services.shift_roles import ShiftManager
+from ..services.shift_v2 import BotShiftScheduler
 from ..writer import Writer
 from .context import AppContext
 from .mcp_server import build_mcp
@@ -172,6 +183,18 @@ async def _silent_loop(guard: SilentBotGuard) -> None:
         await asyncio.sleep(guard.interval_seconds)
 
 
+async def _group_auth_expire_loop(ctx: AppContext) -> None:
+    """群授权到期巡检：最多 60 秒内翻转 expired，读接口仍即时兜底。"""
+    while True:
+        try:
+            await ctx.group_auth.expire_due()
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # pragma: no cover - 巡检失败不能拖垮控制面
+            logger.exception("group auth expiry loop failed")
+        await asyncio.sleep(60)
+
+
 async def _announce_loop(announcer: Announcer) -> None:
     """定时公告执行器；默认全关，配置显式 enabled 才会发送。"""
     await announcer.run()
@@ -204,6 +227,26 @@ async def lifespan(app: FastAPI):
         except Exception:
             logger.exception("persona seed failed")
     bots = BotService(db, writer, ingest, memory)
+    groups = GroupRegistry(db, writer)
+    compliance = ComplianceService(db, writer)
+    group_auth = GroupAuthService(db, writer, compliance=compliance)
+    bot_config = BotConfigService(db, writer, bots)
+    persona_profile = PersonaProfileService(db, writer)
+    try:
+        migrated = await groups.migrate_legacy()
+        if migrated.get("inserted") or migrated.get("cleaned_bots"):
+            logger.info("group legacy migration: %s", migrated)
+    except Exception:
+        logger.exception("group legacy migration failed")
+    try:
+        persona_migrated = await bots.ensure_persona_per_bot(persona_memory)
+        if persona_migrated.get("migrated"):
+            logger.info("persona per-bot migration: %s", persona_migrated)
+    except Exception:
+        logger.exception("persona per-bot migration failed")
+    eternal_memory = eternal_from_settings(settings)
+    recommendation = RecommendationService(settings.data_dir, db, writer)
+    recruit = RecruitService(settings.data_dir)
     onboarding = OnboardingService()
     antirevoke = AntirevokeService(db, writer, ingest)
     commands = CommandService(db, writer, ingest, bots)
@@ -257,6 +300,13 @@ async def lifespan(app: FastAPI):
         settings=settings,
         emit=ingest.emit,
     )
+    # v1.5.1 起真正跑的是 per-bot 固定班次调度：只改 shift_active + 审计，
+    # 不在 bot 内换人格。ShiftManager 仅保留给 /api/roles/* 旧读数和手动入口。
+    shift_scheduler = BotShiftScheduler(
+        db,
+        writer,
+        emit=ingest.emit,
+    )
 
     watchdog: GatewayWatchdog | None = None
     if supervisor is not None:
@@ -275,7 +325,14 @@ async def lifespan(app: FastAPI):
             settings=settings,
             adapter_getter=lambda: onebot,
             persona_memory=persona_memory,
-            role_provider=shift_manager.current_role_id,
+            role_provider=lambda bot=None: str(
+                (bot or {}).get("persona_role_id") or ""
+            ),
+            groups=groups,
+            group_auth=group_auth,
+            eternal=eternal_memory,
+            recommend=recommendation,
+            recruit=recruit,
         )
         ingest.on_message = auto_reply.handle
 
@@ -335,6 +392,14 @@ async def lifespan(app: FastAPI):
         persona_memory=persona_memory,
         shift_manager=shift_manager,
         notifier=notifier,
+        groups=groups,
+        group_auth=group_auth,
+        bot_config=bot_config,
+        persona_profile=persona_profile,
+        compliance=compliance,
+        eternal_memory=eternal_memory,
+        recommendation=recommendation,
+        recruit=recruit,
     )
     app.state.ctx = ctx
 
@@ -395,12 +460,17 @@ async def lifespan(app: FastAPI):
     announce_task = asyncio.create_task(_announce_loop(announcer), name="ccp-announce")
     shift_task: asyncio.Task | None = None
     if onebot is not None:
-        shift_task = asyncio.create_task(shift_manager.run(), name="ccp-shift")
+        shift_task = asyncio.create_task(
+            shift_scheduler.run(), name="ccp-shift-v2"
+        )
     silent_task: asyncio.Task | None = None
     if silent_guard is not None:
         silent_task = asyncio.create_task(
             _silent_loop(silent_guard), name="ccp-silent-bot"
         )
+    group_auth_task = asyncio.create_task(
+        _group_auth_expire_loop(ctx), name="ccp-group-auth-expiry"
+    )
     logger.info("chatbot-cp ready (db=%s, mock=%s)", settings.db_path, settings.mock)
 
     mcp_session = app.state.mcp.session_manager.run()
@@ -420,6 +490,7 @@ async def lifespan(app: FastAPI):
             shift_task.cancel()
         if silent_task:
             silent_task.cancel()
+        group_auth_task.cancel()
         if mock_adapter:
             await mock_adapter.stop()
         if onebot:
@@ -435,6 +506,7 @@ async def lifespan(app: FastAPI):
                 channel_app.state.store.close()
             except Exception:  # pragma: no cover - channel.db 关闭失败不阻塞主应用退出
                 logger.warning("channel store close failed", exc_info=True)
+        await eternal_memory.close()
         await writer.stop()
         logger.info("chatbot-cp stopped")
 
@@ -506,6 +578,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         @app.get("/host", include_in_schema=False)
         async def host_harness() -> FileResponse:
             return FileResponse(settings.web_dir / "host.html")
+
+        @app.get("/memory-eternal", include_in_schema=False)
+        async def memory_eternal_page() -> FileResponse:
+            return FileResponse(settings.web_dir / "memory-eternal.html")
+
+        @app.get("/groups", include_in_schema=False)
+        async def groups_page() -> FileResponse:
+            return FileResponse(settings.web_dir / "groups.html")
+
+        @app.get("/v160-admin", include_in_schema=False)
+        async def v160_admin_page() -> FileResponse:
+            return FileResponse(settings.web_dir / "v160-admin.html")
 
     mcp = build_mcp(lambda: app.state.ctx)
     app.state.mcp = mcp

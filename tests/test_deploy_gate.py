@@ -29,19 +29,21 @@ def create_working_bot(client: TestClient) -> dict:
             "config": {"groups": [111, 222]},
         },
     )
-    assert response.status_code == 200, response.text
+    assert response.status_code == 201, response.text
     return response.json()
 
 
-def test_restart_keeps_working_state_and_same_groups(tmp_path):
-    """重启前 working + 非空白名单，重启后必须原样保留。"""
+def test_restart_keeps_working_state_and_same_groups(tmp_path, monkeypatch):
+    """重启前 working + 非空白名单，重启后必须原样保留（R1 起存 group_channels）。"""
+    monkeypatch.setattr("ccp.api.routes._require_loopback", lambda request: None)
     settings = make_settings(tmp_path)
 
     app_first = create_app(settings)
     with TestClient(app_first) as client:
         created = create_working_bot(client)
         assert created["work_state"] == "working"
-        assert sorted(created["config"]["groups"]) == [111, 222]
+        groups = client.get("/api/groups", params={"bot_id": created["id"]}).json()["items"]
+        assert sorted(int(item["group_id"]) for item in groups) == [111, 222]
 
     # 模拟进程重启：同一 data_dir / db，全新 app 实例。
     app_second = create_app(settings)
@@ -51,7 +53,8 @@ def test_restart_keeps_working_state_and_same_groups(tmp_path):
         bot = items[0]
         assert bot["id"] == created["id"]
         assert bot["work_state"] == "working"
-        assert sorted(bot["config"]["groups"]) == [111, 222]
+        groups = client.get("/api/groups", params={"bot_id": bot["id"]}).json()["items"]
+        assert sorted(int(item["group_id"]) for item in groups) == [111, 222]
 
 
 def test_snapshot_diff_and_restore_plan():

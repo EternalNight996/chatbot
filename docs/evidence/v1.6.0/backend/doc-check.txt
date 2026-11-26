@@ -1,0 +1,9 @@
+﻿L84: | **A-04 独立库名** | — | **`memory_eternal_0555.db`**（建议） | A-04 只写“独立库名”，未给字面值；按 0.55.5 版本固定，独立于 `ccp.db` 与 r1 的 `memory-eternal-r1.db` |
+L90: MEMORY_DB_FILE=memory_eternal_0555.db
+L92: CCP_MEMORY_ETERNAL_DB=memory_eternal_0555.db
+L99: $env:MEMORY_DB_FILE='memory_eternal_0555.db'
+L103: **不要复用 r1 的 `memory-eternal-r1.db` 作为 0.55.5 的长期库名**：r1 是 0.54.1 的库；升级时先复制为 `memory_eternal_0555.db` 再让 0.55.5 打开，保留原库作回滚。
+L109: 脚本：`D:\Chatbot\.v160-research\probe_upgrade_0555.py`。步骤：只读备份 r1 的 `memory-eternal-r1.db` → 存为 `memory_eternal_0555.db` → 用 0.55.5 打开（临时端口 8796+，`MEMORY_DB_FILE` 指定新库名）→ 读 health/cards → 停止。
+L121: "db": "...\\vault-upgrade-0555\\memory_eternal_0555.db",
+L287: | `host_id` | **部署实例 ID**：一个 Chatbot 部署一个稳定 UUID，同一部署内所有 bot 共用一个；不是机器 ID | 首次启动生成并持久化到该部署的 `data/host-id`，`CCP_HOST_ID` 可覆盖；同机 8787 与 8788 必须是不同 host_id；重启不变；`bot_id=bots.id` |
+L377: | A-04 独立库名/端口 | 端口 8540 当前空闲；库名建议 `memory_eternal_0555.db`（A-04 未给字面值） |

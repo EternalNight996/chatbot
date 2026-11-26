@@ -139,7 +139,7 @@ def make_bot(client: TestClient) -> dict:
             "config": {"self_id": "10001", "groups": [111, 222]},
         },
     )
-    assert response.status_code == 200, response.text
+    assert response.status_code == 201, response.text
     return response.json()
 
 

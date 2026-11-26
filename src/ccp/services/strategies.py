@@ -80,18 +80,16 @@ def event_group_id(event: dict) -> str:
     return ""
 
 
-def group_allowed(bot: dict, event: dict) -> bool:
-    """群白名单是硬控制：配置里没有的群一律不回复。
+def group_allowed(policy: dict | None, event: dict) -> bool:
+    """群授权是硬控制：只有 group_channels 里启用且绑定本 bot 的群才回复。
 
-    `groups` 缺失或为空都视为未授权任何群；私聊不受此限。
+    `policy` 由 GroupRegistry.policy(bot_id, group_id) 返回；None 一律拒绝。
+    私聊不经过这里。
     """
-    cfg = bot.get("config") or {}
-    raw = cfg.get("groups")
-    if not isinstance(raw, (list, tuple)):
+    if not policy or not policy.get("enabled"):
         return False
-    allowed = {str(g) for g in raw}
     group_id = event_group_id(event)
-    return bool(group_id) and group_id in allowed
+    return bool(group_id) and str(policy.get("group_id") or group_id) == group_id
 
 
 
@@ -247,21 +245,75 @@ class RateLimiter:
         self._marks.setdefault(key, []).append(time.time() if now is None else float(now))
 
 
+_UNSET = object()
+
+
+def legacy_decide_policy(bot: dict, event: dict) -> dict | None:
+    """decide() 直调方的迁移桥：只读旧 config.groups，不进入生产回复链路。"""
+    cfg = bot.get("config") or {}
+    raw = cfg.get("groups")
+    if not isinstance(raw, (list, tuple)):
+        return None
+    gid = event_group_id(event)
+    if not gid or gid not in {str(item) for item in raw}:
+        return None
+    return {
+        "group_id": gid,
+        "bot_id": str(bot.get("id") or ""),
+        "enabled": True,
+        "proactive_enabled": True,
+        "hourly_cap": int(cfg.get("hourly_cap") or 5),
+        "daily_cap": int(cfg.get("daily_cap") or 30),
+        "recruit_enabled": bool(cfg.get("recruit_enabled", False)),
+    }
+
+
+def bot_preset(store: "StrategyStore", sid: str, cfg: dict) -> dict | None:
+    """单机器人策略微调：preset < bot.config.strategy_overrides[sid]。
+
+    只允许覆盖数值/时段字段，不允许新增策略 id 或改 trigger。
+    """
+    item = store.get(sid)
+    if item is None:
+        return None
+    raw = (cfg or {}).get("strategy_overrides")
+    overrides = raw.get(sid) if isinstance(raw, dict) else None
+    if not isinstance(overrides, dict):
+        return item
+    allowed = {"cooldown_s", "prob", "hourly_cap", "daily_cap", "active_hours", "desc"}
+    merged = dict(item)
+    for key in allowed:
+        if key in overrides:
+            merged[key] = overrides[key]
+    return merged
+
+
 def decide(*, bot: dict, event: dict, text: str, is_group: bool, at_me: bool,
            mentions: list, store: StrategyStore, limiter: RateLimiter,
-           fallback_mention: bool = True, now: float | None = None) -> tuple[bool, str]:
-    """返回 (是否回复, 命中的策略 id)。"""
+           fallback_mention: bool = True, group_policy=_UNSET,
+           now: float | None = None) -> tuple[bool, str]:
+    """返回 (是否回复, 命中的策略 id)。
+
+    group_policy 来自 group_channels：群授权、单群主动开关、单群小时/日上限
+    都在这里生效。显式传 None 表示未授权；不传时只给旧测试/直调方走迁移桥。
+    """
+    if is_group and group_policy is _UNSET:
+        group_policy = legacy_decide_policy(bot, event)
     cfg = bot.get("config") or {}
     passive_id = str(cfg.get("strategy_passive") or ("mention" if fallback_mention else "open"))
     proactive_id = str(cfg.get("strategy_proactive") or "off")
-    passive = store.get(passive_id) or store.get("mention")
+    passive = bot_preset(store, passive_id, cfg) or store.get("mention")
     session_id = event.get("session_id") or ""
     now = time.time() if now is None else float(now)
+    group_id = event_group_id(event)
 
     from .roles import in_duty
 
-    if is_group and not group_allowed(bot, event):
-        return False, "group_not_allowed"
+    if is_group:
+        if not group_allowed(group_policy, event):
+            return False, "group_not_allowed"
+        if group_policy is not None and not group_policy.get("proactive_enabled") and not at_me:
+            return False, "group_proactive_off"
     if not in_duty(cfg.get("duty"), now):
         return False, "duty_off"
 
@@ -288,9 +340,15 @@ def decide(*, bot: dict, event: dict, text: str, is_group: bool, at_me: bool,
     if is_night(now):
         return False, "night_proactive_off"
 
-    proactive = store.get(proactive_id)
+    proactive = bot_preset(store, proactive_id, cfg)
     if not proactive or proactive["id"] == "off":
         return False, "off"
+    if is_group and group_policy is not None:
+        cap_hourly = int(group_policy.get("hourly_cap", proactive.get("hourly_cap", 5)) or 0)
+        cap_daily = int(group_policy.get("daily_cap", proactive.get("daily_cap", 30)) or 0)
+    else:
+        cap_hourly = int(proactive.get("hourly_cap", 5) or 0)
+        cap_daily = int(proactive.get("daily_cap", 30) or 0)
     if not in_hours(proactive.get("active_hours", ""), now):
         return False, proactive["id"]
     if proactive["id"] == "companion":
@@ -337,8 +395,8 @@ def decide(*, bot: dict, event: dict, text: str, is_group: bool, at_me: bool,
         key = "amb:" + session_id
         if not limiter.allow(
             key,
-            proactive.get("hourly_cap", 6),
-            proactive.get("daily_cap", 40),
+            cap_hourly or 6,
+            cap_daily or 40,
             proactive.get("cooldown_s", 150),
             now=now,
         ):
@@ -356,7 +414,7 @@ def decide(*, bot: dict, event: dict, text: str, is_group: bool, at_me: bool,
         if random.random() > float(proactive.get("prob", 1.0)):
             return False, proactive["id"]
         key = "faq:" + session_id
-        if not limiter.allow(key, proactive.get("hourly_cap", 5), proactive.get("daily_cap", 30), proactive.get("cooldown_s", 30), now=now):
+        if not limiter.allow(key, cap_hourly, cap_daily, proactive.get("cooldown_s", 30), now=now):
             return False, proactive["id"]
         limiter.mark(key, now=now)
         return True, proactive["id"]
@@ -364,7 +422,7 @@ def decide(*, bot: dict, event: dict, text: str, is_group: bool, at_me: bool,
         if random.random() > float(proactive.get("prob", 0.05)):
             return False, proactive["id"]
         key = "amb:" + session_id
-        if not limiter.allow(key, proactive.get("hourly_cap", 3), proactive.get("daily_cap", 20), proactive.get("cooldown_s", 600), now=now):
+        if not limiter.allow(key, cap_hourly or 3, cap_daily or 20, proactive.get("cooldown_s", 600), now=now):
             return False, proactive["id"]
         limiter.mark(key, now=now)
         return True, proactive["id"]

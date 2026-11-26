@@ -96,7 +96,7 @@ def test_onboarding_qr_and_create_bot(client):
             "antirevoke_enabled": True,
         },
     )
-    assert bot.status_code == 200
+    assert bot.status_code == 201
     body = bot.json()
     assert body["name"] == "测试助手"
     assert body["persona"] == "你是一个测试助手。"

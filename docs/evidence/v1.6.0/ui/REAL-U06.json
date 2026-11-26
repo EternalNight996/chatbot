@@ -1,0 +1,19 @@
+{
+  "config_status": 200,
+  "revision": 5,
+  "effective_keys": [
+    "model",
+    "persona_profile",
+    "rate_limits",
+    "recommend_enabled",
+    "reply_policy"
+  ],
+  "max_chars": 50,
+  "versions": [
+    5,
+    4,
+    3,
+    2,
+    1
+  ]
+}

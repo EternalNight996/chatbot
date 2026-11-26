@@ -40,7 +40,9 @@ from ..cost_control_runtime import (
     estimate_usage_cost_cny,
 )
 from ..ids import new_id, now_ms
-from .humanize import build_segments, split_reply
+from .humanize import build_segments, finalize_reply, is_step_answer, split_reply
+from ..config_layers import resolve_config
+from .eternal_memory import classify as classify_memory
 from .websurf import (
     URL_RE,
     build_web_context,
@@ -504,6 +506,11 @@ class AutoReply:
         role_provider=None,
         cost_control: CostControl | None = None,
         budget_gate: BudgetGate | None = None,
+        groups=None,
+        group_auth=None,
+        eternal=None,
+        recommend=None,
+        recruit=None,
     ) -> None:
         self._db = db
         self._ingest = ingest
@@ -519,6 +526,17 @@ class AutoReply:
         self._last_reply_at: dict[str, int] = {}
         self._strategies = StrategyStore(settings.data_dir / "strategies.json")
         self._limiter = RateLimiter()
+        self._groups = groups
+        self._group_auth = group_auth
+        self._eternal = eternal
+        self._recommend = recommend
+        self._recruit = recruit
+
+    @staticmethod
+    def _finalize_reply(text: str, *, max_chars: int | None = None, profile: dict | None = None) -> str:
+        if isinstance(profile, dict) and profile.get("humanize_enabled") is False:
+            return str(text or "")
+        return finalize_reply(text, max_chars=max_chars)
 
     def _llm_cfg(self) -> tuple[str, str, str]:
         s = self._settings
@@ -547,8 +565,8 @@ class AutoReply:
         if not self.enabled:
             return
         payload = event.get("payload") or {}
-        if payload.get("skipped") == "paused":
-            # paused 期间入站只落库留痕，绝不能补回复。
+        if payload.get("skipped") in {"paused", "off_shift"}:
+            # paused/off_shift 期间入站只落库留痕，绝不能补回复或调 LLM。
             return
         chat = payload.get("chat") or {}
         text = str(payload.get("text") or "").strip()
@@ -562,6 +580,32 @@ class AutoReply:
         bot = await self._bots.get(event.get("bot_id"))
         if bot is None or bot.get("work_state") == "paused":
             return
+
+        group_id = self._group_id(session_id)
+        group_policy: dict | None = None
+        if is_group:
+            from .groups import effective_policy
+
+            if self._group_auth is not None:
+                # group_auth 是新准入源；有记录时它说了算（撤销/过期/去 reply
+                # 不得回落到旧 group_channels），没有记录才回落。
+                auth_row = await self._group_auth.get(group_id, bot["id"])
+                if auth_row is not None:
+                    group_policy = await self._group_auth.policy(bot["id"], group_id)
+                else:
+                    group_policy = await effective_policy(self._groups, bot, group_id)
+            else:
+                group_policy = await effective_policy(self._groups, bot, group_id)
+            if group_policy is None:
+                return
+        cfg = resolve_config(bot, group_policy)
+        if not cfg.get("ai_enabled", True):
+            return
+        bot = {
+            **bot,
+            "config": cfg,
+            "persona": str(cfg.get("persona") or bot.get("persona") or ""),
+        }
 
         settings_row = await self._db.query_one(
             "SELECT ai_enabled, prompt FROM chat_settings WHERE session_id = ?", [session_id]
@@ -581,21 +625,65 @@ class AutoReply:
             mentions=list(payload.get("mentions") or []),
             store=self._strategies,
             limiter=self._limiter,
-            fallback_mention=self._settings.ai_require_mention,
+            fallback_mention=bool(cfg.get("ai_require_mention", True)),
+            group_policy=group_policy,
         )
         if not allowed:
             return
+        proactive_ids = {"faq", "ambient", "companion"}
+        if (
+            is_group
+            and group_policy is not None
+            and self._groups is not None
+            and strategy_id in proactive_ids
+        ):
+            if not await self._groups.quota_allow(
+                group_id,
+                bot["id"],
+                hourly_cap=int(group_policy.get("hourly_cap") or 0),
+                daily_cap=int(group_policy.get("daily_cap") or 0),
+            ):
+                return
         role_id = self._role_id(bot)
         person_id = str((payload.get("user") or {}).get("id") or "")
         nickname = str((payload.get("user") or {}).get("name") or "")
         current_msg_id = str(payload.get("platform_msg_id") or "")
+        if not str(bot.get("persona") or "").strip() and self._persona_memory is not None:
+            # 迁移兜底：启动时 ensure_persona_per_bot 会把角色人设复制到每个 bot；
+            # 这里只处理迁移前/新建但未填人设的空槽，避免回复变成无身份默认值。
+            try:
+                fallback_persona = await self._persona_memory.persona(role_id)
+            except Exception:
+                fallback_persona = ""
+            if str(fallback_persona or "").strip():
+                bot = {**bot, "persona": str(fallback_persona)}
         memory_meta: dict = {}
         memory_ms = 0
         bot_for_chat = bot
-        if self._memory_enabled() and person_id:
+        eternal_on = bool(self._eternal is not None and getattr(self._eternal, "enabled", False))
+        if eternal_on and person_id:
             started_memory = time.monotonic()
             try:
-                persona_text = await self._persona_memory.persona(role_id)
+                core_text = await self._eternal.core_prompt(host=bot["id"])
+                hits = await self._eternal.recall(text, host=bot["id"])
+                block = self._eternal.format_context(hits)
+                if core_text:
+                    block = core_text + ("\n\n" + block if block else "")
+                if block:
+                    chat_prompt = (chat_prompt + "\n\n" + block).strip()
+                memory_meta = {
+                    "engine": "memory-eternal",
+                    "hits": len(hits),
+                    "core": bool(core_text),
+                    "knowledge": any(h.get("memtype") == "knowledge" for h in hits)
+                    or classify_memory(text) == "knowledge",
+                }
+            except Exception:
+                logger.warning("memory-eternal context failed", exc_info=True)
+            memory_ms = int((time.monotonic() - started_memory) * 1000)
+        elif self._memory_enabled() and person_id:
+            started_memory = time.monotonic()
+            try:
                 block, memory_meta = await self._persona_memory.prepare(
                     role_id=role_id,
                     person_id=person_id,
@@ -604,19 +692,6 @@ class AutoReply:
                     query=text,
                     current_msg_id=current_msg_id,
                 )
-                if persona_text:
-                    role_name = ""
-                    try:
-                        role_name = await self._persona_memory.role_name(role_id)
-                    except Exception:
-                        logger.warning("role name lookup failed", exc_info=True)
-                    bot_for_chat = {**bot, "persona": persona_text, "role_name": role_name}
-                    logger.info(
-                        "memory persona role=%s chars=%d head=%s",
-                        role_id,
-                        len(persona_text),
-                        persona_text[:80],
-                    )
                 if block:
                     chat_prompt = (chat_prompt + "\n\n" + block).strip()
             except Exception:
@@ -704,6 +779,37 @@ class AutoReply:
         if not reply:
             return
 
+        # B：拟人化收口 + 字数口径；D：知识类回答按窗口推荐一次。
+        persona_profile = (
+            cfg.get("persona_profile")
+            if isinstance(cfg.get("persona_profile"), dict) and cfg.get("persona_profile")
+            else (bot.get("persona_profile") if isinstance(bot.get("persona_profile"), dict) else {})
+        )
+        reply_policy = cfg.get("reply_policy") if isinstance(cfg.get("reply_policy"), dict) else {}
+        configured_max = reply_policy.get("max_chars")
+        if not isinstance(configured_max, int) or configured_max <= 0:
+            configured_max = persona_profile.get("length_max") if isinstance(persona_profile, dict) else None
+        if not isinstance(configured_max, int) or configured_max <= 0:
+            configured_max = None
+        reply = self._finalize_reply(reply, max_chars=configured_max, profile=persona_profile)
+        knowledge = bool(memory_meta.get("knowledge")) or classify_memory(text) == "knowledge"
+        if self._recommend is not None:
+            reply, recommended = await self._recommend.maybe_append(
+                reply, bot_id=bot["id"], group_id=group_id, knowledge=knowledge
+            )
+            if recommended:
+                reply = self._finalize_reply(reply, max_chars=80, profile=persona_profile)
+        # E：只在显式开启招募的授权群、被 @ 或话题相关时说一句；每小时 <= 2。
+        if is_group and group_policy is not None and self._recruit is not None and self._groups is not None:
+            line = self._recruit.line_for(
+                text=text, at_me=bool(payload.get("at_me")), group_policy=group_policy
+            )
+            if line and await self._groups.recruit_allow(group_id, bot["id"]):
+                reply = self._finalize_reply(
+                    reply + "\n" + line, max_chars=80, profile=persona_profile
+                )
+                await self._groups.quota_record(group_id, bot["id"], kind="recruit")
+
         adapter = self._adapter_getter()
         if adapter is None:
             return
@@ -734,8 +840,18 @@ class AutoReply:
             logger.exception("ai reply send failed")
             return
 
+        if (
+            is_group
+            and group_policy is not None
+            and self._groups is not None
+            and strategy_id in proactive_ids
+        ):
+            await self._groups.quota_record(group_id, bot["id"])
+
         event_payload = {
-            "model": self._settings.llm_model,
+            "model": (getattr(self, "last_call", None) or {}).get("model")
+            or cfg.get("llm_model")
+            or self._settings.llm_model,
             "meta": getattr(self, "last_call", None) or {},
             "latency_ms": latency_ms,
             "tokens_in": tokens_in,
@@ -783,7 +899,15 @@ class AutoReply:
         except Exception:
             logger.debug("store assistant message failed", exc_info=True)
 
-        if self._memory_enabled() and person_id:
+        if eternal_on and person_id:
+            self._spawn_eternal_write(
+                host=bot["id"],
+                text=text,
+                session_id=session_id,
+                group_id=group_id,
+                person_id=person_id,
+            )
+        elif self._memory_enabled() and person_id:
             # 只把当前用户这条消息交给抽取器：小梦的回复、历史里其他人的话
             # 都不能成为事实来源，否则会自我强化/跨人串记忆。
             transcript = [{"role": "user", "content": text}]
@@ -801,6 +925,39 @@ class AutoReply:
             )
             await self._emit_cost_events()
 
+    def _spawn_eternal_write(self, **kwargs) -> None:
+        task = asyncio.create_task(self._run_eternal_write(**kwargs))
+        self._memory_tasks.add(task)
+        task.add_done_callback(self._memory_tasks.discard)
+
+    async def _run_eternal_write(self, *, host: str, text: str, **kwargs) -> None:
+        value = str(text or "").strip()
+        if len(value) < 8 or value.startswith(("/", "!")):
+            return
+        try:
+            result = await self._eternal.write(
+                host=host,
+                text=value,
+                memtype=classify_memory(value),
+                source="chatbot:auto",
+            )
+            await self._ingest.emit(
+                [
+                    {
+                        "ts": now_ms(),
+                        "bot_id": host,
+                        "platform": "qq",
+                        "kind": "memory.eternal.write",
+                        "session_id": kwargs.get("session_id"),
+                        "trace_id": new_id("tr"),
+                        "level": "info" if result.get("ok") else "warn",
+                        "payload": result,
+                    }
+                ]
+            )
+        except Exception:
+            logger.warning("memory-eternal write task failed", exc_info=True)
+
     def _memory_enabled(self) -> bool:
         return bool(
             self._persona_memory is not None
@@ -810,11 +967,17 @@ class AutoReply:
     def _role_id(self, bot: dict) -> str:
         if self._role_provider is not None:
             try:
-                provided = str(self._role_provider() or "")
+                try:
+                    provided = str(self._role_provider(bot) or "")
+                except TypeError:
+                    provided = str(self._role_provider() or "")
                 if provided:
                     return provided
             except Exception:
                 logger.debug("role provider failed", exc_info=True)
+            persona_role = str((bot or {}).get("persona_role_id") or "")
+            if persona_role:
+                return persona_role
         cfg = (bot or {}).get("config") or {}
         if isinstance(cfg, str):
             try:
@@ -847,13 +1010,16 @@ class AutoReply:
         prov = str(cfg.get("llm_provider") or self._settings.llm_provider or "")
         if not prov or prov == self._settings.llm_provider:
             base, model, key = self._llm_cfg()
-            model = str(cfg.get("llm_model") or model)
+            model = str(cfg.get("llm_model") or cfg.get("model") or model)
             return base, self._model_for_bot(bot, model), key
         from ..ai_presets import find
 
         preset = find(prov) or {}
         base = str(preset.get("base") or self._settings.llm_base or "")
-        model = str(cfg.get("llm_model") or preset.get("model") or self._settings.llm_model or "")
+        model = str(
+            cfg.get("llm_model") or cfg.get("model") or preset.get("model")
+            or self._settings.llm_model or ""
+        )
         keys = getattr(self._settings, "provider_keys", {}) or {}
         key = keys.get(prov) or self._settings.llm_key or _read_env_key(
             self._settings.llm_key_file, self._settings.llm_key_name
@@ -1255,6 +1421,9 @@ class AutoReply:
             persona
             + "\n\n你在 QQ 群/私聊里回复消息：先给结论，1-3 句，口语化，"
             "不要用 Markdown 标题、不要列举编号，不要自我介绍。"
+            "不要说「作为AI」「我是一个AI助手」「以下是」「首先…其次…最后」"
+            "「希望对你有帮助」「有什么可以帮您」这类机器味的话。"
+            "默认不超过 40 字；必须给步骤时不超过 80 字。"
             + "\n你由后台配置的 " + model + " 模型驱动；如果被问到模型，"
             "直接回答 " + model + "，不要声称是其他厂商的模型。"
         )

@@ -65,5 +65,5 @@ def test_new_bot_starts_with_empty_whitelist(monkeypatch):
         db=FakeDB([]), bots=bots, base_url="http://127.0.0.1:3000", token=""
     ))
     cfg = bots.patch["config"]
-    assert cfg["groups"] == []
+    assert "groups" not in cfg
     assert cfg["discovered_groups"] == [222]

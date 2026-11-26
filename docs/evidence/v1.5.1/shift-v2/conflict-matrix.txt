@@ -1,0 +1,7 @@
+AC-S1 day=201 night=201
+  same_account=2 shifts=['day', 'night']
+AC-S2 duplicate=409 body={"code": "account_shift_conflict", "account": "10001", "shift_id": "day", "existing_bot": "bot_007b8a0c99fd"}
+AC-S3 other_account_same_shift=201
+AC-S4 overlap=409 body={"code": "shift_overlap", "account": "10001", "shift_id": "custom", "existing_bot": "bot_007b8a0c99fd"}
+AC-S5 coverage=200 body={"account": "10001", "items": [{"bot_id": "bot_007b8a0c99fd", "name": "小梦", "shift_id": "day", "shift_start": "12:00", "shift_end": "24:00", "shift_label": "日班", "segments": [[720, 1440]]}, {"bot_id": "bot_0b9d0b7aa1f5", "name": "小粉", "shift_id": "night", "shift_start": "00:00", "shift_end": "12:00", "shift_label": "夜班", "segments": [[0, 720]]}], "coverage": [[0, 1440]], "gaps": [], "overlaps": [], "minutes_covered": 1440, "boundaries": [0, 720, 1440]}
+RESULT: PASS

@@ -9,6 +9,13 @@ from ..ids import new_id, now_ms
 async def send_text(ctx, bot: dict, session_id: str, text: str) -> dict:
     if ctx.onebot is None:
         raise ValueError("onebot_not_configured")
+    # 群白名单是硬控制：公告/主动/手动发送都不得绕过 group_channels。
+    if ":group:" in str(session_id):
+        from .groups import effective_policy
+
+        group_id = str(session_id).rsplit(":", 1)[-1]
+        if await effective_policy(getattr(ctx, "groups", None), bot, group_id) is None:
+            raise ValueError("group_not_allowed")
     ack = await ctx.onebot.invoke("message.send", bot, {"text": text, "session_id": session_id})
     try:
         await ctx.ingest._writer.sql(

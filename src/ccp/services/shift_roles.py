@@ -311,41 +311,91 @@ class ShiftManager:
         return self._current_role_id
 
     async def _read_state(self) -> dict:
-        return await self._db.query_one(
-            "SELECT last_role_id, last_switch_ts FROM role_switch_state WHERE id = 1"
-        ) or {}
+        """v1.5.1：优先读本 bot 一行；没有时回退旧的 id=1 全局行。"""
+        try:
+            bot = await self._bot_getter()
+        except Exception:
+            bot = None
+        bot_id = str((bot or {}).get("id") or "")
+        if bot_id:
+            row = await self._db.query_one(
+                "SELECT last_role_id, last_switch_ts FROM role_switch_state"
+                " WHERE bot_id = ?",
+                [bot_id],
+            )
+            if row:
+                return row
+        try:
+            return await self._db.query_one(
+                "SELECT last_role_id, last_switch_ts FROM role_switch_state WHERE id = 1"
+            ) or {}
+        except Exception:
+            return {}
 
     async def _write_state(self, role_id: str, stamp: int) -> None:
-        await self._writer.sql(
-            """
-            INSERT INTO role_switch_state (id, last_role_id, last_switch_ts)
-            VALUES (1, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-              last_role_id = excluded.last_role_id,
-              last_switch_ts = excluded.last_switch_ts
-            """,
-            [role_id, stamp],
-        )
+        try:
+            bot = await self._bot_getter()
+        except Exception:
+            bot = None
+        bot_id = str((bot or {}).get("id") or "")
+        if bot_id:
+            await self._writer.sql(
+                """
+                INSERT INTO role_switch_state
+                  (bot_id, last_role_id, last_switch_ts)
+                VALUES (?, ?, ?)
+                ON CONFLICT(bot_id) DO UPDATE SET
+                  last_role_id = excluded.last_role_id,
+                  last_switch_ts = excluded.last_switch_ts
+                """,
+                [bot_id, role_id, stamp],
+            )
+        # 兼容旧 /api/roles/state 与 v1.4.0 测试：全局 id=1 仍保留一份。
+        try:
+            await self._writer.sql(
+                """
+                INSERT INTO role_switch_state (id, last_role_id, last_switch_ts)
+                VALUES (1, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                  last_role_id = excluded.last_role_id,
+                  last_switch_ts = excluded.last_switch_ts
+                """,
+                [role_id, stamp],
+            )
+        except Exception:
+            pass
 
-    @staticmethod
-    def _groups(bot: dict) -> list[str]:
-        cfg = (bot or {}).get("config") or {}
-        if isinstance(cfg, str):
-            try:
-                cfg = json.loads(cfg)
-            except json.JSONDecodeError:
-                cfg = {}
-        raw = (cfg or {}).get("groups")
-        if isinstance(raw, str):
-            try:
-                raw = json.loads(raw)
-            except json.JSONDecodeError:
-                raw = []
-        if not isinstance(raw, (list, tuple)):
+    async def _groups(self, bot: dict) -> list[str]:
+        """群列表唯一来源：group_channels（按 bot 过滤，停用群不参与切班通知）。"""
+        bot_id = str((bot or {}).get("id") or "")
+        if not bot_id:
             return []
+        try:
+            rows = await self._db.query(
+                "SELECT group_id FROM group_channels WHERE bot_id = ? AND enabled = 1"
+                " ORDER BY group_id",
+                [bot_id],
+            )
+        except Exception:
+            rows = []
+        if not rows:
+            # 迁移桥：群表还没有该 bot 的行时，读一次旧 config.groups。
+            cfg = (bot or {}).get("config") or {}
+            if isinstance(cfg, str):
+                try:
+                    cfg = json.loads(cfg)
+                except json.JSONDecodeError:
+                    cfg = {}
+            raw = (cfg or {}).get("groups") if isinstance(cfg, dict) else None
+            if isinstance(raw, str):
+                try:
+                    raw = json.loads(raw)
+                except json.JSONDecodeError:
+                    raw = []
+            rows = [{"group_id": item} for item in (raw or [])]
         out: list[str] = []
-        for item in raw:
-            text = str(item).strip()
+        for row in rows:
+            text = str(row.get("group_id") or "").strip()
             if text and text.lstrip("-").isdigit() and text not in out:
                 out.append(text)
         return out
@@ -504,7 +554,7 @@ class ShiftManager:
         if exists:
             return
         bot = await self._bot_getter()
-        groups = self._groups(bot or {})
+        groups = await self._groups(bot or {})
         group_id = groups[0] if groups else ""
         digest = await self._llm_shift_summary(role, rows)
         if digest:
@@ -552,7 +602,7 @@ class ShiftManager:
             logger.warning("shift switch skipped: no onebot adapter")
             return {"ok": False, "changed": False, "reason": "no_adapter"}
 
-        groups = self._groups(bot)
+        groups = await self._groups(bot)
         self_id = self._self_id(bot)
         meta = await self._role_meta(role)
         nickname = meta["nickname"]

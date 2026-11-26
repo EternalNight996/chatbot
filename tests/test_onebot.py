@@ -40,7 +40,7 @@ def make_bot(client: TestClient) -> dict:
             "config": {"self_id": "10001", "groups": [111, 222]},
         },
     )
-    assert response.status_code == 200, response.text
+    assert response.status_code == 201, response.text
     return response.json()
 
 
@@ -101,7 +101,7 @@ def test_global_url_still_falls_back_when_bot_has_no_endpoint(app_client):
             "config": {"self_id": "10009", "groups": [111]},
         },
     )
-    assert bot.status_code == 200, bot.text
+    assert bot.status_code == 201, bot.text
     bot_id = bot.json()["id"]
 
     calls: list[httpx.Request] = []

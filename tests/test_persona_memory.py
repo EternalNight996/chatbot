@@ -559,7 +559,9 @@ async def test_autoreply_memory_read_write_and_persona(tmp_path, monkeypatch):
         await reply.handle(event("我叫什么？在哪？猫叫啥？", "m2"))
         system = captured_systems[-1]
         assert "【小梦的记忆】" in system
-        assert "你现在不是助手" in system and "赛博女友" in system
+        # R1/B3：人设按 bot 独立存，记忆开启也不再被共享角色人设覆盖。
+        assert "旧人设，不应在记忆开启时使用" in system
+        assert "赛博女友" not in system
         assert "张三" in system and "杭州" in system and "豆豆" in system
         assert adapter.calls
     finally:

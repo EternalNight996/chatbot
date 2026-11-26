@@ -126,7 +126,7 @@ def create_personal(
             },
         },
     )
-    assert response.status_code == 200, response.text
+    assert response.status_code == 201, response.text
     return response.json()
 
 
@@ -154,7 +154,7 @@ def create_official(
             },
         },
     )
-    assert response.status_code == 200, response.text
+    assert response.status_code == 201, response.text
     return response.json()
 
 
@@ -217,7 +217,9 @@ def test_duplicate_self_id_returns_409(env):
         },
     )
     assert response.status_code == 409, response.text
-    assert response.json()["detail"]["code"] == "qq_already_bound"
+    assert response.json()["code"] == "account_shift_conflict"
+    assert response.json()["account"] == "10001"
+    assert response.json()["shift_id"] == "day"
 
 
 def test_duplicate_app_id_returns_409(env):
@@ -234,8 +236,9 @@ def test_duplicate_app_id_returns_409(env):
         },
     )
     assert response.status_code == 409, response.text
-    assert response.json()["code"] == "app_id_already_bound"
-    assert response.json()["detail"]["code"] == "app_id_already_bound"
+    assert response.json()["code"] == "account_shift_conflict"
+    assert response.json()["account"] == "app-aaa"
+    assert response.json()["shift_id"] == "day"
 
 
 def test_per_bot_onebot_endpoint_split(env):
@@ -489,8 +492,9 @@ def test_official_status_items_and_config_contract(env):
         },
     )
     assert conflict.status_code == 409, conflict.text
-    assert conflict.json()["code"] == "app_id_already_bound"
-    assert conflict.json()["detail"]["code"] == "app_id_already_bound"
+    assert conflict.json()["code"] == "account_shift_conflict"
+    assert conflict.json()["account"] == "app-aaa"
+    assert conflict.json()["existing_bot"]
 
     # registry 内每个 bot 一个独立适配器实例，token/secret 各归各。
     registry = app.state.ctx.official
@@ -595,7 +599,7 @@ def test_official_config_without_bot_id_uses_single_bot(env):
             "config": {"app_id": "app-legacy"},
         },
     )
-    assert created.status_code == 200, created.text
+    assert created.status_code == 201, created.text
     bot_id = created.json()["id"]
 
     configured = client.put(
