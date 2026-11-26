@@ -1,0 +1,10 @@
+{
+  "app_tree_sha256": "6189203763b82bbb8aacd72b24bfb66220205020a61ecaf7824e373ada42d86e",
+  "files": 15228,
+  "bytes": 2069525440,
+  "pid": 22776,
+  "start": "2026-11-24T16:30:36.7080954+08:00",
+  "exe": "D:\\Chatbot\\app\\.venv\\Scripts\\chatbot-ccp.exe",
+  "checked_at": "2026-11-27T03:13:00+08:00",
+  "tree_sha256": "6189203763b82bbb8aacd72b24bfb66220205020a61ecaf7824e373ada42d86e"
+}

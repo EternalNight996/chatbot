@@ -48,10 +48,10 @@ target = FeishuRawAdapter if impl == "raw" else FeishuSdkAdapter
 
 | 套件 | 结果 |
 |---|---|
-| `tests/channels/test_feishu.py`（raw） | 14 passed |
-| `tests/channels/test_feishu_sdk.py`（sdk fake channel） | 12 passed |
-| 全渠道 `tests/channels` | **148 passed** |
-| 全量 pytest | **633 passed / 18 skipped** |
+| `tests/channels/test_feishu.py`（raw） | 15 passed |
+| `tests/channels/test_feishu_sdk.py`（sdk fake channel） | 13 passed |
+| 全渠道 `tests/channels` | **149 passed** |
+| 全量 pytest | **634 passed / 18 skipped** |
 
 SDK 路径单测用 `FakeChannel`（本地对象，不发网络请求），覆盖 start/stop、消息归一化、图片、幂等、空内容、发送失败、webhook 委托、health、真实 `FeishuChannel` 构造（不启动、不出网）。
 

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import sys
 import threading
 import time
@@ -108,6 +109,13 @@ async def main() -> int:
         api_base=f"http://127.0.0.1:{HTTP_PORT}",
         bot_id="bot_soak_official",
     )
+    # OfficialAdapter 默认把 ws:// 升级成 wss://；本机假网关是明文 ws，
+    # 只在这个 soak harness 里覆写 gateway 解析，不放宽生产代码。
+    async def _local_gateway_url() -> str:
+        return f"ws://127.0.0.1:{WS_PORT}"
+
+    adapter._gateway_url = _local_gateway_url  # type: ignore[method-assign]
+    logging.getLogger("ccp.adapters.official").setLevel(logging.CRITICAL)
     start = time.time()
     samples: list[dict] = []
     unexpected = 0

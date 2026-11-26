@@ -59,7 +59,7 @@
 | `pip install --dry-run --report -c constraints.txt -e ".[channels]"` | exit 0，无冲突；`dependency-install-report.json` |
 | 实际安装 | `lark-channel-sdk 1.4.0`、`discord.py 2.7.1`、`websockets 15.0.1` |
 | `pip check` | No broken requirements found |
-| 全量 pytest | 632 passed / 18 skipped（加 Feishu SDK 测试后 633；最终数字见 pytest-full-after-sdk.txt） |
+| 全量 pytest | 634 passed / 18 skipped（pytest-full-after-sdk.txt） |
 | MCP | 无 token 401；Bearer initialize；tools/list=81；`fleet_list_bots` 调用成功（mcp-smoke.json） |
 | QQ 官方 WS 回归 | 32 passed（test_multibot + shift_v2 + shift_v2_runtime） |
 | 30 分钟 soak | 见 `ws-soak-30m.json` |

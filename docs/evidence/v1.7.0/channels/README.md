@@ -102,8 +102,8 @@ HTTP 400 {"ok":false,"error_code":"not_supported",
 
 | 套件 | 结果 |
 |---|---|
-| 全量 `pytest -q` | **633 passed, 18 skipped**（基线 483/18；跳过数未增加） |
-| 渠道专项 `pytest tests/channels -q` | **148 passed, 0 skipped**（`pytest-channels-final.txt`） |
+| 全量 `pytest -q` | **634 passed, 18 skipped**（基线 483/18；跳过数未增加） |
+| 渠道专项 `pytest tests/channels -q` | **149 passed, 0 skipped**（`pytest-channels-final.txt`） |
 | 半适配器专项 | 36 passed（3 平台 × 12 条） |
 
 `baseline-pytest.txt` / `pytest-full.txt` 为原始输出。18 条跳过均为既有
@@ -144,3 +144,18 @@ can_send_text / can_send_image / can_receive / notes`，由
 - 数据：渠道配置只写 `bots.config.credentials` 与 `channel*` 字段；删除对应
   bot 行即可清除。未改 schema、未迁移生产库。
 - 生产：本轮未部署、未重启 8787；回滚不影响生产。
+
+## G. SDK 依赖与 Feishu 双路径（2026-11-27 03:xx）
+
+| 项 | 结果 |
+|---|---|
+| channels extra | `lark-channel-sdk==1.4.0`、`discord.py==2.7.1` |
+| constraints | `websockets==15.0.1`、`httpx<1.0`、`pydantic<3.0` |
+| 实际 websockets | 17.4 → 15.0.1；`pip check` 无冲突 |
+| Feishu 默认 | `lark-channel-sdk` FeishuChannel，`SecurityConfig(strict)` |
+| Feishu 回退 | `feishu_impl=raw`，原手写实现保留 |
+| raw / sdk 单测 | 15 / 13 passed |
+| 全量 pytest | 634 passed / 18 skipped |
+| MCP | 无 token 401；81 tools；`fleet_list_bots` 成功 |
+| QQ 官方 WS 回归 | 32 passed |
+| 30 分钟 soak | 见 `ws-soak-30m.json` |

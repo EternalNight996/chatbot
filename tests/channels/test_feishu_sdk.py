@@ -249,3 +249,18 @@ def test_real_sdk_channel_constructs_without_network():
     assert adapter._channel.__class__.__name__ == "FeishuChannel"
     assert adapter._transport == "ws"
     assert adapter._channel.config.security.mode == "strict"
+
+async def test_sdk_send_exception_maps_error():
+    adapter, fake = make()
+
+    async def boom(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    fake.send = boom  # type: ignore[method-assign]
+    try:
+        result = await adapter.send_text("feishu:chat:oc_1", "你好")
+    finally:
+        await adapter.stop()
+    assert result.ok is False
+    assert result.error_code == "feishu_send_failed"
+    assert result.detail["error"] == "RuntimeError"

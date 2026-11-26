@@ -675,6 +675,13 @@ class FeishuSdkAdapter(ChannelAdapter):
                 latency_ms=elapsed_ms(started),
                 detail=exc.detail,
             )
+        except Exception as exc:
+            return SendResult(
+                ok=False,
+                error_code="feishu_send_failed",
+                latency_ms=elapsed_ms(started),
+                detail={"error": exc.__class__.__name__},
+            )
 
     async def send_image(self, session_id: str, image: str, **kwargs: Any) -> SendResult:
         if not str(image or "").strip():
@@ -707,6 +714,13 @@ class FeishuSdkAdapter(ChannelAdapter):
                 attempts=int(exc.detail.get("attempts") or 1),
                 latency_ms=elapsed_ms(started),
                 detail=exc.detail,
+            )
+        except Exception as exc:
+            return SendResult(
+                ok=False,
+                error_code="feishu_send_failed",
+                latency_ms=elapsed_ms(started),
+                detail={"error": exc.__class__.__name__},
             )
 
     # ----------------------------------------------------------------- health
