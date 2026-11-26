@@ -573,6 +573,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(channel_router)
     app.add_api_websocket_route("/ws/events", events_ws)
 
+    @app.get("/api/health", include_in_schema=False)
+    async def api_health() -> dict:
+        """Liveness alias used by the channel E2E/health gate."""
+        return {"ok": True, "version": __version__}
+
     if settings.web_dir.exists():
 
         @app.middleware("http")

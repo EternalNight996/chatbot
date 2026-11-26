@@ -508,6 +508,36 @@ class FeishuSdkAdapter(ChannelAdapter):
         self._channel: Any = channel or self._build_channel()
         self._callback_registered = False
         self._sdk_ready = False
+        self._sdk_loop: asyncio.AbstractEventLoop | None = None
+
+    @staticmethod
+    def _is_ready(channel: Any) -> bool:
+        """Read SDK readiness without assuming property vs method.
+
+        lark-channel-sdk 1.4.0 exposes ``is_ready`` as a property. Older
+        adapters/tests used a callable. This is the single accessor used by
+        start and health; do not duplicate the shape handling.
+        """
+        value = getattr(channel, "is_ready", False)
+        return bool(value() if callable(value) else value)
+
+    def _ensure_sdk_loop(self) -> None:
+        """Give the SDK's WSClient its own loop, never the control-plane loop.
+
+        lark-channel-sdk 1.4.0's ``ws.client`` module captures an event loop at
+        import time and its synchronous ``WSClient.start`` calls
+        ``run_until_complete`` on it. If imported inside the running FastAPI
+        loop, that loop gets captured and ``loop.stop()`` tears down the
+        control plane. Point the SDK at a dedicated, initially idle loop before
+        ``start_background`` runs.
+        """
+        if self._sdk_loop is not None:
+            return
+        from lark_channel.ws import client as ws_client
+
+        loop = asyncio.new_event_loop()
+        ws_client.loop = loop
+        self._sdk_loop = loop
 
     def _build_channel(self) -> Any:
         try:
@@ -531,18 +561,25 @@ class FeishuSdkAdapter(ChannelAdapter):
         self._closed = False
         self._register_callback()
         try:
+            self._ensure_sdk_loop()
             starter = getattr(self._channel, "start_background", None)
-            if starter is not None:
-                await starter(timeout=float(self.config.get("connect_timeout") or 30.0))
-            else:  # pragma: no cover - 兼容只有 connect 的版本
-                await self._channel.connect()
+            if starter is None:
+                raise ChannelError(
+                    "sdk_contract_unsupported",
+                    "lark-channel-sdk 1.4.0 start_background is required",
+                )
+            result = starter(timeout=float(self.config.get("connect_timeout") or 30.0))
+            if inspect.isawaitable(result):
+                await result
         except ChannelError:
             raise
         except Exception as exc:
             raise ChannelError(
                 "feishu_sdk_connect_failed", detail={"error": exc.__class__.__name__}
             ) from None
-        self._sdk_ready = bool(getattr(self._channel, "is_ready", lambda: True)())
+        self._sdk_ready = self._is_ready(self._channel)
+        if not self._sdk_ready:
+            raise ChannelError("feishu_not_ready")
         self._started = True
 
     def _register_callback(self) -> None:
@@ -725,16 +762,9 @@ class FeishuSdkAdapter(ChannelAdapter):
 
     # ----------------------------------------------------------------- health
     async def health(self) -> dict:
-        if not bool(getattr(self._channel, "is_ready", lambda: True)()):
-            starter = getattr(self._channel, "start_background", None)
-            if starter is not None:
-                try:
-                    await starter(timeout=float(self.config.get("connect_timeout") or 10.0))
-                except Exception as exc:
-                    raise ChannelError(
-                        "feishu_not_ready", detail={"error": exc.__class__.__name__}
-                    ) from None
-        if not bool(getattr(self._channel, "is_ready", lambda: True)()):
+        # Health is a read-only check. Starting the SDK here would re-enter the
+        # control-plane loop and is exactly what caused the rc.5 crash.
+        if not self._is_ready(self._channel):
             raise ChannelError("feishu_not_ready")
         identity = None
         getter = getattr(self._channel, "get_bot_identity", None)

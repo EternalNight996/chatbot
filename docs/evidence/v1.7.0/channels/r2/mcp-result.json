@@ -1,0 +1,6 @@
+{
+  "health": 200,
+  "smoke_exit": 0,
+  "smoke_stdout": "{\n  \"url\": \"http://127.0.0.1:18896/mcp/\",\n  \"no_token_401\": true,\n  \"tools_count\": 81,\n  \"call_ok\": true,\n  \"no_token_status\": 401,\n  \"server\": {\n    \"name\": \"chatbot-cp\",\n    \"version\": \"1.6.0\"\n  },\n  \"tool_names_sample\": [\n    \"control_panel\",\n    \"control_employees\",\n    \"control_commands\",\n    \"control_dispatch\",\n    \"control_set_work\"\n  ],\n  \"call_content_types\": [\n    \"TextContent\"\n  ],\n  \"passed\": true\n}\n",
+  "smoke_stderr": ""
+}

@@ -68,7 +68,7 @@ token 刷新由 `_token_keepalive` 刷新后睡到 `expiry-60s`，避免 `Reconn
 ## D. 凭证与连接测试
 
 - `src/ccp/channels/security.py`：Fernet 加密，密文前缀 `enc:v1:`，密钥来自
-  `CCP_CREDENTIAL_KEY` 或 `data_dir/credential.key`；POSIX 尝试 0600，Windows 为继承 ACL，实测口径见 `credential-key-acl.txt`；兼容历史明文读取。
+  `CCP_CREDENTIAL_KEY` 或 `data_dir/credential.key`；POSIX only；Windows 走 ACL，见 `credential-key-acl.txt`；兼容历史明文读取。
 - 凭证只写 `bots.config.credentials.<field>`；`BotService._public_config` 已把
   `credentials` 整体剔除，API 只返回 `configured + last4`。
 - 新增接口：`GET/PUT /api/channels[/{platform}]`、`GET /api/channels/matrix`、

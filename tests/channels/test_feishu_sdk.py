@@ -60,6 +60,7 @@ class FakeChannel:
         self.stopped += 1
         self.ready = False
 
+    @property
     def is_ready(self) -> bool:
         return self.ready
 
@@ -229,13 +230,14 @@ async def test_sdk_webhook_delegates_to_sdk_and_rejects_bad_status():
 async def test_sdk_health_reports_identity():
     adapter, fake = make()
     try:
+        await adapter.start()
         health = await adapter.health()
     finally:
         await adapter.stop()
     assert health["ok"] is True
     assert health["impl"] == "sdk"
     assert health["account"]["name"] == "CCP"
-    assert fake.started >= 1
+    assert fake.started == 1
 
 def test_real_sdk_channel_constructs_without_network():
     adapter = FeishuAdapter(

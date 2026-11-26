@@ -1,0 +1,22 @@
+{
+  "url": "http://127.0.0.1:18896/mcp/",
+  "no_token_401": true,
+  "tools_count": 81,
+  "call_ok": true,
+  "no_token_status": 401,
+  "server": {
+    "name": "chatbot-cp",
+    "version": "1.6.0"
+  },
+  "tool_names_sample": [
+    "control_panel",
+    "control_employees",
+    "control_commands",
+    "control_dispatch",
+    "control_set_work"
+  ],
+  "call_content_types": [
+    "TextContent"
+  ],
+  "passed": true
+}

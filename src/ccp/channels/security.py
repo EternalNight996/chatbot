@@ -11,6 +11,7 @@ import asyncio
 import base64
 import hashlib
 import os
+import stat
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
@@ -226,6 +227,8 @@ class LruDedupe:
 
 _ENC_PREFIX = "enc:v1:"
 SCREDENTIALS = "credentials"
+# POSIX only; Windows inherits ACL, documented in credential-key-acl.txt.
+_POSIX_KEY_MODE = stat.S_IRUSR | stat.S_IWUSR
 
 
 class CredentialVault:
@@ -233,9 +236,8 @@ class CredentialVault:
 
     密钥来源（按优先级）：
     1. 环境变量 ``CCP_CREDENTIAL_KEY``（urlsafe base64 32 字节）；
-    2. ``data_dir/credential.key``，首次自动生成。POSIX 上尝试 0600；
-       Windows 上 chmod 不改变 ACL，实际权限以 ``icacls`` 为准（见
-       ``docs/evidence/v1.7.0/channels/credential-key-acl.txt``）。
+    2. ``data_dir/credential.key``，首次自动生成。POSIX only；Windows
+       走 ACL，见 ``docs/evidence/v1.7.0/channels/credential-key-acl.txt``。
 
     写入 ``bots.config.credentials.<name>`` 的值一律带 ``enc:v1:`` 前缀；
     读取时兼容历史明文（官方 QQ 旧数据），但不会把明文再写回。
@@ -293,13 +295,13 @@ def _load_or_create_key(data_dir: Path) -> bytes:
         return path.read_bytes().strip()
     key = Fernet.generate_key()
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-    fd = os.open(str(path), flags, 0o600)
+    fd = os.open(str(path), flags, _POSIX_KEY_MODE)
     try:
         os.write(fd, key)
     finally:
         os.close(fd)
-    try:  # POSIX 上 0600；Windows 的 chmod 不改 ACL，实际权限以 icacls 为准
-        os.chmod(path, 0o600)
+    try:  # POSIX only; Windows ACL is documented in credential-key-acl.txt.
+        os.chmod(path, _POSIX_KEY_MODE)
     except OSError:
         pass
     return key
