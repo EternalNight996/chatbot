@@ -130,7 +130,13 @@ def normalize_shift(
             raise ShiftError("shift_time_required", "custom shift needs start/end")
         label = str(shift_label or "").strip() or "自定义"
     start_min = parse_clock(start_text, end=False)
-    end_min = parse_clock(end_text, end=True)
+    # 00:00 作结束时间是常见的「到午夜」写法（如 16:00–00:00）；
+    # 直接 parse 会得到 0 并触发 end out of range。这里按 24:00 处理，
+    # start=00:00 的 0 点起始仍走正常路径，不会把整天空班变成 24 小时。
+    if end_text.strip() in {"00:00", "0:00"} and start_min > 0:
+        end_min = DAY
+    else:
+        end_min = parse_clock(end_text, end=True)
     segments = shift_segments(start_min, end_min)
     return {
         "shift_id": sid,

@@ -19,6 +19,7 @@ from ccp.services.shift_v2 import (
     BotShiftScheduler,
     ShiftTickResult,
     coverage_for_account,
+    is_active_at,
     normalize_shift,
     shift_segments,
     windows_overlap,
@@ -594,3 +595,24 @@ def test_coverage_marks_gaps_and_overlaps():
     assert data["coverage"] == [[0, 720]]
     assert data["gaps"] == [[720, 1440]]
     assert data["overlaps"]
+
+def test_shift_end_at_midnight_is_24_hours_boundary():
+    """00:00 作为结束时间按 24:00 处理，不能在 00:xx 边界被判非法。"""
+    shift = normalize_shift(
+        shift_id="custom", shift_start="16:00", shift_end="00:00", shift_label="晚班"
+    )
+    assert shift["shift_end"] == "24:00"
+    assert shift["end_min"] == 1440
+    assert shift["segments"] == [(960, 1440)]
+    assert is_active_at(shift, datetime(2026, 11, 22, 23, 59)) is True
+    assert is_active_at(shift, datetime(2026, 11, 23, 0, 0)) is False
+    assert is_active_at(shift, datetime(2026, 11, 22, 15, 59)) is False
+
+
+def test_shift_start_midnight_still_parses_as_zero():
+    shift = normalize_shift(
+        shift_id="custom", shift_start="00:00", shift_end="08:00", shift_label="早班"
+    )
+    assert shift["start_min"] == 0
+    assert shift["segments"] == [(0, 480)]
+    assert is_active_at(shift, datetime(2026, 11, 22, 0, 0)) is True
