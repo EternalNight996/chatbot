@@ -4319,6 +4319,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       { k: 'corp_id', label: 'CorpID', req: true, secret: true, ph: 'ww...', hint: '企微后台 → 我的企业 → 企业 ID。' },
       { k: 'secret', label: 'CorpSecret', req: true, secret: true, ph: '自建应用 Secret' },
       { k: 'agent_id', label: 'AgentID', req: true, secret: true, ph: '1000002' },
+      { k: 'webhook_url', label: '群机器人 Webhook', secret: true, ph: '可选；只接群机器人时填', hint: '只填这一项也可接入群机器人，此时可跳过上面三项。webhook 无法只读探活，测试成功仅代表已配置。', adv: true },
       { k: 'token', label: '回调 Token', secret: true, ph: '可选；接收回调时填', adv: true },
       { k: 'encoding_aes_key', label: 'EncodingAESKey', secret: true, ph: '可选；AES 模式', adv: true },
       { k: 'api_base', label: 'API Base', ph: '留空用 https://qyapi.weixin.qq.com', adv: true }
@@ -4470,7 +4471,16 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var code = String((r && r.error_code) || '');
     var ms = Number((r && r.latency_ms) || 0);
     var t = { platform: platform, code: code, latency: ms, detail: (r && r.detail) || {}, state: 'platform', title: '平台拒绝了请求', message: '' };
-    if (r && r.ok) { t.state = 'success'; t.title = '连接成功'; t.message = '平台已响应' + (ms ? ' · 延迟 ' + ms + ' ms' : ''); return t; }
+    if (r && r.ok) {
+      t.state = 'success'; t.title = '连接成功'; t.message = '平台已响应' + (ms ? ' · 延迟 ' + ms + ' ms' : '');
+      if (platform === 'wecom') {
+        var wc = chItem('wecom'), wcCreds = (wc && wc.credentials) || {};
+        if (!(wcCreds.corp_id && wcCreds.corp_id.configured)) {
+          t.message += '（webhook 模式无法只读探活，成功仅代表已配置）';
+        }
+      }
+      return t;
+    }
     if (code === 'not_configured' || code === 'credential_missing' || code === 'channel_not_configured') {
       t.state = 'config'; t.title = '还没配置完整'; t.message = '先补齐必填凭证再测试。缺失：' + ((r.detail && r.detail.missing) || []).join('、');
     } else if (code === 'unauthorized' || code === 'feishu_auth_error' || code === 'wecom_auth_error' || code === 'wechat_auth_error' || code === 'credential_decrypt_failed') {
@@ -4494,7 +4504,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       t.message = '平台限流了，等 1 分钟再试。';
     } else if (code === 'upstream_error') {
       t.message = '平台服务暂时不可用（5xx），稍后重试。';
-    } else if (code === 'telegram_api_error' || code === 'discord_api_error' || code === 'feishu_api_error') {
+    } else if (code === 'telegram_api_error' || code === 'discord_api_error' || code === 'feishu_api_error' || code === 'wecom_api_error' || code === 'wechat_api_error') {
       t.message = '平台返回 ok=false：凭证能通，但机器人被限制（权限/被踢/封禁）。';
     } else if (code === 'health_failed') {
       t.message = '平台探活失败，但没有给出具体错误码。';
