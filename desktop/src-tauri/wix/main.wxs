@@ -13,7 +13,7 @@
 
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
     <Product
-            Id="{6F3C1E2A-9B7D-4C5E-8A21-3D4F5B6C7E80}"
+            Id="{AA588956-B01B-40A9-B42D-3E44C1C0DEFC}"
             Name="{{product_name}}"
             UpgradeCode="{{upgrade_code}}"
             Language="!(loc.TauriLanguage)"
