@@ -624,8 +624,13 @@ def main() -> int:
 
             checker.check("A self_id", str(a_cfg.get("self_id") or "") == a_self_id,
                           f"self_id={a_cfg.get('self_id')}")
-            checker.check("A groups", a_cfg.get("groups") == [GROUP_ID],
-                          f"groups={a_cfg.get('groups')}")
+            # v1.6 起群白名单以 group_channels 为唯一运行源：bot.config.groups 会被
+            # migrate_legacy 迁入 group_channels 并从 config 删除，因此改读 /api/groups。
+            a_groups = client.get(f"{base}/api/groups", params={"bot_id": a_id}, timeout=10.0).json()
+            b_groups = client.get(f"{base}/api/groups", params={"bot_id": b_id}, timeout=10.0).json()
+            a_group_ids = [str(g.get("group_id")) for g in (a_groups.get("items") or [])]
+            b_group_ids = [str(g.get("group_id")) for g in (b_groups.get("items") or [])]
+            checker.check("A groups", a_group_ids == [str(GROUP_ID)], f"groups={a_group_ids}")
             checker.check("A work_state", a.get("work_state") == "working",
                           f"work_state={a.get('work_state')}")
             checker.check("A duty", str(a.get("duty") or "") == "xiaozao",
@@ -634,7 +639,7 @@ def main() -> int:
                           f"chars={len(str(a_persona.get('text') or ''))} rev={a_persona.get('revision')}")
             checker.check("B self_id", str(b_cfg.get("self_id") or "") == b_self_id,
                           f"self_id={b_cfg.get('self_id')}")
-            checker.check("B groups empty", b_cfg.get("groups") == [], f"groups={b_cfg.get('groups')}")
+            checker.check("B groups empty", b_group_ids == [], f"groups={b_group_ids}")
             checker.check("B work_state", b.get("work_state") == "stopped",
                           f"work_state={b.get('work_state')}")
             checker.check("B status offline (shim)", b.get("status") == "offline",

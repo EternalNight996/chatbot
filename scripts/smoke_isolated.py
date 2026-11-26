@@ -358,7 +358,15 @@ def main() -> int:
         print(f"INFO  S10 accounts={stats['accounts']} bots={stats['bots']} "
               f"duty={stats['duty']} dup_account={stats['dup_account']}", flush=True)
 
-        groups = (bot or {}).get("config", {}).get("groups")
+        # v1.6 起群白名单住 group_channels（bot.config.groups 会被 migrate_legacy 清掉），
+        # 所以从 /api/groups?bot_id= 读，断言仍是「读回必须是 list」。
+        try:
+            group_resp = httpx.get(
+                f"{base}/api/groups", params={"bot_id": (bot or {}).get("id")}, timeout=10.0
+            ).json()
+            groups = group_resp.get("items")
+        except Exception:
+            groups = None
         add("S11", "group allow-list is a list", isinstance(groups, list), f"groups={len(groups or [])}")
 
         announce = ((bot or {}).get("config", {}).get("announce") or {}).get("enabled")
