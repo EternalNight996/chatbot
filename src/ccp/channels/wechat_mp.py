@@ -34,6 +34,9 @@ from .security import LruDedupe, RetryPolicy, TokenBucket, b64decode_padded, req
 
 _MAX_CALLBACK_BYTES = 1_000_000
 
+# 提前 60s 刷新 access_token，和 _refresh_token 里的 0.8 TTL 系数配合。
+TOKEN_REFRESH_MARGIN = 60.0
+
 
 def _unpad_pkcs7(data: bytes) -> bytes:
     if not data:
@@ -127,7 +130,7 @@ class WechatMpAdapter(ChannelAdapter):
         self._closed = False
         self._started = True
         self._token_loop = ReconnectLoop(
-            self._refresh_token,
+            self._token_keepalive,
             sleep=self._sleep,
             base_delay=1.0,
             max_delay=60.0,
@@ -173,6 +176,13 @@ class WechatMpAdapter(ChannelAdapter):
             return self._access_token
         await self._refresh_token()
         return self._access_token
+
+    async def _token_keepalive(self) -> None:
+        """刷新 access_token 后睡到下一个刷新窗口，避免 ReconnectLoop 忙循环。"""
+        if not self._access_token or self._clock() >= self._token_expiry - TOKEN_REFRESH_MARGIN:
+            await self._refresh_token()
+        delay = max(1.0, self._token_expiry - self._clock() - TOKEN_REFRESH_MARGIN)
+        await self._sleep(delay)
 
     # ---------------------------------------------------------------- inbound
     async def verify_url(self, query: dict[str, str] | None) -> str | None:

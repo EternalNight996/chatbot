@@ -1,10 +1,11 @@
-﻿"""本机 mock server：所有渠道单测只打 127.0.0.1，绝不出网。
+"""本机 mock server：所有渠道单测只打 127.0.0.1，绝不出网。
 
 支持按 (method, path) 排队响应，便于验证 429/5xx 重试与退避；
 记录每个请求的方法、路径、查询串、头、原始 body，供断言「发了什么」。
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -135,6 +136,21 @@ class MockChannelServer:
         handler.send_header("content-length", str(len(spec["body"])))
         handler.end_headers()
         handler.wfile.write(spec["body"])
+
+
+class BlockingSleep:
+    """首次 sleep 就挂住，模拟「token 刷新后进入长时间空闲」。"""
+
+    def __init__(self) -> None:
+        self.delays: list[float] = []
+        self._release = asyncio.Event()
+
+    async def __call__(self, delay: float) -> None:
+        self.delays.append(delay)
+        await self._release.wait()
+
+    def release(self) -> None:
+        self._release.set()
 
 
 class FakeWebSocket:

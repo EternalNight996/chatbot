@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from ccp.channels.base import ChannelError, ReconnectLoop
 from ccp.channels.feishu import FeishuAdapter
-from support import FakeWsFactory, wait_until
+from support import BlockingSleep, FakeWsFactory, wait_until
 
 APP_ID = "cli_test_app"
 APP_SECRET = "placeholder-feishu-secret"
@@ -232,21 +232,6 @@ async def test_send_auth_failure_unauthorized(mock_server):
     finally:
         await adapter.stop()
     assert result.ok is False and result.error_code == "unauthorized"
-
-
-class BlockingSleep:
-    """首次 sleep 就挂住，模拟「token 刷新后进入长时间空闲」。"""
-
-    def __init__(self) -> None:
-        self.delays: list[float] = []
-        self._release = asyncio.Event()
-
-    async def __call__(self, delay: float) -> None:
-        self.delays.append(delay)
-        await self._release.wait()
-
-    def release(self) -> None:
-        self._release.set()
 
 
 async def test_start_refreshes_token_once_and_idles(mock_server):

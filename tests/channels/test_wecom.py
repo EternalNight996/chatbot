@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from ccp.channels.base import ChannelError, ReconnectLoop
 from ccp.channels.wecom import WecomAdapter
-from support import wait_until
+from support import BlockingSleep, wait_until
 
 TOKEN = "wecom-callback-token"
 AES_KEY = base64.b64encode(b"0123456789abcdef0123456789abcdef").decode().rstrip("=")
@@ -249,3 +249,49 @@ async def test_token_loop_reconnects_with_backoff(mock_server):
         await adapter._token_loop.stop()
         await adapter.stop()
     assert adapter._last_error == "ConnectionError"
+
+
+async def test_start_refreshes_token_once_and_idles(mock_server):
+    """回归：token 刷新是一次性步骤，start() 后不得反复打 gettoken。"""
+    mock_server.on("GET", "/cgi-bin/gettoken", json={"errcode": 0, "access_token": "t", "expires_in": 7200}, times=1000)
+    sleeper = BlockingSleep()
+    adapter = WecomAdapter(
+        {"corp_id": CORP, "agent_id": AGENT, "secret": "placeholder-wecom-secret", "api_base": mock_server.base_url},
+        sleep=sleeper,
+        clock=time.monotonic,
+    )
+    try:
+        await adapter.start()
+        await wait_until(lambda: len(mock_server.calls("GET", "/cgi-bin/gettoken")) >= 1, timeout=3)
+        await asyncio.sleep(0.2)
+        assert len(mock_server.calls("GET", "/cgi-bin/gettoken")) == 1
+        assert sleeper.delays and sleeper.delays[0] > 3000
+    finally:
+        sleeper.release()
+        await adapter.stop()
+
+
+async def test_token_keepalive_refreshes_at_expiry_window(mock_server):
+    mock_server.on("GET", "/cgi-bin/gettoken", json={"errcode": 0, "access_token": "t1", "expires_in": 7200})
+    mock_server.on("GET", "/cgi-bin/gettoken", json={"errcode": 0, "access_token": "t2", "expires_in": 7200})
+    now = [0.0]
+    delays: list[float] = []
+
+    async def fake_sleep(delay: float) -> None:
+        delays.append(delay)
+        now[0] += delay
+
+    adapter = WecomAdapter(
+        {"corp_id": CORP, "agent_id": AGENT, "secret": "placeholder-wecom-secret", "api_base": mock_server.base_url},
+        sleep=fake_sleep,
+        clock=lambda: now[0],
+    )
+    try:
+        await adapter._token_keepalive()
+        assert adapter._access_token == "t1"
+        await adapter._token_keepalive()
+        assert adapter._access_token == "t2"
+    finally:
+        await adapter.stop()
+    assert len(mock_server.calls("GET", "/cgi-bin/gettoken")) == 2
+    assert len(delays) == 2 and all(delay > 3000 for delay in delays)
