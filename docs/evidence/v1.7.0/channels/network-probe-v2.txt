@@ -1,0 +1,25 @@
+﻿=== 2026-11-27T02:41:43.7320246+08:00 ===
+--- curl -I --max-time 8 https://github.com ---
+curl: (35) schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS (0x8009030e) - ��ȫ����û�п��õ�ƾ֤
+curl_exit=35
+--- curl -I --max-time 8 https://api.github.com ---
+curl: (35) schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS (0x8009030e) - ��ȫ����û�п��õ�ƾ֤
+curl_exit=35
+--- curl -I --max-time 8 https://pypi.org ---
+curl: (35) schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS (0x8009030e) - ��ȫ����û�п��õ�ƾ֤
+curl_exit=35
+--- curl -I --max-time 8 https://raw.githubusercontent.com ---
+curl: (35) schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS (0x8009030e) - ��ȫ����û�п��õ�ƾ֤
+curl_exit=35
+--- git ls-remote github ---
+fatal: unable to access 'https://github.com/larksuite/channel-sdk-python/': schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS (0x8009030e) - ��ȫ����û�п��õ�ƾ֤
+git_exit=128
+--- python httpx + certifi ---
+GET https://api.github.com/repos/larksuite/channel-sdk-python -> 200
+GET https://raw.githubusercontent.com/larksuite/channel-sdk-python/main/README.md -> 200 (4868 bytes)
+GET https://pypi.org/pypi/lark-oapi/1.9.0/json -> 200
+GET https://github.com -> ConnectTimeout
+--- pip resolver ---
+lark-channel-sdk==1.4.0 + lark-oapi==1.9.0 + discord.py==2.7.1 + defusedxml==0.7.1 -> 18 to install (17 new + websockets 15.0.1 downgrade)
+--- git workaround ---
+git -c http.sslBackend=openssl ls-remote -> curl 28 connect timeout to github.com:443; git default schannel SEC_E_NO_CREDENTIALS

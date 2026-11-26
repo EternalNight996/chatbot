@@ -1,0 +1,123 @@
+{
+  "mode": "no_public_nat",
+  "count": 13,
+  "items": [
+    {
+      "platform": "qq_onebot",
+      "label": "QQ 个人号（OneBot v11）",
+      "can_receive": true,
+      "can_send_text": true,
+      "can_send_image": true,
+      "live": true,
+      "reason": "本机协议端，出站连接；无需公网回调"
+    },
+    {
+      "platform": "qq_official",
+      "label": "QQ 官方机器人",
+      "can_receive": true,
+      "can_send_text": true,
+      "can_send_image": false,
+      "live": true,
+      "reason": "官方 WS 出站；当前实现只发文本"
+    },
+    {
+      "platform": "telegram",
+      "label": "Telegram",
+      "can_receive": true,
+      "can_send_text": true,
+      "can_send_image": true,
+      "live": true,
+      "reason": "getUpdates 长轮询，纯出站"
+    },
+    {
+      "platform": "discord",
+      "label": "Discord",
+      "can_receive": true,
+      "can_send_text": true,
+      "can_send_image": true,
+      "live": true,
+      "reason": "Gateway WS 出站"
+    },
+    {
+      "platform": "feishu",
+      "label": "飞书自建应用",
+      "can_receive": true,
+      "can_send_text": true,
+      "can_send_image": true,
+      "live": true,
+      "reason": "lark-channel-sdk WebSocket 长连接，纯出站"
+    },
+    {
+      "platform": "wecom",
+      "label": "企业微信自建应用",
+      "can_receive": false,
+      "can_send_text": true,
+      "can_send_image": true,
+      "live": true,
+      "reason": "发送出站；收消息回调必须公网 HTTPS"
+    },
+    {
+      "platform": "wecom_bot",
+      "label": "企业微信群机器人",
+      "can_receive": false,
+      "can_send_text": true,
+      "can_send_image": true,
+      "live": true,
+      "reason": "webhook 出站；平台不提供入站"
+    },
+    {
+      "platform": "wechat_mp",
+      "label": "微信公众号",
+      "can_receive": false,
+      "can_send_text": true,
+      "can_send_image": true,
+      "live": true,
+      "reason": "客服消息需 48h 会话窗口/模板消息；收消息回调必须公网 HTTPS"
+    },
+    {
+      "platform": "wechat_personal",
+      "label": "微信个人号",
+      "can_receive": false,
+      "can_send_text": false,
+      "can_send_image": false,
+      "live": false,
+      "reason": "无官方 API，明确不做"
+    },
+    {
+      "platform": "douyin",
+      "label": "抖音企业号",
+      "can_receive": false,
+      "can_send_text": false,
+      "can_send_image": false,
+      "live": false,
+      "reason": "live=false；企业资质未过，且事件回放/回调需另设计"
+    },
+    {
+      "platform": "kuaishou",
+      "label": "快手企业号",
+      "can_receive": false,
+      "can_send_text": false,
+      "can_send_image": false,
+      "live": false,
+      "reason": "live=false；企业资质未过"
+    },
+    {
+      "platform": "xiaohongshu",
+      "label": "小红书专业号",
+      "can_receive": false,
+      "can_send_text": false,
+      "can_send_image": false,
+      "live": false,
+      "reason": "无公开开放平台"
+    },
+    {
+      "platform": "mock",
+      "label": "本地仿真渠道",
+      "can_receive": true,
+      "can_send_text": true,
+      "can_send_image": false,
+      "live": true,
+      "reason": "仅测试，不出网"
+    }
+  ]
+}
