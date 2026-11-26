@@ -1,0 +1,368 @@
+{
+  "duration_seconds": 1801,
+  "websockets_version": "15.0.1",
+  "samples": [
+    {
+      "t": 30,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 60,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 90,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 120,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 150,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 180,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 210,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 240,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 270,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 300,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 330,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 360,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 390,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 420,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 450,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 480,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 510,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 540,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 570,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 600,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 630,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 660,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 690,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 720,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 750,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 780,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 810,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 840,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 870,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 900,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 930,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 960,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 990,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1020,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1050,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1080,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1110,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1140,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1170,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1200,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1230,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1260,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1290,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1320,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1350,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1380,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1410,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1440,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1470,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1500,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1530,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1560,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1590,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1620,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1650,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1680,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1710,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1740,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1770,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    },
+    {
+      "t": 1800,
+      "connected": true,
+      "task_done": false,
+      "last_error": null
+    }
+  ],
+  "unexpected_disconnects": 0,
+  "passed": true
+}

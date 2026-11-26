@@ -145,7 +145,7 @@ can_send_text / can_send_image / can_receive / notes`，由
   bot 行即可清除。未改 schema、未迁移生产库。
 - 生产：本轮未部署、未重启 8787；回滚不影响生产。
 
-## G. SDK 依赖与 Feishu 双路径（2026-11-27 03:xx）
+## G. SDK 依赖与 Feishu 双路径（2026-11-27 03:46）
 
 | 项 | 结果 |
 |---|---|
@@ -158,4 +158,4 @@ can_send_text / can_send_image / can_receive / notes`，由
 | 全量 pytest | 634 passed / 18 skipped |
 | MCP | 无 token 401；81 tools；`fleet_list_bots` 成功 |
 | QQ 官方 WS 回归 | 32 passed |
-| 30 分钟 soak | 见 `ws-soak-30m.json` |
+| 30 分钟 soak | **1801s，60/60 connected，0 unexpected disconnects**（websockets 15.0.1；`ws-soak-30m.json`） |

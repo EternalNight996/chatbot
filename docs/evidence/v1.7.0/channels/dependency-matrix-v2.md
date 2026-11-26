@@ -62,4 +62,4 @@
 | 全量 pytest | 634 passed / 18 skipped（pytest-full-after-sdk.txt） |
 | MCP | 无 token 401；Bearer initialize；tools/list=81；`fleet_list_bots` 调用成功（mcp-smoke.json） |
 | QQ 官方 WS 回归 | 32 passed（test_multibot + shift_v2 + shift_v2_runtime） |
-| 30 分钟 soak | 见 `ws-soak-30m.json` |
+| 30 分钟 soak | 1801s，60/60 connected，0 unexpected disconnects（`ws-soak-30m.json`） |
