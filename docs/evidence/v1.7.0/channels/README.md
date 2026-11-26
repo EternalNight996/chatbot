@@ -49,6 +49,9 @@
 每个适配器单测 ≥12 条，覆盖验签失败、重复幂等、429 退避、5xx/发送失败重试、
 断线重连、空内容拒绝；全部打本机 mock server，不出网。
 
+token 刷新由 `_token_keepalive` 刷新后睡到 `expiry-60s`，避免 `ReconnectLoop`
+在成功返回后立刻重跑造成忙循环；飞书/企微/公众号各有回归用例。
+
 ## C. 3 个半适配器
 
 | 平台 | 文件 | 夹具 | 口径 |
@@ -96,8 +99,8 @@ HTTP 400 {"ok":false,"error_code":"not_supported",
 
 | 套件 | 结果 |
 |---|---|
-| 全量 `pytest -q` | **617 passed, 18 skipped**（基线 483/18；跳过数未增加） |
-| 渠道专项 `pytest tests/channels -q` | **132 passed, 0 skipped**（`pytest-channels.txt`） |
+| 全量 `pytest -q` | **621 passed, 18 skipped**（基线 483/18；跳过数未增加） |
+| 渠道专项 `pytest tests/channels -q` | **136 passed, 0 skipped**（`pytest-channels.txt`） |
 | 半适配器专项 | 36 passed（3 平台 × 12 条） |
 
 `baseline-pytest.txt` / `pytest-full.txt` 为原始输出。18 条跳过均为既有
