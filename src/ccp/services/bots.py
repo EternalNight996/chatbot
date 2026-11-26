@@ -13,10 +13,16 @@ from .shift_v2 import DEFAULT_SHIFTS, normalize_shift, shift_from_row
 PLATFORM_META = {
     "qq": {"name": "QQ", "color": "#12B7F5"},
     "wechat": {"name": "微信", "color": "#07C160"},
+    "wechat_mp": {"name": "微信公众号", "color": "#07C160"},
+    "wechat_personal": {"name": "微信个人号", "color": "#07C160"},
     "wecom": {"name": "企业微信", "color": "#2F7DFF"},
+    "wecom_bot": {"name": "企业微信群机器人", "color": "#2F7DFF"},
     "feishu": {"name": "飞书", "color": "#3370FF"},
     "telegram": {"name": "Telegram", "color": "#229ED9"},
     "discord": {"name": "Discord", "color": "#5865F2"},
+    "douyin": {"name": "抖音", "color": "#FE2C55"},
+    "kuaishou": {"name": "快手", "color": "#FF7800"},
+    "xiaohongshu": {"name": "小红书", "color": "#FF2442"},
 }
 
 ALL_CAPABILITIES = [
@@ -60,6 +66,10 @@ def _public_config(row: dict) -> dict:
         if key in cfg:
             cfg.pop(key)
             redacted = True
+    if "credentials" in cfg:
+        # 渠道凭证只以 Fernet 密文存在于 config.credentials，绝不出 API。
+        cfg.pop("credentials")
+        redacted = True
     if (row or {}).get("transport") == "official" and "secret" in cfg:
         cfg.pop("secret")
         redacted = True
@@ -114,7 +124,10 @@ class BotService:
         bot_id = new_id("bot")
         now = now_ms()
         color = PLATFORM_META[platform]["color"]
-        adapter_name = {"onebot": "onebot", "official": "official"}.get(transport, "mock")
+        if transport == "channel":
+            adapter_name = platform
+        else:
+            adapter_name = {"onebot": "onebot", "official": "official"}.get(transport, "mock")
         await self._writer.sql(
             """
             INSERT INTO bots

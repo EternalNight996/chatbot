@@ -735,6 +735,9 @@ async def create_bot(request: Request, body: CreateBotIn) -> dict:
         # 只有 app_id 的旧建号流程会等到 PUT /api/official/config 再连。
         await ctx.official.register_bot(bot["id"])
         bot = await ctx.bots.get(bot["id"]) or bot
+    if body.transport == "channel" and getattr(ctx, "channels", None) is not None:
+        await ctx.channels.refresh_bot(bot["id"])
+        bot = await ctx.bots.get(bot["id"]) or bot
     driver_auto = True
     uin = ""
     if isinstance(body.config, dict):
@@ -777,6 +780,8 @@ async def delete_bot(request: Request, bot_id: str) -> dict:
     if bot.get("transport") == "official" and ctx.official is not None:
         # 先停掉这个 AppID 的独立 WS/客户端，再删记录。
         await ctx.official.remove_bot(bot_id)
+    if bot.get("transport") == "channel" and getattr(ctx, "channels", None) is not None:
+        await ctx.channels.remove_bot(bot_id)
     await ctx.bots.delete(bot_id)
     # 删除员工不停共享驱动：驱动只由显式 /gateway/stop 或驱动管理操作停止。
     return {"ok": True, "deleted": bot_id, "gateway_stopped": False}
@@ -791,9 +796,18 @@ async def patch_bot(request: Request, bot_id: str, body: PatchBotIn) -> dict:
         raise HTTPException(status_code=404, detail="bot_not_found")
     patch_data = body.model_dump(exclude_unset=True)
     effective_config = body.config
-    if body.config is not None and before.get("transport") == "official":
-        # PATCH 的 config 是整块替换；official bot 需要保留 app_id / secret。
+    if body.config is not None and before.get("transport") in {"official", "channel"}:
+        # PATCH 的 config 是整块替换；必须保留官方密钥 / 渠道凭证密文。
         effective_config = {**(before.get("config") or {}), **body.config}
+        if before.get("transport") == "channel":
+            raw_row = await ctx.db.query_one("SELECT config FROM bots WHERE id = ?", [bot_id])
+            try:
+                raw_config = json.loads((raw_row or {}).get("config") or "{}")
+            except (TypeError, ValueError):
+                raw_config = {}
+            effective_config = {**raw_config, **body.config}
+            if "credentials" not in body.config:
+                effective_config["credentials"] = raw_config.get("credentials") or {}
         patch_data["config"] = effective_config
     try:
         shift = _shift_from_body(
@@ -851,6 +865,9 @@ async def patch_bot(request: Request, bot_id: str, body: PatchBotIn) -> dict:
             await ctx.official.register_bot(bot_id)
         else:
             await ctx.official.track_bot(bot_id)
+        updated = await ctx.bots.get(bot_id) or updated
+    if updated.get("transport") == "channel" and getattr(ctx, "channels", None) is not None:
+        await ctx.channels.refresh_bot(bot_id)
         updated = await ctx.bots.get(bot_id) or updated
     if updated.get("mode") == "dream" and ctx.gateway is not None and not getattr(ctx.gateway, "started", False):
         import asyncio as _asyncio

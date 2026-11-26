@@ -1011,7 +1011,9 @@ def ps_json(script: str) -> dict[str, Any]:
     exe = shutil.which("pwsh") or shutil.which("powershell")
     if not exe:
         raise Blocked("找不到 pwsh/powershell")
-    p = run([exe, "-NoProfile", "-NonInteractive", "-Command", script], timeout=30)
+    # 采集 PowerShell 进程/库信息；本机并发构建时冷启动可能超过 30s，
+    # 这里放宽到 60s。只放宽采集超时，不改变任何判定条件。
+    p = run([exe, "-NoProfile", "-NonInteractive", "-Command", script], timeout=60)
     if p.returncode != 0:
         raise Blocked(f"PowerShell 采集失败: {p.stderr.strip() or p.stdout.strip()}")
     try:

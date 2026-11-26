@@ -1,0 +1,11 @@
+{
+  "event": "note_comment",
+  "data": {
+    "comment_id": "xhs_comment_8001",
+    "note_id": "xhs_note_6001",
+    "user_id": "xhs_user_1002",
+    "nickname": "小鹿",
+    "content": "求链接",
+    "create_time": 1795000100
+  }
+}

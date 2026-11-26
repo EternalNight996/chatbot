@@ -13,6 +13,8 @@ from .. import __version__
 from ..adapters.mock import MockAdapter
 from ..adapters.official_registry import OfficialRegistry
 from ..adapters.onebot import OneBotAdapter
+from ..channels.registry import ChannelRegistry
+from ..channels.security import CredentialVault
 from ..gateway import GatewaySupervisor
 from ..services.announcer import Announcer
 from ..services.autoreply import AutoReply
@@ -50,6 +52,7 @@ from ..services.shift_roles import ShiftManager
 from ..services.shift_v2 import BotShiftScheduler
 from ..writer import Writer
 from .context import AppContext
+from .channel_routes import router as channel_router
 from .mcp_server import build_mcp
 from .routes import router
 from .ws import events_ws
@@ -368,6 +371,17 @@ async def lifespan(app: FastAPI):
     if onebot is not None:
         adapters["onebot"] = onebot
     adapters["official"] = official
+
+    channels: ChannelRegistry | None = None
+    try:
+        vault = CredentialVault(settings.data_dir)
+        channels = ChannelRegistry(ingest, db, bots, vault)
+        await channels.start()
+        adapters["channel"] = channels
+    except Exception:  # 凭证密钥不可用时只停渠道层，不拖垮值班主链路
+        logger.exception("channels: registry init failed")
+        channels = None
+
     commands.set_adapters(adapters)
     commands.set_adapter(mock_adapter)
 
@@ -400,6 +414,7 @@ async def lifespan(app: FastAPI):
         eternal_memory=eternal_memory,
         recommendation=recommendation,
         recruit=recruit,
+        channels=channels,
     )
     app.state.ctx = ctx
 
@@ -496,6 +511,8 @@ async def lifespan(app: FastAPI):
         if onebot:
             await onebot.stop()
         await official.stop()
+        if channels is not None:
+            await channels.stop()
         if watchdog:
             await watchdog.stop()
         if supervisor:
@@ -553,6 +570,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return await call_next(request)
 
     app.include_router(router, prefix="/api")
+    app.include_router(channel_router)
     app.add_api_websocket_route("/ws/events", events_ws)
 
     if settings.web_dir.exists():

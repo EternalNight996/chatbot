@@ -1,0 +1,359 @@
+"""微信公众号（服务号/订阅号）适配器。
+
+- 收：服务器配置回调，``signature`` sha1 验签；安全模式再 AES-CBC 解密；
+- 发：客服消息 ``/cgi-bin/message/custom/send``（48 小时会话窗口）；
+- 图片：``/cgi-bin/media/upload`` 换 ``media_id``；
+- token：``/cgi-bin/stable_token`` 刷新，失败指数退避；
+- 幂等：MsgId。
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+import hashlib
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Any, Awaitable, Callable
+
+import httpx
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
+from .base import (
+    ChannelAdapter,
+    ChannelCapability,
+    ChannelError,
+    InboundMessage,
+    ReconnectLoop,
+    SendResult,
+    chat_id_of,
+    elapsed_ms,
+)
+from .capabilities import CAPABILITIES
+from .security import LruDedupe, RetryPolicy, TokenBucket, b64decode_padded, request_json
+
+_MAX_CALLBACK_BYTES = 1_000_000
+
+
+def _unpad_pkcs7(data: bytes) -> bytes:
+    if not data:
+        raise ChannelError("decrypt_failed", "empty plaintext")
+    pad = data[-1]
+    if pad < 1 or pad > 32 or pad > len(data):
+        raise ChannelError("decrypt_failed", "bad padding")
+    return data[:-pad]
+
+
+def _query_value(query: dict[str, str] | None, name: str) -> str:
+    if not query:
+        return ""
+    for key, value in query.items():
+        if str(key).lower() == name.lower():
+            return str(value or "")
+    return ""
+
+
+def mp_signature(token: str, timestamp: str, nonce: str) -> str:
+    return hashlib.sha1("".join(sorted([token, timestamp, nonce])).encode("utf-8")).hexdigest()
+
+
+def decrypt_wechat_mp(encoding_aes_key: str, encrypted: str, app_id: str = "") -> str:
+    key = b64decode_padded(encoding_aes_key)
+    if len(key) != 32:
+        raise ChannelError("decrypt_failed", "encoding_aes_key must be 32 bytes")
+    raw = base64.b64decode(str(encrypted))
+    if len(raw) < 32:
+        raise ChannelError("decrypt_failed", "ciphertext too short")
+    decryptor = Cipher(algorithms.AES(key), modes.CBC(key[:16])).decryptor()
+    plain = _unpad_pkcs7(decryptor.update(raw) + decryptor.finalize())
+    if len(plain) < 20:
+        raise ChannelError("decrypt_failed", "plaintext too short")
+    length = int.from_bytes(plain[16:20], "big")
+    if length < 0 or 20 + length > len(plain):
+        raise ChannelError("decrypt_failed", "bad length prefix")
+    message = plain[20:20 + length]
+    receive_id = plain[20 + length:].decode("utf-8", "replace")
+    if app_id and receive_id and receive_id != app_id:
+        raise ChannelError("decrypt_failed", "app id mismatch")
+    return message.decode("utf-8", "replace")
+
+
+def _parse_xml(text: str) -> dict[str, str]:
+    if len(text.encode("utf-8", "replace")) > _MAX_CALLBACK_BYTES:
+        raise ChannelError("payload_too_large", "callback body too large")
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError:
+        raise ChannelError("bad_payload", "callback is not xml") from None
+    out: dict[str, str] = {}
+    for child in root:
+        out[child.tag] = child.text or ""
+    return out
+
+
+class WechatMpAdapter(ChannelAdapter):
+    platform = "wechat_mp"
+    capability: ChannelCapability = CAPABILITIES["wechat_mp"]
+
+    def __init__(
+        self,
+        config: dict | None = None,
+        *,
+        bot_id: str = "",
+        client: httpx.AsyncClient | None = None,
+        sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        super().__init__(config, bot_id=bot_id)
+        self._app_id = str(self.config.get("app_id") or "")
+        self._app_secret = str(self.config.get("app_secret") or "")
+        self._token = str(self.config.get("token") or "")
+        self._aes_key = str(self.config.get("encoding_aes_key") or "")
+        if not self._app_id or not self._app_secret:
+            raise ChannelError("credential_missing", "app_id/app_secret required")
+        self._api_base = str(self.config.get("api_base") or "https://api.weixin.qq.com").rstrip("/")
+        self._sleep = sleep
+        self._clock = clock
+        self._client = client or httpx.AsyncClient(timeout=float(self.config.get("timeout") or 10.0))
+        self._owns_client = client is None
+        self._dedupe = LruDedupe(int(self.config.get("dedupe_maxsize") or 4096))
+        self._bucket = TokenBucket(float(self.config.get("rate_per_sec") or 5.0), burst=5, clock=clock, sleep=sleep)
+        self._access_token = ""
+        self._token_expiry = 0.0
+        self._token_loop: ReconnectLoop | None = None
+
+    # ------------------------------------------------------------- lifecycle
+    async def start(self) -> None:
+        self._closed = False
+        self._started = True
+        self._token_loop = ReconnectLoop(
+            self._refresh_token,
+            sleep=self._sleep,
+            base_delay=1.0,
+            max_delay=60.0,
+            on_error=self._on_error,
+        )
+        self._token_loop.start(name="ccp-wechat-mp-token")
+
+    def _on_error(self, exc: BaseException, attempts: int) -> None:
+        self._last_error = exc.code if isinstance(exc, ChannelError) else exc.__class__.__name__
+
+    async def stop(self) -> None:
+        self._closed = True
+        if self._token_loop is not None:
+            await self._token_loop.stop()
+            self._token_loop = None
+        if self._owns_client:
+            await self._client.aclose()
+        self._started = False
+
+    # ------------------------------------------------------------------ token
+    async def _refresh_token(self) -> None:
+        payload, _status, attempts = await request_json(
+            self._client,
+            "POST",
+            f"{self._api_base}/cgi-bin/stable_token",
+            json={
+                "grant_type": "client_credential",
+                "appid": self._app_id,
+                "secret": self._app_secret,
+                "force_refresh": False,
+            },
+            policy=RetryPolicy(max_attempts=3, base_delay=0.2),
+            sleep=self._sleep,
+        )
+        data = payload if isinstance(payload, dict) else {}
+        if int(data.get("errcode") or 0) != 0 or not data.get("access_token"):
+            raise ChannelError("wechat_auth_error", detail={"errcode": data.get("errcode"), "attempts": attempts})
+        self._access_token = str(data["access_token"])
+        self._token_expiry = self._clock() + max(60.0, float(data.get("expires_in") or 7200) * 0.8)
+
+    async def _ensure_token(self) -> str:
+        if self._access_token and self._clock() < self._token_expiry:
+            return self._access_token
+        await self._refresh_token()
+        return self._access_token
+
+    # ---------------------------------------------------------------- inbound
+    async def verify_url(self, query: dict[str, str] | None) -> str | None:
+        echostr = _query_value(query, "echostr")
+        if not echostr:
+            return None
+        if not self._token:
+            raise ChannelError("signature_invalid", "token not configured")
+        if mp_signature(self._token, _query_value(query, "timestamp"), _query_value(query, "nonce")) != _query_value(query, "signature"):
+            raise ChannelError("signature_invalid", "signature mismatch")
+        return echostr
+
+    async def on_message(
+        self,
+        payload: dict | str,
+        *,
+        headers: dict[str, str] | None = None,
+        query: dict[str, str] | None = None,
+        raw_body: str | bytes | None = None,
+    ) -> list[InboundMessage]:
+        body = (
+            raw_body.decode("utf-8", "replace")
+            if isinstance(raw_body, (bytes, bytearray))
+            else str(raw_body if raw_body is not None else (payload if isinstance(payload, str) else ""))
+        )
+        if not body and isinstance(payload, dict):
+            body = str(payload.get("xml") or "")
+        if not body:
+            return []
+        if self._token:
+            supplied = _query_value(query, "signature")
+            if not supplied:
+                raise ChannelError("signature_invalid", "signature missing")
+            if mp_signature(self._token, _query_value(query, "timestamp"), _query_value(query, "nonce")) != supplied:
+                raise ChannelError("signature_invalid", "signature mismatch")
+        envelope = _parse_xml(body)
+        encrypted = envelope.get("Encrypt") or ""
+        xml_text = body
+        if encrypted:
+            if not self._aes_key:
+                raise ChannelError("decrypt_failed", "encoding_aes_key not configured")
+            msg_signature = _query_value(query, "msg_signature")
+            if msg_signature:
+                expected = hashlib.sha1(
+                    "".join(
+                        sorted([self._token, _query_value(query, "timestamp"), _query_value(query, "nonce"), encrypted])
+                    ).encode("utf-8")
+                ).hexdigest()
+                if expected != msg_signature:
+                    raise ChannelError("signature_invalid", "msg_signature mismatch")
+            xml_text = decrypt_wechat_mp(self._aes_key, encrypted, self._app_id)
+        data = _parse_xml(xml_text)
+        msg_type = str(data.get("MsgType") or "").lower()
+        if msg_type == "event":
+            return []  # 关注/取关等事件不进消息链路
+        msg_id = str(data.get("MsgId") or "")
+        if not msg_id or not self._dedupe.check_and_add(f"mp:{msg_id}"):
+            return []
+        from_user = str(data.get("FromUserName") or "")
+        if not from_user:
+            return []
+        text = str(data.get("Content") or "").strip() if msg_type == "text" else ""
+        images: list[str] = []
+        if msg_type == "image" and data.get("PicUrl"):
+            images.append(str(data["PicUrl"]))
+        if not text and not images:
+            return []
+        return [
+            InboundMessage(
+                platform=self.platform,
+                session_id=f"wechat_mp:user:{from_user}",
+                platform_msg_id=msg_id,
+                text=text,
+                user_id=from_user,
+                user_name=from_user,
+                chat_type="private",
+                at_me=True,
+                image_urls=images,
+                raw={"msg_type": msg_type, "to_user": data.get("ToUserName")},
+            )
+        ]
+
+    # --------------------------------------------------------------- outbound
+    async def _send_custom(self, body: dict) -> dict:
+        token = await self._ensure_token()
+        payload, _status, attempts = await request_json(
+            self._client,
+            "POST",
+            f"{self._api_base}/cgi-bin/message/custom/send",
+            params={"access_token": token},
+            json=body,
+            policy=RetryPolicy(max_attempts=3, base_delay=0.3),
+            sleep=self._sleep,
+        )
+        data = payload if isinstance(payload, dict) else {}
+        if int(data.get("errcode") or 0) != 0:
+            raise ChannelError("wechat_api_error", detail={"errcode": data.get("errcode"), "attempts": attempts})
+        return {**data, "_attempts": attempts}
+
+    async def send_text(self, session_id: str, text: str, **kwargs: Any) -> SendResult:
+        if not str(text or "").strip():
+            return SendResult(ok=False, error_code="empty_content")
+        started = self._clock()
+        try:
+            openid = chat_id_of(session_id)
+            await self._bucket.acquire()
+            data = await self._send_custom(
+                {"touser": openid, "msgtype": "text", "text": {"content": str(text)}}
+            )
+            return SendResult(
+                ok=True,
+                message_id=str(data.get("msgid") or "") or None,
+                attempts=int(data.get("_attempts") or 1),
+                latency_ms=elapsed_ms(started),
+            )
+        except ChannelError as exc:
+            return SendResult(
+                ok=False,
+                error_code=exc.code,
+                retryable=exc.retryable,
+                attempts=int(exc.detail.get("attempts") or 1),
+                latency_ms=elapsed_ms(started),
+                detail=exc.detail,
+            )
+
+    def _image_bytes(self, image: str) -> bytes:
+        text = str(image)
+        if text.startswith("base64:"):
+            return base64.b64decode(text[len("base64:"):])
+        path = Path(text)
+        if path.is_file():
+            return path.read_bytes()
+        raise ChannelError("image_source_unsupported", "expect base64: or local file")
+
+    async def send_image(self, session_id: str, image: str, **kwargs: Any) -> SendResult:
+        if not str(image or "").strip():
+            return SendResult(ok=False, error_code="empty_content")
+        started = self._clock()
+        try:
+            openid = chat_id_of(session_id)
+            data_bytes = self._image_bytes(str(image))
+            await self._bucket.acquire()
+            token = await self._ensure_token()
+            payload, _status, attempts = await request_json(
+                self._client,
+                "POST",
+                f"{self._api_base}/cgi-bin/media/upload",
+                params={"access_token": token, "type": "image"},
+                files={"media": ("image.png", data_bytes, "application/octet-stream")},
+                policy=RetryPolicy(max_attempts=2, base_delay=0.2),
+                sleep=self._sleep,
+            )
+            upload = payload if isinstance(payload, dict) else {}
+            media_id = str(upload.get("media_id") or "")
+            if int(upload.get("errcode") or 0) != 0 or not media_id:
+                raise ChannelError("wechat_upload_error", detail={"errcode": upload.get("errcode"), "attempts": attempts})
+            data = await self._send_custom(
+                {"touser": openid, "msgtype": "image", "image": {"media_id": media_id}}
+            )
+            return SendResult(
+                ok=True,
+                message_id=str(data.get("msgid") or "") or None,
+                attempts=int(data.get("_attempts") or 1),
+                latency_ms=elapsed_ms(started),
+            )
+        except ChannelError as exc:
+            return SendResult(
+                ok=False,
+                error_code=exc.code,
+                retryable=exc.retryable,
+                attempts=int(exc.detail.get("attempts") or 1),
+                latency_ms=elapsed_ms(started),
+                detail=exc.detail,
+            )
+
+    # ----------------------------------------------------------------- health
+    async def health(self) -> dict:
+        await self._refresh_token()
+        return {
+            "ok": True,
+            "platform": self.platform,
+            "account": {"app_id": self._app_id},
+            "aes_mode": bool(self._aes_key),
+        }
