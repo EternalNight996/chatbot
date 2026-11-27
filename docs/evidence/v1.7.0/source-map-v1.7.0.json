@@ -1,0 +1,88 @@
+{
+  "version": "1.7.0",
+  "generated_at": "2026-11-28T03:35:00+08:00",
+  "method": "GitHub Git Tree API + local git ls-tree blob SHA comparison",
+  "github": {
+    "repo": "EternalNight996/chatbot",
+    "tag": "v1.7.0",
+    "tag_object": "39b1bedde0d2c8b255a9d54e9ce5db3f63988565",
+    "commit": "25e9ca5cc28cda263bac0ec838b1964f99992449",
+    "tree": "1c2fea73f9800254db65d6af21473b8a81c59457",
+    "release_url": "https://github.com/EternalNight996/chatbot/releases/tag/v1.7.0",
+    "is_prerelease": false,
+    "published_at": "2026-11-27T13:34:00Z"
+  },
+  "local": {
+    "repo": "D:\\Chatbot\\staging",
+    "tag": "v1.7.0",
+    "tag_target": "4767129273651b0b7ff9efc8b1afbdde3b4a701f",
+    "tag_tree": "97bd63735a44fe7a5b1bcf7ee46004fdffa20934",
+    "release_branch": "release/v1.7.0",
+    "release_tip": "469c38e15d2f30d17660f46dac5a198c2c2ab79e",
+    "release_tree": "d55c7655984c56ea33e4c91eaba37681f6c2f123",
+    "build_sha": "6273d90eeca332f2dc4a0dcb43c1fcfdff04b390",
+    "build_tree": "63baf54149f570c42710d93554147abd2e6f4f60",
+    "note": "tag 4767129 是构建时 tip；release tip 469c38e 在其后 +2 个 docs 提交（r3 验收 + 测试数据）"
+  },
+  "packages": [
+    {
+      "name": "Chatbot_1.7.0_x64-setup.exe",
+      "bytes": 28633000,
+      "sha256": "851F877BEFE58CE9DC1C34A0AE62799123125B1C3233160A090CA9FF2D917E89",
+      "pe_subsystem": 2
+    },
+    {
+      "name": "Chatbot_1.7.0_x64_en-US.msi",
+      "bytes": 34311309,
+      "sha256": "88F60BE9CC4F15AD2EB12B94E29A44C45FD0DD9581B99377D92EB925752C074C",
+      "pe_subsystem": null
+    },
+    {
+      "name": "chatbot-desktop-1.7.0.exe",
+      "bytes": 8919040,
+      "sha256": "1C6E78D949832F8C105F426DDF149FDEF37FE6BB631254BDDB10C183DFE7EA0F",
+      "pe_subsystem": 2
+    }
+  ],
+  "parity": {
+    "github_vs_local_release": {
+      "common_blobs": 2801,
+      "differing_blobs": 2,
+      "differing_paths": [
+        "README.md",
+        "docs/24-维护与发版规范.md"
+      ],
+      "only_github": 3,
+      "only_local_release": 25,
+      "src_tests_differing": 0,
+      "conclusion": "code_and_tests_identical; docs/README/LICENSE/evidence differ"
+    },
+    "github_vs_fix_branch": {
+      "differing_src": [
+        "src/ccp/api/app.py",
+        "src/ccp/channels/base.py",
+        "src/ccp/channels/feishu.py",
+        "src/ccp/channels/registry.py",
+        "src/ccp/services/autoreply.py",
+        "src/ccp/services/groups.py",
+        "src/ccp/services/strategies.py",
+        "src/ccp/services/v160.py"
+      ],
+      "only_fix_branch": [
+        "src/ccp/adapters/router.py",
+        "tests/test_feishu_group_gate.py",
+        "tests/test_transport_router.py"
+      ],
+      "conclusion": "github_v1.7.0_source_is_pre_fix; v1.7.1 must publish new source"
+    }
+  },
+  "approval": {
+    "owner_written_approval_found": false,
+    "evidence_present": [
+      "docs/evidence/v1.7.0/acceptance/ACCEPTANCE-v1.7.0-r3.md (阿策独立验收 PASS)",
+      "docs/evidence/v1.7.0/package/PACKAGE-GATES-v1.7.0.json",
+      "docs/evidence/v1.7.0/package/PACKAGE-HASHES-v1.7.0.json"
+    ],
+    "gap": "未检索到业主明文批准记录；GitHub 已按 stable 发布"
+  }
+}
