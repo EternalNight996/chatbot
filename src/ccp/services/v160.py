@@ -13,6 +13,7 @@ from typing import Any
 
 from ..config_layers import DEFAULTS, resolve_config
 from ..ids import now_ms
+from .groups import group_id_allowed
 from .humanize import detect_robotic, finalize_reply
 
 AUTH_STATUSES = {"pending", "active", "suspended", "expired", "revoked", "rejected"}
@@ -217,10 +218,13 @@ class GroupAuthService:
         owner_id = str(body.get("owner_id") or "").strip()
         if not group_id or not bot_id or not owner_id:
             raise V160Error("group_bot_owner_required")
-        if not re.match(r"^\d{1,12}$", group_id):
-            raise V160Error("invalid_group_id")
-        if await self._db.query_one("SELECT id FROM bots WHERE id = ?", [bot_id]) is None:
+        bot = await self._db.query_one(
+            "SELECT id, platform FROM bots WHERE id = ?", [bot_id]
+        )
+        if bot is None:
             raise V160Error("bot_not_found", 404)
+        if not group_id_allowed(bot.get("platform") or "", group_id):
+            raise V160Error("invalid_group_id")
         existing = await self._db.query_one(
             "SELECT group_id FROM group_auth WHERE group_id = ? AND bot_id = ?",
             [group_id, bot_id],

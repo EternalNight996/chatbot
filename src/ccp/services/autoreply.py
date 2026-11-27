@@ -584,18 +584,7 @@ class AutoReply:
         group_id = self._group_id(session_id)
         group_policy: dict | None = None
         if is_group:
-            from .groups import effective_policy
-
-            if self._group_auth is not None:
-                # group_auth 是新准入源；有记录时它说了算（撤销/过期/去 reply
-                # 不得回落到旧 group_channels），没有记录才回落。
-                auth_row = await self._group_auth.get(group_id, bot["id"])
-                if auth_row is not None:
-                    group_policy = await self._group_auth.policy(bot["id"], group_id)
-                else:
-                    group_policy = await effective_policy(self._groups, bot, group_id)
-            else:
-                group_policy = await effective_policy(self._groups, bot, group_id)
+            group_policy = await self._group_policy_for(bot, session_id, is_group=True)
             if group_policy is None:
                 return
         cfg = resolve_config(bot, group_policy)
@@ -986,11 +975,28 @@ class AutoReply:
                 cfg = {}
         return str((cfg or {}).get("role_id") or "xiaomeng")
 
+    async def _group_policy_for(
+        self, bot: dict, session_id: str, *, is_group: bool
+    ) -> dict | None:
+        """Return the effective group policy; None means the group stays silent."""
+        if not is_group:
+            return None
+        from .groups import effective_policy
+
+        group_id = self._group_id(session_id)
+        if self._group_auth is not None:
+            auth_row = await self._group_auth.get(group_id, bot["id"])
+            if auth_row is not None:
+                return await self._group_auth.policy(bot["id"], group_id)
+        return await effective_policy(self._groups, bot, group_id)
+
     @staticmethod
     def _group_id(session_id: str) -> str:
         text = str(session_id or "")
         if text.startswith("qq:group:"):
             return text.rsplit(":", 1)[-1]
+        if text.startswith("feishu:chat:"):
+            return text.split(":", 2)[2]
         return ""
 
     def _spawn_memory_extract(self, **kwargs) -> None:

@@ -16,7 +16,21 @@ from ..ids import now_ms
 logger = logging.getLogger(__name__)
 
 GROUP_ID_RE = re.compile(r"^\d{1,12}$")
+FEISHU_GROUP_RE = re.compile(r"^oc_[0-9a-f]{32}$")
 KINDS = {"proactive", "recruit"}
+
+
+def group_id_allowed(platform: str, group_id: str) -> bool:
+    """Accept numeric QQ group ids plus Feishu ``oc_`` chat ids."""
+    gid = str(group_id or "").strip()
+    if GROUP_ID_RE.match(gid):
+        return True
+    return (
+        str(platform or "").strip().lower() == "feishu"
+        and bool(FEISHU_GROUP_RE.match(gid))
+    )
+
+
 RECRUIT_HOURLY_CAP = 2
 
 
@@ -114,8 +128,6 @@ class GroupRegistry:
     # ------------------------------------------------------------- writes
     async def upsert(self, group_id: str, patch: dict, *, actor: str = "human") -> dict:
         gid = str(group_id or "").strip()
-        if not GROUP_ID_RE.match(gid):
-            raise ValueError("invalid_group_id")
         bot_id = str(patch.get("bot_id") or "").strip()
         current = await self.get(gid, bot_id) if bot_id else None
         if not bot_id:
@@ -125,9 +137,13 @@ class GroupRegistry:
                 raise ValueError("bot_id_required")
             bot_id = str(candidates[0]["bot_id"])
             current = candidates[0]
-        exists = await self._db.query_one("SELECT id FROM bots WHERE id = ?", [bot_id])
+        exists = await self._db.query_one(
+            "SELECT id, platform FROM bots WHERE id = ?", [bot_id]
+        )
         if exists is None:
             raise ValueError("bot_not_found")
+        if not group_id_allowed(exists.get("platform") or "", gid):
+            raise ValueError("invalid_group_id")
         shift = patch.get("shift", current["shift"] if current else "")
         if isinstance(shift, dict):
             shift = json.dumps(shift, ensure_ascii=False)
@@ -206,7 +222,7 @@ class GroupRegistry:
 
         幂等：已存在 group_channels 行则不覆盖（后台改过的策略优先）。
         """
-        rows = await self._db.query("SELECT id, config FROM bots")
+        rows = await self._db.query("SELECT id, platform, config FROM bots")
         inserted = 0
         cleaned = 0
         for row in rows:
@@ -220,7 +236,7 @@ class GroupRegistry:
             groups = raw if isinstance(raw, list) else []
             for gid in groups:
                 gid = str(gid).strip()
-                if not GROUP_ID_RE.match(gid):
+                if not group_id_allowed(row.get("platform") or "", gid):
                     continue
                 exists = await self._db.query_one(
                     "SELECT group_id FROM group_channels WHERE group_id = ? AND bot_id = ?",
