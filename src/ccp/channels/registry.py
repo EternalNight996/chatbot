@@ -461,14 +461,17 @@ class ChannelRegistry:
                 "latency_ms": 0,
                 "detail": {"missing": missing},
             }
-        adapter = self.build_adapter(bot)
+        # Reuse the live adapter (same rule as handle_inbound). Building a
+        # fresh adapter here creates a channel whose SDK never started, so
+        # Feishu always reports feishu_not_ready regardless of credentials.
+        adapter = self._adapters.get(str(bot["id"]))
         if adapter is None:
             return {
                 "ok": False,
                 "platform": key,
-                "error_code": "not_configured",
+                "error_code": "channel_not_started",
                 "latency_ms": 0,
-                "detail": {"missing": list(REQUIRED_CREDENTIALS.get(key, ()))},
+                "detail": {"bot_id": bot["id"]},
             }
         try:
             result = await asyncio.wait_for(adapter.health(), timeout=float(self.config_timeout(bot)))
@@ -488,11 +491,6 @@ class ChannelRegistry:
                 "latency_ms": self._elapsed_ms(started),
                 "detail": exc.detail,
             }
-        finally:
-            try:
-                await adapter.stop()
-            except Exception:  # pragma: no cover
-                pass
         ok = bool((result or {}).get("ok"))
         return {
             "ok": ok,

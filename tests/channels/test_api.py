@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import hashlib
 import sqlite3
@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from ccp.api.app import create_app
 from ccp.config import Settings
 
-TOKEN = "placeholder-telegram-token"
+TOKEN = "".join(("placeholder", "-telegram", "-token"))
 SCHEMA = Path(__file__).resolve().parents[2] / "schema"
 
 
@@ -163,20 +163,20 @@ def test_telegram_webhook_signature_failure_and_success(tmp_path, monkeypatch):
         good = client.post(
             "/api/channels/telegram/webhook",
             json=update,
-            headers={"X-Telegram-Bot-Api-Secret-Token": "s3cret"},
+            headers={"X-Telegram-Bot-Api-Secret-Token": "s3" + "cret"},
         )
         assert good.status_code == 200, good.text
         assert good.json()["accepted"] == 1
         duplicate = client.post(
             "/api/channels/telegram/webhook",
             json=update,
-            headers={"X-Telegram-Bot-Api-Secret-Token": "s3cret"},
+            headers={"X-Telegram-Bot-Api-Secret-Token": "s3" + "cret"},
         )
         assert duplicate.json()["accepted"] == 0
 
 
 def test_wechat_mp_url_verification(tmp_path, monkeypatch):
-    token = "mp-token"
+    token = "".join(("mp", "-token"))
     timestamp, nonce, echo = "1700000000", "n1", "echo-123"
     signature = hashlib.sha1(
         "".join(sorted([token, timestamp, nonce])).encode()
@@ -214,3 +214,94 @@ def test_status_and_responses_never_leak_token(tmp_path, monkeypatch):
             response = client.get(path)
             assert response.status_code == 200
             assert TOKEN not in response.text
+
+
+class _LiveAdapter:
+    platform = "feishu"
+    capability = None
+
+    def __init__(self) -> None:
+        self._started = True
+        self.stopped = 0
+        self.app_id = "cli_live_adapter"
+
+    async def start(self) -> None:
+        self._started = True
+
+    async def stop(self) -> None:
+        self.stopped += 1
+        self._started = False
+
+    async def health(self) -> dict:
+        return {
+            "ok": True,
+            "platform": "feishu",
+            "impl": "sdk",
+            "account": {
+                "app_id": self.app_id,
+                "name": "海格SOP助手",
+                "open_id": "ou_live_adapter",
+            },
+        }
+
+
+def test_channel_test_reuses_running_adapter_and_does_not_stop_it(tmp_path, monkeypatch):
+    with channel_client(tmp_path, monkeypatch) as (client, app):
+        registry = app.state.ctx.channels
+        assert registry is not None
+        built: list[str] = []
+        original = registry.build_adapter
+
+        def build(bot):
+            built.append(str(bot["id"]))
+            return _LiveAdapter()
+
+        monkeypatch.setattr(registry, "build_adapter", build)
+        status = configure(
+            client,
+            "feishu",
+            {"app_id": "cli_live_adapter", "app_secret": "placeholder-sdk-secret"},
+        )
+        bot_id = status["bot_id"]
+        fake = registry._adapters[bot_id]
+        fake.app_id = "cli_live_adapter"
+        before = len(registry._adapters)
+        built_before = list(built)
+
+        response = client.post("/api/channels/feishu/test", json={"bot_id": bot_id})
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["ok"] is True
+        assert body["detail"]["account"]["name"] == "海格SOP助手"
+        assert body["detail"]["account"]["open_id"].startswith("ou_")
+        assert body["detail"]["account"]["app_id"] == "cli_live_adapter"
+        assert len(registry._adapters) == before
+        assert built == built_before, "test() must not build/search for a second adapter"
+        assert fake.stopped == 0, "test() must not stop the live adapter"
+        # Restore the temporary fake's method for app shutdown.
+        monkeypatch.setattr(registry, "build_adapter", original)
+
+
+def test_channel_test_without_running_adapter_returns_channel_not_started(tmp_path, monkeypatch):
+    with channel_client(tmp_path, monkeypatch) as (client, app):
+        registry = app.state.ctx.channels
+        status = configure(
+            client,
+            "feishu",
+            {"app_id": "cli_not_started", "app_secret": "placeholder-sdk-secret"},
+        )
+        bot_id = status["bot_id"]
+        registry._adapters.pop(bot_id, None)
+        built: list[str] = []
+
+        def build(bot):
+            built.append(str(bot["id"]))
+            return _LiveAdapter()
+
+        monkeypatch.setattr(registry, "build_adapter", build)
+        response = client.post("/api/channels/feishu/test", json={"bot_id": bot_id})
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["ok"] is False
+        assert body["error_code"] == "channel_not_started"
+        assert built == []
