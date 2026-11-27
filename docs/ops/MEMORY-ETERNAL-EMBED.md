@@ -41,10 +41,9 @@ CCP_MEMORY_ETERNAL_DB=memory-eternal.db
 
 ## UI
 
-- 打开 `http://127.0.0.1:8788/memory-eternal`。
-- 页面调 Chatbot 的 `/api/memory/eternal/*`，不直连 8792，因此同源、无跨域。
-- 支持按 host / knowledge / daily / core 过滤、写卡、标 core。
-- 机器人记忆页新增「memory-eternal 面板」入口；右下角原有「记忆库 · memory-eternal」浮动入口也在。
+- 主入口：**直接使用原版 UI** `http://127.0.0.1:8792/`（不改原版一行）。
+- Chatbot 的 `/memory-eternal` 做 302 跳转到 8792；机器人记忆页/右下角浮动入口都指向原版。
+- 页面不再维护自绘的 Chatbot 版记忆面板；旧文件保留仅作回退，不作为入口。
 
 ## 验证（2026-11-28）
 

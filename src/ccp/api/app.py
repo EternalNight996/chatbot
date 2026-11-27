@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from mcp.server.transport_security import TransportSecuritySettings
 
@@ -605,8 +606,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return FileResponse(settings.web_dir / "host.html")
 
         @app.get("/memory-eternal", include_in_schema=False)
-        async def memory_eternal_page() -> FileResponse:
-            return FileResponse(settings.web_dir / "memory-eternal.html")
+        async def memory_eternal_page() -> RedirectResponse:
+            # 直接用原版 memory-eternal UI，不维护/不改写上游页面。
+            return RedirectResponse(url="http://127.0.0.1:8792/", status_code=302)
 
         @app.get("/groups", include_in_schema=False)
         async def groups_page() -> FileResponse:
