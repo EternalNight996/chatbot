@@ -16,6 +16,7 @@ param(
     [Parameter(Mandatory = $true)][string]$WorkRoot,
     [int]$Port = 8807,
     [string]$SourceDb = 'D:\Chatbot\data\ccp.db',
+    [string]$DataRoot = '',
     [string]$Python = 'D:\Chatbot\app\.venv\Scripts\python.exe'
 )
 
@@ -24,7 +25,7 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $WorkRoot = [System.IO.Path]::GetFullPath($WorkRoot).TrimEnd('\')
 $InstallDir = Join-Path $WorkRoot 'install-test'
 $TempDir = Join-Path $WorkRoot 'smoke-temp'
-$DataDir = Join-Path $WorkRoot 'smoke-data'
+if ([string]::IsNullOrWhiteSpace($DataRoot)) { $DataDir = Join-Path $WorkRoot 'smoke-data' } else { $DataDir = [System.IO.Path]::GetFullPath($DataRoot) }
 $LogDir = Join-Path $WorkRoot 'smoke-logs'
 $ResultDir = Join-Path $WorkRoot 'smoke-result'
 foreach ($d in @($TempDir, $DataDir, $LogDir, $ResultDir)) {
