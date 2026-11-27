@@ -10,7 +10,7 @@
 - 前置闸门：
   - [ ] 业主在 `docs/evidence/v1.7.1/OWNER-APPROVAL-v1.7.1.md` 明文批准（模板见 `docs/ops/templates/OWNER-APPROVAL-TEMPLATE.md`）
   - [ ] 工作树干净（只允许 `.verify-8788/` 未跟踪）
-  - [ ] 全量 pytest 绿（当前 658 passed / 18 skipped；p2p 测试后 +1）
+  - [ ] 全量 pytest 绿（当前 659 passed / 18 skipped）
   - [ ] 飞书真实租户群 @ 复测通过（真实收发，非 mock）
 
 ## 1. 建 release 分支
