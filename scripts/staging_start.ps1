@@ -1,4 +1,4 @@
-# Start isolated staging (8788 control plane + 13002 fake OneBot). Never touches production 8787/3000.
+﻿# Start isolated staging (8788 control plane + 13002 fake OneBot). Never touches production 8787/3000.
 [CmdletBinding()]
 param(
     [string]$Root = 'D:\Chatbot\staging',
@@ -40,6 +40,15 @@ Get-Content $EnvFile -Encoding utf8 | ForEach-Object {
 $env:CCP_PORT = "$Port"
 $env:CCP_ONEBOT_URL = "http://127.0.0.1:$OneBotPort"
 $env:PYTHONPATH = (Join-Path $App 'src')
+
+# memory-eternal：内嵌记忆引擎（独立端口/独立 vault），控制面只走 HTTP。
+$memVault = 'D:\Chatbot\data\memory-eternal-vault'
+$memScript = Join-Path $PSScriptRoot 'start_memory_eternal.ps1'
+if (Test-Path $memScript) { & powershell -NoProfile -ExecutionPolicy Bypass -File $memScript -Port 8792 -Vault $memVault }
+$env:CCP_MEMORY_ETERNAL = '1'
+$env:CCP_MEMORY_ETERNAL_URL = 'http://127.0.0.1:8792'
+$env:CCP_MEMORY_ETERNAL_VAULT = $memVault
+$env:CCP_MEMORY_ETERNAL_DB = 'memory-eternal.db'
 
 if (-not (Get-NetTCPConnection -LocalPort $OneBotPort -State Listen -ErrorAction SilentlyContinue)) {
     $fake = Start-Process -FilePath $Py -ArgumentList @(

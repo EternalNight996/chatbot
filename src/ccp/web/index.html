@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="zh-CN" data-theme="dark" data-accent="blue" data-density="comfortable">
 <head>
 <meta charset="utf-8">
@@ -3198,7 +3198,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
   }
   function memoryHTML(bot) {
   var M = liveMeta() || {};
-  return '<div class="page">' + pageHead('L3 · 内容层', '记忆库', esc(bot.name) + ' 的事实、来源与抽取运行。', '<button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>') +
+  return '<div class="page">' + pageHead('L3 · 内容层', '记忆库', esc(bot.name) + ' 的事实、来源与抽取运行。', '<a class="btn sm" href="/memory-eternal">' + icon('brain', 'sm') + ' memory-eternal 面板</a><button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>') +
     '<div class="stats-strip"><div class="stat-cell"><span>记忆条目</span><b>' + (M.facts || 0) + '</b><small>人物 + 群记忆</small></div><div class="stat-cell"><span>覆盖人物</span><b>' + MEMBERS.length + '</b><small>有记忆的人</small></div><div class="stat-cell"><span>待裁决冲突</span><b>' + (M.conflicts || 0) + '</b><small>' + ((M.conflicts || 0) ? '需处理' : '无') + '</small></div><div class="stat-cell"><span>最近抽取</span><b style="font-size:14px">' + esc((RUNS[0] && RUNS[0].time) || '—') + '</b><small>' + esc((RUNS[0] && RUNS[0].cost) || '') + '</small></div></div>' +
     '<div class="toolbar"><div class="searchline" style="width:240px">' + icon('search', 'sm') + '<input id="factSearch" data-filter="facts" placeholder="搜索人物 / 谓词 / 事实" value="' + esc(state.factQuery) + '" aria-label="搜索记忆"></div><button class="chip ' + (state.factKind === 'all' ? 'on' : '') + '" data-act="fact-filter" data-v="all">全部</button><button class="chip ' + (state.factKind === '人物' ? 'on' : '') + '" data-act="fact-filter" data-v="人物">人物</button><button class="chip ' + (state.factKind === '群记忆' ? 'on' : '') + '" data-act="fact-filter" data-v="群记忆">群记忆</button><span class="spacer"></span><span class="faint" style="font-size:10px">点击任意条目打开 L4 来源抽屉</span></div>' +
     '<div class="split"><section class="card"><div class="card-head"><h3>事实条目</h3><span class="sub">按最近更新</span><span class="right"><span class="badge mono" id="factCount">' + factFiltered().length + ' / ' + FACTS.length + '</span></span></div><div id="factList">' + factsListHTML() + '</div></section>' +
