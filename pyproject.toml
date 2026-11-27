@@ -1,4 +1,4 @@
-﻿[project]
+[project]
 name = "chatbot-cp"
 version = "1.7.1"
 description = "Chatbot Control Plane 鈥?observe, command and remember across bot platforms"
