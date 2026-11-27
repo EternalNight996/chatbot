@@ -1,4 +1,4 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 <#
 V1.7.0 全量包一键构建（sidecar + NSIS + 便携 + MSI + SHA256 + PE 读回）
 
@@ -125,8 +125,12 @@ foreach ($tool in @('cargo.exe','node.exe','npx.cmd')) {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { Fail "tool not found: $tool" }
 }
 if (-not $SkipChannelsCheck) {
+    # PS 5.1 在 Stop 模式下会把原生命令的 stderr 当异常；这里临时降级并用退出码判定
+    $ErrorActionPreference = 'Continue'
     & $python -c "import lark_channel, discord; print('channels-ok', getattr(lark_channel,'__name__','?'), getattr(discord,'__version__','?'))"
-    if ($LASTEXITCODE -ne 0) {
+    $channelsExit = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($channelsExit -ne 0) {
         Fail "构建 venv 缺少 channels extra（lark-channel-sdk / discord.py）；先 pip install -e '.[channels]'"
     }
 }
@@ -161,6 +165,7 @@ $buildLog = Join-Path $logDir ("build-v" + $Version + "-" + $stamp + ".log")
 $env:PYTHONPATH = Join-Path $Repo 'src'
 Push-Location $Repo
 try {
+    $ErrorActionPreference = 'Continue'
     & $python -m PyInstaller --noconfirm --clean --onedir `
         --name ccp `
         --paths (Join-Path $Repo 'src') `
@@ -173,7 +178,9 @@ try {
         --workpath (Join-Path $Repo 'desktop\build') `
         --specpath (Join-Path $Repo 'desktop') `
         (Join-Path $Repo 'desktop\launcher.py') 2>&1 | Tee-Object -FilePath $buildLog -Append
-    if ($LASTEXITCODE -ne 0) { Fail "PyInstaller failed; log=$buildLog" }
+    $pyiExit = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($pyiExit -ne 0) { Fail "PyInstaller failed; log=$buildLog" }
 } finally {
     Pop-Location
 }
@@ -185,8 +192,11 @@ Copy-Item (Join-Path $Repo 'desktop\dist\ccp') $sidecarDst -Recurse
 Step "6/9 Tauri NSIS + MSI"
 Push-Location (Join-Path $Repo 'desktop')
 try {
+    $ErrorActionPreference = 'Continue'
     & npx tauri build --bundles nsis,msi 2>&1 | Tee-Object -FilePath $buildLog -Append
-    if ($LASTEXITCODE -ne 0) { Fail "tauri build failed; log=$buildLog" }
+    $tauriExit = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($tauriExit -ne 0) { Fail "tauri build failed; log=$buildLog" }
 } finally {
     Pop-Location
 }
