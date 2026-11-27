@@ -1,6 +1,10 @@
 # 构建 Windows 桌面端（Tauri 2）
 # 本轮定位：连接已有控制面的瘦客户端；不打包、不拉起 sidecar。
 # 前置：Rust 工具链 + Node + WebView2
+# -OfflineWebView：把 WebView2 离线安装器嵌进 NSIS/MSI（+约127MB），
+# 目标机没有 WebView2 且不能联网时用这个变体。
+param([switch]$OfflineWebView)
+
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -23,5 +27,10 @@ if ($pkgVersion -ne $confVersion -or $confVersion -ne $cargoVersion) {
 if (-not (Test-Path 'node_modules')) { npm install --no-audit --no-fund }
 
 # 只出 NSIS；MSI 在 Tauri 2 下是 perUser，会误导 Program Files 安装
-npx tauri build --bundles nsis
+$tauriArgs = @('tauri', 'build', '--bundles', 'nsis')
+if ($OfflineWebView) {
+  $tauriArgs += @('--config', 'tauri.offline.conf.json')
+  Write-Host 'offline WebView2 变体：安装包会增大约 127MB' -ForegroundColor Yellow
+}
+& npx @tauriArgs
 Write-Host "产物: desktop\src-tauri\target\release\bundle\nsis\Chatbot_${pkgVersion}_x64-setup.exe" -ForegroundColor Green

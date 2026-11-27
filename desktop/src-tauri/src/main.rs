@@ -4,6 +4,7 @@
 // 控制面由计划任务 Chatbot-QD-Start / D:\Chatbot\app 负责。
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -52,6 +53,54 @@ fn port_open(port: u16) -> bool {
     .is_ok()
 }
 
+/// 8787 有监听不等于它就是 Chatbot 控制面。先请求 /api/system/info，
+/// 确认 200 且响应里带 chatbot-cp，再导航；否则把具体原因留在 splash，
+/// 避免直接跳到一个 404 页面。
+fn control_plane_error(port: u16) -> Option<String> {
+    let mut stream = match TcpStream::connect_timeout(
+        &format!("127.0.0.1:{}", port).parse().unwrap(),
+        Duration::from_millis(600),
+    ) {
+        Ok(stream) => stream,
+        Err(_) => return Some("8787 无响应".to_string()),
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(1200)));
+    let request = format!(
+        "GET /api/system/info HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n\r\n",
+        port
+    );
+    if stream.write_all(request.as_bytes()).is_err() {
+        return Some("8787 连接已建立但请求失败".to_string());
+    }
+    let mut buf: Vec<u8> = Vec::new();
+    let mut chunk = [0u8; 1024];
+    loop {
+        match stream.read(&mut chunk) {
+            Ok(0) => break,
+            Ok(n) => {
+                buf.extend_from_slice(&chunk[..n]);
+                if buf.len() > 8192 {
+                    break;
+                }
+            }
+            Err(_) => break,
+        }
+    }
+    let text = String::from_utf8_lossy(&buf);
+    let status = text
+        .split_whitespace()
+        .nth(1)
+        .unwrap_or("")
+        .to_string();
+    if status != "200" {
+        return Some(format!("8787 返回 HTTP {}，可能不是 Chatbot 控制面", status));
+    }
+    if !text.contains("chatbot-cp") {
+        return Some("8787 有服务但不是 Chatbot 控制面".to_string());
+    }
+    None
+}
+
 /// 先停留在本地 splash，端口通了再跳转；端口不通时每 2 秒让 splash 显示
 /// 可读错误页并继续探测，用户点“重试”后端口一旦恢复仍会自动跳转。
 fn probe_and_navigate(app: AppHandle, target: String, port: u16) {
@@ -59,17 +108,33 @@ fn probe_and_navigate(app: AppHandle, target: String, port: u16) {
         let mut last_notice = Instant::now() - Duration::from_secs(10);
         loop {
             if port_open(port) {
-                if let Some(window) = app.get_webview_window("main") {
-                    if let Ok(url) = tauri::Url::parse(&target) {
-                        let _ = window.navigate(url);
+                match control_plane_error(port) {
+                    None => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            if let Ok(url) = tauri::Url::parse(&target) {
+                                let _ = window.navigate(url);
+                            }
+                        }
+                        break;
+                    }
+                    Some(reason) => {
+                        if last_notice.elapsed() >= Duration::from_secs(2) {
+                            if let Some(window) = app.get_webview_window("main") {
+                                let js = format!(
+                                    "window.showConnectError && window.showConnectError({});",
+                                    serde_json::to_string(&reason).unwrap_or_else(|_| "\"8787 不是 Chatbot 控制面\"".to_string())
+                                );
+                                let _ = window.eval(&js);
+                            }
+                            last_notice = Instant::now();
+                        }
                     }
                 }
-                break;
-            }
-            if last_notice.elapsed() >= Duration::from_secs(2) {
+            } else if last_notice.elapsed() >= Duration::from_secs(2) {
                 if let Some(window) = app.get_webview_window("main") {
-                    let _ =
-                        window.eval("window.showConnectError && window.showConnectError();");
+                    let _ = window.eval(
+                        "window.showConnectError && window.showConnectError('控制面未启动或 8787 无响应');",
+                    );
                 }
                 last_notice = Instant::now();
             }
