@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
 V1.7.0 全量包一键构建（sidecar + NSIS + 便携 + MSI + SHA256 + PE 读回）
 
