@@ -25,6 +25,11 @@
 
 ### 1. 离线安装包（推荐给无 WebView2 / 无外网环境）
 
+> 本轮实际交付采用“应用包 + WebView2 官方离线安装器”的双文件离线版
+> （`F:\Desktop\验证\Chatbot-v1.7.1\离线版\`），因为构建机访问微软 CDN 不稳定，
+> Tauri `offlineInstaller` 下载反复重置。下面的 `-OfflineWebView` 仍保留，
+> 供网络正常的构建机产出单文件离线 NSIS。
+
 新增 `desktop/tauri.offline.conf.json`：
 
 ```json
