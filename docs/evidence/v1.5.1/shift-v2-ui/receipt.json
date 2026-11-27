@@ -1,0 +1,95 @@
+{
+  "task": "v1.5.1 shift v2 UI",
+  "date": "2026-11-25",
+  "timezone": "Asia/Shanghai",
+  "worktree": "D:\\Chatbot\\worktrees\\shift-v2-ui",
+  "branch": "feat/v151-shift-v2-ui",
+  "baseline": "4d6f129",
+  "commit": "86d9770",
+  "changed_files": [
+    "src/ccp/web/index.html"
+  ],
+  "diff": { "insertions": 726, "deletions": 58 },
+  "page": {
+    "path": "D:\\Chatbot\\worktrees\\shift-v2-ui\\src\\ccp\\web\\index.html",
+    "bytes": 447276,
+    "sha256": "8958127EFE8A4100B39AB171374E75D10D7E15F26DB04FF8FF7FD3931040FF9C"
+  },
+  "instance": {
+    "url": "http://127.0.0.1:8789",
+    "pid": 33236,
+    "db": "D:\\Chatbot\\staging\\.preview-data-v151-ui\\ccp.db",
+    "log": "D:\\Chatbot\\staging\\.preview-data-v151-ui\\8789.log",
+    "status": "D:\\Chatbot\\staging\\.preview-data-v151-ui\\8789.status.json",
+    "driver_started": false
+  },
+  "production": {
+    "app_dir": "D:\\Chatbot\\app",
+    "console_port": 8787,
+    "console_pid": 22776,
+    "touched": false
+  },
+  "evidence_dir": "D:\\Chatbot\\staging\\docs\\evidence\\v1.5.1\\shift-v2-ui",
+  "screenshots": [
+    {
+      "file": "00-bots-fixed-shifts.png",
+      "width": 1280, "height": 720, "bytes": 80528,
+      "sha256": "DF234542E83FC4CA04702E2B0923D8DDEBFE7F72B42E3A82E6DB63427C98083D"
+    },
+    {
+      "file": "01-wizard-shift-step.png",
+      "width": 1280, "height": 720, "bytes": 117434,
+      "sha256": "6A5580E3246B0F8B420ACCFF40F4607B4F8E3D8D4DC154CDC5055B5536E00561"
+    },
+    {
+      "file": "02-detail-fixed-shift.png",
+      "width": 1280, "height": 720, "bytes": 127698,
+      "sha256": "EF78914F41B1757538C17F2AAAA3DAE56C31E7FD1141E73197E7875F6E86FDB5"
+    },
+    {
+      "file": "03-detail-account-24h.png",
+      "width": 1280, "height": 720, "bytes": 85568,
+      "sha256": "BEB971B2CB5A1B444AE9CA25DD416E88FAE772F98D6717DB23023F1EEE3810C6"
+    },
+    {
+      "file": "04-duty-account-orchestration.png",
+      "width": 1280, "height": 720, "bytes": 71865,
+      "sha256": "B16FA9F88386E3E10D20732ED41980DDFA82F2814DF6B3EEE5AAD450D8C99A9C"
+    },
+    {
+      "file": "05-duty-same-shift-colors.png",
+      "width": 1280, "height": 720, "bytes": 69781,
+      "sha256": "58622976320ECA6C394921E6195E3A6ECB83F035E18D8BA685EB7FFCADF41B4F"
+    },
+    {
+      "file": "06-409-account-shift-conflict.png",
+      "width": 1280, "height": 720, "bytes": 106683,
+      "sha256": "1015F64E706526FF054381162D53CB25D2275B8633896AB0EE5C187D476F49F5"
+    },
+    {
+      "file": "07-409-shift-overlap.png",
+      "width": 1280, "height": 720, "bytes": 104642,
+      "sha256": "10A9D414628551B37D54F2D59C93E43B76C334A479579B182AFA6571C8F87DAD"
+    },
+    {
+      "file": "08-detail-paused.png",
+      "width": 1280, "height": 720, "bytes": 128606,
+      "sha256": "42F19D4E2580054E1B7798FCFD47204499B016BF857C4347C3A8F28D55D2E774"
+    }
+  ],
+  "verification": {
+    "file": "D:\\Chatbot\\staging\\docs\\evidence\\v1.5.1\\shift-v2-ui\\verify.txt",
+    "sha256": "DD0D317B526FFF9B3E374BBDC2E7AEB11839238158D10E7E8C9F02E1AA76F3B6",
+    "pass": 28,
+    "fail": 0,
+    "result": "PASS",
+    "pytest_test_shift_v2": "11 passed"
+  },
+  "unverified": [
+    "real QQ driver not started; synthetic isolated accounts only",
+    "no real 12:00 scheduler tick on a live QQ",
+    "custom 24:00 parsed and prechecked in UI but no custom-24:00 bot persisted",
+    "no mobile/responsive acceptance"
+  ],
+  "push": false
+}

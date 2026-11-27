@@ -1,0 +1,14 @@
+[
+  {
+    "name": "S9-artifacts",
+    "status": "PASS",
+    "detail": "artifacts=2",
+    "data": {}
+  },
+  {
+    "name": "S9-sha",
+    "status": "PASS",
+    "detail": "2/2 个 sha256 与内容一致",
+    "data": {}
+  }
+]

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": -32003,
+    "message": "missing scope for douyin.publish"
+  }
+}

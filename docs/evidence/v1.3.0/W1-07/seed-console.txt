@@ -1,0 +1,18 @@
+INFO isolated stack base=http://127.0.0.1:8791 onebot=http://127.0.0.1:13005 data_dir=D:\Chatbot\staging\.pytest_tmp\seed-two-bots-20261123-042103
+INFO base=http://127.0.0.1:8791 version=1.2.3 db=D:\Chatbot\staging\.pytest_tmp\seed-two-bots-20261123-042103\ccp.db
+ASSERT PASS  fleet bots == 2  [count=2 ids=['bot_fb4c76c1c485', 'bot_3a2a693996e2']]
+ASSERT PASS  A self_id  [self_id=2147314156]
+ASSERT PASS  A groups  [groups=[984074316]]
+ASSERT PASS  A work_state  [work_state=working]
+ASSERT PASS  A persona readback  [chars=46 rev=2]
+ASSERT PASS  B self_id  [self_id=10002]
+ASSERT PASS  B groups empty  [groups=[]]
+ASSERT PASS  B work_state  [work_state=stopped]
+ASSERT PASS  B status offline (shim)  [status=offline]
+ASSERT PASS  B no persona  [chars=0]
+PENDING  B gateway unbound  [HTTP 404; v1.3.0 W2-03 未实现]
+ASSERT PASS  real group 984074316 delta == 0  [before=160 after=160 delta=0]
+ASSERT PASS  fake OneBot sent 0 to real group  [sent=0]
+
+FIXTURE {"json": "D:\\Chatbot\\staging\\docs\\design\\v1.3.0\\fixture-two-bots.json", "bot_a": "bot_fb4c76c1c485", "bot_b": "bot_3a2a693996e2", "fleet": 2, "delta": 0, "pending": 4}
+SUMMARY checks_passed=12 checks_failed=0

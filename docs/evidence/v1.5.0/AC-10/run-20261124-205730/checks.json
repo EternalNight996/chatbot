@@ -1,0 +1,32 @@
+[
+  {
+    "name": "AC10-success",
+    "status": "PASS",
+    "detail": "states=['succeeded', 'succeeded']",
+    "data": {}
+  },
+  {
+    "name": "AC10-fake-account",
+    "status": "PASS",
+    "detail": "fake publish accounts=['acct_dy_001', 'acct_dy_002']",
+    "data": {}
+  },
+  {
+    "name": "AC10-audit-account",
+    "status": "PASS",
+    "detail": "task.succeeded detail.account_id={'tsk_m956wehcwp8h': 'acct_dy_001', 'tsk_795p5dl4744w': 'acct_dy_002'}",
+    "data": {}
+  },
+  {
+    "name": "AC10-log-account",
+    "status": "PASS",
+    "detail": "日志按 task/account 匹配={'tsk_m956wehcwp8h': True, 'tsk_795p5dl4744w': True}，log=D:\\Chatbot\\staging\\logs\\channel.log",
+    "data": {}
+  },
+  {
+    "name": "AC10-filter",
+    "status": "PASS",
+    "detail": "account_id 过滤入口 GET /api/channel/tasks?account_id= 可用（由 API 断言覆盖）",
+    "data": {}
+  }
+]

@@ -1,0 +1,9 @@
+﻿CMD: cd D:\Chatbot\staging; TMP=D:\Chatbot\staging\tmp\qa-final; .venv\Scripts\python.exe -m pytest -p no:cacheprovider -q --ignore=tests/test_channel_accept.py
+........................................................................ [ 28%]
+........................................................................ [ 56%]
+........................................................................ [ 85%]
+......................................                                   [100%]
+254 passed in 102.36s (0:01:42)
+EXIT=0
+TREE_LAST_MTIME_BEFORE=11/23/2026 16:06:03
+TREE_LAST_MTIME_AFTER=11/23/2026 16:06:03

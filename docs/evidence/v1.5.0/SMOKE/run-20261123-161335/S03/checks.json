@@ -1,0 +1,8 @@
+[
+  {
+    "name": "S3-fake",
+    "status": "PASS",
+    "detail": "search_works 返回 1 条（期望 fake 1 条）",
+    "data": {}
+  }
+]

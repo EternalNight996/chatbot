@@ -1,0 +1,20 @@
+[S1] 第 1 次: $ D:\Chatbot\staging\.venv\Scripts\python.exe -m ccp.channel.migrate --db D:\Chatbot\staging\docs\evidence\v1.5.0\SMOKE\run-20261123-160344\S01\channel.db
+$ D:\Chatbot\staging\.venv\Scripts\python.exe -m ccp.channel.migrate --db D:\Chatbot\staging\docs\evidence\v1.5.0\SMOKE\run-20261123-160344\S01\channel.db
+[exit code: 0]
+--- stdout ---
+db=D:\Chatbot\staging\docs\evidence\v1.5.0\SMOKE\run-20261123-160344\S01\channel.db
+backup=None
+tables=8/8 channel_schema_version=1
+counts=channel_accounts:6,channel_tasks:0,channel_task_steps:0,channel_approvals:0,channel_artifacts:0,channel_audit:0,channel_rate_buckets:0,channel_devices:2
+migrate=OK
+[S1] 第 2 次: $ D:\Chatbot\staging\.venv\Scripts\python.exe -m ccp.channel.migrate --db D:\Chatbot\staging\docs\evidence\v1.5.0\SMOKE\run-20261123-160344\S01\channel.db
+$ D:\Chatbot\staging\.venv\Scripts\python.exe -m ccp.channel.migrate --db D:\Chatbot\staging\docs\evidence\v1.5.0\SMOKE\run-20261123-160344\S01\channel.db
+[exit code: 0]
+--- stdout ---
+db=D:\Chatbot\staging\docs\evidence\v1.5.0\SMOKE\run-20261123-160344\S01\channel.db
+backup=D:\Chatbot\staging\docs\evidence\v1.5.0\SMOKE\run-20261123-160344\S01\backups\channel-20261123-160345-135.db
+tables=8/8 channel_schema_version=1
+counts=channel_accounts:6,channel_tasks:0,channel_task_steps:0,channel_approvals:0,channel_artifacts:0,channel_audit:0,channel_rate_buckets:0,channel_devices:2
+migrate=OK
+
+PASS：跑两次，8 表，版本 1，行数不变

@@ -1,0 +1,10 @@
+# 8791 跑（已作废，仅留档）
+
+2026-11-23 04:53 的第一次 2-bot smoke 使用了 8791/13005。事后核对监听进程发现：
+
+- 8791：pid 16972，`D:\Chatbot\staging\.venv\Scripts\python.exe -m ccp --port 8791 --db C:\Users\Administrator\.mengbot\task-workspaces\40029621-...\v130-fixture-data\ccp.db`，创建于 04:45:24（阿拓的 fixture）。
+- 13005：pid 5292，fake_onebot `--self-id 2147314156`，创建于 04:45:24（阿拓的 fake）。
+
+Windows 上 `SO_REUSEADDR` 允许同端口多绑，smoke 启动时未检查端口占用，存在连到他人实例的风险。该次输出虽然 S04 显示的是本次临时库，但无法排除 S14 的 fake 路由争用，故**整份作废**，不作为 AC-09 证据。
+
+已在 `smoke_isolated.py` 增加启动前端口占用检查（`refuse: port already in use`），并在空闲端口 8793/13007 重跑，结果见同目录 `smoke-isolated-2bot.txt`（14/14）。

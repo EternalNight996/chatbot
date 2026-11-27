@@ -1,0 +1,58 @@
+name: build-release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install fastapi uvicorn httpx mcp pyyaml "qrcode[pil]" pyinstaller
+
+      - name: Build sidecar
+        run: |
+          $schema = (Resolve-Path schema).Path
+          $config = (Resolve-Path config).Path
+          pyinstaller --noconfirm --clean --onedir --name ccp --paths src --collect-submodules uvicorn --collect-submodules websockets --collect-submodules mcp.server --collect-data ccp --add-data "$schema;schema" --add-data "$config;config" --distpath desktop/dist --workpath desktop/build --specpath desktop desktop/launcher.py
+
+      - name: Stage resources
+        run: |
+          New-Item -ItemType Directory -Force desktop/src-tauri/resources | Out-Null
+          Remove-Item desktop/src-tauri/resources/ccp -Recurse -Force -ErrorAction SilentlyContinue
+          Copy-Item desktop/dist/ccp desktop/src-tauri/resources/ccp -Recurse
+          New-Item -ItemType Directory -Force desktop/src-tauri/resources/driver/snowluma | Out-Null
+
+      - name: Build installers
+        working-directory: desktop
+        run: |
+          npm ci
+          npx tauri build --bundles "nsis,msi"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatbot-installers
+          path: |
+            desktop/src-tauri/target/release/bundle/nsis/*.exe
+            desktop/src-tauri/target/release/bundle/msi/*.msi

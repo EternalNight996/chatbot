@@ -1,0 +1,10 @@
+{
+  "event": "message",
+  "data": {
+    "msg_id": "xhs_msg_7001",
+    "user_id": "xhs_user_1001",
+    "nickname": "阿梨",
+    "content": "在吗",
+    "create_time": 1795000000
+  }
+}

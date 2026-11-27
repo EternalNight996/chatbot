@@ -1,0 +1,18 @@
+COPY=D:\Chatbot\staging\tmp\qa-migrate\ccp-copy.db
+SCHEMA_VERSION=2
+xiaofen|name=小粉|shift=00:00-12:00|label=夜班|chars=736|sha16=e22fbfc3f63653cd
+xiaomeng|name=小梦|shift=12:00-24:00|label=日班|chars=736|sha16=e22fbfc3f63653cd
+PERSONAS_TOTAL=6
+MESSAGES_TOTAL=230
+SOURCE_SHA_BEFORE=6804067B3E15D93DAF0C076C9E5551A33711301D6CA4C79FAE5C609DF93383B4
+SOURCE_SHA_AFTER=6804067B3E15D93DAF0C076C9E5551A33711301D6CA4C79FAE5C609DF93383B4
+SOURCE_MTIME_BEFORE=11/23/2026 15:28:17
+SOURCE_MTIME_AFTER=11/23/2026 15:28:17
+SOURCE_UNCHANGED=True
+EXIT=0
+MIGRATE_2 (idempotency re-run):
+xiaofen|shift=00:00-12:00|label=夜班|chars=736|sha16=e22fbfc3f63653cd
+xiaomeng|shift=12:00-24:00|label=日班|chars=736|sha16=e22fbfc3f63653cd
+SOURCE_CURRENT (original, NOT migrated):
+xiaofen|shift=00:00-06:00|label=夜班|chars=736|sha16=e22fbfc3f63653cd
+xiaomeng|shift=18:00-24:00|label=晚班|chars=736|sha16=e22fbfc3f63653cd

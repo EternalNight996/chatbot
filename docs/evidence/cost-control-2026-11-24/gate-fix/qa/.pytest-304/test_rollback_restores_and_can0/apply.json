@@ -1,0 +1,96 @@
+{
+  "ok": true,
+  "mode": "apply",
+  "migration_id": "20261124-212008",
+  "schema_before": "1.2.2",
+  "schema_after": "1.3.0",
+  "db": "D:\\Chatbot\\staging\\docs\\evidence\\cost-control-2026-11-24\\gate-fix\\qa\\.pytest-304\\test_rollback_restores_and_can0\\ccp.db",
+  "bot_id": "bot_080846a0515c",
+  "changed": 9,
+  "planned_changes": 9,
+  "counts_before": {
+    "personas": 4,
+    "person_facts": 1,
+    "person_profiles": 1,
+    "group_facts": 1,
+    "deleted_facts": 1,
+    "interaction_summaries": 1,
+    "role_switch_state": 1,
+    "chat_settings": 1,
+    "memory_extract_runs": 1,
+    "bots": 1
+  },
+  "counts_after": {
+    "personas": 4,
+    "person_facts": 1,
+    "person_profiles": 1,
+    "group_facts": 1,
+    "deleted_facts": 1,
+    "interaction_summaries": 1,
+    "role_switch_state": 1,
+    "chat_settings": 1,
+    "memory_extract_runs": 1,
+    "bots": 1
+  },
+  "hash_before": {
+    "personas": "4294913f0379a4af96a719c0fecb0852aac95d742f33290fc9b664844ab68570",
+    "person_facts": "1236c30ffc1794d21b82e8bc2e076acf3be49b006b4c57fc324f142a3282fcc9",
+    "person_profiles": "cdbd5591d06de037c42c0d9459841c2697a5409029d2ffaf72d4349616034743",
+    "group_facts": "7ba25930f6884bc08739c9d0845869639095e06138b7cb1e4777804b05b557c4",
+    "deleted_facts": "2e6eba2931e3787318d6886333dc44862b6d2066cfa04aa167ba5e3affdcba85",
+    "interaction_summaries": "164edc199c6e61906110040a6adb182a042c5caeab065ca3825c9cdeba439812",
+    "role_switch_state": "26547dc904143f3f636a878f40607a43dedf28a1ea688d3bfa0a8b1e6749979a",
+    "chat_settings": "c67878ce5987271d04fd005348927b35bf0fab08ac2f3a2b0371eefc0da727fc",
+    "memory_extract_runs": "7867da91f66f62c89d3124d5c65c01e2165bf1b8c8395999ad5be6e735d88e90"
+  },
+  "hash_after": {
+    "personas": "4294913f0379a4af96a719c0fecb0852aac95d742f33290fc9b664844ab68570",
+    "person_facts": "1236c30ffc1794d21b82e8bc2e076acf3be49b006b4c57fc324f142a3282fcc9",
+    "person_profiles": "cdbd5591d06de037c42c0d9459841c2697a5409029d2ffaf72d4349616034743",
+    "group_facts": "7ba25930f6884bc08739c9d0845869639095e06138b7cb1e4777804b05b557c4",
+    "deleted_facts": "2e6eba2931e3787318d6886333dc44862b6d2066cfa04aa167ba5e3affdcba85",
+    "interaction_summaries": "164edc199c6e61906110040a6adb182a042c5caeab065ca3825c9cdeba439812",
+    "role_switch_state": "26547dc904143f3f636a878f40607a43dedf28a1ea688d3bfa0a8b1e6749979a",
+    "chat_settings": "c67878ce5987271d04fd005348927b35bf0fab08ac2f3a2b0371eefc0da727fc",
+    "memory_extract_runs": "7867da91f66f62c89d3124d5c65c01e2165bf1b8c8395999ad5be6e735d88e90"
+  },
+  "orphans": 0,
+  "duplicate_self_id": [],
+  "self_id_backfill": {
+    "bot_080846a0515c": "2147314156"
+  },
+  "integrity_check": "ok",
+  "foreign_key_check": [],
+  "backup": "D:\\Chatbot\\staging\\docs\\evidence\\cost-control-2026-11-24\\gate-fix\\qa\\.pytest-304\\test_rollback_restores_and_can0\\backup\\pre-v130-20261124-212008\\ccp.db",
+  "backup_integrity": "ok",
+  "source_sha256": "4b122c7ab8765d0ce2969350d586164931869bec5269c1b912bc2364fcb991e0",
+  "elapsed_ms": 35,
+  "error": "",
+  "failed_at": "",
+  "backup_root": "D:\\Chatbot\\staging\\docs\\evidence\\cost-control-2026-11-24\\gate-fix\\qa\\.pytest-304\\test_rollback_restores_and_can0\\backup",
+  "schema_meta_before": {
+    "schema_version": "2",
+    "memory_schema_version": "1",
+    "roles_schema_version": "2"
+  },
+  "bot_id_columns_before": {
+    "personas": false,
+    "person_facts": false,
+    "person_profiles": false,
+    "group_facts": false,
+    "deleted_facts": false,
+    "interaction_summaries": false,
+    "role_switch_state": false,
+    "chat_settings": false,
+    "memory_extract_runs": false
+  },
+  "wal_checkpoint": [
+    0,
+    0,
+    0
+  ],
+  "views_rebuilt": [
+    "persona_roles"
+  ],
+  "message": "migrated"
+}

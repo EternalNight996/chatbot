@@ -1,0 +1,40 @@
+[PASS] S01: PASS：跑两次，8 表，版本 1，行数不变
+[PASS] S02: PASS：28 个名字，required/annotations 与 JSON 一致
+[PASS] S03: PASS：douyin.search_works 返回 fake 1 条
+[PASS] S04: PASS：douyin.publish → -32003，0 任务
+[PASS] S05: PASS：waiting_approval，0 适配器调用
+[PASS] S06: PASS：返回一次性 token，DB 只存 hash
+[PASS] S07: PASS：succeeded，1 次发布
+[PASS] S08: PASS：work_id 非空，get_work 可读
+[PASS] S09: PASS：artifact sha256 与内容一致
+[PASS] S10: PASS：同 task，1 行，1 次调用
+[PASS] S11: PASS：attempts=3，最终 succeeded，不重发
+[PASS] S12: PASS：queued / wait_reason=quota / 0 调用
+[PASS] S13: PASS：--verify OK；篡改 1 行 FAIL
+[PASS] S14: PASS：12 组字段；hash 未确认时批准 disabled；无 console error
+{
+  "run": "D:\\Chatbot\\staging\\docs\\evidence\\v1.5.0\\SMOKE\\run-20261123-173211",
+  "items": {
+    "S01": "PASS",
+    "S02": "PASS",
+    "S03": "PASS",
+    "S04": "PASS",
+    "S05": "PASS",
+    "S06": "PASS",
+    "S07": "PASS",
+    "S08": "PASS",
+    "S09": "PASS",
+    "S10": "PASS",
+    "S11": "PASS",
+    "S12": "PASS",
+    "S13": "PASS",
+    "S14": "PASS"
+  },
+  "pass": 14,
+  "fail": 0,
+  "blocked": 0,
+  "total": 14,
+  "s11_base": "http://127.0.0.1:8793",
+  "s11_note": "S11 使用独立 8793 实例（CCP_FAKE_429_TIMES=2）；其余项使用 8790。",
+  "conclusion": "14/14 PASS"
+}

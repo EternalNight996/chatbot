@@ -1,0 +1,385 @@
+diff --git a/index.html.before-legal-gate "b/..\\..\\..\\src\\ccp\\web\\index.html"
+index 37f14e1..66de157 100644
+--- a/index.html.before-legal-gate
++++ "b/..\\..\\..\\src\\ccp\\web\\index.html"
+@@ -4,6 +4,7 @@
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="color-scheme" content="dark light">
++<meta name="app-version" content="1.4.0">
+ <title>Chatbot 指挥台 · v1.4.0 UI</title>
+ <style>
+ /* =========================================================================
+@@ -732,6 +733,47 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
+   *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+ }
+ .demo-wrap{display:none!important}
++/* ============================== legal first-run gate ============================== */
++.legal-gate{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:24px;background:radial-gradient(1200px 600px at 50% -10%,rgba(106,167,255,.12),transparent 60%),var(--bg);overflow:auto;overscroll-behavior:contain}
++.legal-card{width:min(900px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;background:var(--bg-elev);border:1px solid var(--line-2);border-radius:var(--r-l);box-shadow:var(--sh-3);overflow:hidden;animation:legalIn var(--dur-3) var(--ease)}
++@keyframes legalIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
++.legal-head{display:flex;align-items:flex-start;gap:14px;padding:20px 24px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.04),transparent)}
++.legal-seal{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:0 0 auto;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent)}
++.legal-seal .ico{width:22px;height:22px}
++.legal-head-main{min-width:0;flex:1}
++.legal-kicker{font:9px var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);margin-bottom:3px}
++.legal-head h2{font-size:18px;line-height:1.3;margin:0;font-weight:650;letter-spacing:.01em}
++.legal-sub{margin-top:4px;font-size:11.5px;color:var(--text-3)}
++.legal-body{padding:16px 24px 8px;overflow:auto;min-height:0;flex:1}
++.legal-full{margin:0;padding:16px 18px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);color:var(--text-2);font:13px/1.9 var(--font-sans);tab-size:4}
++.legal-full:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;box-shadow:none}
++.legal-foot{padding:14px 24px 18px;border-top:1px solid var(--line);background:var(--bg-elev);flex:0 0 auto}
++.legal-check{display:flex;align-items:flex-start;gap:9px;font-size:13px;color:var(--text);cursor:pointer;user-select:none}
++.legal-check input{width:16px;height:16px;margin:3px 0 0;accent-color:var(--accent);flex:0 0 auto;cursor:pointer}
++.legal-field{display:block;margin-top:12px}
++.legal-field>span{display:block;font-size:11px;color:var(--text-3);margin-bottom:5px}
++.legal-input{width:min(320px,100%);height:36px;padding:0 10px}
++.legal-input:disabled{opacity:.55;cursor:not-allowed}
++.legal-error{min-height:18px;margin-top:6px;color:var(--bad);font-size:11.5px;line-height:1.45}
++.legal-actions{display:flex;flex-direction:row-reverse;align-items:center;gap:10px;margin-top:10px}
++.legal-actions .btn{min-width:112px;justify-content:center}
++.legal-hint{margin-top:8px;font-size:10px;line-height:1.5;color:var(--text-3)}
++.legal-blocked{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;padding:24px;background:var(--bg);text-align:center}
++.legal-blocked-card{max-width:420px;padding:30px 26px;background:var(--bg-elev);border:1px solid var(--line-2);border-radius:var(--r-l);box-shadow:var(--sh-2)}
++.legal-blocked-card .legal-seal{margin:0 auto 14px}
++.legal-blocked-card h2{margin:0 0 8px;font-size:18px}
++.legal-blocked-card p{margin:0;color:var(--text-2);font-size:13px;line-height:1.7}
++.legal-modal-text{max-height:52vh;overflow:auto}
++@media (max-width:560px){
++ .legal-gate{padding:0;place-items:stretch}
++ .legal-card{width:100%;max-height:100dvh;height:100%;border-radius:0;border:0}
++ .legal-head{padding:16px 16px 14px}
++ .legal-body{padding:12px 16px 6px}
++ .legal-foot{padding:12px 16px 16px}
++ .legal-full{padding:12px 13px;font:12.5px/1.8 var(--font-sans)}
++ .legal-actions{flex-direction:column-reverse}
++ .legal-actions .btn{width:100%}
++}
+ </style>
+ <link rel="icon" type="image/png" href="/static/favicon.png">
+ </head>
+@@ -795,8 +837,37 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
+ <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12Z"/></symbol>
+ <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.3l1.1-6.2L3 9.7l6.2-.9Z"/></symbol>
+ </svg>
++<div id="legalGate" class="legal-gate" role="dialog" aria-modal="true" aria-labelledby="legalTitle" aria-describedby="legalHint" hidden>
++  <div class="legal-card">
++    <div class="legal-head">
++      <div class="legal-seal" aria-hidden="true"><svg class="ico"><use href="#i-shield"></use></svg></div>
++      <div class="legal-head-main">
++        <div class="legal-kicker">首次使用 · 使用前确认</div>
++        <h2 id="legalTitle">法律声明与使用承诺</h2>
++        <div class="legal-sub">版本 <span class="mono">v2026-11-24-v1</span> · 阅读全文后勾选并签署姓名</div>
++      </div>
++    </div>
++    <div class="legal-body"><pre class="legal-full" id="legalText" tabindex="0" aria-label="法律声明全文"></pre></div>
++    <div class="legal-foot">
++      <label class="legal-check"><input type="checkbox" id="legalAck"> <span>我已阅读并同意上述法律声明与使用承诺</span></label>
++      <label class="legal-field" for="legalName"><span>签署姓名（至少 2 个字符）</span><input class="input legal-input" id="legalName" type="text" maxlength="40" autocomplete="name" spellcheck="false" placeholder="请输入你的姓名" disabled></label>
++      <div class="legal-error" id="legalError" role="status" aria-live="polite"></div>
++      <div class="legal-actions">
++        <button class="btn primary" id="legalAgree" type="button" disabled>同意并进入</button>
++        <button class="btn" id="legalReject" type="button">拒绝并退出</button>
++      </div>
++      <div class="legal-hint" id="legalHint">确认记录仅保存在本机浏览器，不上传服务器。拒绝后客户端将退出；Web 端显示阻断页，不进入业务界面。</div>
++    </div>
++  </div>
++</div>
++<div id="legalBlocked" class="legal-blocked" role="alert" hidden>
++  <div class="legal-blocked-card">
++    <div class="legal-seal" aria-hidden="true"><svg class="ico"><use href="#i-shield"></use></svg></div>
++    <h2>已拒绝，业务功能已阻断</h2>
++    <p>你未同意法律声明与使用承诺，本软件不会进入业务界面。<br>请关闭此页面；重新打开客户端可再次阅读并签署。</p>
++  </div>
++</div>
+ <div id="app"></div>
+-<script src="/static/live.js?v=perf2"></script>
+ <noscript><div style="padding:40px;font-family:sans-serif;color:#e9eff7">此原型需要启用 JavaScript 才能演示多层导航与深链。</div></noscript>
+ <script>
+ (function () {
+@@ -1002,6 +1073,23 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
+   var safeGet = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+   var safeSet = function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* file:// 下可能被禁用 */ } };
+ 
++  /* =====================================================================
++     0.1 首次使用法律声明门禁
++     ===================================================================== */
++  var LEGAL_VERSION = '2026-11-24-v1';
++  var LEGAL_KEY = 'ccp.legal.acceptance.v1';
++  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.4.0';
++  var LEGAL_BODY = [
++    '本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。',
++    '',
++    '使用本软件即表示你承诺：',
++    '1. 不利用本软件侵犯他人隐私、骚扰、诈骗、传播违法信息，或从事其他违法犯罪活动；',
++    '2. 不利用本软件未经授权操作他人账号、绕过平台风控、批量注册/养号、刷量、倒卖账号或侵犯知识产权；',
++    '3. 遵守《中华人民共和国网络安全法》《数据安全法》《个人信息保护法》及所在地法律法规，以及 QQ、微信、抖音等平台的服务协议；',
++    '4. 因使用本软件产生的一切法律责任由使用者自行承担；作者不提供任何合法性担保，不承担连带责任；',
++    '5. 继续使用即表示你已阅读、理解并同意上述条款。'
++  ].join('\n');
++
+   var ALLOWED_DEMO = ['normal', 'loading', 'empty', 'error', 'offline', 'denied', 'unbound'];
+   var state = {
+     demo: 'normal', theme: safeGet('chatbot.v14.theme') || 'dark', accent: safeGet('chatbot.v14.accent') || 'blue',
+@@ -1455,7 +1543,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
+       '</div></section>' +
+       '<section class="card setting-section" id="set-demo"><div class="card-head"><h3>状态演示</h3><span class="sub">原型验收用，不写入生产</span></div><div class="card-body"><div class="setting-row wrap"><div class="sr-main"><b>全局状态</b><span>加载 / 空 / 错误 / 离线 / 无权限 / 未绑定</span></div><div class="filterbar" style="margin:0">' + ALLOWED_DEMO.map(function (d) { var names = { normal: '正常', loading: '加载', empty: '空', error: '错误', offline: '离线', denied: '无权限', unbound: '未绑定' }; return '<button class="chip ' + (state.demo === d ? 'on' : '') + '" data-act="set-demo" data-v="' + d + '">' + names[d] + '</button>'; }).join('') + '</div></div><div class="banner info" style="margin:10px 0 0">' + icon('info', 'sm') + '<span>演示状态通过 hash 参数保存，可直接截图：<span class="mono">#/bot/zhou/chat?demo=offline</span></span></div></div></section>' +
+       '<section class="card setting-section" id="set-keys"><div class="card-head"><h3>快捷键</h3><span class="sub">全部键盘可达 · 焦点态可见</span></div><div class="card-body"><div class="kbd-table"><span>打开命令面板</span><span><kbd>Ctrl</kbd> <kbd>K</kbd></span><span>关闭抽屉 / 弹层</span><span><kbd>Esc</kbd></span><span>返回上一处</span><span><kbd>Alt</kbd> <kbd>←</kbd></span><span>命令面板上下选择</span><span><kbd>↑</kbd> <kbd>↓</kbd></span><span>执行选中命令</span><span><kbd>Enter</kbd></span><span>发送消息</span><span><kbd>Enter</kbd></span><span>换行</span><span><kbd>Shift</kbd> <kbd>Enter</kbd></span></div></div></section>' +
+-      '<section class="card setting-section" id="set-about"><div class="card-head"><h3>关于</h3><span class="sub">设计原型，不连接生产</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.4.0</div><div>原型：<code>docs/design/v1.4.0-ui/index.html</code></div><div>控制面：<code>' + location.host + '</code> · 桌面壳：Tauri</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:8px"><span class="badge ok">window.__uiErrors = []</span> <span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section></div></div></div>';
++      '<section class="card setting-section" id="set-about"><div class="card-head"><h3>关于</h3><span class="sub">设计原型，不连接生产</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.4.0</div><div>原型：<code>docs/design/v1.4.0-ui/index.html</code></div><div>控制面：<code>' + location.host + '</code> · 桌面壳：Tauri</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:10px"><button class="btn sm" data-act="legal-doc">法律声明</button> <span class="faint" style="font-size:10.5px">版本 v2026-11-24-v1 · 只读</span></div><div style="margin-top:8px"><span class="badge ok">window.__uiErrors = []</span> <span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section></div></div></div>';
+   }
+ 
+   /* ------------------------------ L3 班次 ------------------------------ */
+@@ -1597,7 +1685,11 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
+   if (!kind) return '';
+   var M = liveMeta() || {};
+   var body = '', title = '', sub = '', tone = '', foot = '', iconName = 'alert';
+-  if (kind === 'release' || kind === 'rollback') {
++  if (kind === 'legal') {
++    title = '法律声明与使用承诺'; sub = '版本 ' + LEGAL_VERSION + ' · 只读'; iconName = 'shield';
++    body = '<div class="drawer-sec"><pre class="legal-full legal-modal-text" tabindex="0" aria-label="法律声明全文">' + esc(LEGAL_BODY) + '</pre></div>';
++    foot = '<button class="btn primary" data-act="close-modal">关闭</button>';
++  } else if (kind === 'release' || kind === 'rollback') {
+     var tags = RELEASES.map(function (x) { return x.tag; });
+     var tag = (tags[0] || M.tag || '').replace(/^/, '');
+     var word = (kind === 'release' ? 'RELEASE ' : 'ROLLBACK ') + tag;
+@@ -1974,6 +2066,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
+   document.addEventListener('click', function (e) {
+     var t = e.target;
+     if (!t || !t.closest) return;
++    if (window.__legalGateActive) return;
+     var skip = t.closest('.skip');
+     if (skip) { e.preventDefault(); var mm = $('#main'); if (mm) { mm.focus(); mm.scrollIntoView({ block: 'start' }); setTimeout(function () { mm.focus(); }, 0); } return; }
+     if (state.menu && !t.closest('.switcher')) state.menu = null;
+@@ -1997,6 +2090,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
+     if (act === 'drawer') { openDrawer(el.dataset.kind, el.dataset.id); return; }
+     if (act === 'drawer-tab') { state.drawerTab = el.dataset.v; renderApp(); return; }
+     if (act === 'modal') { openModal(el.dataset.kind, el.dataset.id); return; }
++    if (act === 'legal-doc') { openModal('legal'); return; }
+     if (act === 'theme') { state.theme = state.theme === 'dark' ? 'light' : 'dark'; safeSet('chatbot.v14.theme', state.theme); renderApp(); return; }
+     if (act === 'density') { state.density = state.density === 'comfortable' ? 'compact' : 'comfortable'; safeSet('chatbot.v14.density', state.density); renderApp(); return; }
+     if (act === 'ann') { state.ann = !state.ann; renderApp(); return; }
+@@ -2059,6 +2153,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
+   });
+ 
+   document.addEventListener('keydown', function (e) {
++    if (window.__legalGateActive) return;
+     var mod = e.ctrlKey || e.metaKey;
+     if ((e.key === 'Enter' || e.key === ' ') && document.activeElement && document.activeElement.matches('[data-act][tabindex="0"]')) {
+       e.preventDefault(); document.activeElement.click(); return;
+@@ -2093,8 +2188,8 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
+     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+   }
+-  window.addEventListener('popstate', function () { renderApp(); });
+-  window.addEventListener('hashchange', function () { renderApp(); });
++  window.addEventListener('popstate', function () { if (window.__legalGateActive) return; renderApp(); });
++  window.addEventListener('hashchange', function () { if (window.__legalGateActive) return; renderApp(); });
+ 
+ /* Chatbot Console v1.4.0 - live boot layer (inside the app IIFE). */
+   var L = window.__LIVE__ || { ok: false };
+@@ -2237,18 +2332,192 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
+       .catch(function (e) { showToast('操作失败：' + e.message, true); });
+   }
+ 
+-  applyLive();
+-  if (!location.hash || location.hash === '#') {
+-    try { history.replaceState(null, '', '#/overview'); } catch (e) { location.hash = '#/overview'; }
+-  }
+-  renderApp();
+-  setInterval(function () {
+-    var a = document.activeElement;
+-    if (document.hidden) return;
+-    if ($('.modal-wrap') || state.palette) return;
+-    if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) return;
+-    liveRefresh(true);
+-  }, 15000);
++  /* =====================================================================
++     9. 首次使用法律声明门禁 / 启动顺序
++     ===================================================================== */
++  var legalGateEl = null, legalBound = false, legalBooted = false;
++
++  function legalRecord() {
++    var raw = null;
++    try { raw = localStorage.getItem(LEGAL_KEY); } catch (e) { return null; }
++    if (!raw) return null;
++    try {
++      var rec = JSON.parse(raw);
++      if (!rec || typeof rec !== 'object') return null;
++      if (rec.version !== LEGAL_VERSION) return null;
++      if (typeof rec.name !== 'string' || rec.name.trim().length < 2) return null;
++      return rec;
++    } catch (e) { return null; }
++  }
++
++  function legalFocusables() {
++    if (!legalGateEl) return [];
++    return $$('#legalGate button, #legalGate input, #legalGate [tabindex="0"]').filter(function (el) {
++      return !el.disabled && el.getAttribute('aria-hidden') !== 'true' && el.offsetParent !== null;
++    });
++  }
++
++  function legalUpdate() {
++    var ack = $('#legalAck'), nameEl = $('#legalName'), btn = $('#legalAgree'), err = $('#legalError');
++    if (!ack || !nameEl || !btn) return;
++    var name = nameEl.value.trim();
++    btn.disabled = !(ack.checked && name.length >= 2);
++    if (!ack.checked) {
++      nameEl.disabled = true;
++      if (err) err.textContent = '';
++      return;
++    }
++    nameEl.disabled = false;
++    if (err) err.textContent = (nameEl.value && name.length < 2) ? '签署姓名至少需要 2 个字符（不能为空白）。' : '';
++  }
++
++  function legalShow() {
++    legalGateEl = $('#legalGate');
++    if (!legalGateEl) return;
++    var app = $('#app'); if (app) app.innerHTML = '';
++    legalGateEl.hidden = false;
++    window.__legalGateActive = true;
++    document.documentElement.setAttribute('data-legal', 'pending');
++    document.title = '法律声明 · Chatbot 指挥台';
++    setTimeout(function () {
++      var t = $('#legalText');
++      if (t) t.focus();
++    }, 30);
++  }
++
++  function legalDismiss() {
++    window.__legalGateActive = false;
++    if (legalGateEl) legalGateEl.hidden = true;
++    document.documentElement.setAttribute('data-legal', 'accepted');
++  }
++
++  function legalAccept() {
++    if (!window.__legalGateActive) return;
++    var ack = $('#legalAck'), nameEl = $('#legalName'), err = $('#legalError');
++    var name = nameEl ? nameEl.value.trim() : '';
++    if (!ack || !ack.checked) {
++      if (err) err.textContent = '请先勾选「我已阅读并同意」。';
++      if (ack) ack.focus();
++      return;
++    }
++    if (name.length < 2) {
++      if (err) err.textContent = '签署姓名至少需要 2 个字符（不能为空白）。';
++      if (nameEl) nameEl.focus();
++      return;
++    }
++    var rec = { version: LEGAL_VERSION, name: name, acceptedAt: new Date().toISOString(), appVersion: LEGAL_APP_VERSION };
++    try {
++      localStorage.setItem(LEGAL_KEY, JSON.stringify(rec));
++    } catch (e) {
++      if (err) err.textContent = '无法保存确认记录，请检查浏览器存储权限后重试。';
++      return;
++    }
++    if (!legalRecord()) {
++      if (err) err.textContent = '确认记录写入失败，请重试。';
++      return;
++    }
++    legalDismiss();
++    bootApp();
++  }
++
++  function legalReject() {
++    window.__legalGateActive = false;
++    if (legalGateEl) legalGateEl.hidden = true;
++    var blocked = $('#legalBlocked');
++    if (blocked) blocked.hidden = false;
++    var app = $('#app'); if (app) app.innerHTML = '';
++    document.title = '已拒绝 · Chatbot 指挥台';
++    var p = null;
++    try {
++      var internals = window.__TAURI_INTERNALS__;
++      if (internals && typeof internals.invoke === 'function') {
++        p = internals.invoke('quit');
++      } else if (window.__TAURI__) {
++        var core = window.__TAURI__.core;
++        if (core && typeof core.invoke === 'function') p = core.invoke('quit');
++        else if (window.__TAURI__.tauri && typeof window.__TAURI__.tauri.invoke === 'function') p = window.__TAURI__.tauri.invoke('quit');
++      }
++    } catch (e) { /* 非桌面端，走 window.close 兜底 */ }
++    if (p && typeof p.then === 'function') {
++      p.then(function () { }, function () { try { window.close(); } catch (e) { } });
++    } else {
++      try { window.close(); } catch (e) { }
++    }
++  }
++
++  function legalBind() {
++    if (legalBound) return;
++    legalBound = true;
++    legalGateEl = $('#legalGate');
++    if (!legalGateEl) return;
++    var ack = $('#legalAck'), nameEl = $('#legalName'), agree = $('#legalAgree'), reject = $('#legalReject');
++    var textEl = $('#legalText');
++    if (textEl) textEl.textContent = LEGAL_BODY;
++    if (ack) ack.addEventListener('change', function () {
++      legalUpdate();
++      if (ack.checked && nameEl) nameEl.focus();
++    });
++    if (nameEl) nameEl.addEventListener('input', legalUpdate);
++    if (agree) agree.addEventListener('click', legalAccept);
++    if (reject) reject.addEventListener('click', legalReject);
++    legalGateEl.addEventListener('keydown', function (e) {
++      if (!window.__legalGateActive) return;
++      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return; }
++      if (e.key === 'Tab') {
++        var list = legalFocusables();
++        if (!list.length) return;
++        var idx = list.indexOf(document.activeElement), next;
++        if (e.shiftKey) next = idx <= 0 ? list.length - 1 : idx - 1;
++        else next = (idx < 0 || idx >= list.length - 1) ? 0 : idx + 1;
++        e.preventDefault();
++        e.stopPropagation();
++        list[next].focus();
++      }
++    });
++    document.addEventListener('focusin', function (e) {
++      if (!window.__legalGateActive || !legalGateEl) return;
++      if (legalGateEl.contains(e.target)) return;
++      var list = legalFocusables();
++      if (list.length) list[0].focus();
++    }, true);
++    legalUpdate();
++  }
++
++  function loadLive() {
++    if (window.__liveScriptRequested) return;
++    window.__liveScriptRequested = true;
++    var s = document.createElement('script');
++    s.src = '/static/live.js?v=perf2';
++    s.async = true;
++    s.onerror = function () { window.__uiErrors.push('live.js load failed'); };
++    document.body.appendChild(s);
++  }
++
++  function bootApp() {
++    if (legalBooted) return;
++    legalBooted = true;
++    applyLive();
++    if (!location.hash || location.hash === '#') {
++      try { history.replaceState(null, '', '#/overview'); } catch (e) { location.hash = '#/overview'; }
++    }
++    renderApp();
++    loadLive();
++    setInterval(function () {
++      var a = document.activeElement;
++      if (document.hidden) return;
++      if ($('.modal-wrap') || state.palette) return;
++      if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) return;
++      liveRefresh(true);
++    }, 15000);
++  }
++
++  legalBind();
++  if (legalRecord()) {
++    document.documentElement.setAttribute('data-legal', 'accepted');
++    bootApp();
++  } else {
++    legalShow();
++  }
+ 
+ })();
+ </script>

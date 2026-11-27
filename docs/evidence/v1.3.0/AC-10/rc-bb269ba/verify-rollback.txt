@@ -1,0 +1,45 @@
+$ D:\Chatbot\staging\.venv\Scripts\python.exe D:\Chatbot\staging\.pytest_tmp\rc-bb269ba\verify_v130.py rollback --db D:\Chatbot\staging\.pytest_tmp\v130-rollback-check\ccp.db --baseline D:\Chatbot\staging\docs\design\v1.3.0\baseline-v122.json --json D:\Chatbot\staging\docs\evidence\v1.3.0\AC-10\rc-bb269ba\verify-rollback-before-remigrate.json
+# exit=0 elapsed=0.19s
+
+{
+  "ok": true,
+  "command": "rollback",
+  "db": "D:\\Chatbot\\staging\\.pytest_tmp\\v130-rollback-check\\ccp.db",
+  "bot_id_columns": {
+    "personas": false,
+    "person_facts": false,
+    "person_profiles": false,
+    "group_facts": false,
+    "deleted_facts": false,
+    "interaction_summaries": false,
+    "role_switch_state": false,
+    "chat_settings": false,
+    "memory_extract_runs": false
+  },
+  "migrated": false,
+  "schema_meta": {
+    "schema_version": "2",
+    "memory_schema_version": "1",
+    "roles_schema_version": "2"
+  },
+  "counts": {
+    "personas": 4,
+    "person_facts": 4,
+    "person_profiles": 3,
+    "group_facts": 1,
+    "role_switch_state": 1,
+    "chat_settings": 1,
+    "memory_extract_runs": 15,
+    "announce_fires": 0
+  },
+  "integrity_check": "ok",
+  "foreign_key_check": [],
+  "drift": [
+    {
+      "table": "events",
+      "count": 434,
+      "baseline": 427
+    }
+  ],
+  "failures": []
+}

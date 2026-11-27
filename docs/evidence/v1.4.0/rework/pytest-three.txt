@@ -1,0 +1,7 @@
+﻿COMMAND: .venv\Scripts\python.exe -m pytest tests/test_multibot.py tests/test_onebot.py tests/test_console_api.py -p no:cacheprovider -q
+TMP=D:\Chatbot\staging\tmp\v140-rework
+
+.......................                                                  [100%]
+23 passed in 36.02s
+
+EXIT=0

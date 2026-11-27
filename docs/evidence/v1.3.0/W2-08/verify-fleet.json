@@ -1,0 +1,49 @@
+{
+  "ok": true,
+  "command": "fleet",
+  "db": "C:\\Users\\Administrator\\.mengbot\\task-workspaces\\40029621-80d8-4d5e-9001-3d421d303d09\\00413ec8-6d0f-4521-8a2b-e1688cb87bff\\v130-fixture-data\\ccp.db",
+  "http_status": 200,
+  "rows": 2,
+  "checks": [
+    {
+      "name": "http.overview",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "row0.fields",
+      "ok": true,
+      "detail": "missing=[]"
+    },
+    {
+      "name": "row0.anomaly_bool",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "name": "row1.fields",
+      "ok": true,
+      "detail": "missing=[]"
+    },
+    {
+      "name": "row1.anomaly_bool",
+      "ok": true,
+      "detail": "False"
+    },
+    {
+      "name": "body.updated_at",
+      "ok": true,
+      "detail": "1795380336149"
+    },
+    {
+      "name": "body.anomaly_count",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "rows.equal_bots",
+      "ok": true,
+      "detail": "rows=2 bots=2"
+    }
+  ]
+}

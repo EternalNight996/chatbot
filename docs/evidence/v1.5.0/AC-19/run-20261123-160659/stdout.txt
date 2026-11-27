@@ -1,0 +1,7 @@
+app HEAD=ca01d3f9bcb5b8f115976696b87f56d4cdf3b488
+app status 12 行 sha256=73b292baabdf95c73573419a632c94d9afd71dd39fcfe9bee79420b271ea5b72
+8787 PID=38252 start=2026-11-23 14:37:00 path=D:\Chatbot\app\.venv\Scripts\chatbot-ccp.exe
+ccp.db size=823296 mtime=2026-11-23 14:37:01 sha256=1dd7c7abebf08794d2a89889f54ce8f0c20ee0ef6e2d03bd4ee0f35fe938771d
+wal={'path': 'D:\\Chatbot\\data\\ccp.db-wal', 'size': 1330792, 'mtime': '2026-11-23 16:02:18'}
+
+FAIL：AC-19-status git status 12 行不一致；AC-19-db-sha 逻辑库 SHA256=1dd7c7abebf08794… / 基线 763bf82b97d60e49…

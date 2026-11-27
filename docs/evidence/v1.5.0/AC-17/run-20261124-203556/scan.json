@@ -1,0 +1,42 @@
+{
+  "hits": {},
+  "scopes": {
+    "audit_db": 187604,
+    "channel.log": 8990,
+    "channel_audit.jsonl": 612721,
+    "fake_calls": 4455
+  },
+  "items": [
+    {
+      "work_id": "fake_work_1001",
+      "platform": "douyin",
+      "desc": "示例图文：三种降本方案",
+      "title": "三种降本方案",
+      "author": {
+        "uid": "demo_author_1",
+        "sec_uid": "MS4wLjABAAAA_demo",
+        "nickname": "演示作者"
+      },
+      "stats": {
+        "digg": 12,
+        "comment": 3,
+        "share": 1,
+        "play": 345
+      },
+      "media": {
+        "type": "image",
+        "urls": [
+          "https://example.invalid/media/1001.jpg"
+        ]
+      },
+      "publish_at": 1795416956993,
+      "tags": [
+        "降本",
+        "示例"
+      ],
+      "share_url": "https://example.invalid/fake/1001",
+      "source": "official",
+      "collected_at": 1795420556993
+    }
+  ]
+}

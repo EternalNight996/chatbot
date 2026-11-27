@@ -1,0 +1,7 @@
+﻿target=http://127.0.0.1:8788 (空端口)
+error_visible=True
+error_elapsed_s=1.52
+retry_found=True
+client_pid=39824
+started_at=2026-11-23 05:03:10
+capture=PrintWindow(PW_RENDERFULLCONTENT)

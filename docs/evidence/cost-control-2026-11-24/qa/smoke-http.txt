@@ -1,0 +1,58 @@
+{
+  "ok": true,
+  "health": {
+    "ok": true,
+    "service": "cost-control-policy",
+    "version": "1.2.3",
+    "enabled": true
+  },
+  "cases": [
+    {
+      "case": "health",
+      "ok": true,
+      "body": {
+        "ok": true,
+        "service": "cost-control-policy",
+        "version": "1.2.3",
+        "enabled": true
+      }
+    },
+    {
+      "case": "policy",
+      "ok": true
+    },
+    {
+      "case": "context_boundary",
+      "ok": true,
+      "status": 413
+    },
+    {
+      "case": "step_120_121",
+      "ok": true,
+      "status": 429
+    },
+    {
+      "case": "delegation_depth_1",
+      "ok": true,
+      "status": 409
+    },
+    {
+      "case": "v4pro_whitelist",
+      "ok": true,
+      "other_effective_model": "deepseek-flash"
+    },
+    {
+      "case": "budget_gate",
+      "ok": true,
+      "under_100": "autonomous",
+      "100_200": "xiaomeng",
+      "over_200": "owner",
+      "monthly_90pct": "owner"
+    },
+    {
+      "case": "sensitive_actions",
+      "ok": true,
+      "auto_action": false
+    }
+  ]
+}

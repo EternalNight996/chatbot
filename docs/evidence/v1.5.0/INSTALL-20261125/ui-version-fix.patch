@@ -1,0 +1,44 @@
+﻿diff --git a/src/ccp/web/index.html b/src/ccp/web/index.html
+index e45d8c1..ddfcbe0 100644
+--- a/src/ccp/web/index.html
++++ b/src/ccp/web/index.html
+@@ -5,10 +5,10 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="color-scheme" content="dark light">
+ <meta name="app-version" content="1.5.0">
+-<title>Chatbot 指挥台 · v1.4.0 UI</title>
++<title>Chatbot 指挥台 · v1.5.0 UI</title>
+ <style>
+ /* =========================================================================
+-   Chatbot 指挥台 · v1.4.0 UI
++   Chatbot 指挥台 · v1.5.0 UI
+    视觉语言：石墨底 / 冷蓝主色 / 细描边 / 低饱和状态色 / 中文优先
+    层级：L1 全局 → L2 机器人对象 → L3 内容 → L4 上下文抽屉
+    所有资源内联，无 CDN、无外部字体、无外链图片。
+@@ -1253,7 +1253,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
+       '<div class="rail-group"><div class="rail-label">系统</div>' +
+       navItem({ label: '设置', icon: 'gear', href: href('/settings'), raw: '/settings' }, !isBot && domain === 'settings', null, false) +
+       '</div>' +
+-      '<div class="rail-foot"><div class="mcp" title="MCP 已就绪"><i></i><span>MCP 已就绪</span></div><div class="rail-actions"><button class="icon-btn" data-act="theme" title="切换主题" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button><button class="icon-btn" data-act="density" title="切换密度" aria-label="切换密度">' + icon('rows', 'sm') + '</button><span class="rail-ver">v1.4.0</span></div></div>' +
++      '<div class="rail-foot"><div class="mcp" title="MCP 已就绪"><i></i><span>MCP 已就绪</span></div><div class="rail-actions"><button class="icon-btn" data-act="theme" title="切换主题" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button><button class="icon-btn" data-act="density" title="切换密度" aria-label="切换密度">' + icon('rows', 'sm') + '</button><span class="rail-ver">v1.5.0</span></div></div>' +
+       '</aside>';
+   }
+   function crumbHTML(r, bot, conv) {
+@@ -1543,7 +1543,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
+       '</div></section>' +
+       '<section class="card setting-section" id="set-demo"><div class="card-head"><h3>状态演示</h3><span class="sub">原型验收用，不写入生产</span></div><div class="card-body"><div class="setting-row wrap"><div class="sr-main"><b>全局状态</b><span>加载 / 空 / 错误 / 离线 / 无权限 / 未绑定</span></div><div class="filterbar" style="margin:0">' + ALLOWED_DEMO.map(function (d) { var names = { normal: '正常', loading: '加载', empty: '空', error: '错误', offline: '离线', denied: '无权限', unbound: '未绑定' }; return '<button class="chip ' + (state.demo === d ? 'on' : '') + '" data-act="set-demo" data-v="' + d + '">' + names[d] + '</button>'; }).join('') + '</div></div><div class="banner info" style="margin:10px 0 0">' + icon('info', 'sm') + '<span>演示状态通过 hash 参数保存，可直接截图：<span class="mono">#/bot/zhou/chat?demo=offline</span></span></div></div></section>' +
+       '<section class="card setting-section" id="set-keys"><div class="card-head"><h3>快捷键</h3><span class="sub">全部键盘可达 · 焦点态可见</span></div><div class="card-body"><div class="kbd-table"><span>打开命令面板</span><span><kbd>Ctrl</kbd> <kbd>K</kbd></span><span>关闭抽屉 / 弹层</span><span><kbd>Esc</kbd></span><span>返回上一处</span><span><kbd>Alt</kbd> <kbd>←</kbd></span><span>命令面板上下选择</span><span><kbd>↑</kbd> <kbd>↓</kbd></span><span>执行选中命令</span><span><kbd>Enter</kbd></span><span>发送消息</span><span><kbd>Enter</kbd></span><span>换行</span><span><kbd>Shift</kbd> <kbd>Enter</kbd></span></div></div></section>' +
+-      '<section class="card setting-section" id="set-about"><div class="card-head"><h3>关于</h3><span class="sub">设计原型，不连接生产</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.4.0</div><div>原型：<code>docs/design/v1.4.0-ui/index.html</code></div><div>控制面：<code>' + location.host + '</code> · 桌面壳：Tauri</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:10px"><button class="btn sm" data-act="legal-doc">法律声明</button> <span class="faint" style="font-size:10.5px">版本 v2026-11-24-v1 · 只读</span></div><div style="margin-top:8px"><span class="badge ok">window.__uiErrors = []</span> <span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section></div></div></div>';
++      '<section class="card setting-section" id="set-about"><div class="card-head"><h3>关于</h3><span class="sub">设计原型，不连接生产</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.5.0</div><div>原型：<code>docs/design/v1.4.0-ui/index.html</code></div><div>控制面：<code>' + location.host + '</code> · 桌面壳：Tauri</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:10px"><button class="btn sm" data-act="legal-doc">法律声明</button> <span class="faint" style="font-size:10.5px">版本 v2026-11-24-v1 · 只读</span></div><div style="margin-top:8px"><span class="badge ok">window.__uiErrors = []</span> <span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section></div></div></div>';
+   }
+ 
+   /* ------------------------------ L3 班次 ------------------------------ */
+@@ -2191,7 +2191,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
+   window.addEventListener('popstate', function () { if (window.__legalGateActive) return; renderApp(); });
+   window.addEventListener('hashchange', function () { if (window.__legalGateActive) return; renderApp(); });
+ 
+-/* Chatbot Console v1.4.0 - live boot layer (inside the app IIFE). */
++/* Chatbot Console v1.5.0 - live boot layer (inside the app IIFE). */
+   var L = window.__LIVE__ || { ok: false };
+   function liveMeta() { return L.meta || {}; }
+   function liveRole() { return liveMeta().roleName || '值班人'; }

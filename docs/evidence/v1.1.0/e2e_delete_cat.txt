@@ -1,0 +1,7 @@
+DELETE_BEGIN
+{"id": 51, "fact": "养了一只猫叫豆豆", "status": 200, "body": "{\"ok\":true,\"deleted\":1,\"id\":51,\"kind\":\"person\"}"}
+DELETE_END
+REPLY_BEGIN
+ 你叫张三，在杭州做前端。猫叫啥我这边没记录，记不清。
+REPLY_END
+PASS memory delete-cat user=32302

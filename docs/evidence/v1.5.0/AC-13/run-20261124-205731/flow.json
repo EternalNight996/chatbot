@@ -1,0 +1,44 @@
+{
+  "account": "acct_dy_002",
+  "details": [
+    {
+      "i": 1,
+      "task_id": "tsk_kecxyqaawoa7",
+      "state": "succeeded",
+      "wait_reason": null,
+      "next_retry_at": null,
+      "attempts": 1
+    },
+    {
+      "i": 2,
+      "task_id": "tsk_rc5cpmn4obh9",
+      "state": "succeeded",
+      "wait_reason": null,
+      "next_retry_at": null,
+      "attempts": 1
+    },
+    {
+      "i": 3,
+      "task_id": "tsk_8cztktcn6svk",
+      "state": "succeeded",
+      "wait_reason": null,
+      "next_retry_at": null,
+      "attempts": 1
+    },
+    {
+      "i": 4,
+      "task_id": "tsk_9xlv4gsze6x7",
+      "state": "queued",
+      "wait_reason": "quota",
+      "next_retry_at": 1795536300000,
+      "attempts": 0
+    }
+  ],
+  "publish_delta": 3,
+  "bucket": {
+    "bucket_key": "quota:acct_dy_002:publish:2026-11-24",
+    "tokens": 0.0,
+    "updated_at": 1795525051655
+  },
+  "expected_next": 1795536300000
+}

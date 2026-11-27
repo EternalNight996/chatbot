@@ -1,0 +1,20 @@
+{
+  "detail": {
+    "exit": 1,
+    "text": "FAIL at id=462 (hash)",
+    "expect_id": 462,
+    "ok": true
+  },
+  "prev_hash": {
+    "exit": 1,
+    "text": "FAIL at id=462 (prev_hash)",
+    "expect_id": 462,
+    "ok": true
+  },
+  "delete": {
+    "exit": 1,
+    "text": "FAIL at id=463 (prev_hash)",
+    "expect_id": 463,
+    "ok": true
+  }
+}

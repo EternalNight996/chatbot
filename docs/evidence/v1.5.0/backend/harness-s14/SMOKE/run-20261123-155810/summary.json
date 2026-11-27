@@ -1,0 +1,11 @@
+{
+  "run": "D:\\Chatbot\\staging\\docs\\evidence\\v1.5.0\\backend\\harness-s14\\SMOKE\\run-20261123-155810",
+  "items": {
+    "S14": "FAIL"
+  },
+  "pass": 0,
+  "fail": 1,
+  "blocked": 0,
+  "total": 1,
+  "conclusion": "未达 14/14"
+}

@@ -1,0 +1,5 @@
+noauth_status= 401
+init_status= 200
+tools_count= 81
+call_status= 200 is_error= False keys= ['avg_latency_ms_5m', 'bots_online', 'bots_total', 'errors_5m', 'events_1m', 'llm_calls_5m', 'p95_latency_ms_5m', 'server_time']
+call_json= {"content": [{"text": "{\n  \"bots_total\": 1,\n  \"bots_online\": 1,\n  \"events_1m\": 0,\n  \"errors_5m\": 0,\n  \"llm_calls_5m\": 0,\n  \"avg_latency_ms_5m\": null,\n  \"tokens_5m\": 0,\n  \"p95_latency_ms_5m\": null,\n  \"server_time\": 1795360678554\n}", "type": "text"}], "isError": false, "structuredContent": {"bots_total": 1, "bots_online": 1, "events_1m": 0, "errors_5m": 0, "llm_calls_5m":

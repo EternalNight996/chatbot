@@ -1,0 +1,10 @@
+{
+  "event": "im_receive_msg",
+  "client_key": "tt_douyin_client_001",
+  "from_user_id": "dy_user_1001",
+  "to_user_id": "dy_bot_9001",
+  "msg_id": "dy_msg_7001",
+  "content": "这个套餐怎么卖？",
+  "create_time": 1795000000,
+  "conversation_id": "dy_conv_3001"
+}

@@ -1,0 +1,375 @@
+﻿{
+  "generatedAt": "2026-11-24T12:07:35.746Z",
+  "day": "2026-11-24",
+  "policy": {
+    "currency": "CNY",
+    "cnyPerUsd": 7.2,
+    "globalDailyCny": 100,
+    "perBotDailyCny": 30,
+    "monthlyBudgetCny": 3000,
+    "monthlyBossAtPercent": 90,
+    "escalation": {
+      "autoMaxCny": 100,
+      "xiaomengMaxCny": 200
+    },
+    "modelWhitelist": [
+      "abae6a7a-8a53-4f06-890b-f3ab913fb87d"
+    ],
+    "defaultChatModel": "deepseek-account/deepseek-flash",
+    "v4proPattern": {},
+    "maxDelegationDepth": 1,
+    "contextCompactAtTokens": 400000,
+    "maxStepsPerTurn": 120
+  },
+  "month": {
+    "cny": 1024.48,
+    "budgetCny": 3000,
+    "percent": 34.15
+  },
+  "today": {
+    "cny": 141.24,
+    "decision": {
+      "level": "xiaomeng",
+      "allowed": true,
+      "reason": "daily spend ¥141.24 in ¥100–¥200"
+    }
+  },
+  "crossings": {
+    "100": {
+      "at": "2026-11-24T09:20:07.834Z",
+      "dayCN": "2026-11-24",
+      "botId": "e57ac3ae-b6ed-4a5a-870c-962ca99d2c9c",
+      "botName": "MengBot QA",
+      "model": "deepseek-account/deepseek-flash",
+      "cumulativeCny": 102.08
+    }
+  },
+  "botsToday": [
+    {
+      "botId": "500b30a2-2a0f-45da-9f6d-4514c17cd4fa",
+      "botName": "小梦",
+      "cny": 28.12,
+      "turns": 48,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "849c0ce1-879e-41e6-9e70-02d20f67c1f8",
+      "botName": "首席执行官（CEO）",
+      "cny": 18.49,
+      "turns": 42,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "551d3155-48df-4030-b7ad-f7e594509226",
+      "botName": "MengBot 客户端与发版",
+      "cny": 17.89,
+      "turns": 4,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "54984738-11c2-4ae4-add3-61caecbe2749",
+      "botName": "MengBot APIKey 负责人",
+      "cny": 14.14,
+      "turns": 9,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "40029621-80d8-4d5e-9001-3d421d303d09",
+      "botName": "阿拓",
+      "cny": 11.5,
+      "turns": 7,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "fe79bba8-aa09-46e4-a68c-4f20a9cf7025",
+      "botName": "阿构",
+      "cny": 10.87,
+      "turns": 9,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "e57ac3ae-b6ed-4a5a-870c-962ca99d2c9c",
+      "botName": "MengBot QA",
+      "cny": 9.39,
+      "turns": 4,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "ac79bdb6-2dcf-41ea-b808-9e9d19515312",
+      "botName": "阿验",
+      "cny": 8.49,
+      "turns": 7,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "7f77b42f-ba1f-4b0f-8175-483e6715a8e3",
+      "botName": "MengBot 产品经理",
+      "cny": 5.32,
+      "turns": 11,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "03b59414-d1fc-4f22-98a1-c7fca0e6beb4",
+      "botName": "商业战略家",
+      "cny": 3.83,
+      "turns": 5,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "13675c83-9ded-4a5f-a462-5d4a3c21bab1",
+      "botName": "工控交付经理",
+      "cny": 3.69,
+      "turns": 4,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "4bd36075-6a3c-4759-93d9-fe715888e55d",
+      "botName": "首席财务官（CFO）",
+      "cny": 3.2,
+      "turns": 7,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "9837e2ad-d7e2-4d35-ab4d-cf19e34d7030",
+      "botName": "沈舟",
+      "cny": 2.24,
+      "turns": 2,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "737753f0-f157-41be-a389-28f53d1ba67a",
+      "botName": "图标设计师",
+      "cny": 1.69,
+      "turns": 7,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "ad276146-f45c-4122-9a6a-93714de6a689",
+      "botName": "阿策",
+      "cny": 1.03,
+      "turns": 1,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "3b81284c-4c47-47b2-9774-1ed0cbb05e61",
+      "botName": "阿灯",
+      "cny": 0.55,
+      "turns": 1,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "c0dac9cf-43e8-49ce-baf2-02b569be01f7",
+      "botName": "阿柚",
+      "cny": 0.27,
+      "turns": 1,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "ba761b54-975d-4c75-84be-70de9a0a24df",
+      "botName": "财务预测分析师",
+      "cny": 0.15,
+      "turns": 1,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "f0349e1c-0b26-4382-bc2e-3b0f0affe54d",
+      "botName": "小豆",
+      "cny": 0.11,
+      "turns": 3,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "a9c5f3da-8782-423d-9643-0677a0e3daa3",
+      "botName": "产品经理（PM） 2",
+      "cny": 0.08,
+      "turns": 1,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "b627ac36-8032-4c13-b9c5-b9d2c1a3a20f",
+      "botName": "代码审查员",
+      "cny": 0.06,
+      "turns": 1,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "3d66d7b9-883d-451c-9d78-72915f279d58",
+      "botName": "软件架构师",
+      "cny": 0.05,
+      "turns": 1,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "6d04020c-ddbc-421d-ae75-3d4c141413de",
+      "botName": "高级开发者",
+      "cny": 0.05,
+      "turns": 1,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    },
+    {
+      "botId": "c96d9b95-5db1-40fc-a1b1-b49db075a797",
+      "botName": "现实检验者",
+      "cny": 0,
+      "turns": 1,
+      "firstCross30": null,
+      "decision": {
+        "level": "xiaomeng",
+        "allowed": true,
+        "reason": "daily spend ¥141.24 in ¥100–¥200"
+      }
+    }
+  ],
+  "modelAudit": [
+    {
+      "botId": "abae6a7a-8a53-4f06-890b-f3ab913fb87d",
+      "name": "工控后端工程师",
+      "model": "deepseek-account/deepseek-v4-pro",
+      "action": "allow",
+      "effectiveModel": "deepseek-account/deepseek-v4-pro",
+      "event": null
+    },
+    {
+      "botId": "13675c83-9ded-4a5f-a462-5d4a3c21bab1",
+      "name": "工控交付经理",
+      "model": "deepseek-account/deepseek-v4-pro",
+      "action": "fallback",
+      "effectiveModel": "deepseek-account/deepseek-flash",
+      "event": {
+        "type": "model_whitelist_fallback",
+        "botId": "13675c83-9ded-4a5f-a462-5d4a3c21bab1",
+        "from": "deepseek-account/deepseek-v4-pro",
+        "to": "deepseek-account/deepseek-flash",
+        "at": "2026-11-24T12:07:35.746Z"
+      }
+    },
+    {
+      "botId": "03b59414-d1fc-4f22-98a1-c7fca0e6beb4",
+      "name": "商业战略家",
+      "model": "deepseek-account/deepseek-v4-pro",
+      "action": "fallback",
+      "effectiveModel": "deepseek-account/deepseek-flash",
+      "event": {
+        "type": "model_whitelist_fallback",
+        "botId": "03b59414-d1fc-4f22-98a1-c7fca0e6beb4",
+        "from": "deepseek-account/deepseek-v4-pro",
+        "to": "deepseek-account/deepseek-flash",
+        "at": "2026-11-24T12:07:35.746Z"
+      }
+    }
+  ]
+}

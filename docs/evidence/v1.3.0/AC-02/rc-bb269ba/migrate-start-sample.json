@@ -1,0 +1,21 @@
+{
+  "captured_at": "2026-11-23T04:59:14+08:00",
+  "db": "D:\\Chatbot\\staging\\data\\migration-lab-qa2\\ccp.db",
+  "source": "D:\\Chatbot\\data\\ccp.db",
+  "source_sha256": "47d2f9fde9d5ce127361cecf7db719ed8f0102a72efc33ed44675e125d9d306f",
+  "bots": 1,
+  "counts": {
+    "personas": 4,
+    "person_facts": 4,
+    "person_profiles": 3,
+    "group_facts": 1,
+    "role_switch_state": 1,
+    "chat_settings": 1,
+    "memory_extract_runs": 15,
+    "events": 434,
+    "messages": 173,
+    "interaction_summaries": 15,
+    "deleted_facts": 0,
+    "announce_fires": 0
+  }
+}

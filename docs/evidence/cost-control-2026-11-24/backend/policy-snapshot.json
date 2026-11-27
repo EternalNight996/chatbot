@@ -1,0 +1,75 @@
+﻿{
+  "config": {
+    "enabled": true,
+    "context_max_tokens": 400000,
+    "max_steps_per_turn": 120,
+    "max_delegation_depth": 1,
+    "pro_model": "deepseek-v4-pro",
+    "fallback_model": "deepseek-flash",
+    "pro_whitelist": [
+      "abae6a7a-8a53-4f06-890b-f3ab913fb87d"
+    ],
+    "daily_budget_cny": 100.0,
+    "bot_daily_budget_cny": 30.0,
+    "approval_threshold_cny": 100.0,
+    "owner_threshold_cny": 200.0,
+    "monthly_budget_cny": 3000.0,
+    "monthly_owner_ratio": 0.9
+  },
+  "policy": {
+    "enabled": true,
+    "constraints": {
+      "context": {
+        "max_tokens": 400000,
+        "on_exceed": "compress_before_next_model_call",
+        "on_compression_failure": "terminate_turn_and_emit_cost.context.compression_failed",
+        "error_codes": [
+          "CONTEXT_COMPRESSION_REQUIRED",
+          "CONTEXT_COMPRESSION_FAILED"
+        ]
+      },
+      "steps": {
+        "max_per_turn": 120,
+        "on_exceed": "reject_step_with_readable_error",
+        "error_code": "STEP_LIMIT_EXCEEDED"
+      },
+      "delegation": {
+        "max_depth": 1,
+        "auto_reassign": false,
+        "on_exceed": "reject_and_return_reason",
+        "error_code": "DELEGATION_DEPTH_EXCEEDED"
+      },
+      "model": {
+        "pro_model": "deepseek-v4-pro",
+        "fallback_model": "deepseek-flash",
+        "whitelist": [
+          "abae6a7a-8a53-4f06-890b-f3ab913fb87d"
+        ],
+        "on_non_whitelist_pro": "downgrade_and_emit_cost.model.downgraded",
+        "error_code": null
+      },
+      "budget": {
+        "daily_cny": 100.0,
+        "bot_daily_cny": 30.0,
+        "approval_threshold_cny": 100.0,
+        "owner_threshold_cny": 200.0,
+        "monthly_budget_cny": 3000.0,
+        "monthly_owner_ratio": 0.9,
+        "approvers": {
+          "autonomous": "bot",
+          "daily_100_200": "xiaomeng",
+          "daily_over_200": "owner",
+          "monthly_90pct": "owner",
+          "bot_over_30": "xiaomeng"
+        },
+        "approval_error_code": "BUDGET_APPROVAL_REQUIRED"
+      },
+      "sensitive_actions": {
+        "new_key": "owner_signoff",
+        "recharge": "owner_signoff",
+        "auto_action": false,
+        "error_code": "OWNER_SIGNOFF_REQUIRED"
+      }
+    }
+  }
+}

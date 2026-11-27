@@ -1,0 +1,21 @@
+{
+  "groups_before": 3,
+  "duplicate_post": {
+    "status": 409,
+    "code": "group_bot_exists",
+    "existing_id": "984074316:bot_5cad0b987728"
+  },
+  "rebind_post": {
+    "status": 200,
+    "group_id": "725839104",
+    "old_bot_id": "bot_d51e20d25d6c",
+    "new_bot_id": "bot_5cad0b987728",
+    "reason": "值班机器人更换"
+  },
+  "groups_after_rebind": 4,
+  "rebind_note": "old row revoked + new row inserted; not row-count-neutral. Test DB cleanup deleted old row, final groups=3.",
+  "groups_final": 3,
+  "approve_post": 200,
+  "revoke_post": 200,
+  "events_get": 200
+}

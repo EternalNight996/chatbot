@@ -1,0 +1,14 @@
+INFO:     127.0.0.1:61807 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61811 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61812 - "POST /v1/budget/check HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61813 - "POST /v1/budget/check HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61814 - "POST /v1/budget/check HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61815 - "POST /v1/steps/check HTTP/1.1" 429 Too Many Requests
+INFO:     127.0.0.1:61816 - "POST /v1/context/check HTTP/1.1" 413 Content Too Large
+INFO:     127.0.0.1:61817 - "POST /v1/delegation/check HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:61818 - "POST /v1/model/resolve HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61819 - "POST /v1/budget/authorize HTTP/1.1" 402 Payment Required
+INFO:     127.0.0.1:61820 - "GET /v1/budget/requests/apr-509db818581e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61821 - "POST /v1/budget/requests/apr-509db818581e/decision HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61822 - "POST /v1/budget/authorize HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61823 - "POST /v1/budget/authorize HTTP/1.1" 409 Conflict

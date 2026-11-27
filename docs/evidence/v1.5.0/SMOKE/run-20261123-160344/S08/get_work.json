@@ -1,0 +1,30 @@
+{
+  "work": {
+    "work_id": "fake_work_1",
+    "platform": "douyin",
+    "desc": "S5 未审批发布任务（应停在 waiting_approval）",
+    "title": "P0 验收",
+    "author": {
+      "uid": "acct_acct_dy_001",
+      "sec_uid": "",
+      "nickname": "douyin 演示号"
+    },
+    "media": {
+      "type": "image",
+      "urls": [
+        "https://example.invalid/p0/s05-20261123160345-37cf58.png"
+      ]
+    },
+    "publish_at": 1795421025905,
+    "tags": [],
+    "share_url": "https://example.invalid/fake/1",
+    "source": "official",
+    "collected_at": 1795421025905,
+    "stats": {
+      "digg": 0,
+      "comment": 0,
+      "share": 0,
+      "play": 0
+    }
+  }
+}

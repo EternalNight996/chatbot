@@ -1,0 +1,22 @@
+{
+  "kind": "v130-pytest-frozen-bytes",
+  "generated_at": "2026-11-23T05:01:00+08:00",
+  "commit": "bb269baef390a04bb6d364490dbc7c497e940bef",
+  "commit_short": "bb269ba",
+  "archive": "D:\\Chatbot\\staging\\.pytest_tmp\\rc-bb269ba.tar",
+  "archive_sha256": "762fddc3792cdfeeb8f36ab227185087804ec62da00cef326a79dd18b575906a",
+  "source_dir": "D:\\Chatbot\\staging\\.pytest_tmp\\rc-bb269ba-src",
+  "python": "D:\\Chatbot\\staging\\.venv\\Scripts\\python.exe",
+  "ccp_file": "D:\\Chatbot\\staging\\.pytest_tmp\\rc-bb269ba-src\\src\\ccp\\__init__.py",
+  "pythonpath": "D:\\Chatbot\\staging\\.pytest_tmp\\rc-bb269ba-src\\src",
+  "command": "python -m pytest -q",
+  "collected": 238,
+  "passed": 238,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "collect_exit": 0,
+  "pytest_exit": 0,
+  "duration_seconds": 53.69,
+  "environment": "staging venv, PYTHONPATH pinned to archive src; no production access"
+}

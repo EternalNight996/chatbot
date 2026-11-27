@@ -1,0 +1,13 @@
+﻿{
+    "ok":  true,
+    "id":  "20261123-043032",
+    "tag":  "prod-stable-v1.2.2",
+    "dry_run":  false,
+    "rollback":  false,
+    "force_window":  false,
+    "log":  "D:\\Chatbot\\staging\\run\\w1-04\\release-20261123-043031.console.log",
+    "pid":  40080,
+    "executor_mode":  "cmd-start",
+    "state":  "starting",
+    "elapsed_ms":  553
+}

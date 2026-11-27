@@ -1,0 +1,7 @@
+﻿COMMAND: .venv\Scripts\python.exe -m pytest tests/test_multibot.py -p no:cacheprovider -q
+TMP=D:\Chatbot\staging\tmp\v140-evidence
+
+..........                                                               [100%]
+10 passed in 11.75s
+
+EXIT=0

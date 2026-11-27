@@ -1,0 +1,128 @@
+﻿COMMAND: git diff --stat
+
+ desktop/README.md                     |   77 +-
+ desktop/package.json                  |    2 +-
+ desktop/scripts/build.ps1             |   26 +-
+ desktop/src-tauri/Cargo.lock          |    2 +-
+ desktop/src-tauri/Cargo.toml          |    2 +-
+ desktop/src-tauri/icons/icon.ico      |  Bin 25917 -> 44288 bytes
+ desktop/src-tauri/icons/icon.png      |  Bin 13240 -> 201921 bytes
+ desktop/src-tauri/resources/ccp/.keep |    1 -
+ desktop/src-tauri/src/main.rs         |  144 +-
+ desktop/src-tauri/tauri.conf.json     |   13 +-
+ desktop/ui/index.html                 |  111 +-
+ docs/assets/logo.png                  |  Bin 13240 -> 201921 bytes
+ schema/roles_v112.sql                 |   22 +-
+ scripts/smoke_isolated.py             |   84 +-
+ src/ccp/__init__.py                   |    2 +-
+ src/ccp/adapters/official.py          |   32 +-
+ src/ccp/adapters/onebot.py            |   47 +-
+ src/ccp/api/app.py                    |   56 +-
+ src/ccp/api/mcp_server.py             |   72 +-
+ src/ccp/api/routes.py                 |  134 +-
+ src/ccp/db.py                         |    7 +-
+ src/ccp/seed.py                       |    6 +
+ src/ccp/services/bots.py              |   51 +-
+ src/ccp/services/persona_memory.py    |    4 +-
+ src/ccp/services/shift_roles.py       |  166 +--
+ src/ccp/web/index.html                | 2633 ++++++++++++++++++++++++++++-----
+ src/ccp/web/logo.svg                  |   24 +-
+ tests/test_console_api.py             |   38 +-
+ tests/test_core.py                    |   15 +
+ tests/test_onebot.py                  |   61 +
+ tests/test_persona_seed.py            |   29 +-
+ tests/test_shift_roles.py             |  308 ++--
+ 32 files changed, 3192 insertions(+), 977 deletions(-)
+
+COMMAND: git diff --stat -- <rework files>
+
+ schema/roles_v112.sql      |  22 ++--
+ src/ccp/adapters/onebot.py |  47 +++++--
+ src/ccp/api/app.py         |  56 +++++----
+ src/ccp/api/routes.py      | 134 +++++++++++++++-----
+ src/ccp/db.py              |   7 +-
+ src/ccp/seed.py            |   6 +
+ tests/test_console_api.py  |  38 +++++-
+ tests/test_core.py         |  15 +++
+ tests/test_onebot.py       |  61 +++++++++
+ tests/test_shift_roles.py  | 308 +++++++++++++++++++++++++--------------------
+ 10 files changed, 485 insertions(+), 209 deletions(-)
+
+COMMAND: git status --short
+
+ M desktop/README.md
+ M desktop/package.json
+ M desktop/scripts/build.ps1
+ M desktop/src-tauri/Cargo.lock
+ M desktop/src-tauri/Cargo.toml
+ M desktop/src-tauri/icons/icon.ico
+ M desktop/src-tauri/icons/icon.png
+ D desktop/src-tauri/resources/ccp/.keep
+ M desktop/src-tauri/src/main.rs
+ M desktop/src-tauri/tauri.conf.json
+ M desktop/ui/index.html
+ M docs/assets/logo.png
+ M schema/roles_v112.sql
+ M scripts/smoke_isolated.py
+ M src/ccp/__init__.py
+ M src/ccp/adapters/official.py
+ M src/ccp/adapters/onebot.py
+ M src/ccp/api/app.py
+ M src/ccp/api/mcp_server.py
+ M src/ccp/api/routes.py
+ M src/ccp/db.py
+ M src/ccp/seed.py
+ M src/ccp/services/bots.py
+ M src/ccp/services/persona_memory.py
+ M src/ccp/services/shift_roles.py
+ M src/ccp/web/index.html
+ M src/ccp/web/logo.svg
+ M tests/test_console_api.py
+ M tests/test_core.py
+ M tests/test_onebot.py
+ M tests/test_persona_seed.py
+ M tests/test_shift_roles.py
+?? .qa-tmp/
+?? .tmp-pytest/
+?? desktop/build-v1.2.2/
+?? desktop/dist-v1.2.2/
+?? desktop/dist-v1.2.3/
+?? docs/design/v1.3.0/DECISIONS-v130.md
+?? docs/design/v1.3.0/PRD-v1.3.0.md
+?? docs/design/v1.3.0/ac-defects-v130.md
+?? docs/design/v1.3.0/baseline-v122.json
+?? docs/design/v1.3.0/fixture-two-bots.json
+?? docs/design/v1.3.0/plan-4w.md
+?? docs/design/v1.3.0/test-plan-v130.md
+?? docs/design/v1.3.0/ui/
+?? docs/design/v1.4.0-ui/
+?? docs/design/v1.5.0-channel/
+?? docs/evidence/v1.2.2-client/
+?? docs/evidence/v1.2.3-client/
+?? docs/evidence/v1.3.0/AC-01/
+?? docs/evidence/v1.3.0/AC-02/
+?? docs/evidence/v1.3.0/AC-09/
+?? docs/evidence/v1.3.0/AC-10/
+?? docs/evidence/v1.3.0/RC-bb269ba.md
+?? docs/evidence/v1.3.0/W1-07/
+?? docs/evidence/v1.3.0/W1-QA-RETRO-D12-D17.md
+?? docs/evidence/v1.3.0/baseline/
+?? docs/evidence/v1.4.0/
+?? docs/evidence/v1.5.0/
+?? schema/roles_v140.sql
+?? scripts/channel_accept.py
+?? scripts/channel_accept.recovered.py
+?? scripts/qa_pytest_wintmp.py
+?? scripts/qa_rerun_ac010.py
+?? scripts/seed_two_bots.py
+?? src/ccp/adapters/official_registry.py
+?? src/ccp/channel/
+?? src/ccp/web/favicon.png
+?? src/ccp/web/index-legacy.html
+?? src/ccp/web/live.js
+?? src/ccp/web/logo.png
+?? tests/conftest.py
+?? tests/test_channel_accept.py
+?? tests/test_multibot.py
+?? tmp/
+?? wtest-qa/

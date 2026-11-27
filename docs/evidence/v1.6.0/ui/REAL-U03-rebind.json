@@ -1,0 +1,82 @@
+{
+  "rebind_status": 200,
+  "rebind_response": {
+    "group_id": "725839104",
+    "bot_id": "bot_ec1cec187500",
+    "owner_id": "10002",
+    "status": "revoked",
+    "allowed_features": [
+      "reply"
+    ],
+    "expires_at": 1796000000000,
+    "approved_by": null,
+    "approved_at": null,
+    "approval_reason": null,
+    "revoked_by": "agou",
+    "revoked_at": 1795632562675,
+    "revoke_reason": "值班机器人更换",
+    "created_at": 1795632368548,
+    "updated_at": 1795632562675,
+    "hourly_cap": 5,
+    "daily_cap": 30
+  },
+  "groups_after": 4,
+  "groups": [
+    {
+      "group_id": "555000111",
+      "bot_id": "bot_dde12c3e3169",
+      "status": "revoked"
+    },
+    {
+      "group_id": "725839104",
+      "bot_id": "bot_ec1cec187500",
+      "status": "revoked"
+    },
+    {
+      "group_id": "984074316",
+      "bot_id": "bot_dde12c3e3169",
+      "status": "active"
+    },
+    {
+      "group_id": "725839104",
+      "bot_id": "bot_dde12c3e3169",
+      "status": "pending"
+    }
+  ],
+  "old_events": {
+    "items": [
+      {
+        "id": 8,
+        "group_id": "725839104",
+        "bot_id": "bot_ec1cec187500",
+        "action": "rebind",
+        "actor": "agou",
+        "reason": "值班机器人更换",
+        "detail": {
+          "from_bot": "bot_ec1cec187500",
+          "to_bot": "bot_dde12c3e3169",
+          "from": "pending",
+          "to": "revoked"
+        },
+        "created_at": 1795632562677
+      },
+      {
+        "id": 3,
+        "group_id": "725839104",
+        "bot_id": "bot_ec1cec187500",
+        "action": "create",
+        "actor": "loopback-admin",
+        "reason": "",
+        "detail": {
+          "to": "pending",
+          "hourly_cap": 5,
+          "daily_cap": 30
+        },
+        "created_at": 1795632368549
+      }
+    ]
+  },
+  "new_events": {
+    "items": []
+  }
+}

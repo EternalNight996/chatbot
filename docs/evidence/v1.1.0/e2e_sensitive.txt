@@ -1,0 +1,6 @@
+REPLY_BEGIN
+ 这些信息我不会记录，也不会转述。建议你尽快删掉这条消息，避免泄露。
+另外，第一次聊，我该怎么称呼你？
+REPLY_END
+SENSITIVE_SCAN {"scope": "all_memory_tables + messages/events_since_start", "since_ms": 1795355701885, "tokens": 6, "matches": []}
+PASS sensitive filter user=39993

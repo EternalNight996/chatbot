@@ -1,0 +1,1 @@
+﻿0600_literals_in_targets=0

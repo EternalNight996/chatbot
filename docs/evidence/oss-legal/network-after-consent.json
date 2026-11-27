@@ -1,0 +1,231 @@
+{
+  "consentAt": "2026-11-24T15:06:57.106Z",
+  "apiCount": 32,
+  "firstApiAt": "2026-11-24T15:06:57.135Z",
+  "apiRequests": [
+    {
+      "at": "2026-11-24T15:06:57.135Z",
+      "url": "http://127.0.0.1:8788/api/system/info",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.135Z",
+      "url": "http://127.0.0.1:8788/api/ops/summary",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.135Z",
+      "url": "http://127.0.0.1:8788/api/gateway/status",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.135Z",
+      "url": "http://127.0.0.1:8788/api/driver/status",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.136Z",
+      "url": "http://127.0.0.1:8788/api/roles/state",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.136Z",
+      "url": "http://127.0.0.1:8788/api/logs?limit=300",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.136Z",
+      "url": "http://127.0.0.1:8788/api/observe/events?limit=30",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.136Z",
+      "url": "http://127.0.0.1:8788/api/fleet/bots",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.136Z",
+      "url": "http://127.0.0.1:8788/api/personas",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.136Z",
+      "url": "http://127.0.0.1:8788/api/ops/releases",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.136Z",
+      "url": "http://127.0.0.1:8788/api/ops/backups",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.136Z",
+      "url": "http://127.0.0.1:8788/api/ops/deployments",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.136Z",
+      "url": "http://127.0.0.1:8788/api/memory/facts?limit=300",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.136Z",
+      "url": "http://127.0.0.1:8788/api/memory/runs?limit=20",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.136Z",
+      "url": "http://127.0.0.1:8788/api/memory/persons?limit=300",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:57.136Z",
+      "url": "http://127.0.0.1:8788/api/antirevoke?limit=50",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.980Z",
+      "url": "http://127.0.0.1:8788/api/system/info",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.980Z",
+      "url": "http://127.0.0.1:8788/api/ops/summary",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.981Z",
+      "url": "http://127.0.0.1:8788/api/gateway/status",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.981Z",
+      "url": "http://127.0.0.1:8788/api/driver/status",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.981Z",
+      "url": "http://127.0.0.1:8788/api/roles/state",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.981Z",
+      "url": "http://127.0.0.1:8788/api/logs?limit=300",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.981Z",
+      "url": "http://127.0.0.1:8788/api/observe/events?limit=30",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.981Z",
+      "url": "http://127.0.0.1:8788/api/fleet/bots",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.981Z",
+      "url": "http://127.0.0.1:8788/api/personas",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.981Z",
+      "url": "http://127.0.0.1:8788/api/ops/releases",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.982Z",
+      "url": "http://127.0.0.1:8788/api/ops/backups",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.982Z",
+      "url": "http://127.0.0.1:8788/api/ops/deployments",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.982Z",
+      "url": "http://127.0.0.1:8788/api/memory/facts?limit=300",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.982Z",
+      "url": "http://127.0.0.1:8788/api/memory/runs?limit=20",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.986Z",
+      "url": "http://127.0.0.1:8788/api/memory/persons?limit=300",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    },
+    {
+      "at": "2026-11-24T15:06:59.988Z",
+      "url": "http://127.0.0.1:8788/api/antirevoke?limit=50",
+      "method": "GET",
+      "type": "Fetch",
+      "isApi": true
+    }
+  ]
+}

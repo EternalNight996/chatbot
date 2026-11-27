@@ -1,0 +1,75 @@
+{
+  "execution": {
+    "response": {
+      "task_id": "tsk_18mz0z7q7ajs",
+      "state": "succeeded",
+      "approval_required": false,
+      "estimated_start_at": null,
+      "deduplicated": false,
+      "content_sha256": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+      "work_id": "fake_work_36",
+      "share_url": "https://example.invalid/fake/36",
+      "readback": {
+        "work_id": "fake_work_36",
+        "share_url": "https://example.invalid/fake/36",
+        "readback_ok": true
+      }
+    },
+    "final": {
+      "task_id": "tsk_18mz0z7q7ajs",
+      "state": "succeeded",
+      "approval_required": false,
+      "estimated_start_at": null,
+      "deduplicated": false,
+      "content_sha256": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+      "work_id": "fake_work_36",
+      "share_url": "https://example.invalid/fake/36",
+      "readback": {
+        "work_id": "fake_work_36",
+        "share_url": "https://example.invalid/fake/36",
+        "readback_ok": true
+      }
+    },
+    "state": "succeeded",
+    "task_id": "tsk_18mz0z7q7ajs"
+  },
+  "task": {
+    "task_id": "tsk_18mz0z7q7ajs",
+    "parent_task_id": null,
+    "title": "P0 验收",
+    "intent": "publish",
+    "platform": "douyin",
+    "account_id": "acct_dy_001",
+    "channel_mode": "official",
+    "target_ref": "{}",
+    "content_artifact_id": "art_ac55o77zkr1u0zel",
+    "content_sha256": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+    "args_json": "{\"_action\":\"publish\",\"_platform\":\"douyin\",\"_quota\":\"publish\",\"_tool\":\"douyin.publish\",\"account_id\":\"acct_dy_001\",\"dry_run\":false,\"idempotency_key\":\"s05-20261124205011-cadfbf\",\"images\":[{\"url\":\"https://example.invalid/p0/s05-20261124205011-cadfbf.png\"}],\"text\":\"S5 未审批发布任务（应停在 waiting_approval）\",\"title\":\"P0 验收\",\"type\":\"image\"}",
+    "args_hash": "1d40b98942c399048f2a9080a288e5540b10b78d666bcc1c3002f9a4ecd6a7a1",
+    "steps_json": "[{\"adapter\":\"douyin-official\",\"name\":\"preflight_account\"},{\"adapter\":\"douyin-official\",\"name\":\"preflight_content\"},{\"adapter\":\"douyin-official\",\"name\":\"publish_image\"},{\"adapter\":\"douyin-official\",\"name\":\"readback_work\"},{\"adapter\":\"core\",\"name\":\"emit_artifact\"}]",
+    "state": "succeeded",
+    "wait_reason": null,
+    "risk": "high",
+    "priority": "P2",
+    "attempts": 1,
+    "max_attempts": 3,
+    "next_retry_at": null,
+    "scheduled_at": null,
+    "approval_id": "apv_0rf9l0gzk5kv",
+    "idempotency_key": "s05-20261124205011-cadfbf",
+    "dedupe_key": "d6b087c690b7e0665f072c3b43ae3cffaa69e71dd323ce5ac8258875418d77dd",
+    "created_by_type": "mengbot",
+    "created_by_id": "mengbot:publisher:pub_…d46e1bd6",
+    "bot_id": null,
+    "thread_id": null,
+    "room_id": null,
+    "trace_id": "req_2n0t3icoghnnelmf",
+    "error_code": null,
+    "error_message": null,
+    "result_json": "{\"artifact_id\":\"art_vwrrdcjvgmxkd9fa\",\"ok\":true,\"readback_ok\":true,\"share_url\":\"https://example.invalid/fake/36\",\"work_id\":\"fake_work_36\"}",
+    "created_at": 1795524611462,
+    "started_at": 1795524611711,
+    "finished_at": 1795524611731,
+    "updated_at": 1795524611732
+  }
+}

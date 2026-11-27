@@ -1,0 +1,194 @@
+{
+  "ok": true,
+  "command": "bulk",
+  "db": "C:\\Users\\Administrator\\.mengbot\\task-workspaces\\40029621-80d8-4d5e-9001-3d421d303d09\\00413ec8-6d0f-4521-8a2b-e1688cb87bff\\v130-fixture-data\\ccp.db",
+  "preview": {
+    "ok": true,
+    "action": "stop",
+    "selected": 2,
+    "affected_bots": 1,
+    "affected_groups": 1,
+    "skipped": 1,
+    "skipped_unbound": 1,
+    "skipped_offline": 0,
+    "selected_bot_ids": [
+      "bot_e7a0a2f038f2",
+      "bot_0156bf09e547"
+    ],
+    "affected_bot_ids": [
+      "bot_e7a0a2f038f2"
+    ],
+    "affected_group_ids": [
+      984074316
+    ],
+    "requires_confirm": true,
+    "preview_token": "f2d62bc183c8cd22c09fb21e6b4a4739",
+    "confirm_word": "STOP 2",
+    "work_state_unchanged": true,
+    "work_state_before": {
+      "bot_e7a0a2f038f2": "working",
+      "bot_0156bf09e547": "stopped"
+    },
+    "preview": {
+      "ok": true,
+      "action": "stop",
+      "selected": 2,
+      "affected_bots": 1,
+      "affected_groups": 1,
+      "skipped": 1,
+      "skipped_unbound": 1,
+      "skipped_offline": 0,
+      "selected_bot_ids": [
+        "bot_e7a0a2f038f2",
+        "bot_0156bf09e547"
+      ],
+      "affected_bot_ids": [
+        "bot_e7a0a2f038f2"
+      ],
+      "affected_group_ids": [
+        984074316
+      ],
+      "requires_confirm": true,
+      "preview_token": "f2d62bc183c8cd22c09fb21e6b4a4739",
+      "confirm_word": "STOP 2",
+      "work_state_unchanged": true,
+      "work_state_before": {
+        "bot_e7a0a2f038f2": "working",
+        "bot_0156bf09e547": "stopped"
+      }
+    }
+  },
+  "execute": {
+    "ok": true,
+    "action": "stop",
+    "affected_group_ids": [
+      984074316
+    ],
+    "executed": 1,
+    "skipped": 1,
+    "results": [
+      {
+        "bot_id": "bot_e7a0a2f038f2",
+        "state": "executed"
+      }
+    ],
+    "requires_confirm": true,
+    "preview_token": "f2d62bc183c8cd22c09fb21e6b4a4739",
+    "confirm_word": "STOP 2",
+    "execute": {
+      "ok": true,
+      "action": "stop",
+      "affected_group_ids": [
+        984074316
+      ],
+      "executed": 1,
+      "skipped": 1,
+      "results": [
+        {
+          "bot_id": "bot_e7a0a2f038f2",
+          "state": "executed"
+        }
+      ],
+      "requires_confirm": true,
+      "preview_token": "f2d62bc183c8cd22c09fb21e6b4a4739",
+      "confirm_word": "STOP 2"
+    }
+  },
+  "checks": [
+    {
+      "name": "preview.empty_400",
+      "ok": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "preview.http",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "preview.field.requires_confirm",
+      "ok": true,
+      "detail": "bool"
+    },
+    {
+      "name": "preview.field.preview_token",
+      "ok": true,
+      "detail": "str"
+    },
+    {
+      "name": "preview.field.confirm_word",
+      "ok": true,
+      "detail": "str"
+    },
+    {
+      "name": "preview.field.affected_group_ids",
+      "ok": true,
+      "detail": "list"
+    },
+    {
+      "name": "preview.affected_equation",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "preview.groups_equation",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "preview.skipped_equation",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "preview.no_mutation",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "name": "execute.no_token_400",
+      "ok": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "execute.bad_confirm_400",
+      "ok": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "execute.http",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "execute.group_set_equal",
+      "ok": true,
+      "detail": "[984074316] vs [984074316]"
+    },
+    {
+      "name": "execute.counts",
+      "ok": true,
+      "detail": "executed=1 skipped=1"
+    },
+    {
+      "name": "execute.token_once",
+      "ok": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "execute.token_ttl",
+      "ok": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "preview.invalid_action_400",
+      "ok": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "db.work_state",
+      "ok": true,
+      "detail": "{'bot_0156bf09e547': 'stopped', 'bot_e7a0a2f038f2': 'paused'}"
+    }
+  ]
+}

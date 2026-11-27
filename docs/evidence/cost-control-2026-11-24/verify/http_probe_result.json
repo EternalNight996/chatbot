@@ -1,0 +1,62 @@
+{
+  "base": "http://127.0.0.1:18791",
+  "total": 9,
+  "passed": 9,
+  "failed": 0,
+  "results": [
+    {
+      "id": "H-0",
+      "title": "侧车健康检查",
+      "status": "PASS",
+      "detail": "HTTP 200 version=1.2.3"
+    },
+    {
+      "id": "H-1",
+      "title": "黑盒 ¥99 自主",
+      "status": "PASS",
+      "detail": "HTTP 200 allowed=True approver=none reason=单日预计 ¥99.00、单 bot ¥10.00，在自主额度内"
+    },
+    {
+      "id": "H-2",
+      "title": "黑盒 ¥150 小梦审批",
+      "status": "PASS",
+      "detail": "HTTP 200 allowed=False approver=xiaomeng reason=单日预计 ¥150.00 进入 ¥100-¥200 区间，需xiaomeng审批"
+    },
+    {
+      "id": "H-3",
+      "title": "黑盒 ¥250 老板审批",
+      "status": "PASS",
+      "detail": "HTTP 200 allowed=False approver=owner reason=单日预计 ¥250.00 超过 ¥200，需老板审批"
+    },
+    {
+      "id": "H-4",
+      "title": "黑盒第 121 步 429 + 可读原因",
+      "status": "PASS",
+      "detail": "HTTP 429 STEP_LIMIT_EXCEEDED 单回合最多 120 步；第 121 步已拒绝（turn=qa-http）"
+    },
+    {
+      "id": "H-5",
+      "title": "黑盒 400001 tokens 413 要求压缩",
+      "status": "PASS",
+      "detail": "HTTP 413 CONTEXT_COMPRESSION_REQUIRED"
+    },
+    {
+      "id": "H-6",
+      "title": "黑盒 depth=2 409",
+      "status": "PASS",
+      "detail": "HTTP 409 DELEGATION_DEPTH_EXCEEDED bot 互派最多 1 层；depth=2 已拒绝（qa-a -> qa-c）"
+    },
+    {
+      "id": "H-7",
+      "title": "黑盒非白名单 v4-pro 降级 flash",
+      "status": "PASS",
+      "detail": "HTTP 200 effective=deepseek-flash code=MODEL_DOWNGRADED"
+    },
+    {
+      "id": "H-8",
+      "title": "黑盒审批闭环：402→pending→批准→一次性放行",
+      "status": "PASS",
+      "detail": "402 -> request apr-509db818581e pending -> approved -> 200 once -> HTTP 409 BUDGET_APPROVAL_INVALID on reuse"
+    }
+  ]
+}

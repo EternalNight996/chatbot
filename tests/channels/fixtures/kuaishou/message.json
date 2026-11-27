@@ -1,0 +1,11 @@
+{
+  "type": "message",
+  "data": {
+    "msg_id": "ks_msg_7001",
+    "sender_id": "ks_user_1001",
+    "sender_name": "老铁",
+    "content": "怎么联系客服？",
+    "timestamp": 1795000000,
+    "conversation_id": "ks_conv_3001"
+  }
+}

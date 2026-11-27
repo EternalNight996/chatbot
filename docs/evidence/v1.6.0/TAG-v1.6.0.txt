@@ -1,0 +1,20 @@
+﻿git cat-file -t v1.6.0:
+tag
+git rev-list -n1 v1.6.0:
+ca6585b9492a45e74dca0788ea43330168dcbb3d
+git tag -n99 v1.6.0:
+v1.6.0          Chatbot v1.6.0 — 群授权按群绑定(P0 allowed_features 修复)、/api/groups 只读投影 policy/reply_allowed、caps 双写 group_channels+authorized_groups
+git show --no-patch --format=fuller v1.6.0:
+tag v1.6.0
+Tagger:     EternalNight <eternalnightyeah2@yeah.net>
+TaggerDate: Thu Nov 26 21:58:29 2026 +0800
+
+Chatbot v1.6.0 — 群授权按群绑定(P0 allowed_features 修复)、/api/groups 只读投影 policy/reply_allowed、caps 双写 group_channels+authorized_groups
+
+commit ca6585b9492a45e74dca0788ea43330168dcbb3d
+Author:     EternalNight <eternalnightyeah2@yeah.net>
+AuthorDate: Thu Nov 26 21:50:28 2026 +0800
+Commit:     EternalNight <eternalnightyeah2@yeah.net>
+CommitDate: Thu Nov 26 21:50:28 2026 +0800
+
+    chore(release): 1.6.0

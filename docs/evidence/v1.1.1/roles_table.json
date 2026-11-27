@@ -1,0 +1,39 @@
+{
+  "roles": [
+    {
+      "role_id": "xiaoye",
+      "name": "小夜",
+      "nickname": "小夜",
+      "group_card": "小夜",
+      "notify": 1,
+      "shift_start": "02:00",
+      "shift_end": "09:00",
+      "shift_label": "夜班"
+    },
+    {
+      "role_id": "xiaomeng",
+      "name": "小梦",
+      "nickname": "小梦",
+      "group_card": "小梦",
+      "notify": 1,
+      "shift_start": "09:00",
+      "shift_end": "18:00",
+      "shift_label": "白班"
+    },
+    {
+      "role_id": "alan",
+      "name": "阿岚",
+      "nickname": "阿岚",
+      "group_card": "阿岚",
+      "notify": 1,
+      "shift_start": "18:00",
+      "shift_end": "02:00",
+      "shift_label": "晚班"
+    }
+  ],
+  "state": {
+    "id": 1,
+    "last_role_id": "alan",
+    "last_switch_ts": 1795356407518
+  }
+}

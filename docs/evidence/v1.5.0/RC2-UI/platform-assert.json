@@ -1,0 +1,37 @@
+﻿{
+    "url":  "http://127.0.0.1:8788/?v=assert",
+    "count":  10,
+    "enabled":  [
+                    "personal",
+                    "official",
+                    "telegram",
+                    "discord"
+                ],
+    "disabled":  [
+                     "wecom",
+                     "feishu",
+                     "wechat",
+                     "douyin",
+                     "xhs",
+                     "kuaishou"
+                 ],
+    "labels":  [
+                   "QQ 个人号",
+                   "QQ 官方",
+                   "企业微信",
+                   "飞书",
+                   "微信",
+                   "抖音",
+                   "小红书",
+                   "快手",
+                   "Telegram",
+                   "Discord"
+               ],
+    "previewHost":  true,
+    "previewText":  "账号预览 / 群里会这样出现 / 试说一句",
+    "meta":  "1.5.0",
+    "titleTag":  "Chatbot 指挥台 · v1.5.0 UI",
+    "documentTitleAfterRender":  "总览 · Chatbot 指挥台",
+    "clickableTelegram":  true,
+    "telegramSwitch":  "点击 Telegram 后表单切换为 Bot Token 字段"
+}

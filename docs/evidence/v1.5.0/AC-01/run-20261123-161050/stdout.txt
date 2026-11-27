@@ -1,0 +1,20 @@
+[AC-01] 第 1 次: $ D:\Chatbot\staging\.venv\Scripts\python.exe -m ccp.channel.migrate --db D:\Chatbot\staging\data\channel.db
+$ D:\Chatbot\staging\.venv\Scripts\python.exe -m ccp.channel.migrate --db D:\Chatbot\staging\data\channel.db
+[exit code: 0]
+--- stdout ---
+db=D:\Chatbot\staging\data\channel.db
+backup=D:\Chatbot\staging\data\backups\channel-20261123-161050-543.db
+tables=8/8 channel_schema_version=1
+counts=channel_accounts:6,channel_tasks:10,channel_task_steps:15,channel_approvals:6,channel_artifacts:13,channel_audit:291,channel_rate_buckets:1,channel_devices:2
+migrate=OK
+[AC-01] 第 2 次: $ D:\Chatbot\staging\.venv\Scripts\python.exe -m ccp.channel.migrate --db D:\Chatbot\staging\data\channel.db
+$ D:\Chatbot\staging\.venv\Scripts\python.exe -m ccp.channel.migrate --db D:\Chatbot\staging\data\channel.db
+[exit code: 0]
+--- stdout ---
+db=D:\Chatbot\staging\data\channel.db
+backup=D:\Chatbot\staging\data\backups\channel-20261123-161050-623.db
+tables=8/8 channel_schema_version=1
+counts=channel_accounts:6,channel_tasks:10,channel_task_steps:15,channel_approvals:6,channel_artifacts:13,channel_audit:291,channel_rate_buckets:1,channel_devices:2
+migrate=OK
+
+PASS：8 表 / version=1 / 两次行数一致 / ccp.db mtime 不变

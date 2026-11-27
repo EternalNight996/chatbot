@@ -1,0 +1,32 @@
+﻿=== 2026-11-27T02:43:11.1880141+08:00 ===
+--- python httpx https://api.ipify.org ---
+ERROR ConnectError [WinError 10054] Զ������ǿ�ȹر���һ�����е����ӡ�
+--- ipconfig IPv4 ---
+IPv4 Address. . . . . . . . . . . : 192.168.128.1
+IPv4 Address. . . . . . . . . . . : 192.168.0.245
+IPv4 Address. . . . . . . . . . . : 192.168.48.1
+IPv4 Address. . . . . . . . . . . : 172.29.0.1
+--- listeners 80/443 ---
+
+--- nginx/caddy processes ---
+
+--- nginx/caddy services ---
+
+--- public IP alternatives ---
+https://api64.ipify.org 200 2409:8d5a:33e:126e:b148:7f27:4eda:39f5
+https://ifconfig.me/ip 200 2409:8d5a:33e:126e:b148:7f27:4eda:39f5
+https://icanhazip.com 200 2409:8d5a:33e:126e:b148:7f27:4eda:39f5
+https://ipinfo.io/ip 200 223.104.84.31
+https://www.cloudflare.com/cdn-cgi/trace 200 fl=466f213
+--- config keys mentioning domain/public/url/host (keys only) ---
+-- D:\Chatbot\config\ccp.env --
+CCP_HOST
+CCP_ONEBOT_URL
+CCP_GATEWAY_READY_URL
+CCP_GATEWAY_ADMIN_URL
+-- D:\Chatbot\staging\config\channel.env --
+--- caddy/nginx dirs ---
+
+--- conclusion ---
+public IPv4 223.104.84.31 != LAN 192.168.0.245 -> carrier NAT; global IPv6 present but no 80/443 listener, no nginx/caddy, no domain/public URL config, no cert -> no usable public HTTPS callback.
+8787 binds 127.0.0.1 by CCP_HOST (production control plane), not exposed.

@@ -1,0 +1,50 @@
+[
+  {
+    "name": "S2-count",
+    "status": "PASS",
+    "detail": "tools/list=28，契约=28",
+    "data": {}
+  },
+  {
+    "name": "S2-groups",
+    "status": "PASS",
+    "detail": "分组={'douyin': 7, 'xhs': 7, 'wechat': 4, 'channel': 2, 'dispatch': 8}",
+    "data": {}
+  },
+  {
+    "name": "S2-names",
+    "status": "PASS",
+    "detail": "缺 []；多 []",
+    "data": {}
+  },
+  {
+    "name": "S2-required",
+    "status": "PASS",
+    "detail": "不一致: []",
+    "data": {}
+  },
+  {
+    "name": "S2-properties",
+    "status": "PASS",
+    "detail": "不一致: []",
+    "data": {}
+  },
+  {
+    "name": "S2-annotations",
+    "status": "PASS",
+    "detail": "不一致: []",
+    "data": {}
+  },
+  {
+    "name": "S2-risk",
+    "status": "PASS",
+    "detail": "缺失/不一致: []",
+    "data": {}
+  },
+  {
+    "name": "S2-readonly",
+    "status": "PASS",
+    "detail": "读工具 readOnlyHint 缺失: []",
+    "data": {}
+  }
+]

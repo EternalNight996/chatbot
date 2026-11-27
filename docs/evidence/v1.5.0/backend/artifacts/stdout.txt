@@ -1,0 +1,19 @@
+﻿{
+  "task_id": "tsk_32usezwcnqv2",
+  "state": "succeeded",
+  "artifact_count": 2,
+  "details": [
+    {
+      "type": "text",
+      "expected": "b064a35d04be1060e05136ccdd8fcede1d8de623a7034813f230b26dc61ca415",
+      "actual": "b064a35d04be1060e05136ccdd8fcede1d8de623a7034813f230b26dc61ca415",
+      "ok": true
+    },
+    {
+      "type": "readback",
+      "expected": "35bb88715fb25d06beb5cf40c1ee392b1d47883d033fed4f9bbbc907b3e4cc63",
+      "actual": "35bb88715fb25d06beb5cf40c1ee392b1d47883d033fed4f9bbbc907b3e4cc63",
+      "ok": true
+    }
+  ]
+}

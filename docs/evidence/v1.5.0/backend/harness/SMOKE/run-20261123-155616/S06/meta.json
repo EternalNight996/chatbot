@@ -1,0 +1,34 @@
+{
+  "schema": "channel-accept/1",
+  "item": "S06",
+  "title": "审批 token",
+  "status": "PASS",
+  "summary": "PASS：返回一次性 token，DB 只存 hash",
+  "finished_at": "2026-11-23T15:56:17+08:00",
+  "operator": "Administrator",
+  "host": "WIN-20260731YJX",
+  "base": "http://127.0.0.1:18790",
+  "db": "D:\\Chatbot\\staging\\data\\channel-int.db",
+  "ccp_db": "data\\ccp.db",
+  "python": "D:\\Chatbot\\staging\\.venv\\Scripts\\python.exe",
+  "staging_head": "bb269baef390a04bb6d364490dbc7c497e940bef",
+  "staging_branch": "feat/v150-channel-p0",
+  "harness_version": "1.0.0",
+  "tokens": {
+    "collector": {
+      "present": true,
+      "prefix": "col_",
+      "sha256_8": "7a9a7fdf"
+    },
+    "publisher": {
+      "present": true,
+      "prefix": "pub_",
+      "sha256_8": "d46e1bd6"
+    },
+    "approver": {
+      "present": true,
+      "prefix": "app_",
+      "sha256_8": "faeba2e7"
+    }
+  }
+}

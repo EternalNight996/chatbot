@@ -1,0 +1,64 @@
+{
+  "args": {
+    "account_id": "acct_dy_001",
+    "type": "image",
+    "title": "P0 验收",
+    "text": "AC-04 未审批的 high 风险发布任务（不应执行）",
+    "images": [
+      {
+        "url": "https://example.invalid/p0/ac04-20261123161058-c0b258.png"
+      }
+    ],
+    "idempotency_key": "ac04-20261123161058-c0b258",
+    "dry_run": false
+  },
+  "response": {
+    "task_id": "tsk_z22x5fo99s2o",
+    "state": "waiting_approval",
+    "approval_required": true,
+    "estimated_start_at": null,
+    "deduplicated": false,
+    "content_sha256": "1760d294c8fd0178bf6c73cfea7d174f313719a9b9947cc3565b7aa73ee39478",
+    "wait_reason": "content_approval"
+  },
+  "task": {
+    "task_id": "tsk_z22x5fo99s2o",
+    "parent_task_id": null,
+    "title": "P0 验收",
+    "intent": "publish",
+    "platform": "douyin",
+    "account_id": "acct_dy_001",
+    "channel_mode": "official",
+    "target_ref": "{}",
+    "content_artifact_id": "art_vlsxajdhavi4y1s5",
+    "content_sha256": "1760d294c8fd0178bf6c73cfea7d174f313719a9b9947cc3565b7aa73ee39478",
+    "args_json": "{\"_action\":\"publish\",\"_platform\":\"douyin\",\"_quota\":\"publish\",\"_tool\":\"douyin.publish\",\"account_id\":\"acct_dy_001\",\"dry_run\":false,\"idempotency_key\":\"ac04-20261123161058-c0b258\",\"images\":[{\"url\":\"https://example.invalid/p0/ac04-20261123161058-c0b258.png\"}],\"text\":\"AC-04 未审批的 high 风险发布任务（不应执行）\",\"title\":\"P0 验收\",\"type\":\"image\"}",
+    "args_hash": "f52551f8e63af3042fbdb3da26f8032563c8963efc055d493c7fc3e22dcd28b9",
+    "steps_json": "[{\"adapter\":\"douyin-official\",\"name\":\"preflight_account\"},{\"adapter\":\"douyin-official\",\"name\":\"preflight_content\"},{\"adapter\":\"douyin-official\",\"name\":\"publish_image\"},{\"adapter\":\"douyin-official\",\"name\":\"readback_work\"},{\"adapter\":\"core\",\"name\":\"emit_artifact\"}]",
+    "state": "waiting_approval",
+    "wait_reason": "content_approval",
+    "risk": "high",
+    "priority": "P2",
+    "attempts": 0,
+    "max_attempts": 3,
+    "next_retry_at": null,
+    "scheduled_at": null,
+    "approval_id": null,
+    "idempotency_key": "ac04-20261123161058-c0b258",
+    "dedupe_key": "c950e6391732946ccc9155fb14405c7bfd245c9db66cd287d529d2ca0884e6ae",
+    "created_by_type": "mengbot",
+    "created_by_id": "mengbot:publisher:pub_…d46e1bd6",
+    "bot_id": null,
+    "thread_id": null,
+    "room_id": null,
+    "trace_id": "req_lp0v3uet85njunsz",
+    "error_code": null,
+    "error_message": null,
+    "result_json": "{\"preview\":{\"images\":[{\"url\":\"https://example.invalid/p0/ac04-20261123161058-c0b258.png\"}],\"text\":\"AC-04 未审批的 high 风险发布任务（不应执行）\",\"title\":\"P0 验收\",\"topics\":[]}}",
+    "created_at": 1795421458407,
+    "started_at": null,
+    "finished_at": null,
+    "updated_at": 1795421458411
+  },
+  "delta": 0
+}

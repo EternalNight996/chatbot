@@ -1,0 +1,14 @@
+[
+  {
+    "name": "S9-artifacts",
+    "status": "FAIL",
+    "detail": "artifacts=0",
+    "data": {}
+  },
+  {
+    "name": "S9-content",
+    "status": "BLOCKED",
+    "detail": "任务详情无 artifacts",
+    "data": {}
+  }
+]

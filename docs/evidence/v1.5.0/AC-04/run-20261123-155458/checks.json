@@ -1,0 +1,28 @@
+[
+  {
+    "name": "AC-04-waiting",
+    "status": "PASS",
+    "detail": "期望 waiting_approval，实际 waiting_approval",
+    "data": {
+      "task_id": "tsk_13vsozywgkcq"
+    }
+  },
+  {
+    "name": "AC-04-task-row",
+    "status": "PASS",
+    "detail": "task_id=tsk_13vsozywgkcq",
+    "data": {}
+  },
+  {
+    "name": "AC-04-steps",
+    "status": "PASS",
+    "detail": "channel_task_steps=0（期望 0）",
+    "data": {}
+  },
+  {
+    "name": "AC-04-calls",
+    "status": "PASS",
+    "detail": "适配器 publish 增量=0（期望 0）",
+    "data": {}
+  }
+]

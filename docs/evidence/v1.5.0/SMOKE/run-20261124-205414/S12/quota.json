@@ -1,0 +1,79 @@
+{
+  "seed": {
+    "db": "D:\\Chatbot\\staging\\data\\channel.db",
+    "before": [
+      {
+        "bucket_key": "quota:acct_dy_001:publish:2026-11-24",
+        "tokens": 0.0,
+        "updated_at": 1795524611710
+      },
+      {
+        "bucket_key": "quota:acct_dy_002:publish:2026-11-24",
+        "tokens": 1.0,
+        "updated_at": 1795524916373
+      }
+    ],
+    "updated": 2,
+    "after": [
+      {
+        "bucket_key": "quota:acct_dy_001:publish:2026-11-24",
+        "tokens": 0.0,
+        "updated_at": 1795524611710
+      },
+      {
+        "bucket_key": "quota:acct_dy_002:publish:2026-11-24",
+        "tokens": 0.0,
+        "updated_at": 1795524916373
+      }
+    ]
+  },
+  "response": {
+    "task_id": "tsk_y98uu84nc5q1",
+    "state": "waiting_approval",
+    "approval_required": true,
+    "estimated_start_at": null,
+    "deduplicated": false,
+    "content_sha256": "dc8ab345d727553fc969bc4c8ba2a3901af65a9ff166b49c3447f7426ee10ab9",
+    "wait_reason": "content_approval"
+  },
+  "task": {
+    "task_id": "tsk_y98uu84nc5q1",
+    "parent_task_id": null,
+    "title": "P0 验收",
+    "intent": "publish",
+    "platform": "douyin",
+    "account_id": "acct_dy_001",
+    "channel_mode": "official",
+    "target_ref": "{}",
+    "content_artifact_id": "art_vhzmt152t31b5567",
+    "content_sha256": "dc8ab345d727553fc969bc4c8ba2a3901af65a9ff166b49c3447f7426ee10ab9",
+    "args_json": "{\"_action\":\"publish\",\"_platform\":\"douyin\",\"_quota\":\"publish\",\"_tool\":\"douyin.publish\",\"account_id\":\"acct_dy_001\",\"dry_run\":false,\"idempotency_key\":\"s12-20261124205516-ebf60a\",\"images\":[{\"url\":\"https://example.invalid/p0/s12-20261124205516-ebf60a.png\"}],\"text\":\"S12 配额：当日第 4 条应排队且不调用适配器\",\"title\":\"P0 验收\",\"type\":\"image\"}",
+    "args_hash": "b31bf8d5f808eedd18c925ba490d9f8ff39a04fd79aebb83e75f2bdbebfe22e7",
+    "steps_json": "[{\"adapter\":\"douyin-official\",\"name\":\"preflight_account\"},{\"adapter\":\"douyin-official\",\"name\":\"preflight_content\"},{\"adapter\":\"douyin-official\",\"name\":\"publish_image\"},{\"adapter\":\"douyin-official\",\"name\":\"readback_work\"},{\"adapter\":\"core\",\"name\":\"emit_artifact\"}]",
+    "state": "queued",
+    "wait_reason": "quota",
+    "risk": "high",
+    "priority": "P2",
+    "attempts": 0,
+    "max_attempts": 3,
+    "next_retry_at": 1795536300000,
+    "scheduled_at": null,
+    "approval_id": "apv_eskalgclz8lm",
+    "idempotency_key": "s12-20261124205516-ebf60a",
+    "dedupe_key": "82155a1b1b97e6db6e2b86d9ee892e73841154bcc6e98e45ae45047b695569f1",
+    "created_by_type": "mengbot",
+    "created_by_id": "mengbot:publisher:pub_…d46e1bd6",
+    "bot_id": null,
+    "thread_id": null,
+    "room_id": null,
+    "trace_id": "req_lz160u3k06xgqr4m",
+    "error_code": null,
+    "error_message": null,
+    "result_json": "{\"preview\":{\"images\":[{\"url\":\"https://example.invalid/p0/s12-20261124205516-ebf60a.png\"}],\"text\":\"S12 配额：当日第 4 条应排队且不调用适配器\",\"title\":\"P0 验收\",\"topics\":[]}}",
+    "created_at": 1795524916525,
+    "started_at": null,
+    "finished_at": null,
+    "updated_at": 1795524916568
+  },
+  "delta": 0
+}

@@ -1,0 +1,1 @@
+.\.venv\Scripts\python.exe tmp\check_quota.py

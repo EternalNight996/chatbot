@@ -1,0 +1,23 @@
+﻿[
+    {
+        "pid":  26076,
+        "ppid":  36656,
+        "name":  "python.exe",
+        "command_line":  "\"D:\\Chatbot\\staging\\.venv\\Scripts\\python.exe\" -m ccp --host 127.0.0.1 --port 8788 --db D:\\Chatbot\\staging\\run\\w1-04\\data\\ccp.db --no-mock ",
+        "creation_date":  "2026-11-23T04:25:50"
+    },
+    {
+        "pid":  30580,
+        "ppid":  26076,
+        "name":  "conhost.exe",
+        "command_line":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+        "creation_date":  "2026-11-23T04:25:50"
+    },
+    {
+        "pid":  29116,
+        "ppid":  26076,
+        "name":  "python.exe",
+        "command_line":  "\"D:\\Chatbot\\staging\\.venv\\Scripts\\python.exe\" -m ccp --host 127.0.0.1 --port 8788 --db D:\\Chatbot\\staging\\run\\w1-04\\data\\ccp.db --no-mock ",
+        "creation_date":  "2026-11-23T04:25:50"
+    }
+]

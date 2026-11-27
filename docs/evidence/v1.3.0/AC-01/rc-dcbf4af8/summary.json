@@ -1,0 +1,204 @@
+{
+  "generated_at": "2026-11-23T04:49:21+08:00",
+  "staging_head": "dcbf4af89a39cd7a438a6976a0b083339f757ac7",
+  "frozen_commit": "dcbf4af89a39cd7a438a6976a0b083339f757ac7",
+  "script_sha256": {
+    "migrate_v130_multibot.py": "455908952b410f141ac30b484f48a41bb087708433c0a8b36efa6366d6991ee7",
+    "rollback_v130_multibot.py": "17706e2d0076d357f3aed56ec3b72ccfe6b4da80f981b2220b70f47eed9855a9",
+    "verify_v130.py": "b026957d480bb4e5a6e1b833bccc4f88d149398a1651b64d179146714fae0840",
+    "v130_migration_lib.py": "d8c0352a8ff61d4c28925b81d31c8a5aa3a2c4896f41c926c53edc900d062651"
+  },
+  "lab_db": "D:\\Chatbot\\staging\\data\\migration-lab-qa2\\ccp.db",
+  "prod_db": "D:\\Chatbot\\data\\ccp.db",
+  "start_sample": "D:\\Chatbot\\staging\\docs\\evidence\\v1.3.0\\AC-02\\rc-dcbf4af8\\migrate-start-sample.json",
+  "checks": [
+    {
+      "name": "AC01.dryrun.exit",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "name": "AC01.dryrun.ok",
+      "ok": true,
+      "detail": "ok=True"
+    },
+    {
+      "name": "AC01.dryrun.changed",
+      "ok": true,
+      "detail": "changed=0"
+    },
+    {
+      "name": "AC01.apply1.exit",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "name": "AC01.apply1.changed9",
+      "ok": true,
+      "detail": "changed=9"
+    },
+    {
+      "name": "AC01.apply1.backup_integrity",
+      "ok": true,
+      "detail": "backup_integrity=ok"
+    },
+    {
+      "name": "AC01.apply2.exit",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "name": "AC01.apply2.idempotent",
+      "ok": true,
+      "detail": "changed=0 message=already_migrated"
+    },
+    {
+      "name": "AC01.schema.exit",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "name": "AC01.schema.ok",
+      "ok": true,
+      "detail": "schema_ok=True"
+    },
+    {
+      "name": "AC01.schema.orphans",
+      "ok": true,
+      "detail": "orphans=0"
+    },
+    {
+      "name": "AC01.schema.checks",
+      "ok": true,
+      "detail": "failed=[]"
+    },
+    {
+      "name": "AC01.schema.integrity",
+      "ok": true,
+      "detail": "integrity=ok fk=[] dup=[]"
+    },
+    {
+      "name": "AC02.backfill.exit",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "name": "AC02.backfill.ok",
+      "ok": true,
+      "detail": "ok=True failures=[]"
+    },
+    {
+      "name": "AC02.table.personas",
+      "ok": true,
+      "detail": "count=4 expected=4 count_ok=True hash_ok=True"
+    },
+    {
+      "name": "AC02.table.person_facts",
+      "ok": true,
+      "detail": "count=4 expected=4 count_ok=True hash_ok=True"
+    },
+    {
+      "name": "AC02.table.person_profiles",
+      "ok": true,
+      "detail": "count=3 expected=3 count_ok=True hash_ok=True"
+    },
+    {
+      "name": "AC02.table.group_facts",
+      "ok": true,
+      "detail": "count=1 expected=1 count_ok=True hash_ok=True"
+    },
+    {
+      "name": "AC02.table.role_switch_state",
+      "ok": true,
+      "detail": "count=1 expected=1 count_ok=True hash_ok=True"
+    },
+    {
+      "name": "AC02.table.chat_settings",
+      "ok": true,
+      "detail": "count=1 expected=1 count_ok=True hash_ok=True"
+    },
+    {
+      "name": "AC02.table.memory_extract_runs",
+      "ok": true,
+      "detail": "count=15 expected=15 count_ok=True hash_ok=True"
+    },
+    {
+      "name": "AC02.interaction_summaries",
+      "ok": true,
+      "detail": "after=15 start=15"
+    },
+    {
+      "name": "AC02.drift.only_append_no_loss",
+      "ok": true,
+      "detail": "drift=[{'table': 'events', 'count': 431, 'baseline': 427}]"
+    },
+    {
+      "name": "AC02.foreign_bot_rows",
+      "ok": true,
+      "detail": "rows={}"
+    },
+    {
+      "name": "AC10.pre_backup",
+      "ok": true,
+      "detail": "backups=['D:\\\\Chatbot\\\\staging\\\\data\\\\migration-lab-qa2\\\\backup\\\\pre-v130-20261123-044920\\\\ccp.db']"
+    },
+    {
+      "name": "AC10.rollback.exit",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "name": "AC10.rollback.message",
+      "ok": true,
+      "detail": "message=restored"
+    },
+    {
+      "name": "AC10.columns_removed",
+      "ok": true,
+      "detail": "columns={'personas': False, 'person_facts': False, 'person_profiles': False, 'group_facts': False, 'role_switch_state': False, 'chat_settings': False, 'memory_extract_runs': False, 'deleted_facts': False, 'interaction_summaries': False}"
+    },
+    {
+      "name": "AC10.verify_rollback.exit",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "name": "AC10.verify_rollback.ok",
+      "ok": true,
+      "detail": "ok=True failures=[] drift=[{'table': 'events', 'count': 431, 'baseline': 427}]"
+    },
+    {
+      "name": "AC10.integrity",
+      "ok": true,
+      "detail": "integrity=ok fk=None"
+    },
+    {
+      "name": "AC10.remigrate.exit",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "name": "AC10.remigrate.changed9",
+      "ok": true,
+      "detail": "changed=9 ok=True"
+    },
+    {
+      "name": "AC10.counts_preserved",
+      "ok": true,
+      "detail": "{'personas': {'start': 4, 'after_remigrate': 4}, 'person_facts': {'start': 4, 'after_remigrate': 4}, 'person_profiles': {'start': 3, 'after_remigrate': 3}, 'group_facts': {'start': 1, 'after_remigrate': 1}, 'role_switch_state': {'start': 1, 'after_remigrate': 1}, 'chat_settings': {'start': 1, 'after_remigrate': 1}, 'memory_extract_runs': {'start': 15, 'after_remigrate': 15}, 'interaction_summaries': {'start': 15, 'after_remigrate': 15}}"
+    },
+    {
+      "name": "PROD.counts_unchanged",
+      "ok": true,
+      "detail": "prod={'personas': 4, 'person_facts': 4, 'person_profiles': 3, 'group_facts': 1, 'role_switch_state': 1, 'chat_settings': 1, 'memory_extract_runs': 15, 'interaction_summaries': 15, 'bots': 1} start={'personas': 4, 'person_facts': 4, 'person_profiles': 3, 'group_facts': 1, 'role_switch_state': 1, 'chat_settings': 1, 'memory_extract_runs': 15, 'events': 431, 'messages': 173, 'interaction_summaries': 15, 'deleted_facts': 0, 'announce_fires': 0}"
+    }
+  ],
+  "verdicts": {
+    "AC-01": "PASS",
+    "AC-02": "PASS",
+    "AC-10": "PARTIAL",
+    "AC-10_db_level": "PASS",
+    "AC-10_service_rollback": "UNVERIFIED",
+    "prod_unchanged": true
+  }
+}

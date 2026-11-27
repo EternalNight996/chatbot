@@ -1,0 +1,107 @@
+{
+  "base": "http://127.0.0.1:8793",
+  "task": {
+    "task_id": "tsk_1ywx5w3ek165",
+    "parent_task_id": null,
+    "title": "P0 验收",
+    "intent": "publish",
+    "platform": "douyin",
+    "account_id": "acct_dy_002",
+    "channel_mode": "official",
+    "target_ref": "{}",
+    "content_artifact_id": "art_wyvi210eg1ar3wer",
+    "content_sha256": "c3bf24cba66044436a0867716dcf7a9b2ceb67331600136f1529fe8c9fdc96ef",
+    "args_json": "{\"_action\":\"publish\",\"_platform\":\"douyin\",\"_quota\":\"publish\",\"_tool\":\"douyin.publish\",\"account_id\":\"acct_dy_002\",\"dry_run\":false,\"idempotency_key\":\"s11-20261124205128-885390\",\"images\":[{\"url\":\"https://example.invalid/p0/s11-20261124205128-885390.png\"}],\"text\":\"S11 429 退避：前 2 次 429，第 3 次成功\",\"title\":\"P0 验收\",\"type\":\"image\"}",
+    "args_hash": "357cc2aded4495f5aee61e54d5401b85a463c122c5425616ddc1d466830e9ca3",
+    "steps_json": "[{\"adapter\":\"douyin-official\",\"name\":\"preflight_account\"},{\"adapter\":\"douyin-official\",\"name\":\"preflight_content\"},{\"adapter\":\"douyin-official\",\"name\":\"publish_image\"},{\"adapter\":\"douyin-official\",\"name\":\"readback_work\"},{\"adapter\":\"core\",\"name\":\"emit_artifact\"}]",
+    "state": "queued",
+    "wait_reason": "quota",
+    "risk": "high",
+    "priority": "P2",
+    "attempts": 0,
+    "max_attempts": 3,
+    "next_retry_at": 1795536300000,
+    "scheduled_at": null,
+    "approval_id": "apv_fukdrsy3jfzi",
+    "idempotency_key": "s11-20261124205128-885390",
+    "dedupe_key": "84900bf43606e0ff31a9cfc215dd0443dc2553b7c4a937cd8af0ab6e716bcf26",
+    "created_by_type": "mengbot",
+    "created_by_id": "mengbot:publisher:pub_…d46e1bd6",
+    "bot_id": null,
+    "thread_id": null,
+    "room_id": null,
+    "trace_id": "req_2x7aa19kldgd4hle",
+    "error_code": null,
+    "error_message": null,
+    "result_json": "{\"preview\":{\"images\":[{\"url\":\"https://example.invalid/p0/s11-20261124205128-885390.png\"}],\"text\":\"S11 429 退避：前 2 次 429，第 3 次成功\",\"title\":\"P0 验收\",\"topics\":[]}}",
+    "created_at": 1795524689033,
+    "started_at": null,
+    "finished_at": null,
+    "updated_at": 1795524689090
+  },
+  "execution": {
+    "response": {
+      "task_id": "tsk_1ywx5w3ek165",
+      "state": "queued",
+      "approval_required": false,
+      "estimated_start_at": null,
+      "deduplicated": false,
+      "content_sha256": "c3bf24cba66044436a0867716dcf7a9b2ceb67331600136f1529fe8c9fdc96ef",
+      "wait_reason": "quota"
+    },
+    "final": {
+      "task": {
+        "task_id": "tsk_1ywx5w3ek165",
+        "parent_task_id": null,
+        "title": "P0 验收",
+        "intent": "publish",
+        "platform": "douyin",
+        "account_id": "acct_dy_002",
+        "channel_mode": "official",
+        "state": "queued",
+        "wait_reason": "quota",
+        "risk": "high",
+        "priority": "P2",
+        "steps": [],
+        "approval": {
+          "required": false,
+          "approval_id": "apv_fukdrsy3jfzi",
+          "content_sha256": "c3bf24cba66044436a0867716dcf7a9b2ceb67331600136f1529fe8c9fdc96ef",
+          "expires_at": 1795525289058,
+          "decision": "approve"
+        },
+        "artifacts": [
+          {
+            "artifact_id": "art_wyvi210eg1ar3wer",
+            "type": "text",
+            "name": "publish.txt",
+            "sha256": "c3bf24cba66044436a0867716dcf7a9b2ceb67331600136f1529fe8c9fdc96ef",
+            "bytes": 48,
+            "preview_url": "/api/channel/artifacts/art_wyvi210eg1ar3wer",
+            "expires_at": null
+          }
+        ],
+        "error": null,
+        "result": {
+          "preview": {
+            "images": [
+              {
+                "url": "https://example.invalid/p0/s11-20261124205128-885390.png"
+              }
+            ],
+            "text": "S11 429 退避：前 2 次 429，第 3 次成功",
+            "title": "P0 验收",
+            "topics": []
+          }
+        },
+        "created_at": 1795524689033,
+        "started_at": null,
+        "finished_at": null
+      }
+    },
+    "state": "queued",
+    "task_id": "tsk_1ywx5w3ek165"
+  },
+  "publish_delta": 0,
+  "attempts_delta": 0
+}

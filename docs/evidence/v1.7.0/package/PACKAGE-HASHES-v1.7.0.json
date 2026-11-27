@@ -1,0 +1,20 @@
+﻿[
+    {
+        "name":  "chatbot-desktop-1.7.0.exe",
+        "bytes":  8919040,
+        "sha256":  "1C6E78D949832F8C105F426DDF149FDEF37FE6BB631254BDDB10C183DFE7EA0F",
+        "pe_subsystem":  2
+    },
+    {
+        "name":  "Chatbot_1.7.0_x64-setup.exe",
+        "bytes":  28633000,
+        "sha256":  "851F877BEFE58CE9DC1C34A0AE62799123125B1C3233160A090CA9FF2D917E89",
+        "pe_subsystem":  2
+    },
+    {
+        "name":  "Chatbot_1.7.0_x64_en-US.msi",
+        "bytes":  34311309,
+        "sha256":  "88F60BE9CC4F15AD2EB12B94E29A44C45FD0DD9581B99377D92EB925752C074C",
+        "pe_subsystem":  null
+    }
+]

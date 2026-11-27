@@ -1,0 +1,6 @@
+﻿GET http://127.0.0.1:8788/static/qq.png?v=1
+status=200
+content-type=image/png
+bytes=20229
+sha256=18267ABC0795A6ECDC0ED7049F278A3DB8ECCEE3D831D2B36405F1414E3F3809
+source=D:\Chatbot\staging\src\ccp\web\qq.png

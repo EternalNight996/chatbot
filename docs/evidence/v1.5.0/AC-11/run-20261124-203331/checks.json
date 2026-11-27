@@ -1,0 +1,20 @@
+[
+  {
+    "name": "AC11-raised",
+    "status": "PASS",
+    "detail": "InvalidTransition raised=True",
+    "data": {}
+  },
+  {
+    "name": "AC11-state",
+    "status": "PASS",
+    "detail": "state=succeeded",
+    "data": {}
+  },
+  {
+    "name": "AC11-audit",
+    "status": "PASS",
+    "detail": "invalid_transition 审计=1",
+    "data": {}
+  }
+]

@@ -1,0 +1,96 @@
+{
+  "base": "http://127.0.0.1:8795",
+  "mock": "http://127.0.0.1:8796",
+  "cases": {
+    "success": {
+      "platform": "telegram",
+      "http": 200,
+      "body": {
+        "ok": true,
+        "platform": "telegram",
+        "error_code": null,
+        "latency_ms": 238,
+        "detail": {
+          "ok": true,
+          "platform": "telegram",
+          "account": {
+            "id": 1,
+            "username": "mock_bot",
+            "is_bot": true
+          },
+          "mode": "webhook",
+          "attempts": 1
+        }
+      }
+    },
+    "credential": {
+      "platform": "discord",
+      "http": 200,
+      "body": {
+        "ok": false,
+        "platform": "discord",
+        "error_code": "unauthorized",
+        "latency_ms": 244,
+        "detail": {
+          "status": 401
+        }
+      }
+    },
+    "platform_reject": {
+      "platform": "feishu",
+      "http": 200,
+      "body": {
+        "ok": false,
+        "platform": "feishu",
+        "error_code": "http_error",
+        "latency_ms": 250,
+        "detail": {
+          "status": 400
+        }
+      }
+    },
+    "network": {
+      "platform": "wechat_mp",
+      "http": 200,
+      "body": {
+        "ok": false,
+        "platform": "wechat_mp",
+        "error_code": "network_error",
+        "latency_ms": 6921,
+        "detail": {
+          "attempts": 3
+        }
+      }
+    }
+  },
+  "restored": {
+    "http": 200,
+    "items": [
+      {
+        "platform": "telegram",
+        "configured": true,
+        "connected": true
+      },
+      {
+        "platform": "discord",
+        "configured": true,
+        "connected": true
+      },
+      {
+        "platform": "feishu",
+        "configured": true,
+        "connected": true
+      },
+      {
+        "platform": "wecom",
+        "configured": true,
+        "connected": true
+      },
+      {
+        "platform": "wechat_mp",
+        "configured": true,
+        "connected": true
+      }
+    ]
+  }
+}

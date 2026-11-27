@@ -1,0 +1,19 @@
+ M desktop/src-tauri/src/main.rs
+ M schema/roles_v112.sql
+ M schema/schema.sql
+ M src/ccp/adapters/registry.py
+ M src/ccp/ai_presets.py
+ M src/ccp/api/routes.py
+ M src/ccp/db.py
+ M src/ccp/services/autoreply.py
+ M src/ccp/services/persona_memory.py
+ M src/ccp/services/personas_v112.py
+ M src/ccp/services/shift_roles.py
+ M src/ccp/web/index.html
+ M src/ccp/web/live.js
+ M tests/test_console_api.py
+ M tests/test_persona_memory.py
+ M tests/test_persona_seed.py
+ M tests/test_qd_warm.py
+ M tests/test_shift_roles.py
+?? src/ccp/web/qq.png

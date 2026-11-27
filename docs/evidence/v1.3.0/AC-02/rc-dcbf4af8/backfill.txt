@@ -1,0 +1,111 @@
+$ D:\Chatbot\staging\.venv\Scripts\python.exe D:\Chatbot\staging\.pytest_tmp\rc-dcbf4af8\verify_v130.py backfill --db D:\Chatbot\staging\data\migration-lab-qa2\ccp.db --bot-id bot_080846a0515c --baseline D:\Chatbot\staging\docs\design\v1.3.0\baseline-v122.json --json D:\Chatbot\staging\docs\evidence\v1.3.0\AC-02\rc-dcbf4af8\backfill.json
+# exit=0 elapsed=0.09s
+
+{
+  "ok": true,
+  "command": "backfill",
+  "db": "D:\\Chatbot\\staging\\data\\migration-lab-qa2\\ccp.db",
+  "counts": {
+    "personas": 4,
+    "person_facts": 4,
+    "person_profiles": 3,
+    "group_facts": 1,
+    "deleted_facts": 0,
+    "interaction_summaries": 15,
+    "role_switch_state": 1,
+    "chat_settings": 1,
+    "memory_extract_runs": 15,
+    "bots": 1
+  },
+  "bot_id": "bot_080846a0515c",
+  "tables": [
+    {
+      "table": "personas",
+      "count": 4,
+      "expected_count": 4,
+      "count_ok": true,
+      "hash": "fead79674f9136369c649f250128c6affb448e6c9f3974cf7a687e97e01e9ed3",
+      "expected_hash": "fead79674f9136369c649f250128c6affb448e6c9f3974cf7a687e97e01e9ed3",
+      "hash_ok": true
+    },
+    {
+      "table": "person_facts",
+      "count": 4,
+      "expected_count": 4,
+      "count_ok": true,
+      "hash": "520d98a48d3d8cf9e2e53ce223c8fa16f08eafed817e9acb7bc510b93a34f047",
+      "expected_hash": "520d98a48d3d8cf9e2e53ce223c8fa16f08eafed817e9acb7bc510b93a34f047",
+      "hash_ok": true
+    },
+    {
+      "table": "person_profiles",
+      "count": 3,
+      "expected_count": 3,
+      "count_ok": true,
+      "hash": "23616e5ef1e307f1db958557be814c672aa784f60e9de32dd286623c7aedae7b",
+      "expected_hash": "23616e5ef1e307f1db958557be814c672aa784f60e9de32dd286623c7aedae7b",
+      "hash_ok": true
+    },
+    {
+      "table": "group_facts",
+      "count": 1,
+      "expected_count": 1,
+      "count_ok": true,
+      "hash": "2470854b830a8cdab917d58009ca43e724eabcb53f03809ea2b3f44d05b2847d",
+      "expected_hash": "2470854b830a8cdab917d58009ca43e724eabcb53f03809ea2b3f44d05b2847d",
+      "hash_ok": true
+    },
+    {
+      "table": "role_switch_state",
+      "count": 1,
+      "expected_count": 1,
+      "count_ok": true,
+      "hash": "73486ec28a01ebacf89ceecedb2cde832cd002205a98298a13d581c415969319",
+      "expected_hash": "73486ec28a01ebacf89ceecedb2cde832cd002205a98298a13d581c415969319",
+      "hash_ok": true
+    },
+    {
+      "table": "chat_settings",
+      "count": 1,
+      "expected_count": 1,
+      "count_ok": true,
+      "hash": "8a9beb461c31ee54ff7463d32aa889cda85436ddb066250d187aa7a15e99cf58",
+      "expected_hash": "8a9beb461c31ee54ff7463d32aa889cda85436ddb066250d187aa7a15e99cf58",
+      "hash_ok": true
+    },
+    {
+      "table": "memory_extract_runs",
+      "count": 15,
+      "expected_count": 15,
+      "count_ok": true,
+      "hash": "752a18bdcd4cc0e435953455ca1b75c1a114adf56954235681edb137a2d91104",
+      "expected_hash": "752a18bdcd4cc0e435953455ca1b75c1a114adf56954235681edb137a2d91104",
+      "hash_ok": true
+    },
+    {
+      "table": "announce_fires",
+      "count": 0,
+      "expected_count": 0,
+      "count_ok": true,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "expected_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "hash_ok": true
+    }
+  ],
+  "drift": [
+    {
+      "table": "events",
+      "count": 431,
+      "baseline": 427
+    }
+  ],
+  "foreign_bot_rows": {},
+  "bots_self_id": {
+    "bot_080846a0515c": "2147314156"
+  },
+  "self_id_expected": "2147314156",
+  "self_id_ok": true,
+  "integrity_check": "ok",
+  "foreign_key_check": [],
+  "failures": []
+}

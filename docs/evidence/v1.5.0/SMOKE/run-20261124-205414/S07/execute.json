@@ -1,0 +1,104 @@
+{
+  "execution": {
+    "response": {
+      "task_id": "tsk_w798ffi00iud",
+      "state": "queued",
+      "approval_required": false,
+      "estimated_start_at": null,
+      "deduplicated": false,
+      "content_sha256": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+      "wait_reason": "quota"
+    },
+    "final": {
+      "task": {
+        "task_id": "tsk_w798ffi00iud",
+        "parent_task_id": null,
+        "title": "P0 验收",
+        "intent": "publish",
+        "platform": "douyin",
+        "account_id": "acct_dy_001",
+        "channel_mode": "official",
+        "state": "queued",
+        "wait_reason": "quota",
+        "risk": "high",
+        "priority": "P2",
+        "steps": [],
+        "approval": {
+          "required": false,
+          "approval_id": "apv_c5r6wawau2xm",
+          "content_sha256": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+          "expires_at": 1795525455365,
+          "decision": "approve"
+        },
+        "artifacts": [
+          {
+            "artifact_id": "art_e45t4dvfd8r5ygz8",
+            "type": "text",
+            "name": "publish.txt",
+            "sha256": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+            "bytes": 56,
+            "preview_url": "/api/channel/artifacts/art_e45t4dvfd8r5ygz8",
+            "expires_at": null
+          }
+        ],
+        "error": null,
+        "result": {
+          "preview": {
+            "images": [
+              {
+                "url": "https://example.invalid/p0/s05-20261124205415-cf62a6.png"
+              }
+            ],
+            "text": "S5 未审批发布任务（应停在 waiting_approval）",
+            "title": "P0 验收",
+            "topics": []
+          }
+        },
+        "created_at": 1795524855220,
+        "started_at": null,
+        "finished_at": null
+      }
+    },
+    "state": "queued",
+    "task_id": "tsk_w798ffi00iud"
+  },
+  "task": {
+    "task_id": "tsk_w798ffi00iud",
+    "parent_task_id": null,
+    "title": "P0 验收",
+    "intent": "publish",
+    "platform": "douyin",
+    "account_id": "acct_dy_001",
+    "channel_mode": "official",
+    "target_ref": "{}",
+    "content_artifact_id": "art_e45t4dvfd8r5ygz8",
+    "content_sha256": "155fe480bc6ba15f1ac6ea1a69bbabb283f58df8923c5b1fca57cf0335fea9a4",
+    "args_json": "{\"_action\":\"publish\",\"_platform\":\"douyin\",\"_quota\":\"publish\",\"_tool\":\"douyin.publish\",\"account_id\":\"acct_dy_001\",\"dry_run\":false,\"idempotency_key\":\"s05-20261124205415-cf62a6\",\"images\":[{\"url\":\"https://example.invalid/p0/s05-20261124205415-cf62a6.png\"}],\"text\":\"S5 未审批发布任务（应停在 waiting_approval）\",\"title\":\"P0 验收\",\"type\":\"image\"}",
+    "args_hash": "1ebf3dc733360142ea2819a19b106296e511ae2a54938857e0d6f4551f5c6afb",
+    "steps_json": "[{\"adapter\":\"douyin-official\",\"name\":\"preflight_account\"},{\"adapter\":\"douyin-official\",\"name\":\"preflight_content\"},{\"adapter\":\"douyin-official\",\"name\":\"publish_image\"},{\"adapter\":\"douyin-official\",\"name\":\"readback_work\"},{\"adapter\":\"core\",\"name\":\"emit_artifact\"}]",
+    "state": "queued",
+    "wait_reason": "quota",
+    "risk": "high",
+    "priority": "P2",
+    "attempts": 0,
+    "max_attempts": 3,
+    "next_retry_at": 1795536300000,
+    "scheduled_at": null,
+    "approval_id": "apv_c5r6wawau2xm",
+    "idempotency_key": "s05-20261124205415-cf62a6",
+    "dedupe_key": "c8ae526225d1072c68eba902500bdbecec39897cde90fc87bacfc08b45c60cc8",
+    "created_by_type": "mengbot",
+    "created_by_id": "mengbot:publisher:pub_…d46e1bd6",
+    "bot_id": null,
+    "thread_id": null,
+    "room_id": null,
+    "trace_id": "req_jqy47h9hcerkv127",
+    "error_code": null,
+    "error_message": null,
+    "result_json": "{\"preview\":{\"images\":[{\"url\":\"https://example.invalid/p0/s05-20261124205415-cf62a6.png\"}],\"text\":\"S5 未审批发布任务（应停在 waiting_approval）\",\"title\":\"P0 验收\",\"topics\":[]}}",
+    "created_at": 1795524855220,
+    "started_at": null,
+    "finished_at": null,
+    "updated_at": 1795524855507
+  }
+}

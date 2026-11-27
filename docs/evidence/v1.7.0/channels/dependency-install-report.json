@@ -1,0 +1,166 @@
+{
+  "checked_at": "2026-11-27T03:05:00+08:00",
+  "pyproject_channels": [
+    "lark-channel-sdk==1.4.0",
+    "discord.py==2.7.1"
+  ],
+  "constraints": {
+    "websockets": "==15.0.1",
+    "httpx": "<1.0",
+    "pydantic": "<3.0"
+  },
+  "dry_run_to_install": [
+    {
+      "name": "chatbot-cp",
+      "version": "1.6.0"
+    },
+    {
+      "name": "discord.py",
+      "version": "2.7.1"
+    },
+    {
+      "name": "lark-channel-sdk",
+      "version": "1.4.0"
+    },
+    {
+      "name": "aiohttp",
+      "version": "3.14.5"
+    },
+    {
+      "name": "multidict",
+      "version": "7.2.1"
+    },
+    {
+      "name": "websockets",
+      "version": "15.0.1"
+    },
+    {
+      "name": "yarl",
+      "version": "1.25.1"
+    },
+    {
+      "name": "aiohappyeyeballs",
+      "version": "2.7.1"
+    },
+    {
+      "name": "aiosignal",
+      "version": "1.4.0"
+    },
+    {
+      "name": "frozenlist",
+      "version": "1.8.0"
+    },
+    {
+      "name": "propcache",
+      "version": "0.5.4"
+    },
+    {
+      "name": "pycryptodome",
+      "version": "4.6.0"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.3"
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0"
+    },
+    {
+      "name": "requests-toolbelt",
+      "version": "1.0.0"
+    },
+    {
+      "name": "audioop-lts",
+      "version": "0.2.2"
+    }
+  ],
+  "dry_run_new_vs_before": [
+    {
+      "name": "discord.py",
+      "version": "2.7.1"
+    },
+    {
+      "name": "lark-channel-sdk",
+      "version": "1.4.0"
+    },
+    {
+      "name": "aiohttp",
+      "version": "3.14.5"
+    },
+    {
+      "name": "multidict",
+      "version": "7.2.1"
+    },
+    {
+      "name": "yarl",
+      "version": "1.25.1"
+    },
+    {
+      "name": "aiohappyeyeballs",
+      "version": "2.7.1"
+    },
+    {
+      "name": "aiosignal",
+      "version": "1.4.0"
+    },
+    {
+      "name": "frozenlist",
+      "version": "1.8.0"
+    },
+    {
+      "name": "propcache",
+      "version": "0.5.4"
+    },
+    {
+      "name": "pycryptodome",
+      "version": "4.6.0"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.3"
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0"
+    },
+    {
+      "name": "requests-toolbelt",
+      "version": "1.0.0"
+    },
+    {
+      "name": "audioop-lts",
+      "version": "0.2.2"
+    }
+  ],
+  "installed": {
+    "lark-channel-sdk": "1.4.0",
+    "discord.py": "2.7.1",
+    "websockets": "15.0.1",
+    "httpx": "0.28.1",
+    "pydantic": "2.14.4",
+    "pycryptodome": "4.6.0",
+    "aiohttp": "3.14.5",
+    "requests": "2.34.2"
+  },
+  "pip_check": "No broken requirements found.",
+  "requirements_channels_lines": 67,
+  "requirements_channels_sha256": "b08bbb371d1300090fdce9cad2bcfcbf80e8b86eeea2bfbcf3c391cafb2e231c",
+  "new_package_count": 15,
+  "downgrades": [
+    {
+      "package": "websockets",
+      "from": "17.4",
+      "to": "15.0.1"
+    }
+  ],
+  "project_rebuild": "chatbot-cp==1.6.0 (editable rebuild from -e .[channels])"
+}

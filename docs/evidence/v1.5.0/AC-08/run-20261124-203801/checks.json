@@ -1,0 +1,32 @@
+[
+  {
+    "name": "AC08-state",
+    "status": "PASS",
+    "detail": "state=succeeded",
+    "data": {}
+  },
+  {
+    "name": "AC08-attempts",
+    "status": "PASS",
+    "detail": "attempts=3",
+    "data": {}
+  },
+  {
+    "name": "AC08-calls",
+    "status": "PASS",
+    "detail": "publish_attempt 增量=3",
+    "data": {}
+  },
+  {
+    "name": "AC08-once",
+    "status": "PASS",
+    "detail": "publish 成功增量=1",
+    "data": {}
+  },
+  {
+    "name": "AC08-retry-audit",
+    "status": "PASS",
+    "detail": "task.retry 审计=2",
+    "data": {}
+  }
+]

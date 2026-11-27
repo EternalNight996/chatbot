@@ -1,0 +1,12 @@
+﻿{
+    "captured_at":  "2026-11-23T04:32:58",
+    "app_head":  "7880700066257949bc46cb6ac83caf7afde61be3",
+    "app_status_porcelain":  "",
+    "production_version":  "1.2.2",
+    "production_pid":  36120,
+    "production_started_at":  1795378604086,
+    "production_db_path":  "D:\\Chatbot\\data\\ccp.db",
+    "production_process_alive":  true,
+    "staging_8788_listening":  false,
+    "notes":  "production 8787 未重启、未改代码；本轮只读 /api/system/info 与 git status"
+}

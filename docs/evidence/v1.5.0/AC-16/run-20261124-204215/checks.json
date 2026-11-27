@@ -1,0 +1,32 @@
+[
+  {
+    "name": "AC16-http",
+    "status": "PASS",
+    "detail": "execute HTTP 200: {\"task_id\": \"tsk_j1yz71fs87n0\", \"state\": \"failed\", \"approval_required\": false, \"estimated_start_at\": null, \"deduplicated\": false, \"content_sha256\": \"54d3f1bcbb0",
+    "data": {}
+  },
+  {
+    "name": "AC16-state",
+    "status": "PASS",
+    "detail": "state=failed",
+    "data": {}
+  },
+  {
+    "name": "AC16-code",
+    "status": "PASS",
+    "detail": "error_code=llm_unavailable",
+    "data": {}
+  },
+  {
+    "name": "AC16-step",
+    "status": "PASS",
+    "detail": "generate_content state=failed code=llm_unavailable",
+    "data": {}
+  },
+  {
+    "name": "AC16-publish0",
+    "status": "PASS",
+    "detail": "fake publish 增量=0",
+    "data": {}
+  }
+]

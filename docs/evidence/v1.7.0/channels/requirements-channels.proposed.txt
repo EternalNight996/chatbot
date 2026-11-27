@@ -1,0 +1,33 @@
+# v1.7.0 渠道依赖精确 pin（最终拍板；实际已安装，requirements-channels.txt 为 pip freeze 产物）
+# 方案：Feishu=lark-channel-sdk / Discord=discord.py / Telegram、企微、公众号、半适配器手写。
+# 不安装 lark-oapi（lark-channel-sdk 依赖列表不含它，FeishuChannel 自带 ws）。
+
+# --- 直接依赖 ---
+lark-channel-sdk==1.4.0
+discord.py==2.7.1
+
+# --- 传递依赖（全部精确 pin） ---
+pycryptodome==4.6.0
+requests==2.34.2
+requests-toolbelt==1.0.0
+charset-normalizer==3.5.3
+urllib3==2.8.0
+aiohttp==3.14.5
+aiohappyeyeballs==2.7.1
+aiosignal==1.4.0
+audioop-lts==0.2.2
+frozenlist==1.8.0
+multidict==7.2.1
+propcache==0.5.4
+yarl==1.25.1
+
+# --- 共享依赖：websockets 由 lark 的 <16 触发降级；httpx/pydantic 上限在 constraints.txt ---
+websockets==15.0.1
+httpx==0.28.1
+pydantic==2.14.4
+
+# --- 明确不引入 ---
+# lark-oapi==1.9.0            # 非 lark-channel-sdk 依赖，按主管决定不装
+# python-telegram-bot==22.8   # GPL-3.0 / LGPL-3.0 口径冲突
+# wecom-sdk==1.0.0            # httpx<0.28 降级 + 仓库 404 + 停更
+# wechatpy==1.8.18            # 2021 停更 + license 空

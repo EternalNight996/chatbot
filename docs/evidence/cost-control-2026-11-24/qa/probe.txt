@@ -1,0 +1,48 @@
+cost control downgraded model bot=bot-x requested=DeepSeek-V4-Pro effective=deepseek-flash
+cost control compressed context bot=bot-x before=502010 after=399602 dropped=102
+[PASS] C1-a 400000 放行
+        CONTEXT_WITHIN_LIMIT
+[PASS] C1-b 400001 要求压缩
+        CONTEXT_COMPRESSION_REQUIRED/413 msg=上下文 400001 tokens 超过上限 400000；下一次模型调用前必须压缩
+[PASS] C1-c 超限可压缩
+        before=502010 after=399602 dropped=102
+[PASS] C1-d 不可压缩返回失败
+        reason=system_plus_last_message_exceeds_limit after=400010
+[PASS] C1-e 压缩失败终止
+        CONTEXT_COMPRESSION_FAILED/413 msg=压缩后仍为 400010 tokens，超过上限 400000；本轮必须终止
+[PASS] C2-a 120 放行
+        STEP_ALLOWED
+[PASS] C2-b 121 拒绝且原因可读
+        STEP_LIMIT_EXCEEDED/429 msg=单回合最多 120 步；第 121 步已拒绝（turn=-）
+[PASS] C3-a depth=1 放行
+        DELEGATION_ALLOWED
+[PASS] C3-b depth=2 拒绝且不改派
+        DELEGATION_DEPTH_EXCEEDED/409 msg=bot 互派最多 1 层；depth=2 已拒绝（- -> -）
+[PASS] C4-a 白名单放行
+        MODEL_WHITELIST_ALLOWED
+[PASS] C4-b 非白名单降级 flash
+        MODEL_DOWNGRADED effective=deepseek-flash
+[PASS] C4-c 降级事件可落
+        cost.model.downgraded
+[PASS] C5-a 99 自主
+        BUDGET_ALLOWED
+[PASS] C5-b 150 小梦
+        单日预计 ¥150.00 进入 ¥100-¥200 区间，需小梦审批
+[PASS] C5-c 250 老板
+        单日预计 ¥250.00 超过 ¥200，需老板审批
+[PASS] C5-d 月 90% 老板
+        月累计 ¥2700.00 已达月预算的 90%（¥2700.00），需老板审批
+[PASS] C5-e 单 bot 30.01 小梦
+        单 bot 预计 ¥30.01 超过 ¥30/天，需小梦审批
+[PASS] C6 新增密钥/充值只签字不自动执行
+        key=OWNER_SIGNOFF_REQUIRED recharge=OWNER_SIGNOFF_REQUIRED auto_action=False
+[PASS] R1 AutoReply 真接 v4-pro 降级
+        effective=deepseek-flash events=['cost.model.downgraded']
+[PASS] R2 AutoReply 真接 >400k 压缩
+        after=399602 events=['cost.context.compressed']
+[PASS] R3 AutoReply 压缩失败终止
+        raised=CONTEXT_COMPRESSION_FAILED events=['cost.context.compression_failed']
+[PASS] B1 预算/步数/互派未接 AutoReply
+        runtime_module_absent=True budget=True steps=True delegation=True
+
+== 22/22 PASS ==

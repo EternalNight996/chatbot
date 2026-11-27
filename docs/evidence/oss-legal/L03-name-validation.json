@@ -1,0 +1,239 @@
+{
+  "afterCheck": {
+    "checked": true
+  },
+  "oneChar": {
+    "url": "http://127.0.0.1:8788/",
+    "title": "法律声明 · Chatbot 指挥台",
+    "viewport": [
+      1280,
+      720
+    ],
+    "gateExists": true,
+    "gateHidden": false,
+    "gateDisplay": "grid",
+    "gateActive": true,
+    "appChildren": 0,
+    "appText": "",
+    "bodyText": "跳到主内容\n首次使用 · 使用前确认\n法律声明与使用承诺\n版本 v2026-11-24-v1 · 阅读全文后勾选并签署姓名\n本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。\n\n使用本软件即表示你承诺：\n1. 不利用本软件侵犯他人隐私、骚扰、诈骗、传播违法信息，或从事其他违法犯罪活动；\n2. 不利用本软件未经授权操作他人账号、绕过平台风控、批量注册/养号、刷量、倒卖账号或侵犯知识产权；\n3. 遵守《中华人民共和国网络安全法》《数据安全法》《个人信息保护法》及所在地法律法规，以及 QQ、微信、抖音等平台的服务协议；\n4. 因使用本软件产生的一切法律责任由使用者自行承担；作者不提供任何合法性担保，不承担连带责任；\n5. 继续使用即表示你已阅读、理解并同意上述条款。\n我已阅读并同意上述法律声明与使用承诺\n签署姓名（至少 2 个字符）\n签署姓名至少需要 2 个字符（不能为空白）。\n同意并进入\n拒绝并退出\n确认记录仅保存在本机浏览器，不上传服务器。拒绝后客户端将退出；Web 端显示阻断页，不进入业务界面。",
+    "agreeDisabled": true,
+    "nameDisabled": false,
+    "ackChecked": true,
+    "nameValue": "张",
+    "error": "签署姓名至少需要 2 个字符（不能为空白）。",
+    "recordRaw": null,
+    "record": null,
+    "legalTextLen": 280,
+    "legalText": "本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。\n\n使用本软件即表示你承诺：\n1. 不利用本软件侵犯他人隐私、骚扰、诈骗、传播违法信息，或从事其他违法犯罪活动；\n2. 不利用本软件未经授权操作他人账号、绕过平台风控、批量注册/养号、刷量、倒卖账号或侵犯知识产权；\n3. 遵守《中华人民共和国网络安全法》《数据安全法》《个人信息保护法》及所在地法律法规，以及 QQ、微信、抖音等平台的服务协议；\n4. 因使用本软件产生的一切法律责任由使用者自行承担；作者不提供任何合法性担保，不承担连带责任；\n5. 继续使用即表示你已阅读、理解并同意上述条款。",
+    "legalTextMatches": true,
+    "attrs": {
+      "role": "dialog",
+      "ariaModal": "true",
+      "ariaLabelledby": "legalTitle",
+      "labelledByText": "法律声明与使用承诺"
+    },
+    "focusables": [
+      {
+        "id": "legalText",
+        "tag": "PRE",
+        "disabled": false,
+        "tabindex": "0"
+      },
+      {
+        "id": "legalAck",
+        "tag": "INPUT",
+        "disabled": false,
+        "tabindex": null
+      },
+      {
+        "id": "legalName",
+        "tag": "INPUT",
+        "disabled": false,
+        "tabindex": null
+      },
+      {
+        "id": "legalAgree",
+        "tag": "BUTTON",
+        "disabled": true,
+        "tabindex": null
+      },
+      {
+        "id": "legalReject",
+        "tag": "BUTTON",
+        "disabled": false,
+        "tabindex": null
+      }
+    ],
+    "active": {
+      "id": "legalName",
+      "tag": "INPUT"
+    },
+    "liveScript": false,
+    "splashVisible": false,
+    "appShellVisible": false,
+    "blockedVisible": false,
+    "centerElement": {
+      "tag": "PRE",
+      "id": "legalText",
+      "cls": "legal-full",
+      "inGate": true
+    },
+    "resources": []
+  },
+  "blank": {
+    "url": "http://127.0.0.1:8788/",
+    "title": "法律声明 · Chatbot 指挥台",
+    "viewport": [
+      1280,
+      720
+    ],
+    "gateExists": true,
+    "gateHidden": false,
+    "gateDisplay": "grid",
+    "gateActive": true,
+    "appChildren": 0,
+    "appText": "",
+    "bodyText": "跳到主内容\n首次使用 · 使用前确认\n法律声明与使用承诺\n版本 v2026-11-24-v1 · 阅读全文后勾选并签署姓名\n本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。\n\n使用本软件即表示你承诺：\n1. 不利用本软件侵犯他人隐私、骚扰、诈骗、传播违法信息，或从事其他违法犯罪活动；\n2. 不利用本软件未经授权操作他人账号、绕过平台风控、批量注册/养号、刷量、倒卖账号或侵犯知识产权；\n3. 遵守《中华人民共和国网络安全法》《数据安全法》《个人信息保护法》及所在地法律法规，以及 QQ、微信、抖音等平台的服务协议；\n4. 因使用本软件产生的一切法律责任由使用者自行承担；作者不提供任何合法性担保，不承担连带责任；\n5. 继续使用即表示你已阅读、理解并同意上述条款。\n我已阅读并同意上述法律声明与使用承诺\n签署姓名（至少 2 个字符）\n签署姓名至少需要 2 个字符（不能为空白）。\n同意并进入\n拒绝并退出\n确认记录仅保存在本机浏览器，不上传服务器。拒绝后客户端将退出；Web 端显示阻断页，不进入业务界面。",
+    "agreeDisabled": true,
+    "nameDisabled": false,
+    "ackChecked": true,
+    "nameValue": "   ",
+    "error": "签署姓名至少需要 2 个字符（不能为空白）。",
+    "recordRaw": null,
+    "record": null,
+    "legalTextLen": 280,
+    "legalText": "本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。\n\n使用本软件即表示你承诺：\n1. 不利用本软件侵犯他人隐私、骚扰、诈骗、传播违法信息，或从事其他违法犯罪活动；\n2. 不利用本软件未经授权操作他人账号、绕过平台风控、批量注册/养号、刷量、倒卖账号或侵犯知识产权；\n3. 遵守《中华人民共和国网络安全法》《数据安全法》《个人信息保护法》及所在地法律法规，以及 QQ、微信、抖音等平台的服务协议；\n4. 因使用本软件产生的一切法律责任由使用者自行承担；作者不提供任何合法性担保，不承担连带责任；\n5. 继续使用即表示你已阅读、理解并同意上述条款。",
+    "legalTextMatches": true,
+    "attrs": {
+      "role": "dialog",
+      "ariaModal": "true",
+      "ariaLabelledby": "legalTitle",
+      "labelledByText": "法律声明与使用承诺"
+    },
+    "focusables": [
+      {
+        "id": "legalText",
+        "tag": "PRE",
+        "disabled": false,
+        "tabindex": "0"
+      },
+      {
+        "id": "legalAck",
+        "tag": "INPUT",
+        "disabled": false,
+        "tabindex": null
+      },
+      {
+        "id": "legalName",
+        "tag": "INPUT",
+        "disabled": false,
+        "tabindex": null
+      },
+      {
+        "id": "legalAgree",
+        "tag": "BUTTON",
+        "disabled": true,
+        "tabindex": null
+      },
+      {
+        "id": "legalReject",
+        "tag": "BUTTON",
+        "disabled": false,
+        "tabindex": null
+      }
+    ],
+    "active": {
+      "id": "legalName",
+      "tag": "INPUT"
+    },
+    "liveScript": false,
+    "splashVisible": false,
+    "appShellVisible": false,
+    "blockedVisible": false,
+    "centerElement": {
+      "tag": "PRE",
+      "id": "legalText",
+      "cls": "legal-full",
+      "inGate": true
+    },
+    "resources": []
+  },
+  "twoChars": {
+    "url": "http://127.0.0.1:8788/",
+    "title": "法律声明 · Chatbot 指挥台",
+    "viewport": [
+      1280,
+      720
+    ],
+    "gateExists": true,
+    "gateHidden": false,
+    "gateDisplay": "grid",
+    "gateActive": true,
+    "appChildren": 0,
+    "appText": "",
+    "bodyText": "跳到主内容\n首次使用 · 使用前确认\n法律声明与使用承诺\n版本 v2026-11-24-v1 · 阅读全文后勾选并签署姓名\n本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。\n\n使用本软件即表示你承诺：\n1. 不利用本软件侵犯他人隐私、骚扰、诈骗、传播违法信息，或从事其他违法犯罪活动；\n2. 不利用本软件未经授权操作他人账号、绕过平台风控、批量注册/养号、刷量、倒卖账号或侵犯知识产权；\n3. 遵守《中华人民共和国网络安全法》《数据安全法》《个人信息保护法》及所在地法律法规，以及 QQ、微信、抖音等平台的服务协议；\n4. 因使用本软件产生的一切法律责任由使用者自行承担；作者不提供任何合法性担保，不承担连带责任；\n5. 继续使用即表示你已阅读、理解并同意上述条款。\n我已阅读并同意上述法律声明与使用承诺\n签署姓名（至少 2 个字符）\n同意并进入\n拒绝并退出\n确认记录仅保存在本机浏览器，不上传服务器。拒绝后客户端将退出；Web 端显示阻断页，不进入业务界面。",
+    "agreeDisabled": false,
+    "nameDisabled": false,
+    "ackChecked": true,
+    "nameValue": "张三",
+    "error": "",
+    "recordRaw": null,
+    "record": null,
+    "legalTextLen": 280,
+    "legalText": "本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。\n\n使用本软件即表示你承诺：\n1. 不利用本软件侵犯他人隐私、骚扰、诈骗、传播违法信息，或从事其他违法犯罪活动；\n2. 不利用本软件未经授权操作他人账号、绕过平台风控、批量注册/养号、刷量、倒卖账号或侵犯知识产权；\n3. 遵守《中华人民共和国网络安全法》《数据安全法》《个人信息保护法》及所在地法律法规，以及 QQ、微信、抖音等平台的服务协议；\n4. 因使用本软件产生的一切法律责任由使用者自行承担；作者不提供任何合法性担保，不承担连带责任；\n5. 继续使用即表示你已阅读、理解并同意上述条款。",
+    "legalTextMatches": true,
+    "attrs": {
+      "role": "dialog",
+      "ariaModal": "true",
+      "ariaLabelledby": "legalTitle",
+      "labelledByText": "法律声明与使用承诺"
+    },
+    "focusables": [
+      {
+        "id": "legalText",
+        "tag": "PRE",
+        "disabled": false,
+        "tabindex": "0"
+      },
+      {
+        "id": "legalAck",
+        "tag": "INPUT",
+        "disabled": false,
+        "tabindex": null
+      },
+      {
+        "id": "legalName",
+        "tag": "INPUT",
+        "disabled": false,
+        "tabindex": null
+      },
+      {
+        "id": "legalAgree",
+        "tag": "BUTTON",
+        "disabled": false,
+        "tabindex": null
+      },
+      {
+        "id": "legalReject",
+        "tag": "BUTTON",
+        "disabled": false,
+        "tabindex": null
+      }
+    ],
+    "active": {
+      "id": "legalName",
+      "tag": "INPUT"
+    },
+    "liveScript": false,
+    "splashVisible": false,
+    "appShellVisible": false,
+    "blockedVisible": false,
+    "centerElement": {
+      "tag": "PRE",
+      "id": "legalText",
+      "cls": "legal-full",
+      "inGate": true
+    },
+    "resources": []
+  }
+}

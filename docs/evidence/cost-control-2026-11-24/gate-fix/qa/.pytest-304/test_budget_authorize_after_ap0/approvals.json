@@ -1,0 +1,39 @@
+{
+  "requests": {
+    "apr-b61e93c2dc69": {
+      "request_id": "apr-b61e93c2dc69",
+      "bot_id": "bot-a",
+      "projected_global_cny": 101.0,
+      "projected_bot_cny": 101.0,
+      "projected_month_cny": 101.0,
+      "level": "daily_100_200",
+      "approver": "xiaomeng",
+      "requested_at": 1795526403481,
+      "decision": "approved",
+      "decided_at": 1795526403485,
+      "decided_by": "小梦",
+      "reason": "单日预计 ¥101.00 进入 ¥100-¥200 区间，需xiaomeng审批",
+      "turn_id": "",
+      "model": "",
+      "consumed_at": 1795526403490,
+      "consumed_by_bot_id": "bot-a"
+    },
+    "apr-3eededc29da0": {
+      "request_id": "apr-3eededc29da0",
+      "bot_id": "bot-a",
+      "projected_global_cny": 101.0,
+      "projected_bot_cny": 101.0,
+      "projected_month_cny": 101.0,
+      "level": "daily_100_200",
+      "approver": "xiaomeng",
+      "requested_at": 1795526403495,
+      "decision": "pending",
+      "decided_at": null,
+      "decided_by": null,
+      "reason": "单日预计 ¥101.00 进入 ¥100-¥200 区间，需xiaomeng审批",
+      "turn_id": "",
+      "model": "",
+      "consumed_at": null
+    }
+  }
+}

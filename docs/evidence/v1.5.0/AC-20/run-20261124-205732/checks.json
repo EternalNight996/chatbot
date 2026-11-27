@@ -1,0 +1,38 @@
+[
+  {
+    "name": "AC20-all-terminal",
+    "status": "PASS",
+    "detail": "succeeded=3 quota=7 states=['queued', 'succeeded', 'queued', 'succeeded', 'succeeded', 'queued', 'queued', 'queued', 'queued', 'queued']",
+    "data": {}
+  },
+  {
+    "name": "AC20-publish3",
+    "status": "PASS",
+    "detail": "publish 增量=3（上限 3）",
+    "data": {}
+  },
+  {
+    "name": "AC20-succeeded3",
+    "status": "PASS",
+    "detail": "succeeded=3",
+    "data": {}
+  },
+  {
+    "name": "AC20-quota7",
+    "status": "PASS",
+    "detail": "quota=7",
+    "data": {}
+  },
+  {
+    "name": "AC20-unique",
+    "status": "PASS",
+    "detail": "work_ids=['fake_work_47', 'fake_work_48', 'fake_work_49']",
+    "data": {}
+  },
+  {
+    "name": "AC20-bucket",
+    "status": "PASS",
+    "detail": "bucket={'bucket_key': 'quota:acct_dy_002:publish:2026-11-24', 'tokens': 0.0, 'updated_at': 1795525053028}",
+    "data": {}
+  }
+]

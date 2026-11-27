@@ -1,0 +1,144 @@
+FFFFF                                                                    [100%]
+================================== FAILURES ===================================
+______________________________ test_seeded_fleet ______________________________
+
+client = <starlette.testclient.TestClient object at 0x000002127A1F16A0>
+
+    def test_seeded_fleet(client):
+        body = client.get("/api/fleet/bots").json()
+>       assert body["total"] == 3
+E       assert 0 == 3
+
+tests\test_core.py:46: AssertionError
+----------------------------- Captured log setup ------------------------------
+INFO     ccp.api.app:app.py:354 chatbot-cp ready (db=C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\pytest-46\test_seeded_fleet0\test.db, mock=False)
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:162 StreamableHTTP session manager started
+------------------------------ Captured log call ------------------------------
+INFO     httpx2:_client.py:1079 HTTP Request: GET http://testserver/api/fleet/bots "HTTP/1.1 200 OK"
+---------------------------- Captured log teardown ----------------------------
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:166 StreamableHTTP session manager shutting down
+INFO     ccp.api.app:app.py:382 chatbot-cp stopped
+______________________ test_onboarding_qr_and_create_bot ______________________
+
+client = <starlette.testclient.TestClient object at 0x000002127A451590>
+
+    def test_onboarding_qr_and_create_bot(client):
+        qr = client.post("/api/onboarding/qr", json={"platform": "qq"}).json()
+        assert qr["status"] == "pending"
+        assert qr["qr_svg"].startswith("<svg")
+    
+        scanned = client.post(f"/api/onboarding/qr/{qr['id']}/scan").json()
+        assert scanned["status"] == "scanned"
+        assert scanned["profile"]["platform"] == "qq"
+    
+        bot = client.post(
+            "/api/bots",
+            json={
+                "platform": "qq",
+                "name": "��������",
+                "title": "���Զ�λ",
+                "persona": "����һ���������֡�",
+                "tags": ["����"],
+                "antirevoke_enabled": True,
+            },
+        )
+        assert bot.status_code == 200
+        body = bot.json()
+        assert body["name"] == "��������"
+        assert body["persona"] == "����һ���������֡�"
+        assert body["persona_revision"] == 1
+        assert len(body["capabilities"]) >= 6
+    
+        listed = client.get("/api/fleet/bots").json()
+>       assert listed["total"] == 4
+E       assert 1 == 4
+
+tests\test_core.py:91: AssertionError
+----------------------------- Captured log setup ------------------------------
+INFO     ccp.api.app:app.py:354 chatbot-cp ready (db=C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\pytest-46\test_onboarding_qr_and_create_0\test.db, mock=False)
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:162 StreamableHTTP session manager started
+------------------------------ Captured log call ------------------------------
+INFO     httpx2:_client.py:1079 HTTP Request: POST http://testserver/api/onboarding/qr "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1079 HTTP Request: POST http://testserver/api/onboarding/qr/login_109166c73321/scan "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1079 HTTP Request: POST http://testserver/api/bots "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1079 HTTP Request: GET http://testserver/api/fleet/bots "HTTP/1.1 200 OK"
+---------------------------- Captured log teardown ----------------------------
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:166 StreamableHTTP session manager shutting down
+INFO     ccp.api.app:app.py:382 chatbot-cp stopped
+________________________ test_work_switch_and_persona _________________________
+
+client = <starlette.testclient.TestClient object at 0x000002127A34B390>
+
+    def test_work_switch_and_persona(client):
+        bots = client.get("/api/fleet/bots").json()["items"]
+>       bot = bots[0]
+              ^^^^^^^
+E       IndexError: list index out of range
+
+tests\test_core.py:96: IndexError
+----------------------------- Captured log setup ------------------------------
+INFO     ccp.api.app:app.py:354 chatbot-cp ready (db=C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\pytest-46\test_work_switch_and_persona0\test.db, mock=False)
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:162 StreamableHTTP session manager started
+------------------------------ Captured log call ------------------------------
+INFO     httpx2:_client.py:1079 HTTP Request: GET http://testserver/api/fleet/bots "HTTP/1.1 200 OK"
+---------------------------- Captured log teardown ----------------------------
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:166 StreamableHTTP session manager shutting down
+INFO     ccp.api.app:app.py:382 chatbot-cp stopped
+_____________________________ test_metrics_shape ______________________________
+
+client = <starlette.testclient.TestClient object at 0x000002127A36F490>
+
+    def test_metrics_shape(client):
+        body = client.get("/api/observe/metrics?window_min=5&bucket_min=1").json()
+>       assert body["window_min"] == 5
+               ^^^^^^^^^^^^^^^^^^
+E       KeyError: 'window_min'
+
+tests\test_core.py:122: KeyError
+----------------------------- Captured log setup ------------------------------
+INFO     ccp.api.app:app.py:354 chatbot-cp ready (db=C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\pytest-46\test_metrics_shape0\test.db, mock=False)
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:162 StreamableHTTP session manager started
+------------------------------ Captured log call ------------------------------
+INFO     httpx2:_client.py:1079 HTTP Request: GET http://testserver/api/observe/metrics?window_min=5&bucket_min=1 "HTTP/1.1 404 Not Found"
+---------------------------- Captured log teardown ----------------------------
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:166 StreamableHTTP session manager shutting down
+INFO     ccp.api.app:app.py:382 chatbot-cp stopped
+_______________________ test_onebot_inbound_and_recall ________________________
+
+app_client = (<starlette.testclient.TestClient object at 0x000002127AA18180>, <fastapi.applications.FastAPI object at 0x000002127A8579D0>)
+
+    def test_onebot_inbound_and_recall(app_client):
+        client, _ = app_client
+        bot = make_bot(client)
+    
+        response = client.post(
+            "/api/onebot/event",
+            json=message_event(),
+            headers={"x-onebot-token": "secret"},
+        )
+        assert response.status_code == 200
+        assert response.json() == {"ok": True, "event": "message.received"}
+    
+>       events = client.get("/api/observe/events?kind=message").json()["items"]
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'items'
+
+tests\test_onebot.py:79: KeyError
+----------------------------- Captured log setup ------------------------------
+INFO     ccp.adapters.onebot:onebot.py:171 onebot adapter ready (base=http://onebot.local)
+INFO     ccp.api.app:app.py:354 chatbot-cp ready (db=C:\Users\Administrator\AppData\Local\Temp\pytest-of-Administrator\pytest-46\test_onebot_inbound_and_recall0\onebot.db, mock=False)
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:162 StreamableHTTP session manager started
+------------------------------ Captured log call ------------------------------
+INFO     httpx2:_client.py:1079 HTTP Request: POST http://testserver/api/bots "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1079 HTTP Request: POST http://testserver/api/onebot/event "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1079 HTTP Request: GET http://testserver/api/observe/events?kind=message "HTTP/1.1 404 Not Found"
+---------------------------- Captured log teardown ----------------------------
+INFO     mcp.server.streamable_http_manager:streamable_http_manager.py:166 StreamableHTTP session manager shutting down
+INFO     ccp.api.app:app.py:382 chatbot-cp stopped
+=========================== short test summary info ===========================
+FAILED tests/test_core.py::test_seeded_fleet - assert 0 == 3
+FAILED tests/test_core.py::test_onboarding_qr_and_create_bot - assert 1 == 4
+FAILED tests/test_core.py::test_work_switch_and_persona - IndexError: list in...
+FAILED tests/test_core.py::test_metrics_shape - KeyError: 'window_min'
+FAILED tests/test_onebot.py::test_onebot_inbound_and_recall - KeyError: 'items'
+5 failed in 4.91s

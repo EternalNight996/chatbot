@@ -1,0 +1,62 @@
+{
+  "args": {
+    "account_id": "acct_dy_001",
+    "type": "image",
+    "title": "P0 验收",
+    "text": "AC-04 未审批的 high 风险发布任务（不应执行）",
+    "images": [
+      {
+        "url": "https://example.invalid/p0/ac04-20261123155458-9db404.png"
+      }
+    ],
+    "idempotency_key": "ac04-20261123155458-9db404",
+    "dry_run": false
+  },
+  "response": {
+    "task_id": "tsk_13vsozywgkcq",
+    "state": "waiting_approval",
+    "approval_required": true,
+    "estimated_start_at": null,
+    "deduplicated": false
+  },
+  "task": {
+    "task_id": "tsk_13vsozywgkcq",
+    "parent_task_id": null,
+    "title": "P0 验收",
+    "intent": "publish",
+    "platform": "douyin",
+    "account_id": "acct_dy_001",
+    "channel_mode": "official",
+    "target_ref": "{}",
+    "content_artifact_id": "art_1jfcumivj5ne1c2y",
+    "content_sha256": "1760d294c8fd0178bf6c73cfea7d174f313719a9b9947cc3565b7aa73ee39478",
+    "args_json": "{\"_action\":\"publish\",\"_platform\":\"douyin\",\"_quota\":\"publish\",\"_tool\":\"douyin.publish\",\"account_id\":\"acct_dy_001\",\"dry_run\":false,\"idempotency_key\":\"ac04-20261123155458-9db404\",\"images\":[{\"url\":\"https://example.invalid/p0/ac04-20261123155458-9db404.png\"}],\"text\":\"AC-04 未审批的 high 风险发布任务（不应执行）\",\"title\":\"P0 验收\",\"type\":\"image\"}",
+    "args_hash": "4e937a413f4d91ddb8fe5a6194be894df0c8d7c1b972d1e84f8797e358f62d64",
+    "steps_json": "[{\"adapter\":\"douyin-official\",\"name\":\"preflight_account\"},{\"adapter\":\"douyin-official\",\"name\":\"preflight_content\"},{\"adapter\":\"douyin-official\",\"name\":\"publish_image\"},{\"adapter\":\"douyin-official\",\"name\":\"readback_work\"},{\"adapter\":\"core\",\"name\":\"emit_artifact\"}]",
+    "state": "waiting_approval",
+    "wait_reason": "content_approval",
+    "risk": "high",
+    "priority": "P2",
+    "attempts": 0,
+    "max_attempts": 3,
+    "next_retry_at": null,
+    "scheduled_at": null,
+    "approval_id": null,
+    "idempotency_key": "ac04-20261123155458-9db404",
+    "dedupe_key": "d7cda23ba6a1557a53f7075a8b6631dc5a78f81680ecff62f3124b16538adafe",
+    "created_by_type": "mengbot",
+    "created_by_id": "mengbot:publisher:pub_…d46e1bd6",
+    "bot_id": null,
+    "thread_id": null,
+    "room_id": null,
+    "trace_id": "req_8dyjk9dc04gn8i6g",
+    "error_code": null,
+    "error_message": null,
+    "result_json": "{\"preview\":{\"images\":[{\"url\":\"https://example.invalid/p0/ac04-20261123155458-9db404.png\"}],\"text\":\"AC-04 未审批的 high 风险发布任务（不应执行）\",\"title\":\"P0 验收\",\"topics\":[]}}",
+    "created_at": 1795420498819,
+    "started_at": null,
+    "finished_at": null,
+    "updated_at": 1795420498826
+  },
+  "delta": 0
+}

@@ -1,0 +1,88 @@
+{
+  "run": "run-20261123-160100",
+  "url_tested": "http://127.0.0.1:8895/dispatch#/dispatch",
+  "url_real_mount_preview": "http://127.0.0.1:8795/dispatch#/dispatch",
+  "viewport": { "width": 1280, "height": 720, "dpr": 1 },
+  "demo": {
+    "sourceBadge": "演示数据",
+    "banners": ["任务接口不可用，已切换到演示数据", "演示数据"],
+    "cards": 5,
+    "groupCount": 12,
+    "groupTitles": ["01身份", "02目标", "03内容", "04状态", "05执行", "06审批", "07产物", "08证据", "09配额", "10错误", "11时间", "12关联"],
+    "scrollWidth": 1265,
+    "clientWidth": 1265,
+    "overflow": false,
+    "approveDefaultDisabled": true,
+    "wrongHashDisabled": true,
+    "correctHashEnabled": true,
+    "resetDisabled": true,
+    "externalAssets": [],
+    "resources": [
+      "http://127.0.0.1:8895/dispatch.css",
+      "http://127.0.0.1:8895/dispatch.js",
+      "http://127.0.0.1:8895/api/channel/tasks?limit=20"
+    ]
+  },
+  "states": {
+    "loading": { "skeleton": true, "note": "正在同步任务…" },
+    "empty": { "statePanel": "还没有任务", "cards": 0, "overflow": false },
+    "error": { "banner": "任务接口不可用，已切换到演示数据", "code": "HTTP 404", "fallback": "内置样例 5 条，带演示数据标记" },
+    "offline": { "sourceBadge": "离线只读", "cards": 2, "readonly": true, "verifyInputDisabled": true, "approveDisabled": true, "overflow": false }
+  },
+  "live_mock": { "sourceBadge": "实时数据", "cards": 2, "groupCount": 12, "overflow": false, "failedRequests": 0 },
+  "real_mount_preview_8795": {
+    "sourceBadge": "实时数据",
+    "cards": 8,
+    "groupCount": 12,
+    "overflow": false,
+    "approvalApprovedTask": "已批准",
+    "approvedTaskHasVerifyInput": false,
+    "waitingTaskDefaultDisabled": true,
+    "waitingTaskWrongHashDisabled": true,
+    "waitingTaskCorrectHashEnabled": true,
+    "waitingTaskId": "tsk_nycahb9azvn5"
+  },
+  "real_8790": {
+    "url": "http://127.0.0.1:8790/dispatch#/dispatch",
+    "healthz": "200 / ccp-channel-mcp 1.5.0-p0 / schema_version=1 / tools=28",
+    "api": "GET /api/channel/tasks?limit=20 -> 200, 5 条",
+    "sourceBadge": "实时数据",
+    "cards": 5,
+    "groupCount": 12,
+    "groupTitles": ["01身份", "02目标", "03内容", "04状态", "05执行", "06审批", "07产物", "08证据", "09配额", "10错误", "11时间", "12关联"],
+    "scrollWidth": 1265,
+    "clientWidth": 1265,
+    "overflow": false,
+    "firstTaskId": "tsk_1k33wmyagmdn",
+    "firstTaskHashPrefix": "b064a35d04be",
+    "defaultApproveDisabled": true,
+    "wrongHashDisabled": true,
+    "correctHashEnabled": true,
+    "resetDisabled": true
+  },
+  "console": {
+    "pageJsExceptions": 0,
+    "demoFailedRequests": 1,
+    "demoFailedRequestDetail": "GET /api/channel/tasks?limit=20 -> 404（本地体检服务未挂 API，预期；页面已兜底演示数据）",
+    "liveFailures": 0,
+    "realMountFailures": 0,
+    "real8790Failures": 0,
+    "unrelatedBrowserNoise": "浏览器后台尝试 www.google.com:443，被环境拦截，不属于页面资源"
+  },
+  "screenshots": [
+    "00-loading-1280x720.png (1280x720)",
+    "01-demo-1280x720.png (1280x720)",
+    "02-demo-fullpage.png (1265x5562)",
+    "03-approval-disabled.png (1280x720)",
+    "04-approval-enabled.png (1280x720)",
+    "05-error-detail.png (1280x720)",
+    "06-empty-1280x720.png (1280x720)",
+    "07-live-1280x720.png (1280x720)",
+    "08-offline-1280x720.png (1280x720)",
+    "09-card-bottom-1280x720.png (1280x720)",
+    "10-real-mount-8795-1280x720.png (1280x720)",
+    "11-real-8790-dispatch-1280x720.png (1280x720)",
+    "12-real-8790-fullpage.png (1265x4777)"
+  ],
+  "result": "PASS（页面骨架 / 12 组字段 / 审批禁用逻辑 / 四种状态 / 无横向溢出 / 无 CDN）"
+}

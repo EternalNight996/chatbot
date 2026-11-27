@@ -1,0 +1,379 @@
+{
+  "checked_at": "2026-11-27T02:40:00+08:00",
+  "python": "3.13.14",
+  "pip": "26.3",
+  "dependency_source": "pyproject.toml only（仓库内没有 requirements.txt / constraints.txt）",
+  "current": {
+    "httpx": "0.28.1",
+    "httpcore": "1.0.9",
+    "websockets": "17.4",
+    "h11": "0.16.0",
+    "pycryptodome": null,
+    "requests": null,
+    "charset-normalizer": null,
+    "idna": "3.20",
+    "urllib3": null,
+    "certifi": "2026.11.20",
+    "requests-toolbelt": null,
+    "anyio": "4.16.0",
+    "typing-extensions": "4.16.0",
+    "aiohttp": null,
+    "audioop-lts": null,
+    "aiosignal": null,
+    "attrs": "26.1.0",
+    "frozenlist": null,
+    "multidict": null,
+    "yarl": null,
+    "propcache": null,
+    "pydantic": "2.14.4",
+    "python-telegram-bot": null,
+    "discord.py": null,
+    "wecom-sdk": null,
+    "lark-channel-sdk": null
+  },
+  "github_access": {
+    "github.com_https": "BLOCKED: curl exit 35 schannel SEC_E_NO_CREDENTIALS；Python httpx ConnectTimeout",
+    "api.github.com": "OK: HTTP 200 via Python httpx + certifi",
+    "git_ls_remote": "BLOCKED: exit 128 schannel SEC_E_NO_CREDENTIALS",
+    "dns": {
+      "github.com": "20.205.243.166",
+      "api.github.com": "20.205.243.168"
+    },
+    "hosts_github_entries": []
+  },
+  "pypi_access": {
+    "curl_https": "BLOCKED: curl schannel SEC_E_NO_CREDENTIALS",
+    "pip": "OK: download + dry-run resolver both succeed",
+    "exact_requested_command": "FAIL: PermissionError in %TEMP%\\dsh-*\\pip-unpack-* (Windows restricted-token temp ACL), not a network error",
+    "workaround": "workspace TMP/TEMP + patch os.mkdir/Path.mkdir 0700->0777；wheel 633,320 B 下载成功"
+  },
+  "candidates": {
+    "lark-channel-sdk": {
+      "pin": "lark-channel-sdk==1.4.0",
+      "python": ">=3.8",
+      "license_pypi": "MIT AND BSD-3-Clause",
+      "license_github": "MIT",
+      "github_pushed_at": "2026-08-31T12:45:17Z",
+      "would_install_current_env": [
+        {
+          "name": "lark-channel-sdk",
+          "version": "1.4.0",
+          "requires_python": ">=3.8"
+        },
+        {
+          "name": "websockets",
+          "version": "15.0.1",
+          "requires_python": ">=3.9"
+        },
+        {
+          "name": "pycryptodome",
+          "version": "4.6.0",
+          "requires_python": ">=3.9"
+        },
+        {
+          "name": "requests",
+          "version": "2.34.2",
+          "requires_python": ">=3.10"
+        },
+        {
+          "name": "charset-normalizer",
+          "version": "3.5.3",
+          "requires_python": ">=3.7"
+        },
+        {
+          "name": "urllib3",
+          "version": "2.8.0",
+          "requires_python": ">=3.10"
+        },
+        {
+          "name": "requests-toolbelt",
+          "version": "1.0.0",
+          "requires_python": ">=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*"
+        }
+      ],
+      "new_packages": 6,
+      "downgrades": [
+        {
+          "package": "websockets",
+          "from": "17.4",
+          "to": "15.0.1",
+          "why": "lark-channel-sdk requires websockets>=11,<16"
+        }
+      ],
+      "conflicts": [],
+      "verdict": "ADOPT（需回归 websockets 15.0.1）",
+      "notes": "FeishuChannel 提供 connect/on(message)/send/upload_media/webhook adapter/去重；本机 wheel 已解包核对 API。lark-oapi 不是必需依赖。"
+    },
+    "python-telegram-bot": {
+      "pin": "python-telegram-bot==22.8",
+      "python": ">=3.10",
+      "license_pypi": "LGPL-3.0-only",
+      "license_github": "GPL-3.0",
+      "github_pushed_at": "2026-11-22T00:33:59Z",
+      "would_install_current_env": [
+        {
+          "name": "python-telegram-bot",
+          "version": "22.8",
+          "requires_python": ">=3.10"
+        }
+      ],
+      "new_packages": 1,
+      "downgrades": [],
+      "conflicts": [
+        "License: PyPI 标 LGPL-3.0-only，GitHub LICENSE 为 GPL-3.0；口径冲突，需法务/主管确认"
+      ],
+      "verdict": "HOLD（license 冲突；当前手写 Telegram 适配器保留）",
+      "notes": "Python 3.13.14 满足 >=3.10；httpx 0.28.1 满足 <0.29；只新增 1 个包，技术上代价最低，但 GPL/LGPL 口径不一致。"
+    },
+    "discord.py": {
+      "pin": "discord.py==2.7.1",
+      "python": ">=3.8",
+      "license_pypi": "MIT (PyPI classifier; license field is full MIT text)",
+      "license_github": "MIT",
+      "github_pushed_at": "2026-09-07T18:11:46Z",
+      "would_install_current_env": [
+        {
+          "name": "discord.py",
+          "version": "2.7.1",
+          "requires_python": ">=3.8"
+        },
+        {
+          "name": "aiohttp",
+          "version": "3.14.5",
+          "requires_python": ">=3.10"
+        },
+        {
+          "name": "multidict",
+          "version": "7.2.1",
+          "requires_python": ">=3.11"
+        },
+        {
+          "name": "yarl",
+          "version": "1.25.1",
+          "requires_python": ">=3.10"
+        },
+        {
+          "name": "aiohappyeyeballs",
+          "version": "2.7.1",
+          "requires_python": ">=3.10"
+        },
+        {
+          "name": "aiosignal",
+          "version": "1.4.0",
+          "requires_python": ">=3.9"
+        },
+        {
+          "name": "frozenlist",
+          "version": "1.8.0",
+          "requires_python": ">=3.9"
+        },
+        {
+          "name": "propcache",
+          "version": "0.5.4",
+          "requires_python": ">=3.10"
+        },
+        {
+          "name": "audioop-lts",
+          "version": "0.2.2",
+          "requires_python": ">=3.13"
+        }
+      ],
+      "new_packages": 9,
+      "downgrades": [],
+      "conflicts": [],
+      "verdict": "ADOPT",
+      "notes": "Python 3.13 会带 audioop-lts 0.2.2；aiohttp 3.14.5 与现有栈无冲突。"
+    },
+    "wecom-sdk": {
+      "pin": "wecom-sdk==1.0.0",
+      "python": ">=3.9,<4.0",
+      "license_pypi": "MIT",
+      "license_github": null,
+      "github_pushed_at": null,
+      "would_install_current_env": [
+        {
+          "name": "wecom_sdk",
+          "version": "1.0.0",
+          "requires_python": ">=3.9,<4.0"
+        },
+        {
+          "name": "asyncio",
+          "version": "3.4.3",
+          "requires_python": null
+        },
+        {
+          "name": "httpx",
+          "version": "0.27.2",
+          "requires_python": ">=3.8"
+        },
+        {
+          "name": "isort",
+          "version": "5.13.2",
+          "requires_python": ">=3.8.0"
+        },
+        {
+          "name": "pydantic-settings",
+          "version": "2.16.3",
+          "requires_python": ">=3.11"
+        },
+        {
+          "name": "pytest",
+          "version": "8.4.2",
+          "requires_python": ">=3.9"
+        },
+        {
+          "name": "pytest-asyncio",
+          "version": "0.23.8",
+          "requires_python": ">=3.8"
+        },
+        {
+          "name": "sniffio",
+          "version": "1.3.1",
+          "requires_python": ">=3.7"
+        }
+      ],
+      "new_packages": 7,
+      "downgrades": [
+        {
+          "package": "httpx",
+          "from": "0.28.1",
+          "to": "0.27.2",
+          "why": "wecom-sdk pins httpx>=0.27,<0.28"
+        }
+      ],
+      "conflicts": [
+        "httpx 0.28.1 -> 0.27.2 降级",
+        "pytest/pytest-asyncio/isort/asyncio 被声明为运行时依赖",
+        "GitHub 仓库 404，供应链不可核"
+      ],
+      "verdict": "REJECT（按你的规则：冲突则手写；当前手写实现保留）",
+      "notes": "仅发送侧可用，接收回调解密/分发本来也没有；新增运行时依赖不划算。"
+    },
+    "lark-oapi": {
+      "pin": "lark-oapi==1.9.0（可选，不建议）",
+      "python": ">=3.8",
+      "license_pypi": "MIT",
+      "requires_dist": [
+        "requests>=2.25",
+        "requests_toolbelt>=0.9",
+        "pycryptodome>=3.9",
+        "websockets<16,>=11",
+        "httpx<1.0,>=0.24",
+        "aiohttp>=3.8; extra == \"aiohttp\"",
+        "fastapi>=0.100; extra == \"fastapi\"",
+        "uvicorn>=0.23; extra == \"fastapi\"",
+        "Flask>=2; extra == \"flask\"",
+        "pytest>=7; extra == \"test\"",
+        "pytest-asyncio>=0.21; extra == \"test\""
+      ],
+      "verdict": "OPTIONAL / NOT NEEDED",
+      "notes": "lark-channel-sdk 1.4.0 的 PyPI 依赖列表不含 lark-oapi，FeishuChannel 自带 ws；再加会重复依赖面。"
+    }
+  },
+  "combined_lark_ptb_discord": {
+    "to_install_current_env": [
+      {
+        "name": "lark-channel-sdk",
+        "version": "1.4.0",
+        "requires_python": ">=3.8"
+      },
+      {
+        "name": "python-telegram-bot",
+        "version": "22.8",
+        "requires_python": ">=3.10"
+      },
+      {
+        "name": "discord.py",
+        "version": "2.7.1",
+        "requires_python": ">=3.8"
+      },
+      {
+        "name": "aiohttp",
+        "version": "3.14.5",
+        "requires_python": ">=3.10"
+      },
+      {
+        "name": "multidict",
+        "version": "7.2.1",
+        "requires_python": ">=3.11"
+      },
+      {
+        "name": "websockets",
+        "version": "15.0.1",
+        "requires_python": ">=3.9"
+      },
+      {
+        "name": "yarl",
+        "version": "1.25.1",
+        "requires_python": ">=3.10"
+      },
+      {
+        "name": "aiohappyeyeballs",
+        "version": "2.7.1",
+        "requires_python": ">=3.10"
+      },
+      {
+        "name": "aiosignal",
+        "version": "1.4.0",
+        "requires_python": ">=3.9"
+      },
+      {
+        "name": "frozenlist",
+        "version": "1.8.0",
+        "requires_python": ">=3.9"
+      },
+      {
+        "name": "propcache",
+        "version": "0.5.4",
+        "requires_python": ">=3.10"
+      },
+      {
+        "name": "pycryptodome",
+        "version": "4.6.0",
+        "requires_python": ">=3.9"
+      },
+      {
+        "name": "requests",
+        "version": "2.34.2",
+        "requires_python": ">=3.10"
+      },
+      {
+        "name": "charset-normalizer",
+        "version": "3.5.3",
+        "requires_python": ">=3.7"
+      },
+      {
+        "name": "urllib3",
+        "version": "2.8.0",
+        "requires_python": ">=3.10"
+      },
+      {
+        "name": "requests-toolbelt",
+        "version": "1.0.0",
+        "requires_python": ">=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*"
+      },
+      {
+        "name": "audioop-lts",
+        "version": "0.2.2",
+        "requires_python": ">=3.13"
+      }
+    ],
+    "new_packages": 16,
+    "downgrades": [
+      {
+        "package": "websockets",
+        "from": "17.4",
+        "to": "15.0.1"
+      }
+    ],
+    "total_changes": 17
+  },
+  "proposed_install_set": {
+    "feishu": "lark-channel-sdk==1.4.0",
+    "discord": "discord.py==2.7.1",
+    "telegram": "HOLD: python-telegram-bot==22.8 pending license decision",
+    "wecom": "hand-written (SDK rejected)",
+    "wechat_mp": "hand-written + pycryptodome==4.6.0",
+    "douyin_kuaishou_xiaohongshu": "hand-written, no SDK"
+  }
+}

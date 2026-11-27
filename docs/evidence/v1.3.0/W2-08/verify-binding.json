@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "command": "binding",
+  "db": "C:\\Users\\Administrator\\.mengbot\\task-workspaces\\40029621-80d8-4d5e-9001-3d421d303d09\\00413ec8-6d0f-4521-8a2b-e1688cb87bff\\v130-fixture-v130.db",
+  "sql_unique_error": "UNIQUE constraint failed: bots.self_id",
+  "checks": [
+    {
+      "name": "fixture.bot_a",
+      "ok": true,
+      "detail": "bot_e7a0a2f038f2"
+    },
+    {
+      "name": "fixture.bot_b",
+      "ok": true,
+      "detail": "bot_0156bf09e547"
+    },
+    {
+      "name": "post.duplicate_409",
+      "ok": true,
+      "detail": "status=409"
+    },
+    {
+      "name": "post.duplicate_code",
+      "ok": true,
+      "detail": "'qq_already_bound'"
+    },
+    {
+      "name": "patch.duplicate_409",
+      "ok": true,
+      "detail": "status=409"
+    },
+    {
+      "name": "patch.duplicate_code",
+      "ok": true,
+      "detail": "'qq_already_bound'"
+    },
+    {
+      "name": "bulk.unbound_400",
+      "ok": true,
+      "detail": "status=400 detail={'code': 'bot_unbound'}"
+    },
+    {
+      "name": "sql.unique",
+      "ok": true,
+      "detail": "UNIQUE constraint failed: bots.self_id"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+﻿{
+    "tag":  "v1.6.0",
+    "target":  "ca6585b9492a45e74dca0788ea43330168dcbb3d",
+    "packages":  [
+                     {
+                         "name":  "Chatbot_1.6.0_x64-setup.exe",
+                         "d_bytes":  24103624,
+                         "d_sha256":  "71C4CD60631818080DB002885634FFB7344B5F5642802238F94D6B3D44A2DFD3",
+                         "f_bytes":  24103624,
+                         "f_sha256":  "71C4CD60631818080DB002885634FFB7344B5F5642802238F94D6B3D44A2DFD3",
+                         "copy_hash_match":  true
+                     },
+                     {
+                         "name":  "chatbot-desktop-1.6.0.exe",
+                         "d_bytes":  8947712,
+                         "d_sha256":  "05F5D1EFC96882D43E5C6A11D91614A30DA169DD4036C329FDAFF7C1F95B3140",
+                         "f_bytes":  8947712,
+                         "f_sha256":  "05F5D1EFC96882D43E5C6A11D91614A30DA169DD4036C329FDAFF7C1F95B3140",
+                         "copy_hash_match":  true
+                     },
+                     {
+                         "name":  "Chatbot_1.6.0_x64_en-US.msi",
+                         "d_bytes":  29456359,
+                         "d_sha256":  "0F7B70CB38FFECD64CFA3BAAD75DEECB339DD769C74BE695F93C6A11FCA5A816",
+                         "f_bytes":  29456359,
+                         "f_sha256":  "0F7B70CB38FFECD64CFA3BAAD75DEECB339DD769C74BE695F93C6A11FCA5A816",
+                         "copy_hash_match":  true
+                     }
+                 ],
+    "do_not_ship_rc5":  true,
+    "checked_at":  "2026-11-26T22:08:54.5831221+08:00"
+}

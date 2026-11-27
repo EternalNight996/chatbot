@@ -1,0 +1,118 @@
+# staging v1.6.0 集成证据
+
+生成时间: 2026-11-26T11:36:00+08:00
+仓库: D:\Chatbot\staging
+分支: feat/v150-channel-p0
+HEAD: 23f2d00bb5069782d42d456987f076c60c0d8c9d
+merge commit: 4a98201fdca97575405b7caa887b13c06c18aef5  (git merge --no-ff b44c3f6)
+版本/CHANGELOG commit: f0b216e32e23db746af5fea60bec98e148c2576b
+harness commit: 23f2d00bb5069782d42d456987f076c60c0d8c9d
+b44c3f6 是否为 HEAD 祖先: exit=0 (0=是)
+venv: D:\Chatbot\staging\.venv\Scripts\python.exe (Python 3.13.14)
+PYTHONPATH: 未设置（用 staging 自己的 venv）
+git status --porcelain -uno: 空
+
+## 0. 版本读回
+
+pyproject.toml: version = "1.6.0"
+src\ccp\__init__.py: __version__ = "1.6.0"
+desktop\package.json: "version": "1.6.0",
+desktop\src-tauri\tauri.conf.json: "version": "1.6.0",
+desktop\src-tauri\Cargo.toml: version = "1.6.0"
+
+## 1. compileall
+
+命令: .venv\Scripts\python.exe -m compileall -q src
+exit=0
+（无输出）
+
+## 2. v1.6.0 33 条
+
+命令: .venv\Scripts\python.exe -m pytest -q tests\test_v160_group_auth.py tests\test_v160_bot_config.py tests\test_v160_persona.py tests\test_v160_compliance.py
+exit=0
+
+```
+.................................                                        [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\cacheprovider.py:487
+  D:\Chatbot\staging\.venv\Lib\site-packages\_pytest\cacheprovider.py:487: PytestCacheWarning: cache could not write path D:\Chatbot\staging\.pytest_cache\v\cache\nodeids: [Errno 13] Permission denied: 'D:\\Chatbot\\staging\\.pytest_cache\\v\\cache\\nodeids'
+    config.cache.set("cache/nodeids", sorted(str(n) for n in self.cached_nodeids))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+33 passed, 1 warning in 17.66s
+```
+
+## 3. 全量
+
+命令: .venv\Scripts\python.exe -m pytest -q
+exit=0
+（483 passed / 18 skipped；白天 shift 时段用例全部激活，总数仍 501，与 476+25 的夜间基线同集）
+
+```
+.............................................ssss.ssssssssssssss........ [ 14%]
+........................................................................ [ 28%]
+........................................................................ [ 43%]
+........................................................................ [ 57%]
+........................................................................ [ 71%]
+........................................................................ [ 86%]
+.....................................................................    [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\cacheprovider.py:487
+  D:\Chatbot\staging\.venv\Lib\site-packages\_pytest\cacheprovider.py:487: PytestCacheWarning: cache could not write path D:\Chatbot\staging\.pytest_cache\v\cache\nodeids: [Errno 13] Permission denied: 'D:\\Chatbot\\staging\\.pytest_cache\\v\\cache\\nodeids'
+    config.cache.set("cache/nodeids", sorted(str(n) for n in self.cached_nodeids))
+
+.venv\Lib\site-packages\_pytest\cacheprovider.py:439
+  D:\Chatbot\staging\.venv\Lib\site-packages\_pytest\cacheprovider.py:439: PytestCacheWarning: cache could not write path D:\Chatbot\staging\.pytest_cache\v\cache\lastfailed: [Errno 13] Permission denied: 'D:\\Chatbot\\staging\\.pytest_cache\\v\\cache\\lastfailed'
+    config.cache.set("cache/lastfailed", current_lastfailed)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+483 passed, 18 skipped, 2 warnings in 117.04s (0:01:57)
+```
+
+## 4. 隔离冒烟 14/14
+
+命令: .venv\Scripts\python.exe scripts\smoke_isolated.py --data-dir D:\Chatbot\staging\.tmp-smoke-final
+exit=0
+隔离口径: 控制面 8790 + 假 OneBot 3011，均非生产端口；独立临时 data_dir/DB；生产库只读计数，前后 582/582 不变。
+
+### 说明：本轮对 harness 的修正
+v1.6 的 GroupRegistry.migrate_legacy 会把 bot.config.groups 迁入 group_channels 并从 config 删除，
+smoke S11 与 seed 的 A/B 群断言仍读旧位置得到 None（首次运行 12/14）。已把这两处断言改为读
+/api/groups?bot_id=，语义不变：A 必须有迁移后的群、B 必须为空、读回必须是 list。产品代码未改。
+
+```
+S01 PASS  isolated control plane listens  [port=8790]
+S02 PASS  isolated control plane bound to loopback  [addr=127.0.0.1:8790]
+S03 PASS  GET /openapi.json returns a spec  [http=http://127.0.0.1:8790]
+S04 PASS  isolated instance identity and db  [version=1.6.0 mock=False db=D:\Chatbot\staging\.tmp-smoke-final\ccp.db]
+S05 PASS  MCP rejects request without token  [status=401]
+S06 PASS  MCP initialize 200 and tools >= 81  [tools=81]
+S07 PASS  fake OneBot login probe  [self_id_present=True]
+S08 PASS  fake OneBot bound to loopback  [addr=127.0.0.1:3011]
+S09 PASS  isolated ports avoid production  [ccp=8790 onebot=3011]
+SEED  ASSERT PASS  B work_state  [work_state=stopped]
+SEED  ASSERT PASS  B status offline (shim)  [status=offline]
+SEED  ASSERT PASS  B no persona  [chars=0]
+SEED  PENDING  B gateway unbound  [HTTP 404; v1.3.0 W2-03 未实现]
+SEED  ASSERT PASS  real group 984074316 delta == 0  [before=582 after=582 delta=0]
+SEED  
+SEED  FIXTURE {"json": "D:\\Chatbot\\staging\\.tmp-smoke-final\\fixture-two-bots.json", "bot_a": "bot_78c26b555b30", "bot_b": "bot_7e793f5417d1", "fleet": 2, "delta": 0, "pending": 3}
+SEED  SUMMARY checks_passed=12 checks_failed=0
+S10 PASS  fleet has >=2 bots, duty>=1, no duplicate account  [bots=2 duty=1 dup_account=0 seed_exit=0 log=seed-two-bots.log]
+INFO  S10 accounts={'20001': 1, '20002': 1} bots=2 duty=1 dup_account=0
+S11 PASS  group allow-list is a list  [groups=1]
+S12 PASS  announce is disabled on a fresh isolated bot  [enabled=None]
+S13 PASS  both isolated processes are alive  [ccp=None fake=None]
+INFO  real-group messages: before=582 after=582 delta=0 (read-only)
+S14 PASS  fake OneBot round-trip (send + receive)  [send=200 outbound=True inbound=True prod_delta=0]
+
+SMOKE 14/14 passed
+```
+
+## 5. 生产只读核对（未动）
+
+- PID 22776: running, start=2026-11-24T16:30:36.7080954+08:00
+- 8787 listen: 127.0.0.1:8787 pid=22776
+- D:\Chatbot\app mtime: 2026-11-24T16:33:37.1875371+08:00
+- D:\Chatbot\data\ccp.db mtime: 2026-11-25T18:51:27.9814637+08:00 size=1294336
+- 真群消息数（smoke 内只读统计）: before=582 after=582 delta=0

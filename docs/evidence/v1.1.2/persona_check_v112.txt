@@ -1,0 +1,12 @@
+xiaomeng.scale present=true
+xiaomeng.scene present=true
+xiaomeng.metaphor present=true
+xiaolv.doctor_boundary present=true
+xiaolv.scale_clause present=true
+xiaozao.scale_clause present=true
+xiaofen.explicit_allow present=true
+xiaofen.group_boundary present=true
+xiaofen.scale_clause present=true
+xiaofen.keep_clause present=true
+xiaofen.allow_before_group_boundary present=true
+ALL present=true

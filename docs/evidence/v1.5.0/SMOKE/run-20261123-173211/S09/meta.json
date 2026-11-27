@@ -1,0 +1,34 @@
+{
+  "schema": "channel-accept/1",
+  "item": "S09",
+  "title": "产物",
+  "status": "PASS",
+  "summary": "PASS：artifact sha256 与内容一致",
+  "finished_at": "2026-11-23T17:32:13+08:00",
+  "operator": "Administrator",
+  "host": "WIN-20260731YJX",
+  "base": "http://127.0.0.1:8790",
+  "db": "D:\\Chatbot\\staging\\.pytest_tmp\\smoke-fresh\\channel.db",
+  "ccp_db": "D:\\Chatbot\\data\\ccp.db",
+  "python": "D:\\Chatbot\\staging\\.venv\\Scripts\\python.exe",
+  "staging_head": "f797779b29dd55a7eed1beb705bca813db178be7",
+  "staging_branch": "feat/v150-channel-p0",
+  "harness_version": "1.0.0",
+  "tokens": {
+    "collector": {
+      "present": true,
+      "prefix": "col_",
+      "sha256_8": "7a9a7fdf"
+    },
+    "publisher": {
+      "present": true,
+      "prefix": "pub_",
+      "sha256_8": "d46e1bd6"
+    },
+    "approver": {
+      "present": true,
+      "prefix": "app_",
+      "sha256_8": "faeba2e7"
+    }
+  }
+}

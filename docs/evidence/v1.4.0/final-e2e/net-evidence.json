@@ -1,0 +1,99 @@
+{
+  "env": {
+    "sidecar": "D:\\Chatbot\\staging\\desktop\\dist\\ccp\\ccp.exe",
+    "port": 8791,
+    "data_dir": "D:\\Chatbot\\staging\\tmp\\final-e2e\\data",
+    "env": {
+      "CCP_MOCK": "1",
+      "CCP_PROVIDER": "external",
+      "CCP_ONEBOT_URL": "",
+      "CCP_ONEBOT_TOKEN": "e2e-token-140",
+      "CCP_OFFICIAL_TOKEN_URL": "http://127.0.0.1:3012/app/getAppAccessToken",
+      "CCP_OFFICIAL_API_BASE": "http://127.0.0.1:3012"
+    },
+    "fake_servers": ["127.0.0.1:3010 (uin 20001)", "127.0.0.1:3011 (uin 20002)", "127.0.0.1:3012 (official token, no access_token)"],
+    "browser": "MengBot built-in browser",
+    "note": "全新临时数据目录；seed 的 3 个 mock 演示 bot 启动后删除，矩阵从 0 开始"
+  },
+  "created": {
+    "personal_A": {
+      "id": "bot_9094f9f40c87",
+      "post": {"platform": "qq", "name": "E2E个人A", "transport": "onebot", "mode": "dream", "endpoint": "http://127.0.0.1:3010", "config": {"driver_auto": false, "onebot_url": "http://127.0.0.1:3010", "self_id": "20001", "uin": "20001", "onebot_token": "tok-3010"}},
+      "status": 200
+    },
+    "personal_B": {
+      "id": "bot_76efec82e582",
+      "post": {"platform": "qq", "name": "E2E个人B", "transport": "onebot", "mode": "dream", "endpoint": "http://127.0.0.1:3011", "config": {"driver_auto": false, "onebot_url": "http://127.0.0.1:3011", "self_id": "20002", "uin": "20002", "onebot_token": "tok-3011"}},
+      "status": 200
+    },
+    "official_A": {
+      "id": "bot_6e350ea08a15",
+      "post": {"platform": "qq", "name": "E2E官方A", "transport": "official", "mode": "official", "config": {"app_id": "10000001"}},
+      "post_status": 200,
+      "put": {"app_id": "10000001", "secret": "fake-secret-1", "sandbox": false, "bot_id": "bot_6e350ea08a15"},
+      "put_status": 200,
+      "put_resp_items": [{"bot_id": "bot_6e350ea08a15", "name": "E2E官方A", "app_id": "10000***", "connected": false, "sandbox": false, "configured": true}]
+    },
+    "official_B": {
+      "id": "bot_d41ac217beed",
+      "post": {"platform": "qq", "name": "E2E官方B", "transport": "official", "mode": "official", "config": {"app_id": "10000002"}},
+      "post_status": 200,
+      "put": {"app_id": "10000002", "secret": "fake-secret-2", "sandbox": false, "bot_id": "bot_d41ac217beed"},
+      "put_status": 200,
+      "put_resp_items": [
+        {"bot_id": "bot_6e350ea08a15", "name": "E2E官方A", "app_id": "10000***", "connected": false, "sandbox": false, "configured": true},
+        {"bot_id": "bot_d41ac217beed", "name": "E2E官方B", "app_id": "10000***", "connected": false, "sandbox": false, "configured": true}
+      ]
+    }
+  },
+  "rejected": {
+    "duplicate_qq": {
+      "time": "2026-11-23T08:10:37.546Z",
+      "post": {"platform": "qq", "name": "重复QQ-20001", "transport": "onebot", "mode": "dream", "endpoint": "http://127.0.0.1:3011", "config": {"driver_auto": false, "onebot_url": "http://127.0.0.1:3011", "self_id": "20001", "uin": "20001"}},
+      "status": 409,
+      "resp": {"detail": {"code": "qq_already_bound", "bot_id": "bot_9094f9f40c87", "bot_name": "E2E个人A"}},
+      "ui_toast": "创建失败：qq_already_bound（已绑定：E2E个人A）"
+    },
+    "duplicate_app_id": {
+      "time": "2026-11-23T08:12:16.109Z",
+      "post": {"platform": "qq", "name": "重复AppID-10000001", "transport": "official", "mode": "official", "config": {"app_id": "10000001"}},
+      "status": 409,
+      "resp": {"code": "app_id_already_bound", "detail": {"code": "app_id_already_bound", "bot_id": "bot_6e350ea08a15", "bot_name": "E2E官方A"}},
+      "ui_toast": "创建失败：AppID 已被 E2E官方A 绑定"
+    }
+  },
+  "official_status": {
+    "source": "GET /api/official/status",
+    "configured": true,
+    "items": [
+      {"bot_id": "bot_6e350ea08a15", "name": "E2E官方A", "app_id": "10000***", "connected": false, "sandbox": false, "configured": true},
+      {"bot_id": "bot_d41ac217beed", "name": "E2E官方B", "app_id": "10000***", "connected": false, "sandbox": false, "configured": true}
+    ],
+    "note": "mask_app_id 只保留前 5 位，10000001/10000002 掩码相同，均为 10000***"
+  },
+  "endpoint_routing": {
+    "sends": [
+      {"api": "POST /api/chat/send bot_9094f9f40c87 (A)", "session_id": "qq:private:10001", "text": "FINAL-E2E-A", "status": 200,
+       "driver": "3010", "driver_action": "send_private_msg", "driver_auth": "Bearer tok-3010", "driver_body": {"user_id": 10001, "message": [{"type": "text", "data": {"text": "FINAL-E2E-A"}}]}, "message_id": 3},
+      {"api": "POST /api/chat/send bot_76efec82e582 (B)", "session_id": "qq:private:10002", "text": "FINAL-E2E-B", "status": 200,
+       "driver": "3011", "driver_action": "send_private_msg", "driver_auth": "Bearer tok-3011", "driver_body": {"user_id": 10002, "message": [{"type": "text", "data": {"text": "FINAL-E2E-B"}}]}, "message_id": 1}
+    ],
+    "note": "3010 另收到 set_qq_profile / get_login_info，均带 Bearer tok-3010；3011 只收到 B 的发送"
+  },
+  "event_auth": {
+    "payload": {"post_type": "meta_event", "meta_event_type": "lifecycle", "sub_type": "connect", "self_id": 20001},
+    "cases": [
+      {"path": "/api/event", "auth": "none", "status": 401, "body": {"detail": "invalid_onebot_token"}},
+      {"path": "/api/onebot/event", "auth": "none", "status": 401, "body": {"detail": "invalid_onebot_token"}},
+      {"path": "/api/event", "auth": "Bearer e2e-token-140", "status": 200, "body": {"ok": true, "ignored": "meta_event"}},
+      {"path": "/api/onebot/event", "auth": "Bearer e2e-token-140", "status": 200, "body": {"ok": true, "ignored": "meta_event"}}
+    ]
+  },
+  "zero_external": {
+    "official_token_local_calls": [
+      {"ts": "2026-11-23T16:11:01.234+08:00", "appId": "10000001", "status": 200, "resp": {"code": 10004, "message": "app not found"}},
+      {"ts": "2026-11-23T16:11:33.186+08:00", "appId": "10000002", "status": 200, "resp": {"code": 10004, "message": "app not found"}}
+    ],
+    "sidecar_log_bots_qq_com_hits": 0
+  }
+}

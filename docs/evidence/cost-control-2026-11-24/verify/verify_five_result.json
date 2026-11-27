@@ -1,0 +1,188 @@
+{
+  "target": "D:\\Chatbot\\worktrees\\cost-control",
+  "total": 30,
+  "passed": 29,
+  "failed": 1,
+  "results": [
+    {
+      "id": "C1-a",
+      "title": "400000 tokens 不触发压缩",
+      "status": "PASS",
+      "detail": "CONTEXT_WITHIN_LIMIT"
+    },
+    {
+      "id": "C1-b",
+      "title": "400001 tokens 要求先压缩",
+      "status": "PASS",
+      "detail": "CONTEXT_COMPRESSION_REQUIRED/413"
+    },
+    {
+      "id": "C1-c",
+      "title": "超限上下文可压缩到上限内",
+      "status": "PASS",
+      "detail": "before=502010 after=399602 dropped=102 reason=trimmed_old_messages"
+    },
+    {
+      "id": "C1-d",
+      "title": "system+最后一条已超限时压缩失败",
+      "status": "PASS",
+      "detail": "ok=False reason=system_plus_last_message_exceeds_limit after=400010"
+    },
+    {
+      "id": "C1-e",
+      "title": "压缩后仍超限必须终止",
+      "status": "PASS",
+      "detail": "CONTEXT_COMPRESSION_FAILED/413"
+    },
+    {
+      "id": "C1-f",
+      "title": "运行时压缩钩子真实生效并留事件",
+      "status": "PASS",
+      "detail": "after=399602 events=['cost.context.compressed']"
+    },
+    {
+      "id": "C1-g",
+      "title": "运行时压缩失败终止本轮并留失败事件",
+      "status": "PASS",
+      "detail": "raised=CONTEXT_COMPRESSION_FAILED events=['cost.context.compression_failed']"
+    },
+    {
+      "id": "C2-a",
+      "title": "第 120 步允许",
+      "status": "PASS",
+      "detail": "STEP_ALLOWED"
+    },
+    {
+      "id": "C2-b",
+      "title": "第 121 步被拒且原因可读",
+      "status": "PASS",
+      "detail": "STEP_LIMIT_EXCEEDED/429 msg=单回合最多 120 步；第 121 步已拒绝（turn=-）"
+    },
+    {
+      "id": "C2-c",
+      "title": "RoundGuard 计数到 121 抛错",
+      "status": "PASS",
+      "detail": "step=121"
+    },
+    {
+      "id": "C3-a",
+      "title": "depth=1 允许",
+      "status": "PASS",
+      "detail": "DELEGATION_ALLOWED"
+    },
+    {
+      "id": "C3-b",
+      "title": "depth=2 被拒，不自动改派",
+      "status": "PASS",
+      "detail": "DELEGATION_DEPTH_EXCEEDED/409 msg=bot 互派最多 1 层；depth=2 已拒绝（a -> c）"
+    },
+    {
+      "id": "C4-a",
+      "title": "白名单 bot 可用 v4-pro",
+      "status": "PASS",
+      "detail": "MODEL_WHITELIST_ALLOWED"
+    },
+    {
+      "id": "C4-b",
+      "title": "非白名单 v4-pro 降级 flash",
+      "status": "PASS",
+      "detail": "effective=deepseek-flash code=MODEL_DOWNGRADED"
+    },
+    {
+      "id": "C4-c",
+      "title": "运行时出站模型解析真实降级并留事件",
+      "status": "PASS",
+      "detail": "effective=deepseek-flash event=cost.model.downgraded"
+    },
+    {
+      "id": "C5-a",
+      "title": "单日 ¥99 自主放行",
+      "status": "PASS",
+      "detail": "单日预计 ¥99.00、单 bot ¥29.00，在自主额度内"
+    },
+    {
+      "id": "C5-b",
+      "title": "单日 ¥150 需小梦审批",
+      "status": "PASS",
+      "detail": "approver=xiaomeng reason=单日预计 ¥150.00 进入 ¥100-¥200 区间，需xiaomeng审批"
+    },
+    {
+      "id": "C5-c",
+      "title": "单日 ¥250 需老板审批",
+      "status": "PASS",
+      "detail": "approver=owner reason=单日预计 ¥250.00 超过 ¥200，需老板审批"
+    },
+    {
+      "id": "C5-d",
+      "title": "月累计 90% 需老板审批",
+      "status": "PASS",
+      "detail": "月累计 ¥2700.00 已达月预算的 90%（¥2700.00），需老板审批"
+    },
+    {
+      "id": "C5-e",
+      "title": "单 bot 超 ¥30 需小梦审批",
+      "status": "PASS",
+      "detail": "单 bot 预计 ¥30.01 超过 ¥30/天，需xiaomeng审批"
+    },
+    {
+      "id": "C5-f",
+      "title": "小梦自批被拦，升老板",
+      "status": "PASS",
+      "detail": "approver=owner"
+    },
+    {
+      "id": "C5-g",
+      "title": "运行时闸门 ¥29 自主放行",
+      "status": "PASS",
+      "detail": "BUDGET_ALLOWED"
+    },
+    {
+      "id": "C5-h",
+      "title": "运行时闸门 ¥150 返回 402 并落台账",
+      "status": "PASS",
+      "detail": "request_id=apr-320fc92336d7"
+    },
+    {
+      "id": "C5-i",
+      "title": "pending 审批不得放行",
+      "status": "PASS",
+      "detail": "BUDGET_APPROVAL_REQUIRED"
+    },
+    {
+      "id": "C5-j",
+      "title": "批准后放行一次",
+      "status": "PASS",
+      "detail": "BUDGET_APPROVED"
+    },
+    {
+      "id": "C5-k",
+      "title": "同一批准第二次被拒",
+      "status": "PASS",
+      "detail": "BUDGET_APPROVAL_INVALID"
+    },
+    {
+      "id": "C5-l",
+      "title": "拒绝的审批不得放行",
+      "status": "PASS",
+      "detail": "BUDGET_APPROVAL_REQUIRED"
+    },
+    {
+      "id": "C5-m",
+      "title": "费用 bot 不能审批自己的请求",
+      "status": "PASS",
+      "detail": "self_approval_forbidden"
+    },
+    {
+      "id": "W-1",
+      "title": "运行时接线盘点（steps/delegation）",
+      "status": "FAIL",
+      "detail": "wired=none; steps=无调用点; delegation=无调用点"
+    },
+    {
+      "id": "W-2",
+      "title": "context/model/budget 运行时接线",
+      "status": "PASS",
+      "detail": "context=['src\\\\ccp\\\\services\\\\autoreply.py'] model=['src\\\\ccp\\\\services\\\\autoreply.py'] budget=['src\\\\ccp\\\\services\\\\autoreply.py']"
+    }
+  ]
+}

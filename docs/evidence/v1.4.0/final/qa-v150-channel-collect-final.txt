@@ -1,0 +1,24 @@
+﻿CMD: .venv\Scripts\python.exe -m pytest tests/test_channel_accept.py --collect-only -q -p no:cacheprovider
+tests/test_channel_accept.py::test_ac01_migration_idempotent
+tests/test_channel_accept.py::test_ac02_tools_list
+tests/test_channel_accept.py::test_ac03_readonly_token_cannot_write
+tests/test_channel_accept.py::test_ac04_no_approval_no_execution
+tests/test_channel_accept.py::test_ac06_idempotency
+tests/test_channel_accept.py::test_ac19_production_zero_change
+tests/test_channel_accept.py::test_smoke_s01_migration
+tests/test_channel_accept.py::test_smoke_s02_tools
+tests/test_channel_accept.py::test_smoke_s03_collector_read
+tests/test_channel_accept.py::test_smoke_s04_collector_write_denied
+tests/test_channel_accept.py::test_smoke_s05_waiting_approval
+tests/test_channel_accept.py::test_smoke_s06_approval_token
+tests/test_channel_accept.py::test_smoke_s07_approved_execute
+tests/test_channel_accept.py::test_smoke_s08_readback
+tests/test_channel_accept.py::test_smoke_s09_artifact_sha
+tests/test_channel_accept.py::test_smoke_s10_idempotency
+tests/test_channel_accept.py::test_smoke_s11_retry_429
+tests/test_channel_accept.py::test_smoke_s12_quota
+tests/test_channel_accept.py::test_smoke_s13_audit_chain
+tests/test_channel_accept.py::test_smoke_s14_dispatch_page
+
+20 tests collected in 0.03s
+EXIT=0

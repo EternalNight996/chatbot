@@ -1,0 +1,216 @@
+{
+  "consentAt": "2026-11-24T15:06:57.106Z",
+  "liveReadyAfterAccept": true,
+  "splashGoneAfterAccept": true,
+  "liveReadyAfterReload": true,
+  "splashGoneAfterReload": true,
+  "accepted": {
+    "url": "http://127.0.0.1:8788/#/overview",
+    "title": "总览 · Chatbot 指挥台",
+    "viewport": [
+      1280,
+      720
+    ],
+    "gateExists": true,
+    "gateHidden": true,
+    "gateDisplay": "none",
+    "gateActive": false,
+    "appChildren": 1,
+    "appText": "·\nChatbot\n· 未绑定\n搜索机器人、会话、命令\nCtrl K\n控制面在线\n127.0.0.1:8788\n0\n工作区\n/\n总览\nL1 · 全局层\n正常\nL1 · 全局层\nCHATBOT CONSOLE\n总览\n\n当前班次、在线状态、群白名单与版本一屏看完。所有数字来自控制面 127.0.0.1:8788 的实时快照。\n\n新建机器人\n刷新\nL1\n当前班次\n交接倒计时 00:53\n小梦值守中\n日班 12:00–24:00 · 覆盖 0 个白名单群 · 小粉 00:00 接班\n小梦 12–24:00\n小粉 00–12:00\n查看值班台\n机器人矩阵\n发版与回滚\n在线机器人\n0\n/ 0\n0 个离线\n",
+    "bodyText": "跳到主内容\n·\nChatbot\n· 未绑定\n搜索机器人、会话、命令\nCtrl K\n控制面在线\n127.0.0.1:8788\n0\n工作区\n/\n总览\nL1 · 全局层\n正常\nL1 · 全局层\nCHATBOT CONSOLE\n总览\n\n当前班次、在线状态、群白名单与版本一屏看完。所有数字来自控制面 127.0.0.1:8788 的实时快照。\n\n新建机器人\n刷新\nL1\n当前班次\n交接倒计时 00:53\n小梦值守中\n日班 12:00–24:00 · 覆盖 0 个白名单群 · 小粉 00:00 接班\n小梦 12–24:00\n小粉 00–12:00\n查看值班台\n机器人矩阵\n发版与回滚\n在线机器人\n0\n/ 0\n0 个离线\n群白名单\n0\n个\n主动回复按群策略\n记忆条目\n0\n条\n人物 + 群记忆\n网关\n未就绪\nhttp://127.0.0.1:3000\n机器人矩阵\n按 L1 → L2 → L3 进入\n0 bots\n全部\n机器人 / 角色\t状态\t班次\t会话 / 未读\t记忆\t版本\t\n\n还没有机器人。\n运行检查\n按影响面排序\n网关未确认\n控制面与 OneBot 通道未确认，消息可能不触发\n当前生产 prod-stable-v1.1.4-20-g4b24ccb-dirty\n1.4.0 · 4b24ccb\n群白名单 0 个\n主动回复策略以绑定页为准 · 发消息前确认班次\n实时动态\n最近 0 条事件\nlive\n暂无",
+    "agreeDisabled": false,
+    "nameDisabled": false,
+    "ackChecked": true,
+    "nameValue": "张三",
+    "error": "",
+    "recordRaw": "{\"version\":\"2026-11-24-v1\",\"name\":\"张三\",\"acceptedAt\":\"2026-11-24T15:06:57.107Z\",\"appVersion\":\"1.4.0\"}",
+    "record": {
+      "version": "2026-11-24-v1",
+      "name": "张三",
+      "acceptedAt": "2026-11-24T15:06:57.107Z",
+      "appVersion": "1.4.0"
+    },
+    "legalTextLen": 280,
+    "legalText": "本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。\n\n使用本软件即表示你承诺：\n1. 不利用本软件侵犯他人隐私、骚扰、诈骗、传播违法信息，或从事其他违法犯罪活动；\n2. 不利用本软件未经授权操作他人账号、绕过平台风控、批量注册/养号、刷量、倒卖账号或侵犯知识产权；\n3. 遵守《中华人民共和国网络安全法》《数据安全法》《个人信息保护法》及所在地法律法规，以及 QQ、微信、抖音等平台的服务协议；\n4. 因使用本软件产生的一切法律责任由使用者自行承担；作者不提供任何合法性担保，不承担连带责任；\n5. 继续使用即表示你已阅读、理解并同意上述条款。",
+    "legalTextMatches": true,
+    "attrs": {
+      "role": "dialog",
+      "ariaModal": "true",
+      "ariaLabelledby": "legalTitle",
+      "labelledByText": "法律声明与使用承诺"
+    },
+    "focusables": [
+      {
+        "id": "legalText",
+        "tag": "PRE",
+        "disabled": false,
+        "tabindex": "0"
+      },
+      {
+        "id": "legalAck",
+        "tag": "INPUT",
+        "disabled": false,
+        "tabindex": null
+      },
+      {
+        "id": "legalName",
+        "tag": "INPUT",
+        "disabled": false,
+        "tabindex": null
+      },
+      {
+        "id": "legalAgree",
+        "tag": "BUTTON",
+        "disabled": false,
+        "tabindex": null
+      },
+      {
+        "id": "legalReject",
+        "tag": "BUTTON",
+        "disabled": false,
+        "tabindex": null
+      }
+    ],
+    "active": {
+      "id": "",
+      "tag": "BODY"
+    },
+    "liveScript": true,
+    "splashVisible": false,
+    "appShellVisible": true,
+    "blockedVisible": false,
+    "centerElement": {
+      "tag": "DIV",
+      "id": "",
+      "cls": "hero-actions",
+      "inGate": false
+    },
+    "resources": [
+      "http://127.0.0.1:8788/static/live.js?v=perf2",
+      "http://127.0.0.1:8788/api/system/info",
+      "http://127.0.0.1:8788/api/ops/summary",
+      "http://127.0.0.1:8788/api/gateway/status",
+      "http://127.0.0.1:8788/api/driver/status",
+      "http://127.0.0.1:8788/api/roles/state",
+      "http://127.0.0.1:8788/api/logs?limit=300",
+      "http://127.0.0.1:8788/api/observe/events?limit=30",
+      "http://127.0.0.1:8788/api/fleet/bots",
+      "http://127.0.0.1:8788/api/personas",
+      "http://127.0.0.1:8788/api/ops/releases",
+      "http://127.0.0.1:8788/api/ops/backups",
+      "http://127.0.0.1:8788/api/ops/deployments",
+      "http://127.0.0.1:8788/api/memory/runs?limit=20",
+      "http://127.0.0.1:8788/api/memory/facts?limit=300",
+      "http://127.0.0.1:8788/api/memory/persons?limit=300",
+      "http://127.0.0.1:8788/api/antirevoke?limit=50"
+    ]
+  },
+  "reloaded": {
+    "url": "http://127.0.0.1:8788/#/overview",
+    "title": "总览 · Chatbot 指挥台",
+    "viewport": [
+      1280,
+      720
+    ],
+    "gateExists": true,
+    "gateHidden": true,
+    "gateDisplay": "none",
+    "gateActive": false,
+    "appChildren": 1,
+    "appText": "·\nChatbot\n· 未绑定\n搜索机器人、会话、命令\nCtrl K\n控制面在线\n127.0.0.1:8788\n0\n工作区\n/\n总览\nL1 · 全局层\n正常\nL1 · 全局层\nCHATBOT CONSOLE\n总览\n\n当前班次、在线状态、群白名单与版本一屏看完。所有数字来自控制面 127.0.0.1:8788 的实时快照。\n\n新建机器人\n刷新\nL1\n当前班次\n交接倒计时 00:52\n小梦值守中\n日班 12:00–24:00 · 覆盖 0 个白名单群 · 小粉 00:00 接班\n小梦 12–24:00\n小粉 00–12:00\n查看值班台\n机器人矩阵\n发版与回滚\n在线机器人\n0\n/ 0\n0 个离线\n",
+    "bodyText": "跳到主内容\n·\nChatbot\n· 未绑定\n搜索机器人、会话、命令\nCtrl K\n控制面在线\n127.0.0.1:8788\n0\n工作区\n/\n总览\nL1 · 全局层\n正常\nL1 · 全局层\nCHATBOT CONSOLE\n总览\n\n当前班次、在线状态、群白名单与版本一屏看完。所有数字来自控制面 127.0.0.1:8788 的实时快照。\n\n新建机器人\n刷新\nL1\n当前班次\n交接倒计时 00:52\n小梦值守中\n日班 12:00–24:00 · 覆盖 0 个白名单群 · 小粉 00:00 接班\n小梦 12–24:00\n小粉 00–12:00\n查看值班台\n机器人矩阵\n发版与回滚\n在线机器人\n0\n/ 0\n0 个离线\n群白名单\n0\n个\n主动回复按群策略\n记忆条目\n0\n条\n人物 + 群记忆\n网关\n未就绪\nhttp://127.0.0.1:3000\n机器人矩阵\n按 L1 → L2 → L3 进入\n0 bots\n全部\n机器人 / 角色\t状态\t班次\t会话 / 未读\t记忆\t版本\t\n\n还没有机器人。\n运行检查\n按影响面排序\n网关未确认\n控制面与 OneBot 通道未确认，消息可能不触发\n当前生产 prod-stable-v1.1.4-20-g4b24ccb-dirty\n1.4.0 · 4b24ccb\n群白名单 0 个\n主动回复策略以绑定页为准 · 发消息前确认班次\n实时动态\n最近 0 条事件\nlive\n暂无",
+    "agreeDisabled": true,
+    "nameDisabled": true,
+    "ackChecked": false,
+    "nameValue": "",
+    "error": "",
+    "recordRaw": "{\"version\":\"2026-11-24-v1\",\"name\":\"张三\",\"acceptedAt\":\"2026-11-24T15:06:57.107Z\",\"appVersion\":\"1.4.0\"}",
+    "record": {
+      "version": "2026-11-24-v1",
+      "name": "张三",
+      "acceptedAt": "2026-11-24T15:06:57.107Z",
+      "appVersion": "1.4.0"
+    },
+    "legalTextLen": 280,
+    "legalText": "本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。\n\n使用本软件即表示你承诺：\n1. 不利用本软件侵犯他人隐私、骚扰、诈骗、传播违法信息，或从事其他违法犯罪活动；\n2. 不利用本软件未经授权操作他人账号、绕过平台风控、批量注册/养号、刷量、倒卖账号或侵犯知识产权；\n3. 遵守《中华人民共和国网络安全法》《数据安全法》《个人信息保护法》及所在地法律法规，以及 QQ、微信、抖音等平台的服务协议；\n4. 因使用本软件产生的一切法律责任由使用者自行承担；作者不提供任何合法性担保，不承担连带责任；\n5. 继续使用即表示你已阅读、理解并同意上述条款。",
+    "legalTextMatches": true,
+    "attrs": {
+      "role": "dialog",
+      "ariaModal": "true",
+      "ariaLabelledby": "legalTitle",
+      "labelledByText": "法律声明与使用承诺"
+    },
+    "focusables": [
+      {
+        "id": "legalText",
+        "tag": "PRE",
+        "disabled": false,
+        "tabindex": "0"
+      },
+      {
+        "id": "legalAck",
+        "tag": "INPUT",
+        "disabled": false,
+        "tabindex": null
+      },
+      {
+        "id": "legalName",
+        "tag": "INPUT",
+        "disabled": true,
+        "tabindex": null
+      },
+      {
+        "id": "legalAgree",
+        "tag": "BUTTON",
+        "disabled": true,
+        "tabindex": null
+      },
+      {
+        "id": "legalReject",
+        "tag": "BUTTON",
+        "disabled": false,
+        "tabindex": null
+      }
+    ],
+    "active": {
+      "id": "",
+      "tag": "BODY"
+    },
+    "liveScript": true,
+    "splashVisible": false,
+    "appShellVisible": true,
+    "blockedVisible": false,
+    "centerElement": {
+      "tag": "DIV",
+      "id": "",
+      "cls": "hero-actions",
+      "inGate": false
+    },
+    "resources": [
+      "http://127.0.0.1:8788/static/live.js?v=perf2",
+      "http://127.0.0.1:8788/api/system/info",
+      "http://127.0.0.1:8788/api/ops/summary",
+      "http://127.0.0.1:8788/api/gateway/status",
+      "http://127.0.0.1:8788/api/driver/status",
+      "http://127.0.0.1:8788/api/roles/state",
+      "http://127.0.0.1:8788/api/logs?limit=300",
+      "http://127.0.0.1:8788/api/observe/events?limit=30",
+      "http://127.0.0.1:8788/api/fleet/bots",
+      "http://127.0.0.1:8788/api/personas",
+      "http://127.0.0.1:8788/api/ops/releases",
+      "http://127.0.0.1:8788/api/ops/backups",
+      "http://127.0.0.1:8788/api/ops/deployments",
+      "http://127.0.0.1:8788/api/memory/facts?limit=300",
+      "http://127.0.0.1:8788/api/memory/runs?limit=20",
+      "http://127.0.0.1:8788/api/memory/persons?limit=300",
+      "http://127.0.0.1:8788/api/antirevoke?limit=50",
+      "http://127.0.0.1:8788/static/favicon.png"
+    ]
+  },
+  "screenshot": {
+    "file": "L04-after-consent-1280x720.png",
+    "bytes": 168121,
+    "width": 1280,
+    "height": 720
+  }
+}

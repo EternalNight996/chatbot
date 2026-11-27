@@ -1,0 +1,87 @@
+{
+  "file": "docs\\evidence\\v1.1.2\\e2e_roles_run1.json",
+  "groups": [
+    "984074316"
+  ],
+  "message_count": 8,
+  "message_max_len": 41,
+  "message_lengths": [
+    39,
+    36,
+    41,
+    34,
+    39,
+    36,
+    41,
+    34
+  ],
+  "notices": 8,
+  "notice_equal": 8,
+  "notice_utf8_equal": 8,
+  "readback_profile_equal": 8,
+  "readback_card_equal": 8,
+  "readback_message_equal": 8,
+  "same_role_calls": 0,
+  "notify_false_sent": 0,
+  "notify_false_notices": 0,
+  "errors": []
+}
+PASS docs\evidence\v1.1.2\e2e_roles_run1.json
+{
+  "file": "docs\\evidence\\v1.1.2\\e2e_roles_run2.json",
+  "groups": [
+    "984074316"
+  ],
+  "message_count": 8,
+  "message_max_len": 41,
+  "message_lengths": [
+    39,
+    36,
+    41,
+    34,
+    39,
+    36,
+    41,
+    34
+  ],
+  "notices": 8,
+  "notice_equal": 8,
+  "notice_utf8_equal": 8,
+  "readback_profile_equal": 8,
+  "readback_card_equal": 8,
+  "readback_message_equal": 8,
+  "same_role_calls": 0,
+  "notify_false_sent": 0,
+  "notify_false_notices": 0,
+  "errors": []
+}
+PASS docs\evidence\v1.1.2\e2e_roles_run2.json
+{
+  "file": "docs\\evidence\\v1.1.2\\e2e_roles_run3_from_xiaofen.json",
+  "groups": [
+    "984074316"
+  ],
+  "message_count": 8,
+  "message_max_len": 41,
+  "message_lengths": [
+    39,
+    36,
+    41,
+    34,
+    39,
+    36,
+    41,
+    34
+  ],
+  "notices": 8,
+  "notice_equal": 8,
+  "notice_utf8_equal": 8,
+  "readback_profile_equal": 8,
+  "readback_card_equal": 8,
+  "readback_message_equal": 8,
+  "same_role_calls": 0,
+  "notify_false_sent": 0,
+  "notify_false_notices": 0,
+  "errors": []
+}
+PASS docs\evidence\v1.1.2\e2e_roles_run3_from_xiaofen.json

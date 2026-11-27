@@ -1,0 +1,2624 @@
+﻿{
+  "generatedAt": "2026-11-24T11:56:46.123Z",
+  "cnyRate": 7.2,
+  "ledger": {
+    "file": "usage/2026-11.jsonl",
+    "turns": 754,
+    "inputTokens": 5174335711,
+    "outputTokens": 10037882,
+    "costUsd": 141.5982,
+    "costCny": 1019.51,
+    "unpricedTurns": 22,
+    "estimatedTurns": 732,
+    "firstAt": "2026-11-18T05:04:31.318Z",
+    "lastAt": "2026-11-24T11:56:39.484Z"
+  },
+  "today": {
+    "day": "2026-11-24",
+    "turns": 170,
+    "inputTokens": 1833049979,
+    "outputTokens": 2254015,
+    "costUsd": 18.9261,
+    "costCny": 136.27
+  },
+  "byDay": [
+    {
+      "key": "2026-11-18",
+      "turns": 2,
+      "inputTokens": 15548,
+      "outputTokens": 0,
+      "costUsd": 0.0093,
+      "costCny": 0.07,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "kimi-code/k3",
+          "costUsd": 0.0093
+        }
+      ]
+    },
+    {
+      "key": "2026-11-19",
+      "turns": 21,
+      "inputTokens": 34999220,
+      "outputTokens": 89003,
+      "costUsd": 1.4033,
+      "costCny": 10.1,
+      "unpricedTurns": 2,
+      "botCount": 4,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 1.3893
+        },
+        {
+          "model": "kimi-code/k3",
+          "costUsd": 0.014
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "costUsd": 0
+        },
+        {
+          "model": "claude-opus-5-5",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "2026-11-20",
+      "turns": 88,
+      "inputTokens": 108658611,
+      "outputTokens": 716253,
+      "costUsd": 26.9574,
+      "costCny": 194.09,
+      "unpricedTurns": 2,
+      "botCount": 9,
+      "models": [
+        {
+          "model": "deepseek-flash",
+          "costUsd": 20.6074
+        },
+        {
+          "model": "deepseek-v4-pro",
+          "costUsd": 4.4331
+        },
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 1.2007
+        },
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.6715
+        },
+        {
+          "model": "hy4",
+          "costUsd": 0.0429
+        }
+      ]
+    },
+    {
+      "key": "2026-11-21",
+      "turns": 94,
+      "inputTokens": 370896455,
+      "outputTokens": 1099893,
+      "costUsd": 15.6334,
+      "costCny": 112.56,
+      "unpricedTurns": 2,
+      "botCount": 7,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 13.7022
+        },
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 1.927
+        },
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0043
+        },
+        {
+          "model": "hy3",
+          "costUsd": 0
+        },
+        {
+          "model": "deepseek/deepseek-flash",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "2026-11-22",
+      "turns": 66,
+      "inputTokens": 511700020,
+      "outputTokens": 905997,
+      "costUsd": 18.1645,
+      "costCny": 130.78,
+      "unpricedTurns": 4,
+      "botCount": 5,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 18.1645
+        },
+        {
+          "model": "deepseek-v4.1-flash-1017",
+          "costUsd": 0
+        },
+        {
+          "model": "glm-5.3-flash",
+          "costUsd": 0
+        },
+        {
+          "model": "glm-5.3",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "2026-11-23",
+      "turns": 313,
+      "inputTokens": 2315015878,
+      "outputTokens": 4972721,
+      "costUsd": 60.5042,
+      "costCny": 435.63,
+      "unpricedTurns": 5,
+      "botCount": 28,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 46.6172
+        },
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 13.732
+        },
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.155
+        },
+        {
+          "model": "nex-n2.6",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "2026-11-24",
+      "turns": 170,
+      "inputTokens": 1833049979,
+      "outputTokens": 2254015,
+      "costUsd": 18.9261,
+      "costCny": 136.27,
+      "unpricedTurns": 7,
+      "botCount": 21,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 17.5884
+        },
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 1.263
+        },
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0545
+        },
+        {
+          "model": "mengbot-deepseek-flash",
+          "costUsd": 0.0157
+        },
+        {
+          "model": "mengbot-hunyuan-flash",
+          "costUsd": 0.0046
+        }
+      ]
+    }
+  ],
+  "byDept": [
+    {
+      "key": "unknown",
+      "turns": 349,
+      "inputTokens": 936498500,
+      "outputTokens": 2625479,
+      "costUsd": 50.8695,
+      "costCny": 366.26,
+      "unpricedTurns": 6,
+      "botCount": 11,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 30.2829
+        },
+        {
+          "model": "deepseek-flash",
+          "costUsd": 14.0429
+        },
+        {
+          "model": "deepseek-v4-pro",
+          "costUsd": 4.4331
+        },
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 2.0139
+        },
+        {
+          "model": "hy4",
+          "costUsd": 0.0429
+        }
+      ]
+    },
+    {
+      "key": "Q群值班",
+      "turns": 85,
+      "inputTokens": 1069176854,
+      "outputTokens": 1686189,
+      "costUsd": 29.227,
+      "costCny": 210.43,
+      "unpricedTurns": 2,
+      "botCount": 5,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 29.2234
+        },
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0036
+        },
+        {
+          "model": "hy3",
+          "costUsd": 0
+        },
+        {
+          "model": "deepseek/deepseek-flash",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "chatbot开发小组",
+      "turns": 82,
+      "inputTokens": 1786388374,
+      "outputTokens": 2250711,
+      "costUsd": 25.382,
+      "costCny": 182.75,
+      "unpricedTurns": 0,
+      "botCount": 5,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 25.382
+        }
+      ]
+    },
+    {
+      "key": "MengBot 产品与平台部",
+      "turns": 97,
+      "inputTokens": 1158521398,
+      "outputTokens": 2229113,
+      "costUsd": 20.7557,
+      "costCny": 149.44,
+      "unpricedTurns": 5,
+      "botCount": 7,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 11.965
+        },
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 8.7907
+        },
+        {
+          "model": "seedream-image-v5.0-flash",
+          "costUsd": 0
+        },
+        {
+          "model": "kling-image-v4",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "Q群接管",
+      "turns": 8,
+      "inputTokens": 22104081,
+      "outputTokens": 179765,
+      "costUsd": 5.9909,
+      "costCny": 43.13,
+      "unpricedTurns": 0,
+      "botCount": 2,
+      "models": [
+        {
+          "model": "deepseek-flash",
+          "costUsd": 5.6387
+        },
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.3522
+        }
+      ]
+    },
+    {
+      "key": "首席执行官（CEO）",
+      "turns": 78,
+      "inputTokens": 175909451,
+      "outputTokens": 643188,
+      "costUsd": 4.7719,
+      "costCny": 34.36,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 4.5392
+        },
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.199
+        },
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0337
+        }
+      ]
+    },
+    {
+      "key": "AI 一人公司：SaaS 产品发布决策",
+      "turns": 26,
+      "inputTokens": 6496163,
+      "outputTokens": 197382,
+      "costUsd": 2.1088,
+      "costCny": 15.18,
+      "unpricedTurns": 0,
+      "botCount": 5,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 1.9747
+        },
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.1342
+        }
+      ]
+    },
+    {
+      "key": "MengBot接管",
+      "turns": 15,
+      "inputTokens": 16020914,
+      "outputTokens": 114678,
+      "costUsd": 1.6892,
+      "costCny": 12.16,
+      "unpricedTurns": 4,
+      "botCount": 5,
+      "models": [
+        {
+          "model": "deepseek-flash",
+          "costUsd": 0.9258
+        },
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.444
+        },
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.3193
+        },
+        {
+          "model": "deepseek-v4.1-flash-1017",
+          "costUsd": 0
+        },
+        {
+          "model": "glm-5.3-flash",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "工业与 MES 部",
+      "turns": 4,
+      "inputTokens": 2617021,
+      "outputTokens": 71626,
+      "costUsd": 0.7694,
+      "costCny": 5.54,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.7694
+        }
+      ]
+    },
+    {
+      "key": "软件开发标准流程",
+      "turns": 5,
+      "inputTokens": 441544,
+      "outputTokens": 9592,
+      "costUsd": 0.0338,
+      "costCny": 0.24,
+      "unpricedTurns": 0,
+      "botCount": 5,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0338
+        }
+      ]
+    },
+    {
+      "key": "小红书种草笔记",
+      "turns": 5,
+      "inputTokens": 161411,
+      "outputTokens": 30159,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 5,
+      "botCount": 4,
+      "models": [
+        {
+          "model": "nex-n2.6",
+          "costUsd": 0
+        }
+      ]
+    }
+  ],
+  "byBot": [
+    {
+      "key": "500b30a2-2a0f-45da-9f6d-4514c17cd4fa",
+      "turns": 316,
+      "inputTokens": 844182078,
+      "outputTokens": 2302229,
+      "costUsd": 35.8156,
+      "costCny": 257.87,
+      "unpricedTurns": 2,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 29.2984
+        },
+        {
+          "model": "deepseek-v4-pro",
+          "costUsd": 4.4331
+        },
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 1.927
+        },
+        {
+          "model": "deepseek-flash",
+          "costUsd": 0.0985
+        },
+        {
+          "model": "hy4",
+          "costUsd": 0.0429
+        }
+      ]
+    },
+    {
+      "key": "40029621-80d8-4d5e-9001-3d421d303d09",
+      "turns": 48,
+      "inputTokens": 1184518539,
+      "outputTokens": 1271094,
+      "costUsd": 25.6752,
+      "costCny": 184.86,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 25.6752
+        }
+      ]
+    },
+    {
+      "key": "92084579-49e8-4b1b-abf2-cc3fc0b7102a",
+      "turns": 10,
+      "inputTokens": 47961667,
+      "outputTokens": 281372,
+      "costUsd": 13.5474,
+      "costCny": 97.54,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-flash",
+          "costUsd": 13.5474
+        }
+      ]
+    },
+    {
+      "key": "9837e2ad-d7e2-4d35-ab4d-cf19e34d7030",
+      "turns": 34,
+      "inputTokens": 446204633,
+      "outputTokens": 600647,
+      "costUsd": 9.4215,
+      "costCny": 67.83,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 9.4215
+        }
+      ]
+    },
+    {
+      "key": "7f77b42f-ba1f-4b0f-8175-483e6715a8e3",
+      "turns": 35,
+      "inputTokens": 86335546,
+      "outputTokens": 638837,
+      "costUsd": 6.5214,
+      "costCny": 46.95,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 5.7815
+        },
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.7398
+        }
+      ]
+    },
+    {
+      "key": "e2844d5d-b580-4025-a0a0-c193583adbfc",
+      "turns": 12,
+      "inputTokens": 73099899,
+      "outputTokens": 420640,
+      "costUsd": 5.3688,
+      "costCny": 38.66,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 5.3688
+        }
+      ]
+    },
+    {
+      "key": "ac79bdb6-2dcf-41ea-b808-9e9d19515312",
+      "turns": 16,
+      "inputTokens": 484331688,
+      "outputTokens": 510539,
+      "costUsd": 5.203,
+      "costCny": 37.46,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 5.203
+        }
+      ]
+    },
+    {
+      "key": "849c0ce1-879e-41e6-9e70-02d20f67c1f8",
+      "turns": 82,
+      "inputTokens": 179704257,
+      "outputTokens": 666378,
+      "costUsd": 4.9907,
+      "costCny": 35.93,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 4.758
+        },
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.199
+        },
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0337
+        }
+      ]
+    },
+    {
+      "key": "fe79bba8-aa09-46e4-a68c-4f20a9cf7025",
+      "turns": 18,
+      "inputTokens": 383893128,
+      "outputTokens": 591837,
+      "costUsd": 4.6622,
+      "costCny": 33.57,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 4.6622
+        }
+      ]
+    },
+    {
+      "key": "551d3155-48df-4030-b7ad-f7e594509226",
+      "turns": 14,
+      "inputTokens": 579544521,
+      "outputTokens": 357201,
+      "costUsd": 3.7996,
+      "costCny": 27.36,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 3.7996
+        }
+      ]
+    },
+    {
+      "key": "3cc985a2-157f-4c7e-8f74-81951cd01184",
+      "turns": 7,
+      "inputTokens": 13059101,
+      "outputTokens": 45539,
+      "costUsd": 3.6736,
+      "costCny": 26.45,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-flash",
+          "costUsd": 3.6513
+        },
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.0216
+        },
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0007
+        }
+      ]
+    },
+    {
+      "key": "3b81284c-4c47-47b2-9774-1ed0cbb05e61",
+      "turns": 13,
+      "inputTokens": 103372412,
+      "outputTokens": 247779,
+      "costUsd": 3.4376,
+      "costCny": 24.75,
+      "unpricedTurns": 1,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 3.4364
+        },
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0012
+        },
+        {
+          "model": "hy3",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "b9fe35e4-fcd2-4866-8406-841b1613e235",
+      "turns": 7,
+      "inputTokens": 12235288,
+      "outputTokens": 83310,
+      "costUsd": 3.3101,
+      "costCny": 23.83,
+      "unpricedTurns": 4,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-flash",
+          "costUsd": 3.3101
+        },
+        {
+          "model": "deepseek-v4.1-flash-1017",
+          "costUsd": 0
+        },
+        {
+          "model": "glm-5.3-flash",
+          "costUsd": 0
+        },
+        {
+          "model": "glm-5.3",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "cac9e5f5-5538-49ca-a68c-7fbd009e0f38",
+      "turns": 7,
+      "inputTokens": 125570126,
+      "outputTokens": 343679,
+      "costUsd": 3.265,
+      "costCny": 23.51,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 3.265
+        }
+      ]
+    },
+    {
+      "key": "54984738-11c2-4ae4-add3-61caecbe2749",
+      "turns": 12,
+      "inputTokens": 198785855,
+      "outputTokens": 451141,
+      "costUsd": 2.5469,
+      "costCny": 18.34,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 1.9645
+        },
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.5825
+        }
+      ]
+    },
+    {
+      "key": "ad276146-f45c-4122-9a6a-93714de6a689",
+      "turns": 20,
+      "inputTokens": 110692674,
+      "outputTokens": 266221,
+      "costUsd": 2.3531,
+      "costCny": 16.94,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 2.3531
+        }
+      ]
+    },
+    {
+      "key": "e57ac3ae-b6ed-4a5a-870c-962ca99d2c9c",
+      "turns": 13,
+      "inputTokens": 216379519,
+      "outputTokens": 307581,
+      "costUsd": 2.0652,
+      "costCny": 14.87,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 2.0652
+        }
+      ]
+    },
+    {
+      "key": "03b59414-d1fc-4f22-98a1-c7fca0e6beb4",
+      "turns": 17,
+      "inputTokens": 4982038,
+      "outputTokens": 99510,
+      "costUsd": 1.9747,
+      "costCny": 14.22,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 1.9747
+        }
+      ]
+    },
+    {
+      "key": "13675c83-9ded-4a5f-a462-5d4a3c21bab1",
+      "turns": 4,
+      "inputTokens": 2617021,
+      "outputTokens": 71626,
+      "costUsd": 0.7694,
+      "costCny": 5.54,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.7694
+        }
+      ]
+    },
+    {
+      "key": "aae3bd98-2c94-4604-812f-8aee84c041d0",
+      "turns": 1,
+      "inputTokens": 17669765,
+      "outputTokens": 32282,
+      "costUsd": 0.5235,
+      "costCny": 3.77,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.5235
+        }
+      ]
+    },
+    {
+      "key": "4bd36075-6a3c-4759-93d9-fe715888e55d",
+      "turns": 7,
+      "inputTokens": 24508771,
+      "outputTokens": 45229,
+      "costUsd": 0.4439,
+      "costCny": 3.2,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.4394
+        },
+        {
+          "model": "mengbot-hunyuan-flash",
+          "costUsd": 0.0046
+        }
+      ]
+    },
+    {
+      "key": "c0dac9cf-43e8-49ce-baf2-02b569be01f7",
+      "turns": 5,
+      "inputTokens": 11191294,
+      "outputTokens": 69271,
+      "costUsd": 0.4025,
+      "costCny": 2.9,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.4012
+        },
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0012
+        }
+      ]
+    },
+    {
+      "key": "03e31225-cbd5-414b-91ce-c0bedcac8044",
+      "turns": 5,
+      "inputTokens": 2187648,
+      "outputTokens": 42253,
+      "costUsd": 0.3568,
+      "costCny": 2.57,
+      "unpricedTurns": 1,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.3522
+        },
+        {
+          "model": "kimi-code/k3",
+          "costUsd": 0.0047
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "b7f4da51-42be-4f1a-ada4-b7574df064f8",
+      "turns": 6,
+      "inputTokens": 1300170,
+      "outputTokens": 48080,
+      "costUsd": 0.324,
+      "costCny": 2.33,
+      "unpricedTurns": 1,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.3193
+        },
+        {
+          "model": "kimi-code/k3",
+          "costUsd": 0.0047
+        },
+        {
+          "model": "claude-opus-5-5",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "737753f0-f157-41be-a389-28f53d1ba67a",
+      "turns": 7,
+      "inputTokens": 581252,
+      "outputTokens": 30523,
+      "costUsd": 0.235,
+      "costCny": 1.69,
+      "unpricedTurns": 5,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.2323
+        },
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.0027
+        },
+        {
+          "model": "seedream-image-v5.0-flash",
+          "costUsd": 0
+        },
+        {
+          "model": "kling-image-v4",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "c2b0b4ff-d20d-4275-95aa-52104d5934ca",
+      "turns": 2,
+      "inputTokens": 5826622,
+      "outputTokens": 6699,
+      "costUsd": 0.2031,
+      "costCny": 1.46,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.2031
+        }
+      ]
+    },
+    {
+      "key": "79aeec7c-18f8-4cfa-87b2-680bf5467a26",
+      "turns": 6,
+      "inputTokens": 5790734,
+      "outputTokens": 35833,
+      "costUsd": 0.1888,
+      "costCny": 1.36,
+      "unpricedTurns": 1,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.1876
+        },
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0012
+        },
+        {
+          "model": "deepseek/deepseek-flash",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "e9c362f8-b22e-4cb9-a24a-ee6b65528ac3",
+      "turns": 2,
+      "inputTokens": 4777193,
+      "outputTokens": 10919,
+      "costUsd": 0.1757,
+      "costCny": 1.27,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.1757
+        }
+      ]
+    },
+    {
+      "key": "2e7715b1-1c1f-4ce7-bc34-ca256b33e26d",
+      "turns": 2,
+      "inputTokens": 308947,
+      "outputTokens": 11800,
+      "costUsd": 0.0869,
+      "costCny": 0.63,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.0869
+        }
+      ]
+    },
+    {
+      "key": "04eae24f-8c1e-465b-be03-01aaca33a467",
+      "turns": 2,
+      "inputTokens": 356796,
+      "outputTokens": 2908,
+      "costUsd": 0.0652,
+      "costCny": 0.47,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.0652
+        }
+      ]
+    },
+    {
+      "key": "ba761b54-975d-4c75-84be-70de9a0a24df",
+      "turns": 4,
+      "inputTokens": 694193,
+      "outputTokens": 46555,
+      "costUsd": 0.062,
+      "costCny": 0.45,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.062
+        }
+      ]
+    },
+    {
+      "key": "5d7408a3-4593-47ae-8b37-0d30ad79b3d6",
+      "turns": 2,
+      "inputTokens": 596749,
+      "outputTokens": 28340,
+      "costUsd": 0.05,
+      "costCny": 0.36,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.05
+        }
+      ]
+    },
+    {
+      "key": "3ff08848-8d49-42b0-97f9-ad4abafe73d9",
+      "turns": 2,
+      "inputTokens": 187984,
+      "outputTokens": 20752,
+      "costUsd": 0.0191,
+      "costCny": 0.14,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0191
+        }
+      ]
+    },
+    {
+      "key": "f0349e1c-0b26-4382-bc2e-3b0f0affe54d",
+      "turns": 3,
+      "inputTokens": 165491,
+      "outputTokens": 284,
+      "costUsd": 0.0157,
+      "costCny": 0.11,
+      "unpricedTurns": 2,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "mengbot-deepseek-flash",
+          "costUsd": 0.0157
+        },
+        {
+          "model": "deepseek-v4.1-flash-1017",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "a9c5f3da-8782-423d-9643-0677a0e3daa3",
+      "turns": 1,
+      "inputTokens": 135856,
+      "outputTokens": 4318,
+      "costUsd": 0.0108,
+      "costCny": 0.08,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0108
+        }
+      ]
+    },
+    {
+      "key": "28f305ac-4553-4487-902d-f17d462ea816",
+      "turns": 2,
+      "inputTokens": 83958,
+      "outputTokens": 7018,
+      "costUsd": 0.0079,
+      "costCny": 0.06,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0079
+        }
+      ]
+    },
+    {
+      "key": "b627ac36-8032-4c13-b9c5-b9d2c1a3a20f",
+      "turns": 1,
+      "inputTokens": 104348,
+      "outputTokens": 2019,
+      "costUsd": 0.0079,
+      "costCny": 0.06,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0079
+        }
+      ]
+    },
+    {
+      "key": "6d04020c-ddbc-421d-ae75-3d4c141413de",
+      "turns": 1,
+      "inputTokens": 100110,
+      "outputTokens": 1769,
+      "costUsd": 0.0075,
+      "costCny": 0.05,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0075
+        }
+      ]
+    },
+    {
+      "key": "3d66d7b9-883d-451c-9d78-72915f279d58",
+      "turns": 1,
+      "inputTokens": 95484,
+      "outputTokens": 1486,
+      "costUsd": 0.0071,
+      "costCny": 0.05,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0071
+        }
+      ]
+    },
+    {
+      "key": "6dbb9924-e537-41e3-93b1-e68f758ed83a",
+      "turns": 1,
+      "inputTokens": 35199,
+      "outputTokens": 2225,
+      "costUsd": 0.0031,
+      "costCny": 0.02,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0031
+        }
+      ]
+    },
+    {
+      "key": "c96d9b95-5db1-40fc-a1b1-b49db075a797",
+      "turns": 1,
+      "inputTokens": 5746,
+      "outputTokens": 0,
+      "costUsd": 0.0004,
+      "costCny": 0,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0004
+        }
+      ]
+    },
+    {
+      "key": "622594b7-fcb8-44f6-a0e2-9c9239bf4f01",
+      "turns": 1,
+      "inputTokens": 7145,
+      "outputTokens": 0,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 1,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "nex-n2.6",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "ae440d02-748c-4f18-be3f-32ba5bbb91c5",
+      "turns": 2,
+      "inputTokens": 102243,
+      "outputTokens": 13775,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 2,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "nex-n2.6",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "c262da31-a078-4e8d-8df8-33e70f6b8dba",
+      "turns": 1,
+      "inputTokens": 25910,
+      "outputTokens": 8192,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 1,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "nex-n2.6",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "2b87f185-785b-44bc-bc0d-c9ae0e3b35ae",
+      "turns": 1,
+      "inputTokens": 26113,
+      "outputTokens": 8192,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 1,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "nex-n2.6",
+          "costUsd": 0
+        }
+      ]
+    }
+  ],
+  "byModel": [
+    {
+      "key": "deepseek-account/deepseek-flash",
+      "turns": 556,
+      "inputTokens": 4961811609,
+      "outputTokens": 8041368,
+      "costUsd": 98.6622,
+      "costCny": 710.37,
+      "unpricedTurns": 0,
+      "botCount": 22,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 98.6622
+        }
+      ]
+    },
+    {
+      "key": "deepseek-flash",
+      "turns": 18,
+      "inputTokens": 72998941,
+      "outputTokens": 399233,
+      "costUsd": 20.6074,
+      "costCny": 148.37,
+      "unpricedTurns": 0,
+      "botCount": 4,
+      "models": [
+        {
+          "model": "deepseek-flash",
+          "costUsd": 20.6074
+        }
+      ]
+    },
+    {
+      "key": "deepseek-account/deepseek-v4-pro",
+      "turns": 81,
+      "inputTokens": 128369828,
+      "outputTokens": 1241444,
+      "costUsd": 17.5935,
+      "costCny": 126.67,
+      "unpricedTurns": 0,
+      "botCount": 11,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 17.5935
+        }
+      ]
+    },
+    {
+      "key": "deepseek-v4-pro",
+      "turns": 36,
+      "inputTokens": 7417275,
+      "outputTokens": 166300,
+      "costUsd": 4.4331,
+      "costCny": 31.92,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-v4-pro",
+          "costUsd": 4.4331
+        }
+      ]
+    },
+    {
+      "key": "hy4-flash",
+      "turns": 32,
+      "inputTokens": 2489658,
+      "outputTokens": 143456,
+      "costUsd": 0.2157,
+      "costCny": 1.55,
+      "unpricedTurns": 0,
+      "botCount": 16,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.2157
+        }
+      ]
+    },
+    {
+      "key": "hy4",
+      "turns": 1,
+      "inputTokens": 50350,
+      "outputTokens": 125,
+      "costUsd": 0.0429,
+      "costCny": 0.31,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4",
+          "costUsd": 0.0429
+        }
+      ]
+    },
+    {
+      "key": "kimi-code/k3",
+      "turns": 5,
+      "inputTokens": 38869,
+      "outputTokens": 0,
+      "costUsd": 0.0233,
+      "costCny": 0.17,
+      "unpricedTurns": 0,
+      "botCount": 3,
+      "models": [
+        {
+          "model": "kimi-code/k3",
+          "costUsd": 0.0233
+        }
+      ]
+    },
+    {
+      "key": "mengbot-deepseek-flash",
+      "turns": 1,
+      "inputTokens": 55727,
+      "outputTokens": 158,
+      "costUsd": 0.0157,
+      "costCny": 0.11,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "mengbot-deepseek-flash",
+          "costUsd": 0.0157
+        }
+      ]
+    },
+    {
+      "key": "mengbot-hunyuan-flash",
+      "turns": 2,
+      "inputTokens": 60942,
+      "outputTokens": 962,
+      "costUsd": 0.0046,
+      "costCny": 0.03,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "mengbot-hunyuan-flash",
+          "costUsd": 0.0046
+        }
+      ]
+    },
+    {
+      "key": "claude-sonnet-5-5",
+      "turns": 1,
+      "inputTokens": 7753,
+      "outputTokens": 0,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 1,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "claude-sonnet-5-5",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "claude-opus-5-5",
+      "turns": 1,
+      "inputTokens": 7794,
+      "outputTokens": 0,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 1,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "hy3",
+      "turns": 2,
+      "inputTokens": 98035,
+      "outputTokens": 512,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 2,
+      "botCount": 2,
+      "models": [
+        {
+          "model": "hy3",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "deepseek/deepseek-flash",
+      "turns": 2,
+      "inputTokens": 94954,
+      "outputTokens": 388,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 2,
+      "botCount": 2,
+      "models": [
+        {
+          "model": "deepseek/deepseek-flash",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "deepseek-v4.1-flash-1017",
+      "turns": 3,
+      "inputTokens": 368353,
+      "outputTokens": 1627,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 3,
+      "botCount": 2,
+      "models": [
+        {
+          "model": "deepseek-v4.1-flash-1017",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "glm-5.3-flash",
+      "turns": 2,
+      "inputTokens": 209374,
+      "outputTokens": 11783,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 2,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "glm-5.3-flash",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "glm-5.3",
+      "turns": 1,
+      "inputTokens": 49889,
+      "outputTokens": 367,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 1,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "glm-5.3",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "nex-n2.6",
+      "turns": 5,
+      "inputTokens": 161411,
+      "outputTokens": 30159,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 5,
+      "botCount": 4,
+      "models": [
+        {
+          "model": "nex-n2.6",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "seedream-image-v5.0-flash",
+      "turns": 3,
+      "inputTokens": 27029,
+      "outputTokens": 0,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 3,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "seedream-image-v5.0-flash",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "kling-image-v4",
+      "turns": 2,
+      "inputTokens": 17920,
+      "outputTokens": 0,
+      "costUsd": 0,
+      "costCny": 0,
+      "unpricedTurns": 2,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "kling-image-v4",
+          "costUsd": 0
+        }
+      ]
+    }
+  ],
+  "todayByBot": [
+    {
+      "key": "500b30a2-2a0f-45da-9f6d-4514c17cd4fa",
+      "turns": 47,
+      "inputTokens": 191285565,
+      "outputTokens": 380192,
+      "costUsd": 3.7694,
+      "costCny": 27.14,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 3.7694
+        }
+      ]
+    },
+    {
+      "key": "849c0ce1-879e-41e6-9e70-02d20f67c1f8",
+      "turns": 41,
+      "inputTokens": 93506689,
+      "outputTokens": 310002,
+      "costUsd": 2.5308,
+      "costCny": 18.22,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 2.5308
+        }
+      ]
+    },
+    {
+      "key": "551d3155-48df-4030-b7ad-f7e594509226",
+      "turns": 4,
+      "inputTokens": 403069816,
+      "outputTokens": 162370,
+      "costUsd": 2.4852,
+      "costCny": 17.89,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 2.4852
+        }
+      ]
+    },
+    {
+      "key": "54984738-11c2-4ae4-add3-61caecbe2749",
+      "turns": 9,
+      "inputTokens": 194878297,
+      "outputTokens": 413609,
+      "costUsd": 1.9645,
+      "costCny": 14.14,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 1.9645
+        }
+      ]
+    },
+    {
+      "key": "40029621-80d8-4d5e-9001-3d421d303d09",
+      "turns": 7,
+      "inputTokens": 274530819,
+      "outputTokens": 99454,
+      "costUsd": 1.5976,
+      "costCny": 11.5,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 1.5976
+        }
+      ]
+    },
+    {
+      "key": "fe79bba8-aa09-46e4-a68c-4f20a9cf7025",
+      "turns": 9,
+      "inputTokens": 199743295,
+      "outputTokens": 214830,
+      "costUsd": 1.5103,
+      "costCny": 10.87,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 1.5103
+        }
+      ]
+    },
+    {
+      "key": "e57ac3ae-b6ed-4a5a-870c-962ca99d2c9c",
+      "turns": 4,
+      "inputTokens": 142246232,
+      "outputTokens": 132508,
+      "costUsd": 1.3046,
+      "costCny": 9.39,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 1.3046
+        }
+      ]
+    },
+    {
+      "key": "ac79bdb6-2dcf-41ea-b808-9e9d19515312",
+      "turns": 7,
+      "inputTokens": 253520231,
+      "outputTokens": 190404,
+      "costUsd": 1.1797,
+      "costCny": 8.49,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 1.1797
+        }
+      ]
+    },
+    {
+      "key": "7f77b42f-ba1f-4b0f-8175-483e6715a8e3",
+      "turns": 10,
+      "inputTokens": 48070249,
+      "outputTokens": 170277,
+      "costUsd": 0.6607,
+      "costCny": 4.76,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.6607
+        }
+      ]
+    },
+    {
+      "key": "03b59414-d1fc-4f22-98a1-c7fca0e6beb4",
+      "turns": 5,
+      "inputTokens": 1362427,
+      "outputTokens": 35709,
+      "costUsd": 0.5315,
+      "costCny": 3.83,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.5315
+        }
+      ]
+    },
+    {
+      "key": "13675c83-9ded-4a5f-a462-5d4a3c21bab1",
+      "turns": 3,
+      "inputTokens": 1535462,
+      "outputTokens": 35148,
+      "costUsd": 0.4992,
+      "costCny": 3.59,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.4992
+        }
+      ]
+    },
+    {
+      "key": "4bd36075-6a3c-4759-93d9-fe715888e55d",
+      "turns": 7,
+      "inputTokens": 24508771,
+      "outputTokens": 45229,
+      "costUsd": 0.4439,
+      "costCny": 3.2,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.4394
+        },
+        {
+          "model": "mengbot-hunyuan-flash",
+          "costUsd": 0.0046
+        }
+      ]
+    },
+    {
+      "key": "737753f0-f157-41be-a389-28f53d1ba67a",
+      "turns": 7,
+      "inputTokens": 581252,
+      "outputTokens": 30523,
+      "costUsd": 0.235,
+      "costCny": 1.69,
+      "unpricedTurns": 5,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-v4-pro",
+          "costUsd": 0.2323
+        },
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.0027
+        },
+        {
+          "model": "seedream-image-v5.0-flash",
+          "costUsd": 0
+        },
+        {
+          "model": "kling-image-v4",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "ad276146-f45c-4122-9a6a-93714de6a689",
+      "turns": 1,
+      "inputTokens": 3355688,
+      "outputTokens": 12300,
+      "costUsd": 0.1436,
+      "costCny": 1.03,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "deepseek-account/deepseek-flash",
+          "costUsd": 0.1436
+        }
+      ]
+    },
+    {
+      "key": "ba761b54-975d-4c75-84be-70de9a0a24df",
+      "turns": 1,
+      "inputTokens": 248151,
+      "outputTokens": 11584,
+      "costUsd": 0.0207,
+      "costCny": 0.15,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0207
+        }
+      ]
+    },
+    {
+      "key": "f0349e1c-0b26-4382-bc2e-3b0f0affe54d",
+      "turns": 3,
+      "inputTokens": 165491,
+      "outputTokens": 284,
+      "costUsd": 0.0157,
+      "costCny": 0.11,
+      "unpricedTurns": 2,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "mengbot-deepseek-flash",
+          "costUsd": 0.0157
+        },
+        {
+          "model": "deepseek-v4.1-flash-1017",
+          "costUsd": 0
+        }
+      ]
+    },
+    {
+      "key": "a9c5f3da-8782-423d-9643-0677a0e3daa3",
+      "turns": 1,
+      "inputTokens": 135856,
+      "outputTokens": 4318,
+      "costUsd": 0.0108,
+      "costCny": 0.08,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0108
+        }
+      ]
+    },
+    {
+      "key": "b627ac36-8032-4c13-b9c5-b9d2c1a3a20f",
+      "turns": 1,
+      "inputTokens": 104348,
+      "outputTokens": 2019,
+      "costUsd": 0.0079,
+      "costCny": 0.06,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0079
+        }
+      ]
+    },
+    {
+      "key": "6d04020c-ddbc-421d-ae75-3d4c141413de",
+      "turns": 1,
+      "inputTokens": 100110,
+      "outputTokens": 1769,
+      "costUsd": 0.0075,
+      "costCny": 0.05,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0075
+        }
+      ]
+    },
+    {
+      "key": "3d66d7b9-883d-451c-9d78-72915f279d58",
+      "turns": 1,
+      "inputTokens": 95484,
+      "outputTokens": 1486,
+      "costUsd": 0.0071,
+      "costCny": 0.05,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0071
+        }
+      ]
+    },
+    {
+      "key": "c96d9b95-5db1-40fc-a1b1-b49db075a797",
+      "turns": 1,
+      "inputTokens": 5746,
+      "outputTokens": 0,
+      "costUsd": 0.0004,
+      "costCny": 0,
+      "unpricedTurns": 0,
+      "botCount": 1,
+      "models": [
+        {
+          "model": "hy4-flash",
+          "costUsd": 0.0004
+        }
+      ]
+    }
+  ],
+  "budgetConfig": {
+    "budgets": null,
+    "note": "Current schema supports only monthlyUsd + warnAtPercent (USD). No daily or per-bot cap exists in code (server/spend.ts)."
+  },
+  "whitelist": {
+    "configured": [
+      "abae6a7a-8a53-4f06-890b-f3ab913fb87d"
+    ],
+    "v4proBotsCurrentlyAssigned": [
+      {
+        "id": "abae6a7a-8a53-4f06-890b-f3ab913fb87d",
+        "name": "工控后端工程师",
+        "model": "deepseek-account/deepseek-v4-pro",
+        "department": "工业与 MES 部",
+        "lastUsedDayCN": null
+      },
+      {
+        "id": "13675c83-9ded-4a5f-a462-5d4a3c21bab1",
+        "name": "工控交付经理",
+        "model": "deepseek-account/deepseek-v4-pro",
+        "department": "工业与 MES 部",
+        "lastUsedDayCN": "2026-11-24"
+      },
+      {
+        "id": "03b59414-d1fc-4f22-98a1-c7fca0e6beb4",
+        "name": "商业战略家",
+        "model": "deepseek-account/deepseek-v4-pro",
+        "department": "AI 一人公司：SaaS 产品发布决策",
+        "lastUsedDayCN": "2026-11-24"
+      }
+    ],
+    "nonWhitelistedV4Pro": [
+      {
+        "id": "13675c83-9ded-4a5f-a462-5d4a3c21bab1",
+        "name": "工控交付经理",
+        "model": "deepseek-account/deepseek-v4-pro"
+      },
+      {
+        "id": "03b59414-d1fc-4f22-98a1-c7fca0e6beb4",
+        "name": "商业战略家",
+        "model": "deepseek-account/deepseek-v4-pro"
+      }
+    ]
+  },
+  "bots": [
+    {
+      "id": "500b30a2-2a0f-45da-9f6d-4514c17cd4fa",
+      "name": "小梦",
+      "title": "CEO（总管）",
+      "department": null,
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1794975381492,
+      "archived": false,
+      "tasks": 7,
+      "lastUsedAt": "2026-11-24T11:56:39.484Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 35.8156,
+      "monthCostCny": 257.87,
+      "todayCostUsd": 3.7694,
+      "todayCostCny": 27.14,
+      "todayTurns": 47
+    },
+    {
+      "id": "40029621-80d8-4d5e-9001-3d421d303d09",
+      "name": "阿拓",
+      "title": "chatbot开发小组 · 后端与控制面开发",
+      "department": "chatbot开发小组",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795253170574,
+      "archived": false,
+      "tasks": 24,
+      "lastUsedAt": "2026-11-24T08:16:39.638Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 25.6752,
+      "monthCostCny": 184.86,
+      "todayCostUsd": 1.5976,
+      "todayCostCny": 11.5,
+      "todayTurns": 7
+    },
+    {
+      "id": "9837e2ad-d7e2-4d35-ab4d-cf19e34d7030",
+      "name": "沈舟",
+      "title": "Q群值班部门主管 / 技术负责人",
+      "department": "Q群值班",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795253170573,
+      "archived": false,
+      "tasks": 10,
+      "lastUsedAt": "2026-11-23T12:52:30.459Z",
+      "lastUsedDayCN": "2026-11-23",
+      "monthCostUsd": 9.4215,
+      "monthCostCny": 67.83,
+      "todayCostUsd": 0,
+      "todayCostCny": 0,
+      "todayTurns": 0
+    },
+    {
+      "id": "7f77b42f-ba1f-4b0f-8175-483e6715a8e3",
+      "name": "MengBot 产品经理",
+      "title": "产品经理 / 团队主管",
+      "department": "MengBot 产品与平台部",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795425059449,
+      "archived": false,
+      "tasks": 13,
+      "lastUsedAt": "2026-11-24T10:01:44.129Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 6.5214,
+      "monthCostCny": 46.95,
+      "todayCostUsd": 0.6607,
+      "todayCostCny": 4.76,
+      "todayTurns": 10
+    },
+    {
+      "id": "e2844d5d-b580-4025-a0a0-c193583adbfc",
+      "name": "MengBot 后端架构师",
+      "title": "后端与架构工程师",
+      "department": "MengBot 产品与平台部",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795425059449,
+      "archived": false,
+      "tasks": 6,
+      "lastUsedAt": "2026-11-23T15:41:33.020Z",
+      "lastUsedDayCN": "2026-11-23",
+      "monthCostUsd": 5.3688,
+      "monthCostCny": 38.66,
+      "todayCostUsd": 0,
+      "todayCostCny": 0,
+      "todayTurns": 0
+    },
+    {
+      "id": "ac79bdb6-2dcf-41ea-b808-9e9d19515312",
+      "name": "阿验",
+      "title": "chatbot开发小组 · 测试工程师（QA）",
+      "department": "chatbot开发小组",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795377687102,
+      "archived": false,
+      "tasks": 9,
+      "lastUsedAt": "2026-11-23T19:05:22.361Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 5.203,
+      "monthCostCny": 37.46,
+      "todayCostUsd": 1.1797,
+      "todayCostCny": 8.49,
+      "todayTurns": 7
+    },
+    {
+      "id": "849c0ce1-879e-41e6-9e70-02d20f67c1f8",
+      "name": "MengBot（总经理）",
+      "title": "首席执行官（CEO）",
+      "department": "MengBot 产品与平台部",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795420672888,
+      "archived": false,
+      "tasks": 1,
+      "lastUsedAt": "2026-11-24T11:41:07.900Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 4.9907,
+      "monthCostCny": 35.93,
+      "todayCostUsd": 2.5308,
+      "todayCostCny": 18.22,
+      "todayTurns": 41
+    },
+    {
+      "id": "fe79bba8-aa09-46e4-a68c-4f20a9cf7025",
+      "name": "阿构",
+      "title": "chatbot开发小组 · 客户端与发版工程师",
+      "department": "chatbot开发小组",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795377687102,
+      "archived": false,
+      "tasks": 8,
+      "lastUsedAt": "2026-11-23T19:03:35.364Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 4.6622,
+      "monthCostCny": 33.57,
+      "todayCostUsd": 1.5103,
+      "todayCostCny": 10.87,
+      "todayTurns": 9
+    },
+    {
+      "id": "551d3155-48df-4030-b7ad-f7e594509226",
+      "name": "MengBot 客户端与发版",
+      "title": "客户端与发版工程师",
+      "department": "MengBot 产品与平台部",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795425059449,
+      "archived": false,
+      "tasks": 5,
+      "lastUsedAt": "2026-11-24T11:37:28.412Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 3.7996,
+      "monthCostCny": 27.36,
+      "todayCostUsd": 2.4852,
+      "todayCostCny": 17.89,
+      "todayTurns": 4
+    },
+    {
+      "id": "3b81284c-4c47-47b2-9774-1ed0cbb05e61",
+      "name": "阿灯",
+      "title": "Q群值班部门 · 值守与数据工程师",
+      "department": "Q群值班",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795253170574,
+      "archived": false,
+      "tasks": 31,
+      "lastUsedAt": "2026-11-22T21:51:20.474Z",
+      "lastUsedDayCN": "2026-11-23",
+      "monthCostUsd": 3.4376,
+      "monthCostCny": 24.75,
+      "todayCostUsd": 0,
+      "todayCostCny": 0,
+      "todayTurns": 0
+    },
+    {
+      "id": "cac9e5f5-5538-49ca-a68c-7fbd009e0f38",
+      "name": "阿绘",
+      "title": "chatbot开发小组 · UI/UX 设计",
+      "department": "chatbot开发小组",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795377687102,
+      "archived": false,
+      "tasks": 7,
+      "lastUsedAt": "2026-11-23T15:41:37.398Z",
+      "lastUsedDayCN": "2026-11-23",
+      "monthCostUsd": 3.265,
+      "monthCostCny": 23.51,
+      "todayCostUsd": 0,
+      "todayCostCny": 0,
+      "todayTurns": 0
+    },
+    {
+      "id": "54984738-11c2-4ae4-add3-61caecbe2749",
+      "name": "MengBot APIKey 负责人",
+      "title": "APIKey 服务负责人",
+      "department": "MengBot 产品与平台部",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795438284156,
+      "archived": false,
+      "tasks": 6,
+      "lastUsedAt": "2026-11-24T07:37:48.396Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 2.5469,
+      "monthCostCny": 18.34,
+      "todayCostUsd": 1.9645,
+      "todayCostCny": 14.14,
+      "todayTurns": 9
+    },
+    {
+      "id": "ad276146-f45c-4122-9a6a-93714de6a689",
+      "name": "阿策",
+      "title": "chatbot开发小组主管 / 产品经理",
+      "department": "chatbot开发小组",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795377687101,
+      "archived": false,
+      "tasks": 9,
+      "lastUsedAt": "2026-11-24T11:53:22.047Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 2.3531,
+      "monthCostCny": 16.94,
+      "todayCostUsd": 0.1436,
+      "todayCostCny": 1.03,
+      "todayTurns": 1
+    },
+    {
+      "id": "e57ac3ae-b6ed-4a5a-870c-962ca99d2c9c",
+      "name": "MengBot QA",
+      "title": "测试与回归工程师",
+      "department": "MengBot 产品与平台部",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795425059449,
+      "archived": false,
+      "tasks": 5,
+      "lastUsedAt": "2026-11-24T10:16:26.719Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 2.0652,
+      "monthCostCny": 14.87,
+      "todayCostUsd": 1.3046,
+      "todayCostCny": 9.39,
+      "todayTurns": 4
+    },
+    {
+      "id": "03b59414-d1fc-4f22-98a1-c7fca0e6beb4",
+      "name": "商业战略家",
+      "title": "商业战略家",
+      "department": "AI 一人公司：SaaS 产品发布决策",
+      "model": "deepseek-account/deepseek-v4-pro",
+      "instanceId": "deepseek",
+      "createdAt": 1795420495435,
+      "archived": false,
+      "tasks": 1,
+      "lastUsedAt": "2026-11-24T04:42:59.514Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 1.9747,
+      "monthCostCny": 14.22,
+      "todayCostUsd": 0.5315,
+      "todayCostCny": 3.83,
+      "todayTurns": 5
+    },
+    {
+      "id": "13675c83-9ded-4a5f-a462-5d4a3c21bab1",
+      "name": "工控交付经理",
+      "title": "交付经理 / 团队主管",
+      "department": "工业与 MES 部",
+      "model": "deepseek-account/deepseek-v4-pro",
+      "instanceId": "deepseek",
+      "createdAt": 1795425059449,
+      "archived": false,
+      "tasks": 5,
+      "lastUsedAt": "2026-11-24T11:56:11.921Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 0.7694,
+      "monthCostCny": 5.54,
+      "todayCostUsd": 0.4992,
+      "todayCostCny": 3.59,
+      "todayTurns": 3
+    },
+    {
+      "id": "4bd36075-6a3c-4759-93d9-fe715888e55d",
+      "name": "首席财务官（CFO）",
+      "title": "首席财务官（CFO）",
+      "department": null,
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795517252592,
+      "archived": false,
+      "tasks": 3,
+      "lastUsedAt": "2026-11-24T11:42:05.212Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 0.4439,
+      "monthCostCny": 3.2,
+      "todayCostUsd": 0.4439,
+      "todayCostCny": 3.2,
+      "todayTurns": 7
+    },
+    {
+      "id": "c0dac9cf-43e8-49ce-baf2-02b569be01f7",
+      "name": "阿柚",
+      "title": "Q群激活主理人",
+      "department": "Q群值班",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795253170574,
+      "archived": false,
+      "tasks": 6,
+      "lastUsedAt": "2026-11-21T12:56:32.866Z",
+      "lastUsedDayCN": "2026-11-21",
+      "monthCostUsd": 0.4025,
+      "monthCostCny": 2.9,
+      "todayCostUsd": 0,
+      "todayCostCny": 0,
+      "todayTurns": 0
+    },
+    {
+      "id": "737753f0-f157-41be-a389-28f53d1ba67a",
+      "name": "图标设计师",
+      "title": "图标与品牌视觉设计师（MengBot 产品与平台部）",
+      "department": "MengBot 产品与平台部",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795505239604,
+      "archived": false,
+      "tasks": 3,
+      "lastUsedAt": "2026-11-24T07:48:55.304Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 0.235,
+      "monthCostCny": 1.69,
+      "todayCostUsd": 0.235,
+      "todayCostCny": 1.69,
+      "todayTurns": 7
+    },
+    {
+      "id": "79aeec7c-18f8-4cfa-87b2-680bf5467a26",
+      "name": "小圆",
+      "title": "Q群内容与语气审校",
+      "department": "Q群值班",
+      "model": "deepseek-account/deepseek-flash",
+      "instanceId": "deepseek",
+      "createdAt": 1795113342771,
+      "archived": false,
+      "tasks": 2,
+      "lastUsedAt": "2026-11-23T11:07:15.878Z",
+      "lastUsedDayCN": "2026-11-23",
+      "monthCostUsd": 0.1888,
+      "monthCostCny": 1.36,
+      "todayCostUsd": 0,
+      "todayCostCny": 0,
+      "todayTurns": 0
+    },
+    {
+      "id": "ba761b54-975d-4c75-84be-70de9a0a24df",
+      "name": "财务预测分析师",
+      "title": "财务预测分析师",
+      "department": "AI 一人公司：SaaS 产品发布决策",
+      "model": "mengbot-hunyuan-flash",
+      "instanceId": "openai-compat-bf8f1fff-3502-4faa-8401-4846ab5d1dcd",
+      "createdAt": 1795420495475,
+      "archived": false,
+      "tasks": 1,
+      "lastUsedAt": "2026-11-24T04:21:22.568Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 0.062,
+      "monthCostCny": 0.45,
+      "todayCostUsd": 0.0207,
+      "todayCostCny": 0.15,
+      "todayTurns": 1
+    },
+    {
+      "id": "5d7408a3-4593-47ae-8b37-0d30ad79b3d6",
+      "name": "后端架构师",
+      "title": "后端架构师",
+      "department": "AI 一人公司：SaaS 产品发布决策",
+      "model": "mengbot-hunyuan-flash",
+      "instanceId": "openai-compat-bf8f1fff-3502-4faa-8401-4846ab5d1dcd",
+      "createdAt": 1795420495456,
+      "archived": false,
+      "tasks": 1,
+      "lastUsedAt": "2026-11-23T12:11:28.645Z",
+      "lastUsedDayCN": "2026-11-23",
+      "monthCostUsd": 0.05,
+      "monthCostCny": 0.36,
+      "todayCostUsd": 0,
+      "todayCostCny": 0,
+      "todayTurns": 0
+    },
+    {
+      "id": "3ff08848-8d49-42b0-97f9-ad4abafe73d9",
+      "name": "产品经理（PM）",
+      "title": "产品经理（PM）",
+      "department": "AI 一人公司：SaaS 产品发布决策",
+      "model": "mengbot-hunyuan-flash",
+      "instanceId": "openai-compat-bf8f1fff-3502-4faa-8401-4846ab5d1dcd",
+      "createdAt": 1795420495447,
+      "archived": false,
+      "tasks": 1,
+      "lastUsedAt": "2026-11-23T12:16:17.355Z",
+      "lastUsedDayCN": "2026-11-23",
+      "monthCostUsd": 0.0191,
+      "monthCostCny": 0.14,
+      "todayCostUsd": 0,
+      "todayCostCny": 0,
+      "todayTurns": 0
+    },
+    {
+      "id": "a9c5f3da-8782-423d-9643-0677a0e3daa3",
+      "name": "产品经理（PM） 2",
+      "title": "产品经理（PM）",
+      "department": "软件开发标准流程",
+      "model": "mengbot-hunyuan-flash",
+      "instanceId": "openai-compat-bf8f1fff-3502-4faa-8401-4846ab5d1dcd",
+      "createdAt": 1795441841878,
+      "archived": false,
+      "tasks": 1,
+      "lastUsedAt": "2026-11-24T06:27:11.761Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 0.0108,
+      "monthCostCny": 0.08,
+      "todayCostUsd": 0.0108,
+      "todayCostCny": 0.08,
+      "todayTurns": 1
+    },
+    {
+      "id": "b627ac36-8032-4c13-b9c5-b9d2c1a3a20f",
+      "name": "代码审查员",
+      "title": "代码审查员",
+      "department": "软件开发标准流程",
+      "model": "mengbot-hunyuan-flash",
+      "instanceId": "openai-compat-bf8f1fff-3502-4faa-8401-4846ab5d1dcd",
+      "createdAt": 1795441841908,
+      "archived": false,
+      "tasks": 1,
+      "lastUsedAt": "2026-11-24T06:29:10.703Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 0.0079,
+      "monthCostCny": 0.06,
+      "todayCostUsd": 0.0079,
+      "todayCostCny": 0.06,
+      "todayTurns": 1
+    },
+    {
+      "id": "6d04020c-ddbc-421d-ae75-3d4c141413de",
+      "name": "高级开发者",
+      "title": "高级开发者",
+      "department": "软件开发标准流程",
+      "model": "mengbot-hunyuan-flash",
+      "instanceId": "openai-compat-bf8f1fff-3502-4faa-8401-4846ab5d1dcd",
+      "createdAt": 1795441841898,
+      "archived": false,
+      "tasks": 1,
+      "lastUsedAt": "2026-11-24T06:28:19.460Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 0.0075,
+      "monthCostCny": 0.05,
+      "todayCostUsd": 0.0075,
+      "todayCostCny": 0.05,
+      "todayTurns": 1
+    },
+    {
+      "id": "3d66d7b9-883d-451c-9d78-72915f279d58",
+      "name": "软件架构师",
+      "title": "软件架构师",
+      "department": "软件开发标准流程",
+      "model": "mengbot-hunyuan-flash",
+      "instanceId": "openai-compat-bf8f1fff-3502-4faa-8401-4846ab5d1dcd",
+      "createdAt": 1795441841888,
+      "archived": false,
+      "tasks": 1,
+      "lastUsedAt": "2026-11-24T06:27:29.632Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 0.0071,
+      "monthCostCny": 0.05,
+      "todayCostUsd": 0.0071,
+      "todayCostCny": 0.05,
+      "todayTurns": 1
+    },
+    {
+      "id": "6dbb9924-e537-41e3-93b1-e68f758ed83a",
+      "name": "内容创作者",
+      "title": "内容创作者",
+      "department": "AI 一人公司：SaaS 产品发布决策",
+      "model": "mengbot-hunyuan-flash",
+      "instanceId": "openai-compat-bf8f1fff-3502-4faa-8401-4846ab5d1dcd",
+      "createdAt": 1795420495465,
+      "archived": false,
+      "tasks": 1,
+      "lastUsedAt": "2026-11-23T11:35:07.023Z",
+      "lastUsedDayCN": "2026-11-23",
+      "monthCostUsd": 0.0031,
+      "monthCostCny": 0.02,
+      "todayCostUsd": 0,
+      "todayCostCny": 0,
+      "todayTurns": 0
+    },
+    {
+      "id": "c96d9b95-5db1-40fc-a1b1-b49db075a797",
+      "name": "现实检验者",
+      "title": "现实检验者",
+      "department": "软件开发标准流程",
+      "model": "mengbot-hunyuan-flash",
+      "instanceId": "openai-compat-bf8f1fff-3502-4faa-8401-4846ab5d1dcd",
+      "createdAt": 1795441841918,
+      "archived": false,
+      "tasks": 1,
+      "lastUsedAt": "2026-11-24T06:40:55.376Z",
+      "lastUsedDayCN": "2026-11-24",
+      "monthCostUsd": 0.0004,
+      "monthCostCny": 0,
+      "todayCostUsd": 0.0004,
+      "todayCostCny": 0,
+      "todayTurns": 1
+    },
+    {
+      "id": "abae6a7a-8a53-4f06-890b-f3ab913fb87d",
+      "name": "工控后端工程师",
+      "title": "Rust / 设备通信工程师",
+      "department": "工业与 MES 部",
+      "model": "deepseek-account/deepseek-v4-pro",
+      "instanceId": "deepseek",
+      "createdAt": 1795425059449,
+      "archived": false,
+      "tasks": 1,
+      "lastUsedAt": null,
+      "lastUsedDayCN": null,
+      "monthCostUsd": 0,
+      "monthCostCny": 0,
+      "todayCostUsd": 0,
+      "todayCostCny": 0,
+      "todayTurns": 0
+    }
+  ],
+  "secrets": {
+    "configSecrets": [
+      {
+        "id": "instances.openai-compat-adce4588-6e55-402f-8435-b1980d841fa1.config.key",
+        "store": "config.json",
+        "provider": "蚂蚁 MOSS（Ant Group MOSS）",
+        "driver": "openai-compat",
+        "enabled": false,
+        "urlHost": "api.mosi.cn",
+        "prefix": "sk-995… (len=51, sha256:f0d8cec3c384)",
+        "lastUsedAt": "2026-11-23T01:37:07.489Z",
+        "lastUsedDayCN": "2026-11-23"
+      },
+      {
+        "id": "instances.openai-compat-17d3d946-c83e-4b84-93da-9621a7aaaec3.config.key",
+        "store": "config.json",
+        "provider": "腾讯 TokenHub（Tencent TokenHub）",
+        "driver": "openai-compat",
+        "enabled": false,
+        "urlHost": "tokenhub.tencentmaas.com",
+        "prefix": "sk-CG9… (len=51, sha256:d5e986378cea)",
+        "lastUsedAt": "2026-11-24T07:48:55.304Z",
+        "lastUsedDayCN": "2026-11-24"
+      },
+      {
+        "id": "instances.openai-compat-bf8f1fff-3502-4faa-8401-4846ab5d1dcd.config.key",
+        "store": "config.json",
+        "provider": "MengBot 聚合（MengBot Aggregate）",
+        "driver": "openai-compat",
+        "enabled": true,
+        "urlHost": "apikey.mengbot.vip",
+        "prefix": "sk-gl-… (len=38, sha256:4d978ce15061)",
+        "lastUsedAt": "2026-11-24T10:56:49.952Z",
+        "lastUsedDayCN": "2026-11-24"
+      },
+      {
+        "id": "instances.openai-compat-adce4588-6e55-402f-8435-b1980d841fa1.config.key",
+        "store": "config.json",
+        "provider": "蚂蚁 MOSS（Ant Group MOSS）",
+        "driver": "openai-compat",
+        "enabled": false,
+        "urlHost": "api.mosi.cn",
+        "prefix": "sk-995… (len=51, sha256:f0d8cec3c384)",
+        "lastUsedAt": "2026-11-23T01:37:07.489Z",
+        "lastUsedDayCN": "2026-11-23"
+      },
+      {
+        "id": "instances.openai-compat-17d3d946-c83e-4b84-93da-9621a7aaaec3.config.key",
+        "store": "config.json",
+        "provider": "腾讯 TokenHub（Tencent TokenHub）",
+        "driver": "openai-compat",
+        "enabled": false,
+        "urlHost": "tokenhub.tencentmaas.com",
+        "prefix": "sk-CG9… (len=51, sha256:d5e986378cea)",
+        "lastUsedAt": "2026-11-24T07:48:55.304Z",
+        "lastUsedDayCN": "2026-11-24"
+      },
+      {
+        "id": "instances.openai-compat-bf8f1fff-3502-4faa-8401-4846ab5d1dcd.config.key",
+        "store": "config.json",
+        "provider": "MengBot 聚合（MengBot Aggregate）",
+        "driver": "openai-compat",
+        "enabled": true,
+        "urlHost": "apikey.mengbot.vip",
+        "prefix": "sk-gl-… (len=38, sha256:4d978ce15061)",
+        "lastUsedAt": "2026-11-24T10:56:49.952Z",
+        "lastUsedDayCN": "2026-11-24"
+      }
+    ],
+    "envFiles": [],
+    "note": "Every value is masked (6-char prefix + length + truncated SHA-256). No plaintext is stored or printed by this script."
+  }
+}

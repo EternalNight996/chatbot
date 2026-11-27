@@ -1,0 +1,2 @@
+{"ts": "2026-11-23T16:11:01.234+08:00", "method": "POST", "path": "/app/getAppAccessToken", "body": {"appId": "10000001", "clientSecretLen": 13}, "status": 200, "response": {"code": 10004, "message": "app not found"}}
+{"ts": "2026-11-23T16:11:33.186+08:00", "method": "POST", "path": "/app/getAppAccessToken", "body": {"appId": "10000002", "clientSecretLen": 13}, "status": 200, "response": {"code": 10004, "message": "app not found"}}

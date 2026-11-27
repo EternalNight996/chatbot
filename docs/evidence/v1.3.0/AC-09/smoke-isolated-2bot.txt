@@ -1,0 +1,38 @@
+# 2026-11-23 04:58 Asia/Shanghai
+# 端口说明：8791/13005 自 04:45 起被阿拓的 fixture 占用（pid 16972/5292，
+# 指向 task-workspaces\...\v130-fixture-data\ccp.db），因此用空闲隔离端口
+# 8793/13007；S09 仍证明未占生产端口。04:53 的 8791 跑因端口争用已作废
+# （smoke-isolated-2bot-8791-superseded.txt）。
+# smoke_isolated.py SHA256（本次执行字节）：
+# 4E1F03F2703AC80C267D988C7FB1DC931AB70965B12B7F629ECEFEA8BC3E3646
+$ cd D:\Chatbot\staging
+$ $env:PYTHONUTF8='1'; $env:PYTHONDONTWRITEBYTECODE='1'
+$ .\.venv\Scripts\python.exe scripts\smoke_isolated.py --port 8793 --onebot-port 13007
+# exit=0
+
+S01 PASS  isolated control plane listens  [port=8793]
+S02 PASS  isolated control plane bound to loopback  [addr=127.0.0.1:8793]
+S03 PASS  GET /openapi.json returns a spec  [http=http://127.0.0.1:8793]
+S04 PASS  isolated instance identity and db  [version=1.2.3 mock=False db=D:\Chatbot\staging\ccp-smoke-wyu_pswk\ccp.db]
+S05 PASS  MCP rejects request without token  [status=401]
+S06 PASS  MCP initialize 200 and tools >= 81  [tools=81]
+S07 PASS  fake OneBot login probe  [self_id_present=True]
+S08 PASS  fake OneBot bound to loopback  [addr=127.0.0.1:13007]
+S09 PASS  isolated ports avoid production  [ccp=8793 onebot=13007]
+SEED  ASSERT PASS  B work_state  [work_state=stopped]
+SEED  ASSERT PASS  B status offline (shim)  [status=offline]
+SEED  ASSERT PASS  B no persona  [chars=0]
+SEED  PENDING  B gateway unbound  [HTTP 404; v1.3.0 W2-03 未实现]
+SEED  ASSERT PASS  real group 984074316 delta == 0  [before=160 after=160 delta=0]
+SEED
+SEED  FIXTURE {"json": "D:\\Chatbot\\staging\\ccp-smoke-wyu_pswk\\fixture-two-bots.json", "bot_a": "bot_0adc38e5e1c6", "bot_b": "bot_cfcc9a6ff7ef", "fleet": 2, "delta": 0, "pending": 5}
+SEED  SUMMARY checks_passed=12 checks_failed=0
+S10 PASS  fleet has >=2 bots, duty>=1, no duplicate account  [bots=2 duty=1 dup_account=0 seed_exit=0 log=seed-two-bots.log]
+INFO  S10 accounts={'20001': 1, '20002': 1} bots=2 duty=1 dup_account=0
+S11 PASS  group allow-list is a list  [groups=1]
+S12 PASS  announce is disabled on a fresh isolated bot  [enabled=None]
+S13 PASS  both isolated processes are alive  [ccp=None fake=None]
+INFO  real-group messages: before=160 after=160 delta=0 (read-only)
+S14 PASS  fake OneBot round-trip (send + receive)  [send=200 outbound=True inbound=True prod_delta=0]
+
+SMOKE 14/14 passed

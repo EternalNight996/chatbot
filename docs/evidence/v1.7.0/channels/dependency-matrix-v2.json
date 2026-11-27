@@ -1,0 +1,166 @@
+{
+  "checked_at": "2026-11-27T02:48:00+08:00",
+  "python": "3.13.14",
+  "pip": "26.3",
+  "dependency_source": "pyproject.toml only（无 requirements.txt / constraints.txt）",
+  "decision": "混合方案：Feishu=lark-channel-sdk / Discord=discord.py / Telegram、企微、公众号、半适配器手写",
+  "pins": {
+    "lark-channel-sdk": "1.4.0",
+    "lark-oapi": "1.9.0",
+    "discord.py": "2.7.1",
+    "defusedxml": "0.7.1",
+    "pycryptodome": "4.6.0",
+    "requests": "2.34.2",
+    "requests-toolbelt": "1.0.0",
+    "charset-normalizer": "3.5.3",
+    "urllib3": "2.8.0",
+    "aiohttp": "3.14.5",
+    "aiohappyeyeballs": "2.7.1",
+    "aiosignal": "1.4.0",
+    "audioop-lts": "0.2.2",
+    "frozenlist": "1.8.0",
+    "multidict": "7.2.1",
+    "propcache": "0.5.4",
+    "yarl": "1.25.1",
+    "websockets": "15.0.1",
+    "httpx": "0.28.1",
+    "pydantic": "2.14.4"
+  },
+  "licenses": {
+    "lark-channel-sdk": "MIT AND BSD-3-Clause（PyPI）；repo MIT",
+    "lark-oapi": "MIT（PyPI + GitHub，2026-11-25 发版）",
+    "discord.py": "MIT（PyPI + GitHub）",
+    "defusedxml": "PSFL（PyPI）",
+    "python-telegram-bot": "REJECTED：PyPI LGPL-3.0-only / GitHub GPL-3.0 口径冲突",
+    "wecom-sdk": "REJECTED：httpx<0.28 冲突 + GitHub 404 + 停更",
+    "wechatpy": "REJECTED：2021 停更 + license 空",
+    "pycryptodome": "BSD-2-Clause AND Unlicense AND MIT",
+    "requests": "Apache-2.0",
+    "requests-toolbelt": "Apache-2.0",
+    "charset-normalizer": "MIT",
+    "urllib3": "MIT",
+    "aiohttp": "Apache-2.0 AND MIT",
+    "aiohappyeyeballs": "PSF-2.0",
+    "aiosignal": "Apache-2.0",
+    "audioop-lts": "PSF-2.0",
+    "frozenlist": "Apache-2.0",
+    "multidict": "Apache-2.0",
+    "propcache": "Apache-2.0",
+    "yarl": "Apache-2.0",
+    "websockets": "BSD-3-Clause"
+  },
+  "would_install": [
+    {
+      "name": "lark-channel-sdk",
+      "version": "1.4.0",
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "lark-oapi",
+      "version": "1.9.0",
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "discord.py",
+      "version": "2.7.1",
+      "requires_python": ">=3.8"
+    },
+    {
+      "name": "defusedxml",
+      "version": "0.7.1",
+      "requires_python": ">=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*, !=3.4.*"
+    },
+    {
+      "name": "aiohttp",
+      "version": "3.14.5",
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "multidict",
+      "version": "7.2.1",
+      "requires_python": ">=3.11"
+    },
+    {
+      "name": "websockets",
+      "version": "15.0.1",
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "yarl",
+      "version": "1.25.1",
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "aiohappyeyeballs",
+      "version": "2.7.1",
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "aiosignal",
+      "version": "1.4.0",
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "frozenlist",
+      "version": "1.8.0",
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "propcache",
+      "version": "0.5.4",
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "pycryptodome",
+      "version": "4.6.0",
+      "requires_python": ">=3.9"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2",
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.3",
+      "requires_python": ">=3.7"
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0",
+      "requires_python": ">=3.10"
+    },
+    {
+      "name": "requests-toolbelt",
+      "version": "1.0.0",
+      "requires_python": ">=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*"
+    },
+    {
+      "name": "audioop-lts",
+      "version": "0.2.2",
+      "requires_python": ">=3.13"
+    }
+  ],
+  "new_package_count": 17,
+  "downgrades": [
+    {
+      "package": "websockets",
+      "from": "17.4",
+      "to": "15.0.1",
+      "why": "lark-channel-sdk / lark-oapi require >=11,<16"
+    }
+  ],
+  "total_changes": 18,
+  "compat": {
+    "httpx": "0.28.1 满足 lark <1.0；PTB 若后续引入需 <0.29",
+    "websockets": "15.0.1 满足 uvicorn[standard]>=13；MCP 未 pin websockets",
+    "python": "3.13.14 满足全部；audioop-lts 仅 py>=3.13 需要",
+    "pydantic": "2.14.4 不冲突（新 SDK 不依赖 pydantic）"
+  },
+  "rejected": [
+    "python-telegram-bot==22.8",
+    "wecom-sdk==1.0.0",
+    "wechatpy==1.8.18"
+  ],
+  "note": "未安装；等主管确认后执行。lark-channel-sdk 1.4.0 的 PyPI 依赖不含 lark-oapi，但按主管要求保留 lark-oapi 1.9.0 作底层 OpenAPI。"
+}

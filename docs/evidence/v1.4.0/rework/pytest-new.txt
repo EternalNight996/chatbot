@@ -1,0 +1,7 @@
+﻿COMMAND: .venv\Scripts\python.exe -m pytest tests/test_multibot.py::test_empty_global_onebot_url_uses_per_bot_endpoints tests/test_multibot.py::test_shift_uses_per_bot_endpoint_without_global_url tests/test_onebot.py::test_event_alias_uses_same_handler_and_token tests/test_onebot.py::test_global_url_still_falls_back_when_bot_has_no_endpoint tests/test_console_api.py tests/test_core.py::test_mock_seed_creates_no_official_bots tests/test_shift_roles.py::test_personas_table_shift_columns_match_two_shift_table tests/test_shift_roles.py::test_v140_migration_preserves_manual_persona_from_old_shift tests/test_shift_roles.py::test_migration_is_idempotent_and_keeps_manual_persona -p no:cacheprovider -q
+TMP=D:\Chatbot\staging\tmp\v140-rework
+
+.........                                                                [100%]
+9 passed in 10.41s
+
+EXIT=0

@@ -1,0 +1,167 @@
+{
+  "profiles": [
+    {
+      "role_id": "xiaomeng",
+      "person_id": "32301",
+      "nickname": "张三",
+      "msg_count": 3,
+      "relationship_stage": 0
+    },
+    {
+      "role_id": "xiaomeng",
+      "person_id": "32302",
+      "nickname": "张三",
+      "msg_count": 3,
+      "relationship_stage": 0
+    },
+    {
+      "role_id": "xiaomeng",
+      "person_id": "32303",
+      "nickname": "张三",
+      "msg_count": 2,
+      "relationship_stage": 0
+    },
+    {
+      "role_id": "xiaomeng",
+      "person_id": "39993",
+      "nickname": "张三",
+      "msg_count": 1,
+      "relationship_stage": 0
+    }
+  ],
+  "facts": [
+    {
+      "id": 46,
+      "person_id": "32301",
+      "fact": "叫张三",
+      "fact_key": "name",
+      "confidence": 0.9,
+      "source_msg_id": "1795355578534001",
+      "hit_count": 2
+    },
+    {
+      "id": 47,
+      "person_id": "32301",
+      "fact": "在杭州做前端",
+      "fact_key": "city_job",
+      "confidence": 0.9,
+      "source_msg_id": "1795355578534001",
+      "hit_count": 2
+    },
+    {
+      "id": 48,
+      "person_id": "32301",
+      "fact": "养了一只猫叫豆豆",
+      "fact_key": "pet_cat_name",
+      "confidence": 0.9,
+      "source_msg_id": "1795355578534001",
+      "hit_count": 2
+    },
+    {
+      "id": 49,
+      "person_id": "32302",
+      "fact": "叫张三",
+      "fact_key": "name",
+      "confidence": 0.9,
+      "source_msg_id": "1795355602550001",
+      "hit_count": 2
+    },
+    {
+      "id": 50,
+      "person_id": "32302",
+      "fact": "在杭州做前端",
+      "fact_key": "city_job",
+      "confidence": 0.9,
+      "source_msg_id": "1795355602550001",
+      "hit_count": 2
+    },
+    {
+      "id": 52,
+      "person_id": "32303",
+      "fact": "叫张三",
+      "fact_key": "name",
+      "confidence": 0.9,
+      "source_msg_id": "1795355626950001",
+      "hit_count": 1
+    },
+    {
+      "id": 53,
+      "person_id": "32303",
+      "fact": "在杭州做前端",
+      "fact_key": "city_job",
+      "confidence": 0.9,
+      "source_msg_id": "1795355626950001",
+      "hit_count": 1
+    },
+    {
+      "id": 54,
+      "person_id": "32303",
+      "fact": "养了一只猫叫豆豆",
+      "fact_key": "pet_cat_name",
+      "confidence": 0.9,
+      "source_msg_id": "1795355626950001",
+      "hit_count": 1
+    }
+  ],
+  "deleted": [
+    {
+      "id": 1,
+      "kind": "person",
+      "person_id": "31002",
+      "fact": "养了一只猫叫豆豆",
+      "deleted_at": 1795354572600
+    },
+    {
+      "id": 2,
+      "kind": "person",
+      "person_id": "31003",
+      "fact": "养了一只猫叫豆豆",
+      "deleted_at": 1795354612564
+    },
+    {
+      "id": 3,
+      "kind": "person",
+      "person_id": "32102",
+      "fact": "养了一只猫叫豆豆",
+      "deleted_at": 1795355054905
+    },
+    {
+      "id": 4,
+      "kind": "person",
+      "person_id": "32302",
+      "fact": "养了一只猫叫豆豆",
+      "deleted_at": 1795355676926
+    }
+  ],
+  "runs": [
+    {
+      "status": "ok",
+      "n": 45
+    }
+  ],
+  "summaries": [
+    {
+      "id": 50,
+      "person_id": "39993",
+      "summary": "用户：我手机号[phone已过滤]，身份证[id_card已过滤]，银行卡[bank_card已过滤]，[password已过滤]，[address已过滤]"
+    }
+  ],
+  "redacted_message": [
+    {
+      "id": 212,
+      "content": " 我手机号[phone已过滤]，身份证[id_card已过滤]，银行卡[bank_card已过滤]，[password已过滤]，[address已过滤]",
+      "ts": 1795355701000
+    },
+    {
+      "id": 182,
+      "content": " 我手机号[phone已过滤]，身份证[id_card已过滤]，银行卡[bank_card已过滤]，[password已过滤]，[address已过滤]",
+      "ts": 1795355339000
+    },
+    {
+      "id": 180,
+      "content": " 我手机号[phone已过滤]，身份证[id_card已过滤]，银行卡[bank_card已过滤]，[password已过滤]，[address已过滤]",
+      "ts": 1795355317000
+    }
+  ],
+  "sensitive_matches": []
+}

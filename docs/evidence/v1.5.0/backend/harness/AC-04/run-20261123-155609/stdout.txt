@@ -1,0 +1,3 @@
+AC-04 task=tsk_anls2ukfnxoh state=waiting_approval steps=0 delta=0
+
+PASS：waiting_approval / steps 0 / 假适配器 0 调用

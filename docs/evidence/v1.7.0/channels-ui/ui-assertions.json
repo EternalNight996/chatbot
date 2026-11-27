@@ -1,0 +1,123 @@
+{
+  "captured_at": "2026-11-27T02:48:00+08:00",
+  "environment": {
+    "control_plane": "http://127.0.0.1:8795",
+    "platform_mock": "http://127.0.0.1:8796",
+    "data_dir": "D:\\Chatbot\\.qa-tmp\\channels-tip-run\\data",
+    "backend_branch": "feat/channels-all",
+    "backend_sha": "45ce32b8fd6ed84db6c639ec4cc740e68b676ffd",
+    "ui_branch": "feat/channels-ui",
+    "browser": "MengBot built-in browser, 1280x720 viewport",
+    "production": "D:\\Chatbot\\app untouched; 8787 PID 22776 untouched"
+  },
+  "cards": {
+    "count": 10,
+    "states": { "connected": 5, "idle": 1, "pending": 3, "unsupported": 1 },
+    "rows": [
+      { "key": "telegram", "state": "connected", "badge": "已接" },
+      { "key": "discord", "state": "connected", "badge": "已接" },
+      { "key": "feishu", "state": "connected", "badge": "已接" },
+      { "key": "wecom", "state": "connected", "badge": "已接" },
+      { "key": "wechat_mp", "state": "connected", "badge": "已接" },
+      { "key": "douyin", "state": "pending", "badge": "待审核" },
+      { "key": "kuaishou", "state": "pending", "badge": "待审核" },
+      { "key": "xiaohongshu", "state": "pending", "badge": "待审核" },
+      { "key": "wechat_personal", "state": "unsupported", "badge": "不支持" },
+      { "key": "qq", "state": "idle", "badge": "未接" }
+    ]
+  },
+  "forms": {
+    "telegram": {
+      "required": ["bot_token"],
+      "missing": [],
+      "masked_last4": true,
+      "has_test_button": true,
+      "fields": [
+        { "key": "bot_token", "type": "password", "required": true },
+        { "key": "webhook_secret", "type": "password", "required": false },
+        { "key": "mode", "type": "select", "required": false },
+        { "key": "api_base", "type": "password", "required": false }
+      ]
+    },
+    "discord": {
+      "required": ["bot_token", "intents"],
+      "missing": [],
+      "masked_last4": true,
+      "has_test_button": true,
+      "fields": [
+        { "key": "bot_token", "type": "password", "required": true },
+        { "key": "intents", "type": "number", "required": false },
+        { "key": "api_base", "type": "password", "required": false }
+      ]
+    },
+    "feishu": {
+      "required": ["app_id", "app_secret", "verification_token"],
+      "missing": [],
+      "masked_last4": true,
+      "has_test_button": true,
+      "fields": [
+        { "key": "app_id", "type": "password", "required": true },
+        { "key": "app_secret", "type": "password", "required": true },
+        { "key": "verification_token", "type": "password", "required": false },
+        { "key": "encrypt_key", "type": "password", "required": false },
+        { "key": "api_base", "type": "password", "required": false }
+      ]
+    },
+    "wecom": {
+      "required": ["corp_id", "secret", "agent_id"],
+      "missing": [],
+      "masked_last4": true,
+      "has_test_button": true,
+      "webhook_hint": "只填这一项也可接入群机器人，此时可跳过上面三项。webhook 无法只读探活，测试成功仅代表已配置。",
+      "fields": [
+        { "key": "corp_id", "type": "password", "required": true },
+        { "key": "secret", "type": "password", "required": true },
+        { "key": "agent_id", "type": "password", "required": true },
+        { "key": "webhook_url", "type": "password", "required": false },
+        { "key": "token", "type": "password", "required": false },
+        { "key": "encoding_aes_key", "type": "password", "required": false },
+        { "key": "api_base", "type": "password", "required": false }
+      ]
+    },
+    "wechat_mp": {
+      "required": ["app_id", "app_secret", "token"],
+      "missing": [],
+      "masked_last4": true,
+      "has_test_button": true,
+      "fields": [
+        { "key": "app_id", "type": "password", "required": true },
+        { "key": "app_secret", "type": "password", "required": true },
+        { "key": "token", "type": "password", "required": true },
+        { "key": "encoding_aes_key", "type": "password", "required": false },
+        { "key": "api_base", "type": "password", "required": false }
+      ]
+    }
+  },
+  "webhooks": [
+    { "platform": "telegram", "url": "http://127.0.0.1:8795/api/channels/telegram/webhook", "has_copy": true },
+    { "platform": "feishu", "url": "http://127.0.0.1:8795/api/channels/feishu/event", "has_copy": true },
+    { "platform": "wecom", "url": "http://127.0.0.1:8795/api/channels/wecom/callback", "has_copy": true },
+    { "platform": "wechat_mp", "url": "http://127.0.0.1:8795/api/channels/wechat_mp/callback", "has_copy": true }
+  ],
+  "tests": {
+    "success": { "platform": "telegram", "http": 200, "ok": true, "error_code": null, "latency_ms": 238, "ui_title": "连接成功" },
+    "credential": { "platform": "discord", "http": 200, "ok": false, "error_code": "unauthorized", "latency_ms": 244, "ui_title": "凭证错" },
+    "platform_reject": { "platform": "feishu", "http": 200, "ok": false, "error_code": "http_error", "latency_ms": 250, "ui_title": "平台拒绝了请求" },
+    "network": { "platform": "wechat_mp", "http": 200, "ok": false, "error_code": "network_error", "latency_ms": 6921, "ui_title": "网络不通" }
+  },
+  "token_keepalive": {
+    "window_s": 10,
+    "feishu_requests": 0,
+    "wecom_requests": 0,
+    "wechat_mp_requests": 0,
+    "note": "token 仍在有效期内时，10 秒空闲窗口内三家均为 0 次刷新；启动/配置时各 1 次，之后 sleep 到 expiry-60s。修复前同窗口可达数百至上千次"
+  },
+  "pe_subsystem": {
+    "release_exe": 2,
+    "nsis_installer": 2,
+    "nsis_payload_exe": 2,
+    "subsystem_name": "WINDOWS_GUI"
+  },
+  "ui_errors": [],
+  "browser_note": "内置浏览器报告页面试图访问 www.google.com:443 并被保留地址拦截；这是浏览器侧探测，不是渠道页脚本错误，页面功能与截图不受影响。"
+}

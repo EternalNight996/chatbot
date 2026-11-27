@@ -1,0 +1,13 @@
+﻿time=2026-11-23 04:58:38
+path=D:\Chatbot\staging\desktop\src-tauri\target\release\chatbot-desktop.exe
+  version=1.2.3
+  pe_magic=0x020B
+  subsystem=2
+  size=8900608
+path=C:\Program Files\Chatbot\chatbot-desktop.exe
+  version=1.2.3
+  pe_magic=0x020B
+  subsystem=2
+  size=8900608
+prior_1.2.2_subsystem=3 (measured before upgrade; PE 0x020B CONSOLE)
+expect_new_subsystem=2 (WINDOWS_GUI)

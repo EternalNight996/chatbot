@@ -1,0 +1,30 @@
+HEAD=a27bdd4
+SERVER=http://127.0.0.1:8796 (temp DB; 2 bots initially; 2 groups; UI-created 555000111 with hourly_cap=2/daily_cap=10; stopped after capture)
+PAGE=D:\Chatbot\worktrees\r1-on-v151\src\ccp\web\v160-admin.html
+PAGE_SHA256=66CDF9165A4BF7FE121F6F87A37D115605D6914434837E748964823BD3A88249
+JS=D:\Chatbot\worktrees\r1-on-v151\src\ccp\web\v160-admin.js
+JS_SHA256=2A4DA9DDAF10DA0E1B052DD38E5D59B4FA2C4C2EE62EE20EEB4090A5CC9F72CC
+JS_BYTES=41356
+DEMO_BADGE=absent on all screenshots
+RESOLUTION=1280x720
+
+U-01=UI 新建群 555000111，hourly_cap=2 / daily_cap=10 -> POST 200；GET /api/groups 200，总 3 行；555000111 限额 2/10（其余 5/30）; PASS
+  EVIDENCE=U-01-groups-list.png (62947 bytes; mtime 2026-11-26 02:47)
+
+U-02=沿用 34ab3fb 的 U-02 图；POST duplicate (984074316,bot) 409 group_bot_exists；行数 3 不变；页面/JS SHA 未变; PASS
+  EVIDENCE=U-02-duplicate-409.png (69649 bytes; reused)
+
+U-03=UI 编辑 555000111：群号/机器人 disabled；限额 2/10 可见；POST rebind {"new_bot_id":...,"reason":"值班机器人更换"} -> 200；GET /api/groups 3 -> 4；旧行 revoked + 新行 pending（PRD 口径，总行数 +1）；rebind event detail 含 from_bot/to_bot/from=pending/to=revoked; PASS
+  EVIDENCE=U-03-edit-locked.png (78540 bytes; mtime 2026-11-26 02:47); U-03b-rebind-confirm.png (69284 bytes; mtime 2026-11-26 02:48)
+
+U-04=GET /api/groups/555000111/{bot}/events 200；create detail {to:pending,hourly_cap:2,daily_cap:10}；submit {from:pending,to:pending}；approve {from:pending,to:active}；revoke {from:active,to:revoked}；页面直接用后端 detail，显示真实 from→to; PASS
+  EVIDENCE=U-04-approval-events.png (80310 bytes; mtime 2026-11-26 02:49)
+
+U-05=沿用 34ab3fb；PUT 五键 base 2 -> 200 revision 3；GET effective 五键齐全；截图 74306 bytes; PASS
+U-06=沿用 34ab3fb；旧 base 2 -> 409 current 3 + diff；rollback 200 -> revision 5，max_chars=50；U-06a 75370 / U-06b 60455 / U-06c 81538 bytes; PASS
+U-07=沿用 34ab3fb；source=bot 显示“机器人自定义”；拟人关闭只读“原始策略”；U-07 96891 bytes; PASS
+U-08=沿用 34ab3fb；发布 2->3；history 独立端点 3；always->proactive、off->minimal；最终 revision 5/history 5；U-08 92896 / U-08b 60458 bytes; PASS
+
+SCREENSHOT_BYTES=U-01 62947; U-02 69649; U-03 78540; U-03b 69284; U-04 80310; U-05 74306; U-06a 75370; U-06b 60455; U-06c 81538; U-07 96891; U-08 92896; U-08b 60458
+REBIND=old row revoked + new row pending; total +1 (PRD accepted)
+FINAL_U01_U08=PASS

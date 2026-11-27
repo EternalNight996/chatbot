@@ -1,0 +1,15 @@
+﻿{
+    "smoke_exit":  0,
+    "hklm_export_ok":  true,
+    "hkcu_export_ok":  true,
+    "hklm_key_deleted":  true,
+    "hklm_restore_ok":  true,
+    "restored_version":  "1.5.0",
+    "old_install_files_before":  4,
+    "old_install_bytes_before":  9028703,
+    "old_install_files_after":  4,
+    "old_install_bytes_after":  9028703,
+    "old_install_unchanged":  true,
+    "work_root":  "F:\\Desktop\\验证\\Chatbot-v1.7.0-smoke",
+    "finished_at":  "2026-11-27T08:40:59.0636367+08:00"
+}

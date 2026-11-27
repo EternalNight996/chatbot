@@ -1,0 +1,14 @@
+{
+  "firstLoadAt": "2026-11-24T15:06:54.430Z",
+  "requests": [
+    {
+      "at": "2026-11-24T15:06:54.448Z",
+      "url": "http://127.0.0.1:8788/",
+      "method": "GET",
+      "type": "Document",
+      "isApi": false
+    }
+  ],
+  "apiCount": 0,
+  "apiRequests": []
+}

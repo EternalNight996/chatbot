@@ -1,0 +1,4 @@
+﻿time=2026-11-22 23:14:21 +08:00
+SAME_ROLE before_calls=258 after_calls=258 before_sent=51 after_sent=51 notice_same=True
+CROSS_SHIFT before_calls=258 after_calls=262 before_sent=51 after_sent=52 notice_head=【当前班次】小梦 · 晚班 18:00–24:00
+FIRST_START before_calls=262 after_calls=266 before_sent=52 after_sent=53 notice_head=【当前班次】小梦 · 晚班 18:00–24:00

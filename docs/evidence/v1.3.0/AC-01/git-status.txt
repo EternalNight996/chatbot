@@ -1,0 +1,9 @@
+﻿HEAD=8f72f8a532f168facfa9060ece487c6ca67f9172
+ M src/ccp/config.py
+ M src/ccp/services/releases.py
+ M tests/test_releases_api.py
+?? scripts/migrate_v130_multibot.py
+?? scripts/rollback_v130_multibot.py
+?? scripts/v130_migration_lib.py
+?? scripts/verify_v130.py
+?? tests/test_migrate_v130.py

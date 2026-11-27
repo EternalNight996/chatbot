@@ -1,0 +1,274 @@
+BEFORE: {
+  "bots": [
+    {
+      "id": "bot_d8ce186e4af7",
+      "name": "FakeOneBot",
+      "account": "10001",
+      "shift_id": "day",
+      "shift_start": "12:00",
+      "shift_end": "24:00",
+      "shift_label": "日班",
+      "shift_active": 0
+    },
+    {
+      "id": "bot_b79b5fc677d7",
+      "name": "FakeOneBot",
+      "account": "",
+      "shift_id": "day",
+      "shift_start": "12:00",
+      "shift_end": "24:00",
+      "shift_label": "日班",
+      "shift_active": 0
+    },
+    {
+      "id": "bot_8cf490aa131b",
+      "name": "FakeOneBot",
+      "account": "",
+      "shift_id": "day",
+      "shift_start": "12:00",
+      "shift_end": "24:00",
+      "shift_label": "日班",
+      "shift_active": 0
+    },
+    {
+      "id": "bot_0d64b7718367",
+      "name": "班次v2验收-夜班",
+      "account": "10001",
+      "shift_id": "night",
+      "shift_start": "00:00",
+      "shift_end": "12:00",
+      "shift_label": "夜班",
+      "shift_active": 0
+    }
+  ],
+  "states": [
+    {
+      "bot_id": "bot_8cf490aa131b",
+      "last_shift_id": "day",
+      "last_switch_ts": null
+    },
+    {
+      "bot_id": "bot_b79b5fc677d7",
+      "last_shift_id": "day",
+      "last_switch_ts": null
+    },
+    {
+      "bot_id": "bot_d8ce186e4af7",
+      "last_shift_id": "day",
+      "last_switch_ts": null
+    }
+  ],
+  "personas": [
+    {
+      "bot_id": "bot_0d64b7718367",
+      "role_id": "bot:bot_0d64b7718367",
+      "name": "班次v2验收-夜班",
+      "chars": 28
+    },
+    {
+      "bot_id": "bot_8cf490aa131b",
+      "role_id": "bot:bot_8cf490aa131b",
+      "name": "FakeOneBot",
+      "chars": 22
+    },
+    {
+      "bot_id": "bot_b79b5fc677d7",
+      "role_id": "bot:bot_b79b5fc677d7",
+      "name": "FakeOneBot",
+      "chars": 22
+    },
+    {
+      "bot_id": "bot_d8ce186e4af7",
+      "role_id": "bot:bot_d8ce186e4af7",
+      "name": "FakeOneBot",
+      "chars": 21
+    }
+  ]
+}
+AFTER: {
+  "bots": [
+    {
+      "id": "bot_d8ce186e4af7",
+      "name": "FakeOneBot",
+      "account": "10001",
+      "shift_id": "day",
+      "shift_start": "12:00",
+      "shift_end": "24:00",
+      "shift_label": "日班",
+      "shift_active": 0
+    },
+    {
+      "id": "bot_b79b5fc677d7",
+      "name": "FakeOneBot",
+      "account": "",
+      "shift_id": "day",
+      "shift_start": "12:00",
+      "shift_end": "24:00",
+      "shift_label": "日班",
+      "shift_active": 0
+    },
+    {
+      "id": "bot_8cf490aa131b",
+      "name": "FakeOneBot",
+      "account": "",
+      "shift_id": "day",
+      "shift_start": "12:00",
+      "shift_end": "24:00",
+      "shift_label": "日班",
+      "shift_active": 0
+    },
+    {
+      "id": "bot_0d64b7718367",
+      "name": "班次v2验收-夜班",
+      "account": "10001",
+      "shift_id": "night",
+      "shift_start": "00:00",
+      "shift_end": "12:00",
+      "shift_label": "夜班",
+      "shift_active": 0
+    }
+  ],
+  "states": [
+    {
+      "bot_id": "bot_0d64b7718367",
+      "last_shift_id": "night",
+      "last_switch_ts": null
+    },
+    {
+      "bot_id": "bot_8cf490aa131b",
+      "last_shift_id": "day",
+      "last_switch_ts": null
+    },
+    {
+      "bot_id": "bot_b79b5fc677d7",
+      "last_shift_id": "day",
+      "last_switch_ts": null
+    },
+    {
+      "bot_id": "bot_d8ce186e4af7",
+      "last_shift_id": "day",
+      "last_switch_ts": null
+    }
+  ],
+  "personas": [
+    {
+      "bot_id": "bot_0d64b7718367",
+      "role_id": "bot:bot_0d64b7718367",
+      "name": "班次v2验收-夜班",
+      "chars": 28
+    },
+    {
+      "bot_id": "bot_8cf490aa131b",
+      "role_id": "bot:bot_8cf490aa131b",
+      "name": "FakeOneBot",
+      "chars": 22
+    },
+    {
+      "bot_id": "bot_b79b5fc677d7",
+      "role_id": "bot:bot_b79b5fc677d7",
+      "name": "FakeOneBot",
+      "chars": 22
+    },
+    {
+      "bot_id": "bot_d8ce186e4af7",
+      "role_id": "bot:bot_d8ce186e4af7",
+      "name": "FakeOneBot",
+      "chars": 21
+    }
+  ]
+}
+TEST_BOT: {"ok": true, "skipped": "already_exists", "account": "10001", "bot_id": "bot_0d64b7718367", "shift_id": "night"}
+AFTER_TEST_BOT: {
+  "bots": [
+    {
+      "id": "bot_d8ce186e4af7",
+      "name": "FakeOneBot",
+      "account": "10001",
+      "shift_id": "day",
+      "shift_start": "12:00",
+      "shift_end": "24:00",
+      "shift_label": "日班",
+      "shift_active": 0
+    },
+    {
+      "id": "bot_b79b5fc677d7",
+      "name": "FakeOneBot",
+      "account": "",
+      "shift_id": "day",
+      "shift_start": "12:00",
+      "shift_end": "24:00",
+      "shift_label": "日班",
+      "shift_active": 0
+    },
+    {
+      "id": "bot_8cf490aa131b",
+      "name": "FakeOneBot",
+      "account": "",
+      "shift_id": "day",
+      "shift_start": "12:00",
+      "shift_end": "24:00",
+      "shift_label": "日班",
+      "shift_active": 0
+    },
+    {
+      "id": "bot_0d64b7718367",
+      "name": "班次v2验收-夜班",
+      "account": "10001",
+      "shift_id": "night",
+      "shift_start": "00:00",
+      "shift_end": "12:00",
+      "shift_label": "夜班",
+      "shift_active": 0
+    }
+  ],
+  "states": [
+    {
+      "bot_id": "bot_0d64b7718367",
+      "last_shift_id": "night",
+      "last_switch_ts": null
+    },
+    {
+      "bot_id": "bot_8cf490aa131b",
+      "last_shift_id": "day",
+      "last_switch_ts": null
+    },
+    {
+      "bot_id": "bot_b79b5fc677d7",
+      "last_shift_id": "day",
+      "last_switch_ts": null
+    },
+    {
+      "bot_id": "bot_d8ce186e4af7",
+      "last_shift_id": "day",
+      "last_switch_ts": null
+    }
+  ],
+  "personas": [
+    {
+      "bot_id": "bot_0d64b7718367",
+      "role_id": "bot:bot_0d64b7718367",
+      "name": "班次v2验收-夜班",
+      "chars": 28
+    },
+    {
+      "bot_id": "bot_8cf490aa131b",
+      "role_id": "bot:bot_8cf490aa131b",
+      "name": "FakeOneBot",
+      "chars": 22
+    },
+    {
+      "bot_id": "bot_b79b5fc677d7",
+      "role_id": "bot:bot_b79b5fc677d7",
+      "name": "FakeOneBot",
+      "chars": 22
+    },
+    {
+      "bot_id": "bot_d8ce186e4af7",
+      "role_id": "bot:bot_d8ce186e4af7",
+      "name": "FakeOneBot",
+      "chars": 21
+    }
+  ]
+}
+BACKUP: D:\Chatbot\staging\data\backup\shift-v2-pre-20261125-205822\ccp.db
+OK

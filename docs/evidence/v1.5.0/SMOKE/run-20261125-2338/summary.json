@@ -1,0 +1,30 @@
+﻿{
+    "run":  "D:\\Chatbot\\staging\\docs\\evidence\\v1.5.0\\SMOKE\\run-20261125-2338",
+    "version":  "1.5.0",
+    "mock":  false,
+    "port":  8796,
+    "onebot_port":  13010,
+    "items":  {
+                  "S01":  "PASS",
+                  "S02":  "PASS",
+                  "S03":  "PASS",
+                  "S04":  "PASS",
+                  "S05":  "PASS",
+                  "S06":  "PASS",
+                  "S07":  "PASS",
+                  "S08":  "PASS",
+                  "S09":  "PASS",
+                  "S10":  "PASS",
+                  "S11":  "PASS",
+                  "S12":  "PASS",
+                  "S13":  "PASS",
+                  "S14":  "PASS"
+              },
+    "pass":  14,
+    "fail":  0,
+    "total":  14,
+    "production_delta":  0,
+    "exit_code":  0,
+    "conclusion":  "14/14 PASS",
+    "note":  "rc.2 code on staging HEAD 37f9357; isolated ports/DB; production 8787 and real group untouched. PYTHONIOENCODING=utf-8 required, otherwise the smoke harness itself misprints seed output and reports 13/14."
+}

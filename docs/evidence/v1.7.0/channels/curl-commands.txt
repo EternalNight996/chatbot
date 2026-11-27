@@ -1,0 +1,8 @@
+﻿# v1.7.0 渠道连接测试 curl 证据（隔离实例 127.0.0.1:18787，假网关 127.0.0.1:18999）
+curl -s -w "HTTP %{http_code}\n" http://127.0.0.1:18787/api/system/info
+curl -s http://127.0.0.1:18787/api/channels/matrix
+curl -s -X PUT http://127.0.0.1:18787/api/channels/telegram/config -H "content-type: application/json" --data-binary @.channels-evidence/put-telegram-good.json
+curl -s -X POST http://127.0.0.1:18787/api/channels/telegram/test
+curl -s -X PUT http://127.0.0.1:18787/api/channels/telegram/config -H "content-type: application/json" --data-binary @.channels-evidence/put-telegram-bad.json
+curl -s -X POST http://127.0.0.1:18787/api/channels/telegram/test
+curl -s -w "HTTP %{http_code}\n" -X PUT http://127.0.0.1:18787/api/channels/wechat_personal/config -H "content-type: application/json" --data-binary @.channels-evidence/put-wechat-personal.json

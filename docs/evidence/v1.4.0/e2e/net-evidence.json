@@ -1,0 +1,146 @@
+{
+  "env": {
+    "sidecar_exe": "D:\\Chatbot\\staging\\desktop\\dist\\ccp\\ccp.exe",
+    "sidecar_exe_mtime": "2026-11-23T14:37:58+08:00",
+    "sidecar_exe_sha256": "3FE411E7862390E05920E2677E9721D725F14DE2DB812E686F1F68CA2090BC50",
+    "port": 8791,
+    "provider": "external",
+    "mock": true,
+    "onebot_url": "",
+    "fake_drivers": ["http://127.0.0.1:3010 (uin 2147314156)", "http://127.0.0.1:3011 (uin 3147314157)"],
+    "browser": "MengBot built-in browser",
+    "note": "run1 用 14:37 包内 web（未改文案）；run3 同一个 exe 通过 CCP_WEB_DIR 指向重构建后的 src/ccp/web"
+  },
+  "run1_packaged_14_37": {
+    "data_dir": "D:\\Chatbot\\staging\\tmp\\e2e-8791\\data",
+    "records": [
+      {
+        "step": "1 新建个人QQ A",
+        "time": "2026-11-23T15:52:22+08:00",
+        "method": "POST",
+        "url": "/api/bots",
+        "status": 200,
+        "req": "{\"platform\":\"qq\",\"name\":\"E2E个人A\",\"transport\":\"onebot\",\"mode\":\"dream\",\"endpoint\":\"http://127.0.0.1:3010\",\"config\":{\"driver_auto\":false,\"onebot_url\":\"http://127.0.0.1:3010\",\"self_id\":\"2147314156\",\"uin\":\"2147314156\"}}",
+        "resp_id": "bot_36338712f45a",
+        "binding_page": "协议 SnowLuma · OneBot v11 / 端点 http://127.0.0.1:3010 / QQ 号 2147314156"
+      },
+      {
+        "step": "1b 新建个人QQ B（第二端口）",
+        "time": "2026-11-23T15:52:59+08:00",
+        "method": "POST",
+        "url": "/api/bots",
+        "status": 200,
+        "req": "{\"platform\":\"qq\",\"name\":\"E2E个人B\",\"transport\":\"onebot\",\"mode\":\"dream\",\"endpoint\":\"http://127.0.0.1:3011\",\"config\":{\"driver_auto\":false,\"onebot_url\":\"http://127.0.0.1:3011\",\"self_id\":\"3147314157\",\"uin\":\"3147314157\"}}",
+        "resp_id": "bot_fe1c88be371c"
+      },
+      {
+        "step": "2 同 self_id 重复创建",
+        "time": "2026-11-23T15:54:23+08:00",
+        "method": "POST",
+        "url": "/api/bots",
+        "status": 409,
+        "req": "{\"platform\":\"qq\",\"name\":\"重复QQ测试\",\"transport\":\"onebot\",\"mode\":\"dream\",\"endpoint\":\"http://127.0.0.1:3011\",\"config\":{\"driver_auto\":false,\"onebot_url\":\"http://127.0.0.1:3011\",\"self_id\":\"2147314156\",\"uin\":\"2147314156\"}}",
+        "resp": "{\"detail\":{\"code\":\"qq_already_bound\",\"bot_id\":\"bot_36338712f45a\",\"bot_name\":\"E2E个人A\"}}",
+        "ui_toast": "创建失败：[object Object]",
+        "verdict": "后端 409/qq_already_bound 正确；UI 文案错误（已修）"
+      },
+      {
+        "step": "3 新建官方QQ A",
+        "time": "2026-11-23T15:55:14+08:00",
+        "method": "POST",
+        "url": "/api/bots",
+        "status": 200,
+        "req": "{\"platform\":\"qq\",\"name\":\"E2E官方A\",\"transport\":\"official\",\"mode\":\"official\",\"config\":{\"app_id\":\"102934857\"}}",
+        "resp_id": "bot_6c47fe66f2ec",
+        "binding_page": "协议 QQ 官方机器人 API v2 / AppID 102934857"
+      },
+      {
+        "step": "3b 官方配置写盘",
+        "time": "2026-11-23T15:55:14+08:00",
+        "method": "PUT",
+        "url": "/api/official/config",
+        "status": 200,
+        "req": "{\"app_id\":\"102934857\",\"secret\":\"e2e-secret-not-real\",\"sandbox\":false}",
+        "resp": "{\"ok\":true,\"status\":{\"configured\":true,\"app_id\":\"10293***\",\"connected\":false,\"sandbox\":false}}"
+      },
+      {
+        "step": "4 第二个官方 AppID",
+        "time": "2026-11-23T15:55:54+08:00",
+        "method": "(none)",
+        "url": "",
+        "status": null,
+        "ui_toast": "当前只支持一个官方 AppID，请先删除现有官方机器人",
+        "verdict": "客户端 BOTS.filter(mode==='official') 拦截，未发请求；通过"
+      }
+    ]
+  },
+  "run2_endpoint_routing": {
+    "instance": "同 exe，CCP_ONEBOT_URL=http://127.0.0.1:3010，数据目录沿用 run1",
+    "calls": [
+      {"api": "POST /api/chat/send bot_36338712f45a (A, endpoint 3010)", "driver_seen": "3010 /send_private_msg user_id=10001 text=E2E-route-A message_id=5", "status": 200},
+      {"api": "POST /api/chat/send bot_fe1c88be371c (B, endpoint 3011)", "driver_seen": "3011 /send_private_msg user_id=10002 text=E2E-route-B message_id=1", "status": 200}
+    ],
+    "note": "两个假驱动各自只收到自己 bot 的 send_private_msg；3010 另外收到全局 adapter 的 get_login_info / get_group_list / set_qq_profile"
+  },
+  "run3_rebuilt_bundle": {
+    "data_dir": "D:\\Chatbot\\staging\\tmp\\e2e-8791c\\data",
+    "web_dir": "D:\\Chatbot\\staging\\src\\ccp\\web",
+    "records": [
+      {
+        "step": "1 新建个人QQ A",
+        "time": "2026-11-23T14:58:31+08:00",
+        "method": "POST",
+        "url": "/api/bots",
+        "status": 200,
+        "req": "{\"platform\":\"qq\",\"name\":\"验证个人A\",\"transport\":\"onebot\",\"mode\":\"dream\",\"endpoint\":\"http://127.0.0.1:3010\",\"config\":{\"driver_auto\":false,\"onebot_url\":\"http://127.0.0.1:3010\",\"self_id\":\"2147314156\",\"uin\":\"2147314156\"}}",
+        "resp_id": "bot_25ee6cb3abf3",
+        "binding_page": "协议 SnowLuma · OneBot v11 / 端点 http://127.0.0.1:3010 / QQ 号 2147314156"
+      },
+      {
+        "step": "2 同 self_id 重复创建",
+        "time": "2026-11-23T14:59:00+08:00",
+        "method": "POST",
+        "url": "/api/bots",
+        "status": 409,
+        "req": "{\"platform\":\"qq\",\"name\":\"重复QQ-B\",\"transport\":\"onebot\",\"mode\":\"dream\",\"endpoint\":\"http://127.0.0.1:3011\",\"config\":{\"driver_auto\":false,\"onebot_url\":\"http://127.0.0.1:3011\",\"self_id\":\"2147314156\",\"uin\":\"2147314156\"}}",
+        "resp": "{\"detail\":{\"code\":\"qq_already_bound\",\"bot_id\":\"bot_25ee6cb3abf3\",\"bot_name\":\"验证个人A\"}}",
+        "ui_toast": "创建失败：qq_already_bound（已绑定：验证个人A）",
+        "verdict": "通过"
+      },
+      {
+        "step": "3 新建官方QQ A",
+        "time": "2026-11-23T14:59:20+08:00",
+        "method": "POST",
+        "url": "/api/bots",
+        "status": 200,
+        "req": "{\"platform\":\"qq\",\"name\":\"验证官方A\",\"transport\":\"official\",\"mode\":\"official\",\"config\":{\"app_id\":\"102934857\"}}",
+        "resp_id": "bot_498384e16de5",
+        "binding_page": "协议 QQ 官方机器人 API v2 / AppID 102934857"
+      },
+      {
+        "step": "3b 官方配置写盘",
+        "time": "2026-11-23T14:59:20+08:00",
+        "method": "PUT",
+        "url": "/api/official/config",
+        "status": 200,
+        "req": "{\"app_id\":\"102934857\",\"secret\":\"e2e-secret-not-real\",\"sandbox\":false}",
+        "resp": "{\"ok\":true,\"status\":{\"configured\":true,\"app_id\":\"10293***\",\"connected\":false,\"sandbox\":false}}"
+      },
+      {
+        "step": "4 第二个官方 AppID",
+        "time": "2026-11-23T15:00:00+08:00",
+        "method": "(none)",
+        "url": "",
+        "status": null,
+        "ui_toast": "当前只支持一个官方 AppID，请先删除现有官方机器人",
+        "verdict": "通过；未发请求"
+      }
+    ],
+    "send_without_global_adapter": {
+      "req": "POST /api/chat/send {bot_id: bot_25ee6cb3abf3, session_id: qq:private:10001}",
+      "status": 400,
+      "detail": "onebot_not_configured",
+      "driver_hits": 0
+    }
+  }
+}

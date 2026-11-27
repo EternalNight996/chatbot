@@ -1,0 +1,11 @@
+{
+  "personas": false,
+  "person_facts": false,
+  "person_profiles": false,
+  "group_facts": false,
+  "role_switch_state": false,
+  "chat_settings": false,
+  "memory_extract_runs": false,
+  "deleted_facts": false,
+  "interaction_summaries": false
+}

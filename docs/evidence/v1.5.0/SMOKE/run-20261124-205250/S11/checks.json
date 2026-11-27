@@ -1,0 +1,8 @@
+[
+  {
+    "name": "S11-attempts",
+    "status": "FAIL",
+    "detail": "state=queued, attempts=0, attempts_delta=0",
+    "data": {}
+  }
+]

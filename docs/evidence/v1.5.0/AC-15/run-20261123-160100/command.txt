@@ -1,0 +1,46 @@
+# AC-15 调度页骨架验收 · 1280×720
+# 时间：2026-11-23 15:42–16:00 (Asia/Shanghai)
+# 交付：src/ccp/channel/web/dispatch.html / dispatch.js / dispatch.css
+# 约束：只写上述三个文件；未改 src/ccp/api/*、src/ccp/web/*、src/ccp/channel/*.py
+
+# 1) 本地静态体检服务（模拟 8790 的 /dispatch + API 三态）
+#    仅测试进程，监听 127.0.0.1:8895，不属于交付物
+python D:\Chatbot\staging\tmp\dispatch-verify\server.py
+
+# 2) 打开页面
+#    http://127.0.0.1:8895/dispatch#/dispatch
+#    API 模式通过 tmp\dispatch-verify\mode.txt 切换：404 / empty / live / slow
+
+# 3) 1280×720 测量（MengBot 内置浏览器，DPR=1）
+#    innerWidth=1280, innerHeight=720
+#    documentElement.scrollWidth=1265, clientWidth=1265, overflow=false
+#    任务卡 data-group 数量=12
+#    审批按钮默认 disabled=true
+#    错误 hash disabled=true；正确 hash disabled=false
+#    外链资源（script/link/img）=0
+
+# 4) 状态与审批
+#    加载：骨架屏 + “正在同步任务…”
+#    空：接口 200 + items=[] → “还没有任务”
+#    错误：接口 404 → 顶部错误条 + 错误详情 + 演示数据兜底
+#    离线：window.offline → 只读快照，审批输入/按钮全部 disabled
+#    演示：5 条内置样例，页头与卡片均有“演示数据”标记
+
+# 5) 真实挂载预演与正式 8790
+#    预演（阿拓的 mcp_server.py，未改其代码）：
+#    python -m ccp.channel.mcp_server --port 8795 --db data\channel.db --env config\channel.env
+#    http://127.0.0.1:8795/dispatch#/dispatch
+#    GET /api/channel/tasks?limit=20 → 200，8 条真实任务，12 组字段渲染正常
+#    审批：已批准任务不再显示校验框；待批任务默认 disabled，错 hash disabled，对 hash 启用
+#
+#    正式 8790（阿拓于 16:02 启动，未改其代码/未占用端口）：
+#    GET http://127.0.0.1:8790/healthz → 200，tools=28，schema_version=1
+#    GET http://127.0.0.1:8790/api/channel/tasks?limit=20 → 200，5 条
+#    http://127.0.0.1:8790/dispatch#/dispatch → 实时数据，5 卡 × 12 组字段
+#    审批：默认 disabled；错 hash disabled；正确 hash 启用；点批准不发起写请求
+#    1280×720：scrollWidth=1265/clientWidth=1265，overflow=false
+
+# 6) 截图
+#    00-loading / 01-demo / 02-demo-fullpage / 03-approval-disabled /
+#    04-approval-enabled / 05-error-detail / 06-empty / 07-live /
+#    08-offline / 09-card-bottom / 10-real-mount-8795 / 11-real-8790-dispatch / 12-real-8790-fullpage

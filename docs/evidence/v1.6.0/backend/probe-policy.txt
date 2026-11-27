@@ -1,0 +1,19 @@
+﻿{
+  "post_row_caps": [
+    2,
+    10
+  ],
+  "policy": {
+    "hourly_cap": 2,
+    "daily_cap": 10
+  },
+  "quota_allow_after_2": false,
+  "fallback_policy": {
+    "hourly_cap": 5,
+    "daily_cap": 30
+  },
+  "put_row_caps": [
+    7,
+    40
+  ]
+}

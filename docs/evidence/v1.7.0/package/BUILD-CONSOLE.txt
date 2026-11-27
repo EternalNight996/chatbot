@@ -1,0 +1,299 @@
+START 2026/11/27 周五  8:35:39.74 
+
+==> 1/9 git 门禁
+HEAD = 6273d90eeca332f2dc4a0dcb43c1fcfdff04b390
+worktree clean
+
+==> 2/9 版本一致性
+package=1.7.0 tauri=1.7.0 cargo=1.7.0 pyproject=1.7.0 ccp=1.7.0
+
+==> 3/9 sidecar 资源门禁
+bundle.resources ok: resources/ccp, resources/driver
+
+==> 4/9 构建工具与 Python sidecar 环境
+python = D:\Chatbot\staging\venv\Scripts\python.exe
+channels-ok lark_channel 2.7.1
+{
+    "repo":  "D:\\Chatbot\\staging",
+    "head":  "6273d90eeca332f2dc4a0dcb43c1fcfdff04b390",
+    "version":  "1.7.0",
+    "python":  "D:\\Chatbot\\staging\\venv\\Scripts\\python.exe",
+    "resources":  [
+                      "resources/ccp",
+                      "resources/driver"
+                  ],
+    "dist":  "F:\\Desktop\\验证\\Chatbot-v1.7.0",
+    "artifacts":  [
+                      "D:\\Chatbot\\staging\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Chatbot_1.7.0_x64-setup.exe",
+                      "D:\\Chatbot\\staging\\desktop\\src-tauri\\target\\release\\bundle\\msi\\Chatbot_1.7.0_x64_en-US.msi",
+                      "F:\\Desktop\\验证\\Chatbot-v1.7.0\\chatbot-desktop-1.7.0.exe"
+                  ],
+    "estimated_minutes":  "9-10（冷启 15）"
+}
+
+==> 5/9 PyInstaller sidecar
+python.exe : 113 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.10
+所在位置 D:\Chatbot\staging\scripts\build-v170-package.ps1:169 字符: 5
++     & $python -m PyInstaller --noconfirm --clean --onedir `
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (113 INFO: PyIns... hooks: 2026.10:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+113 INFO: Python: 3.13.14
+139 INFO: Platform: Windows-11-10.0.26200-SP0
+139 INFO: Python environment: D:\Chatbot\staging\venv
+139 INFO: wrote D:\Chatbot\staging\desktop\ccp.spec
+140 INFO: Removing temporary files and cleaning cache in C:\Users\Administrator\AppData\Local\pyinstaller
+3299 INFO: Module search paths (PYTHONPATH):
+['D:\\Chatbot\\staging',
+ 'D:\\Chatbot\\staging\\src',
+ 'C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python313\\python313.zip',
+ 'C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python313\\DLLs',
+ 'C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python313\\Lib',
+ 'C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python313',
+ 'D:\\Chatbot\\staging\\venv',
+ 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages',
+ 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\win32',
+ 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\win32\\lib',
+ 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\pythonwin',
+ 'D:\\Chatbot\\staging\\desktop',
+ 'D:\\Chatbot\\staging\\src']
+3564 INFO: Appending 'datas' from .spec
+3567 INFO: checking Analysis
+3567 INFO: Building Analysis because Analysis-00.toc is non existent
+3567 INFO: Looking for Python shared library...
+3567 INFO: Using Python shared library: C:\Users\Administrator\AppData\Local\Programs\Python\Python313\python313.dll
+3567 INFO: Running Analysis Analysis-00.toc
+3567 INFO: Target bytecode optimization level: 0
+3567 INFO: Initializing module dependency graph...
+3568 INFO: Initializing module graph hook caches...
+3581 INFO: Analyzing modules for base_library.zip ...
+4589 INFO: Processing standard module hook 'hook-math.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\PyInsta
+ller\\hooks'
+4608 INFO: Processing standard module hook 'hook-heapq.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\PyInst
+aller\\hooks'
+4753 INFO: Processing standard module hook 'hook-encodings.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\Py
+Installer\\hooks'
+7348 INFO: Processing standard module hook 'hook-pickle.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\PyIns
+taller\\hooks'
+9226 INFO: Caching module dependency graph...
+9273 INFO: Analyzing D:\Chatbot\staging\desktop\launcher.py
+9515 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-p
+ackages\\PyInstaller\\hooks'
+9770 INFO: Processing standard module hook 'hook-xml.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\PyInstal
+ler\\hooks'
+10187 INFO: Processing standard module hook 'hook-sysconfig.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\P
+yInstaller\\hooks'
+10194 INFO: Processing standard module hook 'hook-_ctypes.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\PyI
+nstaller\\hooks'
+11018 INFO: Processing standard module hook 'hook-anyio.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\_pyin
+staller_hooks_contrib\\stdhooks'
+11362 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\s
+ite-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+11362 INFO: SetuptoolsInfo: initializing cached setuptools info...
+12534 INFO: Processing standard module hook 'hook-pydantic.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\_p
+yinstaller_hooks_contrib\\stdhooks'
+13009 INFO: Processing standard module hook 'hook-platform.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\Py
+Installer\\hooks'
+13578 INFO: Processing standard module hook 'hook-zoneinfo.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\_p
+yinstaller_hooks_contrib\\stdhooks'
+15541 INFO: Processing standard module hook 'hook-opentelemetry.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-package
+s\\_pyinstaller_hooks_contrib\\stdhooks'
+16880 INFO: Processing standard module hook 'hook-uvicorn.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\_py
+installer_hooks_contrib\\stdhooks'
+18544 INFO: Processing standard module hook 'hook-difflib.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\PyI
+nstaller\\hooks'
+18713 INFO: Processing standard module hook 'hook-webbrowser.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\
+PyInstaller\\hooks'
+19016 INFO: Processing standard module hook 'hook-websockets.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\
+_pyinstaller_hooks_contrib\\stdhooks'
+20410 INFO: Processing standard module hook 'hook-urllib3.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\_py
+installer_hooks_contrib\\stdhooks'
+20552 INFO: Processing pre-safe-import-module hook 'hook-backports.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-pack
+ages\\PyInstaller\\hooks\\pre_safe_import_module'
+20553 INFO: Setuptools: 'backports' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vend
+or.backports'!
+20564 INFO: Processing standard module hook 'hook-setuptools.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\
+PyInstaller\\hooks'
+20581 INFO: Processing pre-safe-import-module hook 'hook-distutils.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-pack
+ages\\PyInstaller\\hooks\\pre_safe_import_module'
+20624 INFO: Processing pre-safe-import-module hook 'hook-jaraco.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-package
+s\\PyInstaller\\hooks\\pre_safe_import_module'
+20625 INFO: Setuptools: 'jaraco' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.
+jaraco'!
+20643 INFO: Processing pre-safe-import-module hook 'hook-more_itertools.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site
+-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+20644 INFO: Setuptools: 'more_itertools' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vend
+or.more_itertools'!
+20841 INFO: Processing standard module hook 'hook-_osx_support.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages
+\\PyInstaller\\hooks'
+20860 INFO: Processing pre-safe-import-module hook 'hook-packaging.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-pack
+ages\\PyInstaller\\hooks\\pre_safe_import_module'
+21278 INFO: Processing standard module hook 'hook-setuptools._vendor.jaraco.text.py' from 'D:\\Chatbot\\staging\\venv\\
+Lib\\site-packages\\PyInstaller\\hooks'
+21280 INFO: Processing pre-safe-import-module hook 'hook-importlib_resources.py' from 'D:\\Chatbot\\staging\\venv\\Lib\
+\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+22035 INFO: Processing pre-safe-import-module hook 'hook-tomli.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages
+\\PyInstaller\\hooks\\pre_safe_import_module'
+22035 INFO: Setuptools: 'tomli' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.tomli'
+!
+22828 INFO: Processing pre-safe-import-module hook 'hook-wheel.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages
+\\PyInstaller\\hooks\\pre_safe_import_module'
+22829 INFO: Setuptools: 'wheel' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.wheel'
+!
+23243 INFO: Processing standard module hook 'hook-certifi.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\_py
+installer_hooks_contrib\\stdhooks'
+23309 INFO: Processing standard module hook 'hook-charset_normalizer.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-pa
+ckages\\_pyinstaller_hooks_contrib\\stdhooks'
+23525 INFO: Processing standard module hook 'hook-cryptography.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages
+\\_pyinstaller_hooks_contrib\\stdhooks'
+24550 INFO: hook-cryptography: cryptography does not seem to be using dynamically linked OpenSSL.
+25779 INFO: Processing standard module hook 'hook-pygments.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\Py
+Installer\\hooks'
+27152 INFO: Processing standard module hook 'hook-pywintypes.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\
+_pyinstaller_hooks_contrib\\stdhooks'
+27377 INFO: Processing standard module hook 'hook-jsonschema.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\
+_pyinstaller_hooks_contrib\\stdhooks'
+27803 INFO: Processing standard module hook 'hook-jsonschema_specifications.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\
+site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+28078 INFO: Processing standard module hook 'hook-sqlite3.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\PyI
+nstaller\\hooks'
+29479 INFO: Processing standard module hook 'hook-Crypto.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\_pyi
+nstaller_hooks_contrib\\stdhooks'
+30052 INFO: Processing standard module hook 'hook-pycparser.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\_
+pyinstaller_hooks_contrib\\stdhooks'
+34174 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\sit
+e-packages\\PyInstaller\\hooks'
+35770 INFO: Analyzing hidden import 'uvicorn.__main__'
+35772 INFO: Analyzing hidden import 'uvicorn.lifespan'
+35773 INFO: Analyzing hidden import 'uvicorn.lifespan.off'
+35775 INFO: Analyzing hidden import 'uvicorn.lifespan.on'
+35783 INFO: Analyzing hidden import 'uvicorn.loops'
+35785 INFO: Analyzing hidden import 'uvicorn.loops.asyncio'
+35788 INFO: Analyzing hidden import 'uvicorn.loops.auto'
+35792 INFO: Analyzing hidden import 'uvicorn.loops.zuvloop'
+35794 INFO: Analyzing hidden import 'uvicorn.protocols.http.auto'
+35795 INFO: Analyzing hidden import 'uvicorn.protocols.websockets.auto'
+35797 INFO: Analyzing hidden import 'uvicorn.workers'
+35805 INFO: Analyzing hidden import 'websockets.__main__'
+35815 INFO: Analyzing hidden import 'websockets.auth'
+35825 INFO: Analyzing hidden import 'websockets.connection'
+35826 INFO: Analyzing hidden import 'websockets.http'
+35827 INFO: Analyzing hidden import 'websockets.legacy.client'
+35856 INFO: Analyzing hidden import 'websockets.sync'
+35857 INFO: Analyzing hidden import 'websockets.sync.client'
+35921 INFO: Analyzing hidden import 'websockets.sync.router'
+35947 INFO: Analyzing hidden import 'mcp.server.__main__'
+35950 INFO: Analyzing hidden import 'mcp.server.apps'
+35959 INFO: Analyzing hidden import 'mcp.server.fastmcp'
+35960 INFO: Analyzing hidden import 'lark_channel.card'
+35978 INFO: Analyzing hidden import 'lark_channel.ws.pb.google.protobuf.any_pb2'
+35980 INFO: Analyzing hidden import 'lark_channel.ws.pb.google.protobuf.api_pb2'
+35986 INFO: Analyzing hidden import 'lark_channel.ws.pb.google.protobuf.compiler'
+35988 INFO: Analyzing hidden import 'lark_channel.ws.pb.google.protobuf.compiler.plugin_pb2'
+35991 INFO: Analyzing hidden import 'lark_channel.ws.pb.google.protobuf.duration_pb2'
+35993 INFO: Analyzing hidden import 'lark_channel.ws.pb.google.protobuf.empty_pb2'
+35995 INFO: Analyzing hidden import 'lark_channel.ws.pb.google.protobuf.field_mask_pb2'
+35997 INFO: Analyzing hidden import 'lark_channel.ws.pb.google.protobuf.json_format'
+36028 INFO: Analyzing hidden import 'lark_channel.ws.pb.google.protobuf.proto_builder'
+36033 INFO: Analyzing hidden import 'lark_channel.ws.pb.google.protobuf.struct_pb2'
+36036 INFO: Analyzing hidden import 'lark_channel.ws.pb.google.protobuf.timestamp_pb2'
+36038 INFO: Analyzing hidden import 'lark_channel.ws.pb.google.protobuf.util'
+36039 INFO: Analyzing hidden import 'lark_channel.ws.pb.google.protobuf.util.json_format_pb2'
+36042 INFO: Analyzing hidden import 'lark_channel.ws.pb.google.protobuf.util.json_format_proto3_pb2'
+36051 INFO: Analyzing hidden import 'discord'
+40501 INFO: Analyzing hidden import 'discord.__main__'
+40515 INFO: Analyzing hidden import 'discord.search'
+40531 INFO: Processing module hooks (post-graph stage)...
+40812 WARNING: Hidden import "pycparser.lextab" not found!
+40813 WARNING: Hidden import "pycparser.yacctab" not found!
+41094 WARNING: Hidden import "tzdata" not found!
+44025 INFO: Performing binary vs. data reclassification (140 entries)
+44096 INFO: Looking for ctypes DLLs
+44181 INFO: Analyzing run-time hooks ...
+44190 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\PyInstal
+ler\\hooks\\rthooks'
+44194 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\PyInstal
+ler\\hooks\\rthooks'
+44199 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\
+PyInstaller\\hooks\\rthooks'
+44202 INFO: Including run-time hook 'pyi_rth_setuptools.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\PyIns
+taller\\hooks\\rthooks'
+44204 INFO: Including run-time hook 'pyi_rth_cryptography_openssl.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packa
+ges\\_pyinstaller_hooks_contrib\\rthooks'
+44206 INFO: Including run-time hook 'pyi_rth_pywintypes.py' from 'D:\\Chatbot\\staging\\venv\\Lib\\site-packages\\_pyin
+staller_hooks_contrib\\rthooks'
+44239 INFO: Creating base_library.zip...
+44269 INFO: Looking for dynamic libraries
+46035 INFO: Extra DLL search directories (AddDllDirectory): []
+46035 INFO: Extra DLL search directories (PATH): []
+46967 INFO: Warnings written to D:\Chatbot\staging\desktop\build\ccp\warn-ccp.txt
+47198 INFO: Graph cross-reference written to D:\Chatbot\staging\desktop\build\ccp\xref-ccp.html
+47277 INFO: checking PYZ
+47277 INFO: Building PYZ because PYZ-00.toc is non existent
+47277 INFO: Building PYZ (ZlibArchive) D:\Chatbot\staging\desktop\build\ccp\PYZ-00.pyz
+49078 INFO: Building PYZ (ZlibArchive) D:\Chatbot\staging\desktop\build\ccp\PYZ-00.pyz completed successfully.
+49150 INFO: checking PKG
+49150 INFO: Building PKG because PKG-00.toc is non existent
+49150 INFO: Building PKG (CArchive) ccp.pkg
+49183 INFO: Building PKG (CArchive) ccp.pkg completed successfully.
+49186 INFO: Bootloader D:\Chatbot\staging\venv\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\run.exe
+49186 INFO: checking EXE
+49187 INFO: Building EXE because EXE-00.toc is non existent
+49187 INFO: Building EXE from EXE-00.toc
+49187 INFO: Copying bootloader EXE to D:\Chatbot\staging\desktop\build\ccp\ccp.exe
+49191 INFO: Copying icon to EXE
+49193 INFO: Copying 0 resources to EXE
+49193 INFO: Embedding manifest in EXE
+49194 INFO: Appending PKG archive to EXE
+49203 INFO: Fixing EXE headers
+49368 INFO: Building EXE from EXE-00.toc completed successfully.
+49370 INFO: checking COLLECT
+49370 INFO: Building COLLECT because COLLECT-00.toc is non existent
+49370 INFO: Removing dir D:\Chatbot\staging\desktop\dist\ccp
+49456 INFO: Building COLLECT COLLECT-00.toc
+49830 INFO: Building COLLECT COLLECT-00.toc completed successfully.
+49836 INFO: Build complete! The results are available in: D:\Chatbot\staging\desktop\dist
+
+==> 6/9 Tauri NSIS + MSI
+node.exe : npm notice run chatbot-desktop@1.7.0 npx
+所在位置 C:\Users\Administrator\AppData\Local\hermes\node\npx.ps1:16 字符: 5
++     & "$basedir/node$exe"  "$basedir/node_modules/npm/bin/npx-cli.js" ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run chatbot-desktop@1.7.0 npx:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run tauri build --bundles nsis msi
+        Info Looking up installed tauri packages to check mismatched versions...
+   Compiling chatbot-desktop v1.7.0 (D:\Chatbot\staging\desktop\src-tauri)
+    Finished `release` profile [optimized] target(s) in 40.14s
+       Built application at: D:\Chatbot\staging\desktop\src-tauri\target\release\chatbot-desktop.exe
+        Info Patching D:\Chatbot\staging\desktop\src-tauri\target\release\chatbot-desktop.exe with bundle type informat
+ion: nsis
+        Info Target: x64
+     Running makensis to produce D:\Chatbot\staging\desktop\src-tauri\target\release\bundle\nsis\Chatbot_1.7.0_x64-setu
+p.exe
+        Info Patching D:\Chatbot\staging\desktop\src-tauri\target\release\chatbot-desktop.exe with bundle type informat
+ion: msi
+        Info Target: x64
+     Running candle for "D:\\Chatbot\\staging\\desktop\\src-tauri\\target\\release\\wix\\x64\\main.wxs"
+     Running light to produce D:\Chatbot\staging\desktop\src-tauri\target\release\bundle\msi\Chatbot_1.7.0_x64_en-US.ms
+i
+    Finished 2 bundles at:
+        D:\Chatbot\staging\desktop\src-tauri\target\release\bundle\nsis\Chatbot_1.7.0_x64-setup.exe (27.31 MiB)
+        D:\Chatbot\staging\desktop\src-tauri\target\release\bundle\msi\Chatbot_1.7.0_x64_en-US.msi (32.72 MiB)
+
+==> 7/9 组装交付目录 + 便携 + 校验和
+chatbot-desktop-1.7.0.exe                       8919040 B  PE=2  1C6E78D949832F8C105F426DDF149FDEF37FE6BB631254BDDB10C183DFE7EA0F
+Chatbot_1.7.0_x64-setup.exe                    28633000 B  PE=2  851F877BEFE58CE9DC1C34A0AE62799123125B1C3233160A090CA9FF2D917E89
+Chatbot_1.7.0_x64_en-US.msi                    34311309 B  PE=  88F60BE9CC4F15AD2EB12B94E29A44C45FD0DD9581B99377D92EB925752C074C
+
+==> 8/9 产物版本/子系统读回
+portable/NSIS PE subsystem = 2
+
+==> 9/9 完成
+交付目录: F:\Desktop\验证\Chatbot-v1.7.0
+构建日志: D:\Chatbot\staging\logs\build-v1.7.0-20261127-083541.log
+下一步 F: 验收（管理员）:
+  powershell -NoProfile -ExecutionPolicy Bypass -File "F:\Desktop\验证\Chatbot-v1.7.0\run-verify-admin.ps1" -Version 1.7.0 -SourceDir "F:\Desktop\验证\Chatbot-v1.7.0"
+BUILD_EXIT=0 

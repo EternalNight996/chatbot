@@ -1,0 +1,17 @@
+{
+  "qq:group:1": {
+    "last_sent_at": 123,
+    "unanswered": 1,
+    "sent": [],
+    "recent_topics": [
+      "t4",
+      "t5",
+      "t6",
+      "t7",
+      "t8",
+      "t9",
+      "t10",
+      "t11"
+    ]
+  }
+}

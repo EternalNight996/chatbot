@@ -1,0 +1,21 @@
+﻿{
+    "old_entry_after_install":  "HKCU Chatbot 1.2.16 remains",
+    "old_uninstaller_after_install":  "uninstall.exe remains",
+    "new_entry":  "HKLM {6F3C1E2A-...} 1.5.0",
+    "install_dir":  "%LOCALAPPDATA%\\Chatbot",
+    "install_seconds":  1.05,
+    "uninstall_seconds":  8.15,
+    "cleanup":  [
+                    "reg delete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Chatbot\" /f",
+                    "del \"%LOCALAPPDATA%\\Chatbot\\uninstall.exe\"",
+                    "remove old ccp\\ccp.exe and ccp\\_internal if present"
+                ],
+    "test_kind":  "1.2.16 directory/uninstall residue overwrite (old app exe absent in backup)",
+    "old_exe_present":  false,
+    "product_code":  "{6F3C1E2A-9B7D-4C5E-8A21-3D4F5B6C7E80}",
+    "upgrade_code":  "{234B8122-D306-539D-8DBB-AC8AC1093AF2}",
+    "recommendation":  "正式前尽量用完整 1.2.16 安装包复测；若走原地覆盖，按 cleanup 清旧 HKCU 项与 uninstall.exe",
+    "registration":  "perMachine (ALLUSERS=1, HKLM)",
+    "install_dir_source":  "HKCU\\Software\\eternal\\Chatbot\\InstallDir",
+    "clean_machine_path_verified":  false
+}

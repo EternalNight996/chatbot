@@ -1,0 +1,38 @@
+{
+  "lark-channel-sdk": {
+    "repo": "larksuite/channel-sdk-python",
+    "status": 200,
+    "license_spdx": "MIT",
+    "license_name": "MIT License",
+    "pushed_at": "2026-08-31T12:45:17Z",
+    "archived": false,
+    "default_branch": "main"
+  },
+  "python-telegram-bot": {
+    "repo": "python-telegram-bot/python-telegram-bot",
+    "status": 200,
+    "license_spdx": "GPL-3.0",
+    "license_name": "GNU General Public License v3.0",
+    "pushed_at": "2026-11-22T00:33:59Z",
+    "archived": false,
+    "default_branch": "master"
+  },
+  "discord.py": {
+    "repo": "Rapptz/discord.py",
+    "status": 200,
+    "license_spdx": "MIT",
+    "license_name": "MIT License",
+    "pushed_at": "2026-09-07T18:11:46Z",
+    "archived": false,
+    "default_branch": "master"
+  },
+  "wecom-sdk": {
+    "repo": "TAHD3R/wecom-sdk",
+    "status": 404,
+    "license_spdx": null,
+    "license_name": null,
+    "pushed_at": null,
+    "archived": null,
+    "default_branch": null
+  }
+}

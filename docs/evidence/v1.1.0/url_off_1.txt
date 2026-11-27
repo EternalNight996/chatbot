@@ -1,0 +1,8 @@
+INJECT 200 message_id=1795355800117
+REPLY_BEGIN
+正在联网搜索，请耐心等待
+ 这是 EternalNight996/autokill-purge 的 v1.2.0 正式版发布页，主打跨平台、界面重构和黑洞注入特效。
+版本要点：新增 web/platform.mjs 平台适配层，去掉全部写死路径，支持 win32/darwin/linux，换机器换用户名不再失效；注入和卸载加了黑洞特效和预加载，实测首帧 11.5ms，真实进度到达前先平滑爬到 92%；界面把普通模式和技术模式统一成同一套流程，补丁清单合并为一份，默认皮肤改成军工橙。下载方面，Windows 推荐用 win-x64 便携版 zip，解压双击 exe 就能跑，启动后开 http://127.0.0.1:8792；macOS 和 Linux 走 npx autokill-purge。来源：https://github.com/EternalNight996/autokill-purge/releases/tag/v1.2.0
+REPLY_END
+EVIDENCE {"message_id": 1795355800117, "at_me": true, "mentions": ["10001"], "engine": "deepseek_fetch", "elapsed_ms": 1775, "sources": 1, "direct_read": true, "query": "EternalNight996/autokill-purge v1.2.0", "tool": "deepseek_fetch", "tool_status": "completed"}
+PASS url-direct e2e

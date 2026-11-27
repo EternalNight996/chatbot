@@ -1,0 +1,67 @@
+{
+  "live": false,
+  "network": "none",
+  "items": [
+    {
+      "platform": "douyin",
+      "fixture": "im_message",
+      "parsed": 1,
+      "duplicate_parsed": 0,
+      "session_id": "douyin:user:dy_user_1001",
+      "text": "这个套餐怎么卖？",
+      "live": false,
+      "network_requests": 0
+    },
+    {
+      "platform": "douyin",
+      "fixture": "comment",
+      "parsed": 1,
+      "duplicate_parsed": 0,
+      "session_id": "douyin:comment:dy_item_6001",
+      "text": "链接在哪里？",
+      "live": false,
+      "network_requests": 0
+    },
+    {
+      "platform": "kuaishou",
+      "fixture": "message",
+      "parsed": 1,
+      "duplicate_parsed": 0,
+      "session_id": "kuaishou:user:ks_user_1001",
+      "text": "怎么联系客服？",
+      "live": false,
+      "network_requests": 0
+    },
+    {
+      "platform": "kuaishou",
+      "fixture": "comment",
+      "parsed": 1,
+      "duplicate_parsed": 0,
+      "session_id": "kuaishou:photo:ks_photo_6001",
+      "text": "还有货吗",
+      "live": false,
+      "network_requests": 0
+    },
+    {
+      "platform": "xiaohongshu",
+      "fixture": "dm",
+      "parsed": 1,
+      "duplicate_parsed": 0,
+      "session_id": "xiaohongshu:user:xhs_user_1001",
+      "text": "在吗",
+      "live": false,
+      "network_requests": 0
+    },
+    {
+      "platform": "xiaohongshu",
+      "fixture": "note_comment",
+      "parsed": 1,
+      "duplicate_parsed": 0,
+      "session_id": "xiaohongshu:note:xhs_note_6001",
+      "text": "求链接",
+      "live": false,
+      "network_requests": 0
+    }
+  ],
+  "passed": true
+}

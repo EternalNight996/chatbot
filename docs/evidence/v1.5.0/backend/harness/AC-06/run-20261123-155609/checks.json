@@ -1,0 +1,32 @@
+[
+  {
+    "name": "AC-06-same-task",
+    "status": "PASS",
+    "detail": "task_id tsk_ebgfedjr9h98 / tsk_ebgfedjr9h98",
+    "data": {}
+  },
+  {
+    "name": "AC-06-dedupe",
+    "status": "PASS",
+    "detail": "重复提交 deduplicated=True（期望 true）",
+    "data": {}
+  },
+  {
+    "name": "AC-06-row",
+    "status": "PASS",
+    "detail": "同 key 行数=1（期望 1）",
+    "data": {}
+  },
+  {
+    "name": "AC-06-state",
+    "status": "PASS",
+    "detail": "最终 state=succeeded",
+    "data": {}
+  },
+  {
+    "name": "AC-06-calls",
+    "status": "PASS",
+    "detail": "适配器 publish 增量=1（期望 1）",
+    "data": {}
+  }
+]

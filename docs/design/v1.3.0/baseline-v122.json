@@ -1,0 +1,80 @@
+{
+  "kind": "v1.3.0-migration-baseline",
+  "read_only": true,
+  "captured_at": "2026-11-23T04:11:05+08:00",
+  "note": "只读快照，不是迁移结果；用于迁移前后计数与哈希比对。",
+  "scope": "reference snapshot; AC-02 compares 7 immutable tables only; events/messages re-sampled at migration start",
+  "corrections": [
+    {
+      "table": "interaction_summaries",
+      "from": 0,
+      "to": 15
+    }
+  ],
+  "production": {
+    "version": "1.2.2",
+    "head": "7880700066257949bc46cb6ac83caf7afde61be3",
+    "tag": "prod-stable-v1.2.2",
+    "tag_object": "9f630640b3dbf89b7d7e415b45b76c509a18e372",
+    "tag_type": "tag",
+    "worktree_clean": true,
+    "control_plane": "http://127.0.0.1:8787",
+    "gateway_ready": true,
+    "staging_8788_listening": false,
+    "v123_note": "prod-stable-v1.2.3 指向 8f72f8a，不在生产 HEAD 上，未上线。"
+  },
+  "bots": [
+    {
+      "id": "bot_080846a0515c",
+      "name": "值班小舟",
+      "platform": "qq",
+      "adapter": "onebot",
+      "self_id": "2147314156",
+      "work_state": "working",
+      "groups": [984074316]
+    }
+  ],
+  "current_role": {
+    "role_id": "xiaofen",
+    "shift_label": "夜班",
+    "shift_start": "00:00",
+    "shift_end": "06:00",
+    "next_role_id": "xiaozao",
+    "next_at": "2026-11-23T06:00:00+08:00"
+  },
+  "db": {
+    "path": "D:\\Chatbot\\data\\ccp.db",
+    "integrity_check": "ok",
+    "counts": {
+      "personas": 4,
+      "person_facts": 4,
+      "person_profiles": 3,
+      "group_facts": 1,
+      "role_switch_state": 1,
+      "chat_settings": 1,
+      "memory_extract_runs": 15,
+      "announce_fires": 0,
+      "messages": 173,
+      "events": 427,
+      "deleted_facts": 0,
+      "interaction_summaries": 15
+    },
+    "hashes_sha256": {
+      "personas": "fead79674f9136369c649f250128c6affb448e6c9f3974cf7a687e97e01e9ed3",
+      "person_facts": "520d98a48d3d8cf9e2e53ce223c8fa16f08eafed817e9acb7bc510b93a34f047",
+      "person_profiles": "23616e5ef1e307f1db958557be814c672aa784f60e9de32dd286623c7aedae7b",
+      "group_facts": "2470854b830a8cdab917d58009ca43e724eabcb53f03809ea2b3f44d05b2847d",
+      "role_switch_state": "73486ec28a01ebacf89ceecedb2cde832cd002205a98298a13d581c415969319",
+      "chat_settings": "8a9beb461c31ee54ff7463d32aa889cda85436ddb066250d187aa7a15e99cf58",
+      "memory_extract_runs": "752a18bdcd4cc0e435953455ca1b75c1a114adf56954235681edb137a2d91104",
+      "announce_fires": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "hash_method": "行按稳定排序后 JSON 序列化（ensure_ascii=false, sort_keys=true），再取 SHA-256。"
+  },
+  "runtime_notes": [
+    "控制面仅 1 个 bot；设计稿 03:30 记录的 bot_8212cf119b2f 在 04:08 基线采集前已不存在。",
+    "驱动层 /api/qq/accounts 仍显示 2 个已登录 QQ：2147314156（小梦，bot 绑定）与 2472674814（散修道人，24 群，无 bot 记录）。",
+    "生产 8787 在线且 gateway ready；staging 8788 未监听。",
+    "本快照来自只读 HTTP 与 SQLite 查询，未修改 D:\\Chatbot\\app、D:\\Chatbot\\data 或运行中的服务。"
+  ]
+}

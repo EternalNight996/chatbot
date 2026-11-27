@@ -1,0 +1,6 @@
+$ D:\Chatbot\staging\.venv\Scripts\python.exe -m ccp.channel.audit --verify --db D:\Chatbot\staging\.qa-tmp\smoke2\channel.db
+[exit code: 0]
+--- stdout ---
+OK 90 entries
+
+BLOCKED：S13-precondition channel_audit 无可篡改行

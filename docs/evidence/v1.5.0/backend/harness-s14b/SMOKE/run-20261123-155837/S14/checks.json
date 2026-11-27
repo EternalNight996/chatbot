@@ -1,0 +1,26 @@
+[
+  {
+    "name": "S14-http",
+    "status": "PASS",
+    "detail": "GET /dispatch HTTP 200",
+    "data": {}
+  },
+  {
+    "name": "S14-fields",
+    "status": "FAIL",
+    "detail": "缺字段: ['身份', '目标', '内容', '执行', '产物', '证据', '配额', '错误', '时间', '关联']",
+    "data": {}
+  },
+  {
+    "name": "S14-hash-disabled",
+    "status": "PASS",
+    "detail": "hash 校验与 disabled 逻辑存在",
+    "data": {}
+  },
+  {
+    "name": "S14-review",
+    "status": "BLOCKED",
+    "detail": "缺 AC-15/review.json（console error / 交互 disabled 需阿验浏览器复核）",
+    "data": {}
+  }
+]

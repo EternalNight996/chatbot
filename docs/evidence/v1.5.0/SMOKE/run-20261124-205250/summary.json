@@ -1,0 +1,13 @@
+{
+  "run": "D:\\Chatbot\\staging\\docs\\evidence\\v1.5.0\\SMOKE\\run-20261124-205250",
+  "items": {
+    "S11": "FAIL"
+  },
+  "pass": 0,
+  "fail": 1,
+  "blocked": 0,
+  "total": 1,
+  "s11_base": "http://127.0.0.1:8793",
+  "s11_note": "S11 使用独立 8793 实例（CCP_FAKE_429_TIMES=2）；其余项使用 8790。",
+  "conclusion": "未达 14/14"
+}

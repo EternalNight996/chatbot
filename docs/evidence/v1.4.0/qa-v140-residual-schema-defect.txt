@@ -1,0 +1,9 @@
+== personas table (schema/roles_v112.sql) ==
+xiaofen shift_start=00:00 shift_end=06:00 shift_label=夜班
+xiaomeng shift_start=18:00 shift_end=24:00 shift_label=晚班
+== GET /api/personas (UI 人设页数据源) ==
+xiaofen shift_start=00:00 shift_end=06:00 shift_label=夜班
+xiaomeng shift_start=18:00 shift_end=24:00 shift_label=晚班
+== GET /api/roles/state (值班页数据源，SHIFT_ROLES) ==
+xiaomeng shift_start=12:00 shift_end=24:00 shift_label=日班
+xiaofen shift_start=00:00 shift_end=12:00 shift_label=夜班

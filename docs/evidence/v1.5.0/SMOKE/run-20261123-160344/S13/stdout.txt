@@ -1,0 +1,10 @@
+$ D:\Chatbot\staging\.venv\Scripts\python.exe -m ccp.channel.audit --verify --db D:\Chatbot\staging\.qa-tmp\smoke-final\channel.db
+[exit code: 0]
+--- stdout ---
+OK 91 entries
+$ D:\Chatbot\staging\.venv\Scripts\python.exe -m ccp.channel.audit --verify --db D:\Chatbot\staging\docs\evidence\v1.5.0\SMOKE\run-20261123-160344\S13\channel.tampered.db
+[exit code: 1]
+--- stdout ---
+FAIL at id=46 (hash)
+
+PASS：--verify OK；篡改 1 行 FAIL

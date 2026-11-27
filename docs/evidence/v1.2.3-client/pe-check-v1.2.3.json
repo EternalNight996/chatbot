@@ -1,0 +1,18 @@
+﻿[
+    {
+        "Path":  "D:\\Chatbot\\staging\\desktop\\src-tauri\\target\\release\\chatbot-desktop.exe",
+        "PE":  "PE\u0000\u0000",
+        "Magic":  "0x020B",
+        "Subsystem":  2,
+        "Version":  "1.2.3",
+        "Bytes":  8900608
+    },
+    {
+        "Path":  "C:\\Program Files\\Chatbot\\chatbot-desktop.exe",
+        "PE":  "PE\u0000\u0000",
+        "Magic":  "0x020B",
+        "Subsystem":  3,
+        "Version":  "1.2.2",
+        "Bytes":  8927232
+    }
+]

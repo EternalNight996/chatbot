@@ -1,0 +1,18 @@
+﻿CMD: .venv\Scripts\python.exe -m pytest tests/test_onebot.py::test_event_alias_uses_same_handler_and_token tests/test_multibot.py::test_empty_global_onebot_url_uses_per_bot_endpoints tests/test_multibot.py::test_shift_uses_per_bot_endpoint_without_global_url tests/test_multibot.py::test_official_status_items_and_config_contract tests/test_multibot.py::test_duplicate_self_id_returns_409 tests/test_multibot.py::test_duplicate_app_id_returns_409 -p no:cacheprovider -v  TMP=D:\Chatbot\staging\tmp\qa-contract
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0 -- D:\Chatbot\staging\venv\Scripts\python.exe
+rootdir: D:\Chatbot\staging
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_onebot.py::test_event_alias_uses_same_handler_and_token PASSED [ 16%]
+tests/test_multibot.py::test_empty_global_onebot_url_uses_per_bot_endpoints PASSED [ 33%]
+tests/test_multibot.py::test_shift_uses_per_bot_endpoint_without_global_url PASSED [ 50%]
+tests/test_multibot.py::test_official_status_items_and_config_contract PASSED [ 66%]
+tests/test_multibot.py::test_duplicate_self_id_returns_409 PASSED        [ 83%]
+tests/test_multibot.py::test_duplicate_app_id_returns_409 PASSED         [100%]
+
+============================= 6 passed in 13.09s ==============================
+EXIT=0

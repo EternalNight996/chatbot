@@ -1,0 +1,3 @@
+
+
+PASS：返回一次性 token，DB 只存 hash

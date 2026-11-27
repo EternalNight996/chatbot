@@ -1,0 +1,12 @@
+[FAIL] S14: FAIL：S14-fields 缺字段: ['身份', '目标', '内容', '执行', '产物', '证据', '配额', '错误', '时间', '关联']
+{
+  "run": "D:\\Chatbot\\staging\\docs\\evidence\\v1.5.0\\backend\\harness-s14\\SMOKE\\run-20261123-155810",
+  "items": {
+    "S14": "FAIL"
+  },
+  "pass": 0,
+  "fail": 1,
+  "blocked": 0,
+  "total": 1,
+  "conclusion": "未达 14/14"
+}

@@ -1,0 +1,8 @@
+[
+  {
+    "name": "AC08-exception",
+    "status": "BLOCKED",
+    "detail": "UnboundLocalError: cannot access local variable 'attempt_delta' where it is not associated with a value",
+    "data": {}
+  }
+]

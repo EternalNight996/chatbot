@@ -1,0 +1,34 @@
+{
+  "schema": "channel-accept/1",
+  "item": "AC-09",
+  "title": "验证码转人工",
+  "status": "PASS",
+  "summary": "PASS：waiting_approval / manual_captcha / 截图是图片 / 1 次 / 不重试",
+  "finished_at": "2026-11-24T20:38:41+08:00",
+  "operator": "Administrator",
+  "host": "WIN-20260731YJX",
+  "base": "http://127.0.0.1:8794",
+  "db": "D:\\Chatbot\\staging\\data\\qa-captcha.db",
+  "ccp_db": "D:\\Chatbot\\data\\ccp.db",
+  "python": "D:\\Chatbot\\staging\\.venv\\Scripts\\python.exe",
+  "staging_head": "36b117da6f9feaf5dd922607c0f7f98f41335025",
+  "staging_branch": "feat/v150-channel-p0",
+  "harness_version": "1.0.0",
+  "tokens": {
+    "collector": {
+      "present": true,
+      "prefix": "col_",
+      "sha256_8": "7a9a7fdf"
+    },
+    "publisher": {
+      "present": true,
+      "prefix": "pub_",
+      "sha256_8": "d46e1bd6"
+    },
+    "approver": {
+      "present": true,
+      "prefix": "app_",
+      "sha256_8": "faeba2e7"
+    }
+  }
+}

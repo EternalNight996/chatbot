@@ -1,0 +1,30 @@
+{
+  "built_at": "2026-11-27T02:52:00+08:00",
+  "product_version": "1.6.0",
+  "note": "feat/channels-ui 瘦客户端；渠道页由控制面 /static 提供，桌面壳只负责开窗口。未合并 release 线、未 bump v1.7.0 版本号。",
+  "release_exe": {
+    "path": "D:\\Chatbot\\worktrees\\channels-ui\\desktop\\src-tauri\\target\\release\\chatbot-desktop.exe",
+    "size": 8919040,
+    "sha256": "C900731EEEA689FA7B564595316D146877C431FB8E14C0FED54DE0DDC50E5A86",
+    "pe_magic": "0x20b",
+    "subsystem": 2,
+    "subsystem_name": "WINDOWS_GUI"
+  },
+  "nsis_installer": {
+    "path": "D:\\Chatbot\\worktrees\\channels-ui\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\Chatbot_1.6.0_x64-setup.exe",
+    "size": 2010407,
+    "sha256": "A9D91E15E8F29B44B4C81DDD8BC958B726730D29282820759C691E3798C10536",
+    "pe_magic": "0x10b",
+    "subsystem": 2,
+    "subsystem_name": "WINDOWS_GUI"
+  },
+  "nsis_payload_exe": {
+    "path": "D:\\Chatbot\\.qa-tmp\\channels-tip-run\\nsis-extract\\chatbot-desktop.exe",
+    "size": 8919040,
+    "sha256": "B5248E28A1F39359EB5CA3DDDC9CABE875D0591315643548FF0F5A59A95E8179",
+    "pe_magic": "0x20b",
+    "subsystem": 2,
+    "subsystem_name": "WINDOWS_GUI",
+    "note": "Tauri 打包时写入 bundle 标记，哈希与 release exe 不同，Subsystem 仍为 2"
+  }
+}

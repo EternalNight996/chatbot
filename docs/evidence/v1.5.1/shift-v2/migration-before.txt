@@ -1,0 +1,76 @@
+BEFORE: {
+  "bots": [
+    {
+      "id": "bot_d8ce186e4af7",
+      "name": "FakeOneBot",
+      "account": "10001",
+      "shift_id": "day",
+      "shift_start": "12:00",
+      "shift_end": "24:00",
+      "shift_label": "日班",
+      "shift_active": 0
+    },
+    {
+      "id": "bot_b79b5fc677d7",
+      "name": "FakeOneBot",
+      "account": "",
+      "shift_id": "day",
+      "shift_start": "12:00",
+      "shift_end": "24:00",
+      "shift_label": "日班",
+      "shift_active": 0
+    },
+    {
+      "id": "bot_8cf490aa131b",
+      "name": "FakeOneBot",
+      "account": "",
+      "shift_id": "day",
+      "shift_start": "12:00",
+      "shift_end": "24:00",
+      "shift_label": "日班",
+      "shift_active": 0
+    }
+  ],
+  "states": [
+    {
+      "legacy": {
+        "id": 1,
+        "last_role_id": "xiaomeng",
+        "last_switch_ts": 1795602751639
+      }
+    }
+  ],
+  "personas": [
+    {
+      "role_id": "xiaomeng",
+      "name": "小梦",
+      "chars": 736
+    },
+    {
+      "role_id": "alan",
+      "name": "阿岚",
+      "chars": 630
+    },
+    {
+      "role_id": "xiaoye",
+      "name": "小夜",
+      "chars": 630
+    },
+    {
+      "role_id": "xiaozao",
+      "name": "小早",
+      "chars": 1065
+    },
+    {
+      "role_id": "xiaolv",
+      "name": "小绿",
+      "chars": 993
+    },
+    {
+      "role_id": "xiaofen",
+      "name": "小粉",
+      "chars": 736
+    }
+  ]
+}
+DRY-RUN: pass --apply to migrate

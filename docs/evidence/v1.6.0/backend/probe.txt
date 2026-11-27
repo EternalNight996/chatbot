@@ -1,0 +1,41 @@
+﻿{
+  "persona_proactive_status": 200,
+  "persona_proactive_read": "proactive",
+  "persona_always_write": 200,
+  "persona_always_read": "proactive",
+  "persona_off_read": "minimal",
+  "groups_total": 3,
+  "groups_caps": [
+    [
+      "333333",
+      5,
+      30
+    ],
+    [
+      "222222",
+      5,
+      30
+    ],
+    [
+      "111111",
+      5,
+      30
+    ]
+  ],
+  "groups_owner1": 1,
+  "config_status": 200,
+  "effective": {
+    "model": "probe-model",
+    "hourly_cap": 2,
+    "daily_cap": 9,
+    "rate_limits": {
+      "daily": 9,
+      "hourly": 2
+    },
+    "reply_policy": {
+      "max_chars": 12
+    }
+  },
+  "runtime_model": "probe-model",
+  "runtime_reply_chars": 12
+}

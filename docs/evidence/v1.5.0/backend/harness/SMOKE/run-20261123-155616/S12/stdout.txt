@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "D:\Chatbot\staging\scripts\channel_accept.py", line 1417, in s12
+    seed = seed_quota(ctx)
+  File "D:\Chatbot\staging\scripts\channel_accept.py", line 1402, in seed_quota
+    rows = [dict(r) for r in c.execute("SELECT * FROM channel_rate_buckets")]
+            ~~~~^^^
+ValueError: dictionary update sequence element #0 has length 36; 2 is required
+
+
+BLOCKED：S12-exception ValueError: dictionary update sequence element #0 has length 36; 2 is required

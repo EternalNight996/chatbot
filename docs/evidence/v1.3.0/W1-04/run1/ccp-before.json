@@ -1,0 +1,10 @@
+﻿{
+    "name":  "chatbot-cp",
+    "version":  "1.2.3",
+    "started_at":  1795379152096,
+    "server_time":  1795379152244,
+    "mock":  false,
+    "db_path":  "D:\\Chatbot\\staging\\run\\w1-04\\data\\ccp.db",
+    "mcp_endpoint":  "/mcp",
+    "web_version":  "1795375040-112253"
+}

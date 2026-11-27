@@ -1,0 +1,3291 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chatbot Channel MCP tools",
+  "version": "1.5.0",
+  "generated_at": "2026-11-23T16:00:00+08:00",
+  "description": "渠道中台 MCP 工具契约：20 个渠道工具 + 8 个 dispatch 工具。设计稿，未实现。",
+  "transport": {
+    "type": "streamable-http",
+    "url": "http://127.0.0.1:8790/mcp/",
+    "auth": "Authorization: Bearer <token>",
+    "stdio": "ccp-channel-mcp stdio --profile readonly"
+  },
+  "auth": {
+    "tokens": {
+      "collector": [
+        "channel:read:douyin",
+        "channel:read:xhs",
+        "channel:read:wechat",
+        "channel:read"
+      ],
+      "publisher": [
+        "collector",
+        "channel:write:*",
+        "dispatch:write",
+        "dispatch:read"
+      ],
+      "approver": [
+        "channel:approve",
+        "dispatch:read"
+      ]
+    },
+    "notes": "MengBot 只拿 collector+publisher；approver 只给老板侧。"
+  },
+  "$defs": {
+    "AccountId": {
+      "type": "string",
+      "pattern": "^acct_[a-z0-9_]{3,32}$"
+    },
+    "IdempotencyKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "调用方幂等键；同一键只产生一个任务。"
+    },
+    "ApprovalToken": {
+      "type": "string",
+      "minLength": 16,
+      "description": "一次性审批 token；绑定 task_id + args_hash + account_id，10 分钟有效。"
+    },
+    "Cursor": {
+      "type": "string",
+      "maxLength": 512,
+      "description": "不透明游标；从上页 next_cursor 取。"
+    },
+    "Sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Author": {
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "平台用户 id"
+        },
+        "sec_uid": {
+          "type": "string",
+          "description": "抖音 sec_uid；其他平台可空"
+        },
+        "nickname": {
+          "type": "string",
+          "description": "昵称"
+        },
+        "avatar": {
+          "type": "string",
+          "description": "头像 URL"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "uid",
+        "nickname"
+      ]
+    },
+    "Work": {
+      "type": "object",
+      "properties": {
+        "work_id": {
+          "type": "string",
+          "description": "作品 id"
+        },
+        "desc": {
+          "type": "string",
+          "description": "文案/描述"
+        },
+        "author": {
+          "$ref": "#/$defs/Author"
+        },
+        "stats": {
+          "type": "object",
+          "properties": {
+            "digg": {
+              "type": "integer",
+              "description": "点赞数",
+              "minimum": 0
+            },
+            "comment": {
+              "type": "integer",
+              "description": "评论数",
+              "minimum": 0
+            },
+            "share": {
+              "type": "integer",
+              "description": "分享数",
+              "minimum": 0
+            },
+            "play": {
+              "type": "integer",
+              "description": "播放数",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "media": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video"
+              ]
+            },
+            "urls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "媒体 URL"
+              },
+              "maxItems": 12
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "urls"
+          ]
+        },
+        "publish_at": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "发布时间毫秒；未知为 null"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "话题"
+          },
+          "maxItems": 20
+        },
+        "share_url": {
+          "type": "string",
+          "description": "分享链接"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "official",
+            "rpa"
+          ]
+        },
+        "collected_at": {
+          "type": "integer",
+          "description": "采集时间毫秒"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "work_id",
+        "desc",
+        "author",
+        "stats",
+        "media",
+        "source",
+        "collected_at"
+      ]
+    },
+    "Note": {
+      "type": "object",
+      "properties": {
+        "note_id": {
+          "type": "string",
+          "description": "笔记 id"
+        },
+        "title": {
+          "type": "string",
+          "description": "标题"
+        },
+        "desc": {
+          "type": "string",
+          "description": "正文/描述"
+        },
+        "author": {
+          "$ref": "#/$defs/Author"
+        },
+        "stats": {
+          "type": "object",
+          "properties": {
+            "liked": {
+              "type": "integer",
+              "description": "点赞数",
+              "minimum": 0
+            },
+            "collected": {
+              "type": "integer",
+              "description": "收藏数",
+              "minimum": 0
+            },
+            "comment": {
+              "type": "integer",
+              "description": "评论数",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "media": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video"
+              ]
+            },
+            "urls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "媒体 URL"
+              },
+              "maxItems": 18
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "urls"
+          ]
+        },
+        "publish_at": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "话题"
+          },
+          "maxItems": 20
+        },
+        "share_url": {
+          "type": "string",
+          "description": "分享链接"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "official",
+            "rpa"
+          ]
+        },
+        "collected_at": {
+          "type": "integer",
+          "description": "采集时间毫秒"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "note_id",
+        "title",
+        "desc",
+        "author",
+        "stats",
+        "media",
+        "source",
+        "collected_at"
+      ]
+    },
+    "Comment": {
+      "type": "object",
+      "properties": {
+        "comment_id": {
+          "type": "string",
+          "description": "评论 id"
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "父评论 id；一级评论为 null"
+        },
+        "content": {
+          "type": "string",
+          "description": "评论正文"
+        },
+        "author": {
+          "$ref": "#/$defs/Author"
+        },
+        "created_at": {
+          "type": "integer",
+          "description": "评论时间毫秒"
+        },
+        "like_count": {
+          "type": "integer",
+          "description": "点赞数",
+          "minimum": 0
+        },
+        "reply_count": {
+          "type": "integer",
+          "description": "回复数",
+          "minimum": 0
+        },
+        "replied_by_me": {
+          "type": "boolean",
+          "description": "当前账号是否已回复"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "comment_id",
+        "content",
+        "author",
+        "created_at"
+      ]
+    },
+    "User": {
+      "type": "object",
+      "properties": {
+        "platform_uid": {
+          "type": "string",
+          "description": "平台用户 id"
+        },
+        "sec_uid": {
+          "type": "string",
+          "description": "抖音 sec_uid；其他平台可空"
+        },
+        "nickname": {
+          "type": "string",
+          "description": "昵称"
+        },
+        "avatar": {
+          "type": "string",
+          "description": "头像 URL"
+        },
+        "follower_count": {
+          "type": "integer",
+          "description": "粉丝数",
+          "minimum": 0
+        },
+        "following_count": {
+          "type": "integer",
+          "description": "关注数",
+          "minimum": 0
+        },
+        "signature": {
+          "type": "string",
+          "description": "简介"
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "是否认证"
+        },
+        "work_count": {
+          "type": "integer",
+          "description": "作品数",
+          "minimum": 0
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "official",
+            "rpa"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "platform_uid",
+        "nickname",
+        "source"
+      ]
+    },
+    "Conversation": {
+      "type": "object",
+      "properties": {
+        "conv_id": {
+          "type": "string",
+          "description": "会话 id"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "private",
+            "group"
+          ]
+        },
+        "display_name": {
+          "type": "string",
+          "description": "显示名"
+        },
+        "member_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "成员数；私聊为 null",
+          "minimum": 0
+        },
+        "last_msg_at": {
+          "type": "integer",
+          "description": "最后消息时间毫秒"
+        },
+        "unread": {
+          "type": "integer",
+          "description": "未读数",
+          "minimum": 0
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "标签"
+          }
+        },
+        "owner_userid": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "企业微信归属成员"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "official",
+            "rpa"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "conv_id",
+        "type",
+        "display_name",
+        "last_msg_at",
+        "source"
+      ]
+    },
+    "Message": {
+      "type": "object",
+      "properties": {
+        "msg_id": {
+          "type": "string",
+          "description": "消息 id"
+        },
+        "conv_id": {
+          "type": "string",
+          "description": "会话 id"
+        },
+        "sender": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "发送者 id"
+            },
+            "name": {
+              "type": "string",
+              "description": "发送者昵称"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "name"
+          ]
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "in",
+            "out"
+          ]
+        },
+        "content_type": {
+          "type": "string",
+          "enum": [
+            "text",
+            "image",
+            "file",
+            "link",
+            "other"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "description": "脱敏后的文本"
+        },
+        "media_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "媒体本地引用；需 channel:read:raw"
+        },
+        "sent_at": {
+          "type": "integer",
+          "description": "发送时间毫秒"
+        },
+        "raw_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "原始响应本地路径；需 channel:read:raw"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "msg_id",
+        "conv_id",
+        "sender",
+        "direction",
+        "content_type",
+        "sent_at"
+      ]
+    },
+    "TaskHandle": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "description": "任务 id",
+          "pattern": "^tsk_[a-z0-9]{12}$"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "queued",
+            "running",
+            "waiting_approval",
+            "succeeded",
+            "failed",
+            "rolled_back",
+            "cancelled"
+          ]
+        },
+        "approval_required": {
+          "type": "boolean",
+          "description": "是否需要审批"
+        },
+        "estimated_start_at": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "deduplicated": {
+          "type": "boolean",
+          "description": "是否命中幂等/去重"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "task_id",
+        "state"
+      ]
+    },
+    "Artifact": {
+      "type": "object",
+      "properties": {
+        "artifact_id": {
+          "type": "string",
+          "description": "产物 id"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "text",
+            "image",
+            "screenshot",
+            "report",
+            "readback"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "description": "文件名"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "bytes": {
+          "type": "integer",
+          "description": "字节数",
+          "minimum": 0
+        },
+        "preview_url": {
+          "type": "string",
+          "description": "预览地址"
+        },
+        "expires_at": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "artifact_id",
+        "type",
+        "name",
+        "sha256",
+        "bytes"
+      ]
+    },
+    "Step": {
+      "type": "object",
+      "properties": {
+        "step_id": {
+          "type": "string",
+          "description": "步骤 id"
+        },
+        "seq": {
+          "type": "integer",
+          "description": "序号",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string",
+          "description": "步骤名"
+        },
+        "adapter": {
+          "type": "string",
+          "description": "适配器"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "running",
+            "succeeded",
+            "failed",
+            "skipped"
+          ]
+        },
+        "started_at": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "finished_at": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "error_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "seq",
+        "name",
+        "adapter",
+        "state"
+      ]
+    },
+    "Task": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "description": "任务 id"
+        },
+        "parent_task_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "description": "标题"
+        },
+        "intent": {
+          "type": "string",
+          "enum": [
+            "collect",
+            "publish",
+            "reply",
+            "dm",
+            "like",
+            "moments",
+            "analyze",
+            "mixed"
+          ]
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "douyin",
+            "xhs",
+            "wechat"
+          ]
+        },
+        "account_id": {
+          "$ref": "#/$defs/AccountId"
+        },
+        "channel_mode": {
+          "type": "string",
+          "enum": [
+            "official",
+            "rpa"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "queued",
+            "running",
+            "waiting_approval",
+            "succeeded",
+            "failed",
+            "rolled_back",
+            "cancelled"
+          ]
+        },
+        "wait_reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "content_approval",
+            "manual_captcha",
+            "account_risk",
+            "verify_required",
+            "quota",
+            null
+          ]
+        },
+        "risk": {
+          "type": "string",
+          "enum": [
+            "read",
+            "write",
+            "high"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2",
+            "P3"
+          ]
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          }
+        },
+        "approval": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Artifact"
+          }
+        },
+        "error": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "result": {
+          "type": "object"
+        },
+        "created_at": {
+          "type": "integer",
+          "description": "创建时间毫秒"
+        },
+        "started_at": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "finished_at": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "task_id",
+        "title",
+        "intent",
+        "platform",
+        "account_id",
+        "channel_mode",
+        "state",
+        "created_at"
+      ]
+    },
+    "PageMeta": {
+      "type": "object",
+      "properties": {
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_more": {
+          "type": "boolean",
+          "description": "是否还有下一页"
+        },
+        "coverage": {
+          "type": "object",
+          "properties": {
+            "complete": {
+              "type": "boolean",
+              "description": "是否覆盖全量"
+            },
+            "reason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "has_more"
+      ]
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "description": "JSON-RPC/MCP 错误码"
+        },
+        "message": {
+          "type": "string",
+          "description": "错误信息"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "error": {
+              "type": "string",
+              "description": "稳定错误名"
+            },
+            "hint": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "retry_after_ms": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "required_mode": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "douyin.search_works",
+      "title": "搜索抖音作品",
+      "description": "按关键词/作者/话题搜索公开作品；只读。搜索结果可能受平台上限影响，coverage.complete=false 时不得当全量。",
+      "group": "douyin",
+      "risk": "read",
+      "scopes": [
+        "channel:read:douyin"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "关键词；与 author_uid/hashtag 至少一个",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "author_uid": {
+            "type": "string",
+            "description": "作者 uid"
+          },
+          "hashtag": {
+            "type": "string",
+            "description": "话题，不含 #"
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "latest",
+              "hot"
+            ]
+          },
+          "date_from": {
+            "type": "string",
+            "description": "YYYY-MM-DD",
+            "format": "date"
+          },
+          "date_to": {
+            "type": "string",
+            "description": "YYYY-MM-DD",
+            "format": "date"
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "每页条数",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 20
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Work"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": ""
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "has_more"
+        ]
+      },
+      "x-rate-limit": "20/min/account"
+    },
+    {
+      "name": "douyin.get_work",
+      "title": "获取抖音作品",
+      "description": "按 work_id 读取作品详情；可选返回前 10 条评论预览。只读。",
+      "group": "douyin",
+      "risk": "read",
+      "scopes": [
+        "channel:read:douyin"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "work_id": {
+            "type": "string",
+            "description": "作品 id"
+          },
+          "include_comments": {
+            "type": "boolean",
+            "description": "是否带评论预览",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "work_id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "work": {
+            "$ref": "#/$defs/Work"
+          },
+          "comments_preview": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Comment"
+            },
+            "maxItems": 10
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "work"
+        ]
+      }
+    },
+    {
+      "name": "douyin.list_comments",
+      "title": "列出抖音评论",
+      "description": "按作品分页读取评论；include_replies=false 时只取一级评论。只读。",
+      "group": "douyin",
+      "risk": "read",
+      "scopes": [
+        "channel:read:douyin"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "work_id": {
+            "type": "string",
+            "description": "作品 id"
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20
+          },
+          "include_replies": {
+            "type": "boolean",
+            "description": "",
+            "default": false
+          },
+          "since_comment_id": {
+            "type": "string",
+            "description": "只取该评论之后的新评论"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "work_id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Comment"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": ""
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "has_more"
+        ]
+      },
+      "x-rate-limit": "60/min/account"
+    },
+    {
+      "name": "douyin.get_user",
+      "title": "获取抖音用户",
+      "description": "按 user_id 或 sec_uid 读取公开用户信息。只读。",
+      "group": "douyin",
+      "risk": "read",
+      "scopes": [
+        "channel:read:douyin"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "用户 id"
+          },
+          "sec_uid": {
+            "type": "string",
+            "description": "抖音 sec_uid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/$defs/User"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "user"
+        ]
+      }
+    },
+    {
+      "name": "douyin.reply_comment",
+      "title": "回复抖音评论",
+      "description": "回复指定评论；公开可见，high 风险，必须逐次审批。返回任务句柄，不阻塞等待平台完成。",
+      "group": "douyin",
+      "risk": "high",
+      "scopes": [
+        "channel:write:douyin"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "required",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "渠道账号 id；无默认账号",
+            "pattern": "^acct_[a-z0-9_]{3,32}$"
+          },
+          "comment_id": {
+            "type": "string",
+            "description": "目标评论 id"
+          },
+          "text": {
+            "type": "string",
+            "description": "回复正文 1–100 字；禁 URL/联系方式",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "idempotency_key": {
+            "$ref": "#/$defs/IdempotencyKey"
+          },
+          "approval_token": {
+            "$ref": "#/$defs/ApprovalToken",
+            "description": "可选。缺省时只创建 waiting_approval 任务，不执行；审批通过后由编排器带 token 继续。"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "account_id",
+          "comment_id",
+          "text",
+          "idempotency_key"
+        ]
+      },
+      "outputSchema": {
+        "$ref": "#/$defs/TaskHandle"
+      },
+      "x-rate-limit": "10/min, 200/day"
+    },
+    {
+      "name": "douyin.send_dm",
+      "title": "发送抖音私信",
+      "description": "向指定用户发送私信；受 48 小时会话窗口/用户触发限制；high 风险，必须逐次审批。",
+      "group": "douyin",
+      "risk": "high",
+      "scopes": [
+        "channel:write:douyin"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "required",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "渠道账号 id；无默认账号",
+            "pattern": "^acct_[a-z0-9_]{3,32}$"
+          },
+          "user_id": {
+            "type": "string",
+            "description": "目标用户 open_id"
+          },
+          "text": {
+            "type": "string",
+            "description": "私信正文 1–300 字",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "content_type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "image"
+            ]
+          },
+          "media_id": {
+            "type": "string",
+            "description": "content_type=image 时必填"
+          },
+          "idempotency_key": {
+            "$ref": "#/$defs/IdempotencyKey"
+          },
+          "approval_token": {
+            "$ref": "#/$defs/ApprovalToken",
+            "description": "可选。缺省时只创建 waiting_approval 任务，不执行；审批通过后由编排器带 token 继续。"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "account_id",
+          "user_id",
+          "text",
+          "idempotency_key"
+        ]
+      },
+      "outputSchema": {
+        "$ref": "#/$defs/TaskHandle"
+      },
+      "x-rate-limit": "5/min, 100/day"
+    },
+    {
+      "name": "douyin.publish",
+      "title": "发布抖音图文",
+      "description": "发布图文作品（P0 仅 image，video 返回 unsupported_capability）；high 风险，必须逐次审批；返回任务句柄。",
+      "group": "douyin",
+      "risk": "high",
+      "scopes": [
+        "channel:write:douyin"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "required",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "渠道账号 id；无默认账号",
+            "pattern": "^acct_[a-z0-9_]{3,32}$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ],
+            "description": "P0 仅支持 image"
+          },
+          "title": {
+            "type": "string",
+            "description": "标题 ≤30 字",
+            "maxLength": 30
+          },
+          "text": {
+            "type": "string",
+            "description": "正文 ≤2000 字",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "artifact_id": {
+                  "type": "string",
+                  "description": "已上传产物 id"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "allowlist 域 URL",
+                  "format": "uri"
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "cover_index": {
+            "type": "integer",
+            "description": "封面下标",
+            "minimum": 0,
+            "default": 0
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "话题，不含 #"
+            },
+            "maxItems": 5
+          },
+          "mentions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "提及用户"
+            },
+            "maxItems": 5
+          },
+          "location": {
+            "type": "string",
+            "description": "POI 名称"
+          },
+          "scheduled_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "未来 5 分钟–7 天；P0 只入队"
+          },
+          "idempotency_key": {
+            "$ref": "#/$defs/IdempotencyKey"
+          },
+          "approval_token": {
+            "$ref": "#/$defs/ApprovalToken",
+            "description": "可选。缺省时只创建 waiting_approval 任务，不执行；审批通过后由编排器带 token 继续。"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "account_id",
+          "type",
+          "text",
+          "images",
+          "idempotency_key"
+        ]
+      },
+      "outputSchema": {
+        "$ref": "#/$defs/TaskHandle"
+      },
+      "x-rate-limit": "3/day, 1 concurrent"
+    },
+    {
+      "name": "xhs.search_notes",
+      "title": "搜索小红书笔记",
+      "description": "按关键词搜索公开笔记；只读。coverage.complete=false 时不得当全量。",
+      "group": "xhs",
+      "risk": "read",
+      "scopes": [
+        "channel:read:xhs"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "关键词 1–50 字",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "general",
+              "latest",
+              "hot"
+            ]
+          },
+          "note_type": {
+            "type": "string",
+            "enum": [
+              "all",
+              "image",
+              "video"
+            ]
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 20
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "query"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Note"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": ""
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "has_more"
+        ]
+      },
+      "x-rate-limit": "20/min/account"
+    },
+    {
+      "name": "xhs.get_note",
+      "title": "获取小红书笔记",
+      "description": "按 note_id 读取笔记详情；可选前 10 条评论预览。只读。",
+      "group": "xhs",
+      "risk": "read",
+      "scopes": [
+        "channel:read:xhs"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "note_id": {
+            "type": "string",
+            "description": "笔记 id"
+          },
+          "include_comments": {
+            "type": "boolean",
+            "description": "",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "note_id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "$ref": "#/$defs/Note"
+          },
+          "comments_preview": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Comment"
+            },
+            "maxItems": 10
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "note"
+        ]
+      }
+    },
+    {
+      "name": "xhs.list_comments",
+      "title": "列出小红书评论",
+      "description": "按笔记分页读取评论；只读。",
+      "group": "xhs",
+      "risk": "read",
+      "scopes": [
+        "channel:read:xhs"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "note_id": {
+            "type": "string",
+            "description": "笔记 id"
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20
+          },
+          "include_replies": {
+            "type": "boolean",
+            "description": "",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "note_id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Comment"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": ""
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "has_more"
+        ]
+      },
+      "x-rate-limit": "60/min/account"
+    },
+    {
+      "name": "xhs.get_user",
+      "title": "获取小红书用户",
+      "description": "按 user_id 读取公开用户信息。只读。",
+      "group": "xhs",
+      "risk": "read",
+      "scopes": [
+        "channel:read:xhs"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "用户 id"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "user_id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/$defs/User"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "user"
+        ]
+      }
+    },
+    {
+      "name": "xhs.like",
+      "title": "点赞/取消点赞小红书笔记",
+      "description": "低风险写操作，不需要逐次审批，但受日限与账号健康检查；风控命中转 waiting_approval。",
+      "group": "xhs",
+      "risk": "write",
+      "scopes": [
+        "channel:write:xhs"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "渠道账号 id；无默认账号",
+            "pattern": "^acct_[a-z0-9_]{3,32}$"
+          },
+          "note_id": {
+            "type": "string",
+            "description": "笔记 id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "like",
+              "unlike"
+            ]
+          },
+          "idempotency_key": {
+            "$ref": "#/$defs/IdempotencyKey"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "account_id",
+          "note_id",
+          "idempotency_key"
+        ]
+      },
+      "outputSchema": {
+        "$ref": "#/$defs/TaskHandle"
+      },
+      "x-rate-limit": "30/min, 200/day"
+    },
+    {
+      "name": "xhs.comment",
+      "title": "评论小红书笔记",
+      "description": "发表评论/回复评论；公开可见，high 风险，必须逐次审批。",
+      "group": "xhs",
+      "risk": "high",
+      "scopes": [
+        "channel:write:xhs"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "required",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "渠道账号 id；无默认账号",
+            "pattern": "^acct_[a-z0-9_]{3,32}$"
+          },
+          "note_id": {
+            "type": "string",
+            "description": "笔记 id"
+          },
+          "text": {
+            "type": "string",
+            "description": "评论 1–200 字；禁 URL/联系方式",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "reply_to_comment_id": {
+            "type": "string",
+            "description": "回复的评论 id"
+          },
+          "idempotency_key": {
+            "$ref": "#/$defs/IdempotencyKey"
+          },
+          "approval_token": {
+            "$ref": "#/$defs/ApprovalToken",
+            "description": "可选。缺省时只创建 waiting_approval 任务，不执行；审批通过后由编排器带 token 继续。"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "account_id",
+          "note_id",
+          "text",
+          "idempotency_key"
+        ]
+      },
+      "outputSchema": {
+        "$ref": "#/$defs/TaskHandle"
+      },
+      "x-rate-limit": "10/min, 200/day"
+    },
+    {
+      "name": "xhs.publish",
+      "title": "发布小红书图文",
+      "description": "发布图文笔记（P0 仅 image）；标题 ≤20 字；high 风险，必须逐次审批。",
+      "group": "xhs",
+      "risk": "high",
+      "scopes": [
+        "channel:write:xhs"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "required",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "渠道账号 id；无默认账号",
+            "pattern": "^acct_[a-z0-9_]{3,32}$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ],
+            "description": "P0 仅支持 image"
+          },
+          "title": {
+            "type": "string",
+            "description": "标题 ≤20 字",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "text": {
+            "type": "string",
+            "description": "正文 ≤1000 字",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "artifact_id": {
+                  "type": "string",
+                  "description": "已上传产物 id"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "allowlist 域 URL",
+                  "format": "uri"
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 18
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "话题，不含 #"
+            },
+            "maxItems": 10
+          },
+          "location": {
+            "type": "string",
+            "description": "地点"
+          },
+          "scheduled_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "idempotency_key": {
+            "$ref": "#/$defs/IdempotencyKey"
+          },
+          "approval_token": {
+            "$ref": "#/$defs/ApprovalToken",
+            "description": "可选。缺省时只创建 waiting_approval 任务，不执行；审批通过后由编排器带 token 继续。"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "account_id",
+          "type",
+          "title",
+          "text",
+          "images",
+          "idempotency_key"
+        ]
+      },
+      "outputSchema": {
+        "$ref": "#/$defs/TaskHandle"
+      },
+      "x-rate-limit": "3/day, 1 concurrent"
+    },
+    {
+      "name": "wechat.list_conversations",
+      "title": "列出微信会话",
+      "description": "列出客户/客户群或私聊会话；只读。企业微信只返回当前成员有权限的会话。",
+      "group": "wechat",
+      "risk": "read",
+      "scopes": [
+        "channel:read:wechat"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "渠道账号 id；无默认账号",
+            "pattern": "^acct_[a-z0-9_]{3,32}$"
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 50
+          },
+          "updated_since": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "毫秒时间戳"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "private",
+              "group",
+              "all"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "account_id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Conversation"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": ""
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "has_more"
+        ]
+      },
+      "x-rate-limit": "60/min/account"
+    },
+    {
+      "name": "wechat.list_messages",
+      "title": "列出微信消息",
+      "description": "按会话分页读取消息；默认脱敏；raw_ref 需 channel:read:raw 且写审计。只读。",
+      "group": "wechat",
+      "risk": "read",
+      "scopes": [
+        "channel:read:wechat"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "渠道账号 id；无默认账号",
+            "pattern": "^acct_[a-z0-9_]{3,32}$"
+          },
+          "conv_id": {
+            "type": "string",
+            "description": "会话 id"
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 50
+          },
+          "since_msg_id": {
+            "type": "string",
+            "description": "只取该消息之后的新消息"
+          },
+          "date_from": {
+            "type": "string",
+            "description": "YYYY-MM-DD",
+            "format": "date"
+          },
+          "date_to": {
+            "type": "string",
+            "description": "YYYY-MM-DD",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "account_id",
+          "conv_id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Message"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": ""
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "has_more"
+        ]
+      },
+      "x-rate-limit": "60/min/account"
+    },
+    {
+      "name": "wechat.score_features",
+      "title": "提取微信意向特征",
+      "description": "返回可解释的意向特征，不返回分数、不排序；评分由 MengBot 完成。只读/本地计算。",
+      "group": "wechat",
+      "risk": "read",
+      "scopes": [
+        "channel:read:wechat"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "渠道账号 id；无默认账号",
+            "pattern": "^acct_[a-z0-9_]{3,32}$"
+          },
+          "conv_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "会话 id"
+            },
+            "maxItems": 50
+          },
+          "query": {
+            "type": "string",
+            "description": "按客户名/标签筛选"
+          },
+          "window_days": {
+            "type": "integer",
+            "description": "统计窗口 1–90 天",
+            "minimum": 1,
+            "maximum": 90,
+            "default": 30
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "特征名；缺省全量"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "account_id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "conv_id": {
+                  "type": "string",
+                  "description": "会话 id"
+                },
+                "display_name": {
+                  "type": "string",
+                  "description": "客户显示名"
+                },
+                "features": {
+                  "type": "object",
+                  "properties": {
+                    "recency_days": {
+                      "type": "number",
+                      "description": "距最后一条客户消息天数"
+                    },
+                    "frequency_7d": {
+                      "type": "integer",
+                      "description": "7 天客户消息数"
+                    },
+                    "frequency_30d": {
+                      "type": "integer",
+                      "description": "30 天客户消息数"
+                    },
+                    "outbound_ratio": {
+                      "type": "number",
+                      "description": "我方消息占比 0–1"
+                    },
+                    "question_count": {
+                      "type": "integer",
+                      "description": "客户提问数"
+                    },
+                    "price_mention_count": {
+                      "type": "integer",
+                      "description": "价格提及次数"
+                    },
+                    "objection_count": {
+                      "type": "integer",
+                      "description": "异议提及次数"
+                    },
+                    "commitment_count": {
+                      "type": "integer",
+                      "description": "明确时间/预算/决策人提及次数"
+                    },
+                    "response_latency_p50_min": {
+                      "type": "number",
+                      "description": "客户回复中位延迟（分钟）"
+                    },
+                    "keyword_hits": {
+                      "type": "object",
+                      "properties": {},
+                      "additionalProperties": true
+                    },
+                    "stage_hint": {
+                      "type": "string",
+                      "enum": [
+                        "cold",
+                        "warming",
+                        "hot",
+                        "unknown"
+                      ]
+                    },
+                    "wecom_tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "description": "企业微信标签"
+                      }
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "recency_days",
+                    "frequency_7d",
+                    "frequency_30d",
+                    "stage_hint"
+                  ]
+                },
+                "sample": {
+                  "type": "object",
+                  "properties": {
+                    "first_msg_at": {
+                      "type": "integer",
+                      "description": ""
+                    },
+                    "last_msg_at": {
+                      "type": "integer",
+                      "description": ""
+                    },
+                    "msg_count": {
+                      "type": "integer",
+                      "description": ""
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "computed_at": {
+            "type": "integer",
+            "description": ""
+          },
+          "window_days": {
+            "type": "integer",
+            "description": ""
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "computed_at",
+          "window_days"
+        ]
+      },
+      "x-rate-limit": "local, 60/min/account"
+    },
+    {
+      "name": "wechat.publish_moments",
+      "title": "发布微信朋友圈",
+      "description": "企业微信走客户朋友圈任务；个人微信走 RPA。high 风险，必须逐次审批。",
+      "group": "wechat",
+      "risk": "high",
+      "scopes": [
+        "channel:write:wechat"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "required",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "渠道账号 id；无默认账号",
+            "pattern": "^acct_[a-z0-9_]{3,32}$"
+          },
+          "channel_mode": {
+            "type": "string",
+            "enum": [
+              "wecom",
+              "personal"
+            ],
+            "description": "必须与账号一致"
+          },
+          "text": {
+            "type": "string",
+            "description": "正文 ≤1000 字",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "artifact_id": {
+                  "type": "string",
+                  "description": ""
+                }
+              },
+              "additionalProperties": false
+            },
+            "maxItems": 9
+          },
+          "link": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "",
+                "format": "uri"
+              },
+              "title": {
+                "type": "string",
+                "description": ""
+              },
+              "thumb_artifact_id": {
+                "type": "string",
+                "description": ""
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "url"
+            ]
+          },
+          "visible_scope": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "tags",
+                  "exclude"
+                ]
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "标签"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "type"
+            ]
+          },
+          "scheduled_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "idempotency_key": {
+            "$ref": "#/$defs/IdempotencyKey"
+          },
+          "approval_token": {
+            "$ref": "#/$defs/ApprovalToken",
+            "description": "可选。缺省时只创建 waiting_approval 任务，不执行；审批通过后由编排器带 token 继续。"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "account_id",
+          "channel_mode",
+          "text",
+          "visible_scope",
+          "idempotency_key"
+        ]
+      },
+      "outputSchema": {
+        "$ref": "#/$defs/TaskHandle"
+      },
+      "x-rate-limit": "1/day (wecom), 2/day (personal)"
+    },
+    {
+      "name": "channel.list_accounts",
+      "title": "列出渠道账号",
+      "description": "列出已注册的抖音/小红书/微信账号，含协议、能力、状态、配额；不返回凭据。只读。",
+      "group": "channel",
+      "risk": "read",
+      "scopes": [
+        "channel:read"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "douyin",
+              "xhs",
+              "wechat"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "risk",
+              "banned"
+            ]
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 50
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "account_id": {
+                  "$ref": "#/$defs/AccountId"
+                },
+                "platform": {
+                  "type": "string",
+                  "enum": [
+                    "douyin",
+                    "xhs",
+                    "wechat"
+                  ]
+                },
+                "channel_mode": {
+                  "type": "string",
+                  "enum": [
+                    "official",
+                    "rpa"
+                  ]
+                },
+                "display_name": {
+                  "type": "string",
+                  "description": ""
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "paused",
+                    "risk",
+                    "banned"
+                  ]
+                },
+                "risk_state": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "challenge",
+                    "blocked"
+                  ]
+                },
+                "capabilities": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "description": ""
+                  }
+                },
+                "daily_quota": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                },
+                "last_ok_at": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ]
+      }
+    },
+    {
+      "name": "channel.health",
+      "title": "渠道服务健康",
+      "description": "返回进程、数据库、适配器、队列积压、24 小时失败数。只读。",
+      "group": "channel",
+      "risk": "read",
+      "scopes": [
+        "channel:read"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded",
+              "down"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "description": ""
+          },
+          "schema_version": {
+            "type": "integer",
+            "description": ""
+          },
+          "db_ok": {
+            "type": "boolean",
+            "description": ""
+          },
+          "adapters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": ""
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "degraded",
+                    "down"
+                  ]
+                },
+                "last_ok_at": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "queue_depth": {
+            "type": "integer",
+            "description": ""
+          },
+          "failed_24h": {
+            "type": "integer",
+            "description": ""
+          },
+          "ts": {
+            "type": "integer",
+            "description": ""
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "version",
+          "db_ok",
+          "ts"
+        ]
+      }
+    },
+    {
+      "name": "dispatch.create_task",
+      "title": "创建调度任务",
+      "description": "创建可审批/可重试/可回滚的任务；steps 为确定性 DAG；返回 task_id。写操作。",
+      "group": "dispatch",
+      "risk": "write",
+      "scopes": [
+        "dispatch:write"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "标题 ≤40 字",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "collect",
+              "publish",
+              "reply",
+              "dm",
+              "like",
+              "moments",
+              "analyze",
+              "mixed"
+            ]
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "douyin",
+              "xhs",
+              "wechat"
+            ]
+          },
+          "account_id": {
+            "type": "string",
+            "description": "渠道账号 id；无默认账号",
+            "pattern": "^acct_[a-z0-9_]{3,32}$"
+          },
+          "content_artifact_id": {
+            "type": "string",
+            "description": "内容产物 id"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "步骤名"
+                },
+                "adapter": {
+                  "type": "string",
+                  "description": "适配器名"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                },
+                "requires_approval": {
+                  "type": "boolean",
+                  "description": ""
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "adapter"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 20
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1",
+              "P2",
+              "P3"
+            ]
+          },
+          "idempotency_key": {
+            "$ref": "#/$defs/IdempotencyKey"
+          },
+          "scheduled_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "parent_task_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bot_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "thread_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "intent",
+          "platform",
+          "account_id",
+          "steps",
+          "idempotency_key"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "description": ""
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "waiting_approval"
+            ]
+          },
+          "risk": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write",
+              "high"
+            ]
+          },
+          "approval": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "estimated_start_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "deduplicated": {
+            "type": "boolean",
+            "description": ""
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "task_id",
+          "state"
+        ]
+      }
+    },
+    {
+      "name": "dispatch.get_task",
+      "title": "读取调度任务",
+      "description": "按 task_id 读取任务、步骤、产物、审批、错误。只读。",
+      "group": "dispatch",
+      "risk": "read",
+      "scopes": [
+        "dispatch:read"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "description": ""
+          },
+          "include_steps": {
+            "type": "boolean",
+            "description": "",
+            "default": true
+          },
+          "include_artifacts": {
+            "type": "boolean",
+            "description": "",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "task_id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "$ref": "#/$defs/Task"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "task"
+        ]
+      }
+    },
+    {
+      "name": "dispatch.list_tasks",
+      "title": "列出调度任务",
+      "description": "按状态/平台/账号分页列出任务。只读。",
+      "group": "dispatch",
+      "risk": "read",
+      "scopes": [
+        "dispatch:read"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "waiting_approval",
+              "succeeded",
+              "failed",
+              "rolled_back",
+              "cancelled"
+            ]
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "douyin",
+              "xhs",
+              "wechat"
+            ]
+          },
+          "account_id": {
+            "type": "string",
+            "description": "渠道账号 id；无默认账号",
+            "pattern": "^acct_[a-z0-9_]{3,32}$"
+          },
+          "since": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Task"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": ""
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "has_more"
+        ]
+      }
+    },
+    {
+      "name": "dispatch.approve",
+      "title": "审批调度任务",
+      "description": "批准/拒绝/要求修改；批准返回一次性 token，绑定 content_sha256 + args_hash + account_id，10 分钟有效。仅 approver token 可调。",
+      "group": "dispatch",
+      "risk": "high",
+      "scopes": [
+        "channel:approve"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "description": ""
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject",
+              "revise"
+            ]
+          },
+          "content_sha256": {
+            "$ref": "#/$defs/Sha256"
+          },
+          "reason": {
+            "type": "string",
+            "description": "审批理由",
+            "maxLength": 500
+          },
+          "confirm_word": {
+            "type": "string",
+            "description": "确认词；批准时为 hash 前 6 位",
+            "minLength": 6,
+            "maxLength": 12
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "task_id",
+          "decision",
+          "content_sha256",
+          "confirm_word"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "approval_id": {
+            "type": "string",
+            "description": ""
+          },
+          "approval_token": {
+            "type": "string",
+            "description": "只返回一次；不落明文库"
+          },
+          "expires_at": {
+            "type": "integer",
+            "description": ""
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "approval_id",
+          "expires_at"
+        ]
+      }
+    },
+    {
+      "name": "dispatch.cancel",
+      "title": "取消调度任务",
+      "description": "取消非终态任务；写审计。写操作。",
+      "group": "dispatch",
+      "risk": "write",
+      "scopes": [
+        "dispatch:write"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "description": ""
+          },
+          "reason": {
+            "type": "string",
+            "description": "",
+            "maxLength": 500
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "task_id",
+          "reason"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "description": ""
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "cancelled"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "task_id",
+          "state"
+        ]
+      }
+    },
+    {
+      "name": "dispatch.retry",
+      "title": "重试失败任务",
+      "description": "只重试失败步骤，新建 task_id（parent_task_id 指向原任务）；不覆盖原证据。写操作。",
+      "group": "dispatch",
+      "risk": "write",
+      "scopes": [
+        "dispatch:write"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "description": ""
+          },
+          "only_failed": {
+            "type": "boolean",
+            "description": "",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "task_id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "description": ""
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "waiting_approval"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "task_id",
+          "state"
+        ]
+      }
+    },
+    {
+      "name": "dispatch.rollback",
+      "title": "回滚调度任务",
+      "description": "对已成功的写操作执行补偿并回读确认；返回 rolled_back 或 rollback_failed。需审批 scope。",
+      "group": "dispatch",
+      "risk": "high",
+      "scopes": [
+        "channel:approve"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "description": ""
+          },
+          "reason": {
+            "type": "string",
+            "description": "",
+            "maxLength": 500
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": ""
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "task_id",
+          "reason",
+          "confirm"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "description": ""
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "rolled_back",
+              "failed"
+            ]
+          },
+          "readback": {
+            "type": "object",
+            "properties": {
+              "gone": {
+                "type": "boolean",
+                "description": ""
+              },
+              "checked_at": {
+                "type": "integer",
+                "description": ""
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "task_id",
+          "state",
+          "readback"
+        ]
+      }
+    },
+    {
+      "name": "dispatch.emit_artifact",
+      "title": "登记任务产物",
+      "description": "把文案/图片/截图/报告登记为 artifact，算 sha256；发布审批绑定该 hash。写操作。",
+      "group": "dispatch",
+      "risk": "write",
+      "scopes": [
+        "dispatch:write"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "x-approval": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "image",
+              "screenshot",
+              "report",
+              "readback"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "",
+            "maxLength": 200
+          },
+          "content": {
+            "type": "string",
+            "description": "文本内容；与 path 二选一"
+          },
+          "path": {
+            "type": "string",
+            "description": "本地文件路径；必须在白名单目录内"
+          },
+          "mime": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "name"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "artifact_id": {
+            "type": "string",
+            "description": ""
+          },
+          "sha256": {
+            "$ref": "#/$defs/Sha256"
+          },
+          "bytes": {
+            "type": "integer",
+            "description": ""
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "artifact_id",
+          "sha256",
+          "bytes"
+        ]
+      }
+    }
+  ],
+  "counts": {
+    "total": 28,
+    "douyin": 7,
+    "xhs": 7,
+    "wechat": 4,
+    "channel": 2,
+    "dispatch": 8
+  }
+}

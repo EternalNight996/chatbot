@@ -1,0 +1,98 @@
+﻿{
+    "generated_at":  "2026-11-25T19:21:11.8388710+08:00",
+    "operator":  "阿构",
+    "task":  "v1.5.0 RC1 installers + clean install smoke",
+    "baseline":  {
+                     "expected_commit":  "eb6b3457e9d0c3277d0546283b410403910d685d",
+                     "expected_tag":  "v1.5.0-rc.1",
+                     "tag_current_target":  "c166db5cd5028cd74cf9a5993598ea642c1d12e0",
+                     "drift":  [
+                                   "18:35:25 c166db5 bump v1.5.0; tag moved",
+                                   "18:36:32 aebcf4b UAT checklist; staging HEAD moved"
+                               ],
+                     "version_at_eb6b345":  "1.4.0",
+                     "version_at_build_commit":  "1.5.0",
+                     "note":  "任务书 commit 与 tag 当前目标不一致；以 tag 当前目标 c166db5 构建",
+                     "tag_object":  "866e327bf9fb8f7bb0d57698387324b919c3c4d4",
+                     "build_commit":  "c166db5cd5028cd74cf9a5993598ea642c1d12e0"
+                 },
+    "artifacts":  {
+                      "nsis":  {
+                                   "path":  "D:\\Chatbot\\staging\\desktop\\dist-v1.5.0\\Chatbot_1.5.0_x64-setup.exe",
+                                   "bytes":  2010560,
+                                   "sha256":  "85359110669791640BD837F30DC12AA5D8692ED6F0BD52C510D510FB8A74F2C3",
+                                   "version":  "1.5.0"
+                               },
+                      "msi":  {
+                                  "path":  "D:\\Chatbot\\staging\\desktop\\dist-v1.5.0\\Chatbot_1.5.0_x64_en-US.msi",
+                                  "bytes":  3010560,
+                                  "sha256":  "7212ECDF413F374FB7BB31DC310C33D9B88A25F706875F461CB0032515B603E6",
+                                  "version":  "1.5.0"
+                              }
+                  },
+    "build":  {
+                  "config":  "desktop\\tauri.v1.5.0.build.json",
+                  "command":  "tauri build --config tauri.v1.5.0.build.json",
+                  "logs":  [
+                               "desktop\\build-rc1-c166db5.log",
+                               "desktop\\build-v1.5.0-msi2.log",
+                               "desktop\\build-v1.5.0-nsis2.log"
+                           ],
+                  "thin_client":  true,
+                  "stale_sidecar_moved":  "desktop\\build-artifacts\\ccp-1.4.0-20261125-183421"
+              },
+    "smoke":  {
+                  "installer":  "msi",
+                  "install_exit":  0,
+                  "install_seconds":  1.09,
+                  "gate_seen":  true,
+                  "gate_version":  "v2026-11-24-v1",
+                  "signed":  true,
+                  "gate_to_console_seconds":  0.49,
+                  "console_title":  "总览 · Chatbot 指挥台",
+                  "console_url":  "http://127.0.0.1:8796",
+                  "console_version":  "1.5.0",
+                  "console_tag":  "v1.5.0-rc.1",
+                  "console_commit":  "c166db5",
+                  "uninstall_exit":  0,
+                  "uninstall_seconds":  7.11,
+                  "about_tagged":  "Chatbot 指挥台 · UI v1.4.0",
+                  "about_after_patch":  "Chatbot 指挥台 · UI v1.5.0",
+                  "about_patch":  "ui-version-fix.patch",
+                  "about_patch_committed":  false,
+                  "result":  "PASS_WITH_ABOUT_BLOCKER",
+                  "screenshots":  [
+                                      "50-about-legal-gate.png",
+                                      "51-about-signed.png",
+                                      "53-about-console.png",
+                                      "54-about-before-patch.png",
+                                      "55-about-after-patch.png"
+                                  ]
+              },
+    "nsis_smoke":  {
+                       "result":  "UNVERIFIED",
+                       "error":  "Error writing temporary file. Make sure your temp folder is valid.",
+                       "silent_exit_codes":  [
+                                                 2,
+                                                 0
+                                             ],
+                       "control_1_4_0_same_failure":  true,
+                       "note":  "构建机桌面/TEMP 限制；需在正常交互桌面或 CI runner 复验"
+                   },
+    "production":  {
+                       "pid":  22776,
+                       "port":  8787,
+                       "tag":  "prod-stable-v1.2.16",
+                       "touched":  false
+                   },
+    "boundaries":  {
+                       "committed":  false,
+                       "pushed":  false,
+                       "released":  false,
+                       "staging_tracked_diff":  0,
+                       "production_files_touched":  false
+                   },
+    "release_status":  "HOLD",
+    "hold_reason":  "主控制台无调度台入口；channel 页仅 8790 独立提供；安装包不启动 8790、无 /dispatch 路由；title/rail/About 仍 v1.4.0",
+    "next":  "阿拓完成单端口 /channel/dispatch 合并后，补导航 + title 1.5.0，重打 rc.2 并重新冒烟"
+}

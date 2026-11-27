@@ -1,0 +1,12 @@
+{
+  "personas": true,
+  "person_facts": true,
+  "person_profiles": true,
+  "group_facts": true,
+  "deleted_facts": true,
+  "interaction_summaries": true,
+  "role_switch_state": true,
+  "chat_settings": true,
+  "memory_extract_runs": true
+}
+schema_meta {'memory_schema_version': '1', 'roles_schema_version': '2', 'schema_version': '1.3.0', 'migration_id': '20261123-042634', 'migrated_at': '2026-11-23T04:26:34+08:00', 'source_sha256': 'ed4a4ac73546d3765dfd4f715634cbf6aaa156ad83495a7115897814000b3e3a', 'migration_bot_id': 'bot_080846a0515c'}

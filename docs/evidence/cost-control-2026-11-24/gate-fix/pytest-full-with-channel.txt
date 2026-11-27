@@ -1,0 +1,72 @@
+﻿.............................................FFFFssssssssssssss......... [ 22%]
+........................................................................ [ 44%]
+........................................................................ [ 66%]
+........................................................................ [ 89%]
+...................................                                      [100%]
+================================== FAILURES ===================================
+____________________________ test_ac02_tools_list _____________________________
+
+tmp_path = WindowsPath('D:/Chatbot/worktrees/cost-control/.pytest_tmp/test_ac02_tools_list0')
+
+    def test_ac02_tools_list(tmp_path: Path) -> None:
+        _require_service()
+        ctx = make_ctx(tmp_path, SHARED_DB)
+        result = run_item(ctx, "AC-02", channel_accept.ac02)
+>       assert result.status != "BLOCKED", f"{result.summary}\n֤��: {result.run_dir}"
+E       AssertionError: BLOCKED��AC-02-service ȱ�� collector token��D:\Chatbot\worktrees\cost-control\config\channel.env �� CCP_CHANNEL_COLLECTOR_TOKEN��
+E         ֤��: D:\Chatbot\worktrees\cost-control\.pytest_tmp\test_ac02_tools_list0\evidence\AC-02\run-20261124-205806
+E       assert 'BLOCKED' != 'BLOCKED'
+E        +  where 'BLOCKED' = Result(item='AC-02', title='�����嵥�� annotations', status='BLOCKED', checks=[Check(name='AC-02-service', status='BLOCKED'...pytest_tmp\\test_ac02_tools_list0\\evidence\\AC-02\\run-20261124-205806', log=[], extra={}, started=1795525086.0648973).status
+
+tests\test_channel_accept.py:78: AssertionError
+____________________ test_ac03_readonly_token_cannot_write ____________________
+
+tmp_path = WindowsPath('D:/Chatbot/worktrees/cost-control/.pytest_tmp/test_ac03_readonly_token_canno0')
+
+    def test_ac03_readonly_token_cannot_write(tmp_path: Path) -> None:
+        _require_service()
+        ctx = make_ctx(tmp_path, SHARED_DB)
+        result = run_item(ctx, "AC-03", channel_accept.ac03)
+>       assert result.status != "BLOCKED", f"{result.summary}\n֤��: {result.run_dir}"
+E       AssertionError: BLOCKED��AC-03-precondition ȱ�� collector token��D:\Chatbot\worktrees\cost-control\config\channel.env �� CCP_CHANNEL_COLLECTOR_TOKEN��
+E         ֤��: D:\Chatbot\worktrees\cost-control\.pytest_tmp\test_ac03_readonly_token_canno0\evidence\AC-03\run-20261124-205806
+E       assert 'BLOCKED' != 'BLOCKED'
+E        +  where 'BLOCKED' = Result(item='AC-03', title='ֻ�� token ����д', status='BLOCKED', checks=[Check(name='AC-03-precondition', status='BLOCKED'...\\test_ac03_readonly_token_canno0\\evidence\\AC-03\\run-20261124-205806', log=[], extra={}, started=1795525086.3420198).status
+
+tests\test_channel_accept.py:86: AssertionError
+_____________________ test_ac04_no_approval_no_execution ______________________
+
+tmp_path = WindowsPath('D:/Chatbot/worktrees/cost-control/.pytest_tmp/test_ac04_no_approval_no_execu0')
+
+    def test_ac04_no_approval_no_execution(tmp_path: Path) -> None:
+        _require_service()
+        ctx = make_ctx(tmp_path, SHARED_DB)
+        result = run_item(ctx, "AC-04", channel_accept.ac04)
+>       assert result.status != "BLOCKED", f"{result.summary}\n֤��: {result.run_dir}"
+E       AssertionError: BLOCKED��AC-04-precondition ȱ�� publisher token��D:\Chatbot\worktrees\cost-control\config\channel.env �� CCP_CHANNEL_PUBLISHER_TOKEN��
+E         ֤��: D:\Chatbot\worktrees\cost-control\.pytest_tmp\test_ac04_no_approval_no_execu0\evidence\AC-04\run-20261124-205806
+E       assert 'BLOCKED' != 'BLOCKED'
+E        +  where 'BLOCKED' = Result(item='AC-04', title='��������ִ��', status='BLOCKED', checks=[Check(name='AC-04-precondition', status='BLOCKED', deta...\\test_ac04_no_approval_no_execu0\\evidence\\AC-04\\run-20261124-205806', log=[], extra={}, started=1795525086.4360197).status
+
+tests\test_channel_accept.py:94: AssertionError
+____________________________ test_ac06_idempotency ____________________________
+
+tmp_path = WindowsPath('D:/Chatbot/worktrees/cost-control/.pytest_tmp/test_ac06_idempotency0')
+
+    def test_ac06_idempotency(tmp_path: Path) -> None:
+        _require_service()
+        ctx = make_ctx(tmp_path, SHARED_DB)
+        result = run_item(ctx, "AC-06", channel_accept.ac06)
+>       assert result.status != "BLOCKED", f"{result.summary}\n֤��: {result.run_dir}"
+E       AssertionError: BLOCKED��AC-06-precondition ȱ�� publisher token��D:\Chatbot\worktrees\cost-control\config\channel.env �� CCP_CHANNEL_PUBLISHER_TOKEN��
+E         ֤��: D:\Chatbot\worktrees\cost-control\.pytest_tmp\test_ac06_idempotency0\evidence\AC-06\run-20261124-205806
+E       assert 'BLOCKED' != 'BLOCKED'
+E        +  where 'BLOCKED' = Result(item='AC-06', title='�ݵ�', status='BLOCKED', checks=[Check(name='AC-06-precondition', status='BLOCKED', detail='...ytest_tmp\\test_ac06_idempotency0\\evidence\\AC-06\\run-20261124-205806', log=[], extra={}, started=1795525086.5575342).status
+
+tests\test_channel_accept.py:102: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_channel_accept.py::test_ac02_tools_list - AssertionError: B...
+FAILED tests/test_channel_accept.py::test_ac03_readonly_token_cannot_write - ...
+FAILED tests/test_channel_accept.py::test_ac04_no_approval_no_execution - Ass...
+FAILED tests/test_channel_accept.py::test_ac06_idempotency - AssertionError: ...
+4 failed, 305 passed, 14 skipped, 1 deselected in 45.04s

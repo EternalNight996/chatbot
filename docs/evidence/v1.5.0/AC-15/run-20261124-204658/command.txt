@@ -1,0 +1,1 @@
+D:\Chatbot\staging\.venv\Scripts\python.exe scripts/channel_accept.py --ac 15 --base http://127.0.0.1:8790 --db D:\Chatbot\staging\data\channel.db --token-env D:\Chatbot\staging\config\channel.env

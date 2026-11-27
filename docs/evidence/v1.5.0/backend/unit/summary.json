@@ -1,0 +1,358 @@
+{
+  "ok": true,
+  "passed": 45,
+  "total": 45,
+  "results": [
+    {
+      "name": "AC-01 migrate run1 exit0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "AC-01 migrate run2 exit0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "AC-01 eight channel tables",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "AC-01 schema_version=1",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "AC-01 row counts stable",
+      "ok": true,
+      "detail": {
+        "run1": {
+          "channel_accounts": 6,
+          "channel_approvals": 0,
+          "channel_artifacts": 0,
+          "channel_audit": 0,
+          "channel_devices": 2,
+          "channel_rate_buckets": 0,
+          "channel_task_steps": 0,
+          "channel_tasks": 0
+        },
+        "run2": {
+          "channel_accounts": 6,
+          "channel_approvals": 0,
+          "channel_artifacts": 0,
+          "channel_audit": 0,
+          "channel_devices": 2,
+          "channel_rate_buckets": 0,
+          "channel_task_steps": 0,
+          "channel_tasks": 0
+        }
+      }
+    },
+    {
+      "name": "AC-01 second run backup created",
+      "ok": true,
+      "detail": "D:\\Chatbot\\staging\\data\\backups\\channel-20261123-160320-524.db"
+    },
+    {
+      "name": "AC-01 sqlite tables == 8",
+      "ok": true,
+      "detail": [
+        "channel_accounts",
+        "channel_approvals",
+        "channel_artifacts",
+        "channel_audit",
+        "channel_devices",
+        "channel_rate_buckets",
+        "channel_task_steps",
+        "channel_tasks"
+      ]
+    },
+    {
+      "name": "AC-01 schema_meta value",
+      "ok": true,
+      "detail": [
+        "1"
+      ]
+    },
+    {
+      "name": "AC-02 initialize 200",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "AC-02 28 tools",
+      "ok": true,
+      "detail": 28
+    },
+    {
+      "name": "AC-02 required/annotations exact",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "AC-02 readOnlyHint only on read",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "AC-02 no token 401",
+      "ok": true,
+      "detail": 401
+    },
+    {
+      "name": "AC-02 healthz 200",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "AC-03 collector write -32003",
+      "ok": true,
+      "detail": {
+        "code": -32003,
+        "message": "missing scope for douyin.publish",
+        "data": {
+          "error": "forbidden",
+          "hint": "required one of: channel:write:douyin",
+          "http_status": 403
+        }
+      }
+    },
+    {
+      "name": "AC-03 no task row",
+      "ok": true,
+      "detail": {
+        "before": 0,
+        "after": 0
+      }
+    },
+    {
+      "name": "AC-03 no adapter publish",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "AC-04 high risk waits",
+      "ok": true,
+      "detail": {
+        "task_id": "tsk_dwjyoioh5tk2",
+        "state": "waiting_approval",
+        "approval_required": true,
+        "estimated_start_at": null,
+        "deduplicated": false,
+        "content_sha256": "bd701177bc02f001d1655889c2ac77677eb8c1600e97db3fc38fbf58c19255e0",
+        "wait_reason": "content_approval"
+      }
+    },
+    {
+      "name": "AC-04 zero steps",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "AC-04 zero adapter publish",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "AC-04 content hash present",
+      "ok": true,
+      "detail": "bd701177bc02f001d1655889c2ac77677eb8c1600e97db3fc38fbf58c19255e0"
+    },
+    {
+      "name": "AC-04 approve returns token",
+      "ok": true,
+      "detail": "chp_j3zV"
+    },
+    {
+      "name": "AC-06/AC-04 DB only token hash",
+      "ok": true,
+      "detail": 64
+    },
+    {
+      "name": "AC-04 approve -> queued",
+      "ok": true,
+      "detail": "queued"
+    },
+    {
+      "name": "AC-07 fake publish succeeded",
+      "ok": true,
+      "detail": {
+        "task_id": "tsk_dwjyoioh5tk2",
+        "state": "succeeded",
+        "approval_required": false,
+        "estimated_start_at": null,
+        "deduplicated": false,
+        "content_sha256": "bd701177bc02f001d1655889c2ac77677eb8c1600e97db3fc38fbf58c19255e0",
+        "work_id": "fake_work_9",
+        "share_url": "https://example.invalid/fake/9",
+        "readback": {
+          "work_id": "fake_work_9",
+          "share_url": "https://example.invalid/fake/9",
+          "readback_ok": true
+        }
+      }
+    },
+    {
+      "name": "AC-07 one publish call",
+      "ok": true,
+      "detail": {
+        "publish": 1,
+        "publish_attempt": 1,
+        "readback": 1
+      }
+    },
+    {
+      "name": "AC-07 five steps",
+      "ok": true,
+      "detail": 5
+    },
+    {
+      "name": "AC-07 readback work_id",
+      "ok": true,
+      "detail": {
+        "artifact_id": "art_gigdatpqyvx1p0j3",
+        "ok": true,
+        "readback_ok": true,
+        "share_url": "https://example.invalid/fake/9",
+        "work_id": "fake_work_9"
+      }
+    },
+    {
+      "name": "AC-07 readback_ok",
+      "ok": true,
+      "detail": {
+        "artifact_id": "art_gigdatpqyvx1p0j3",
+        "ok": true,
+        "readback_ok": true,
+        "share_url": "https://example.invalid/fake/9",
+        "work_id": "fake_work_9"
+      }
+    },
+    {
+      "name": "AC-07 get_work share_url",
+      "ok": true,
+      "detail": "https://example.invalid/fake/9"
+    },
+    {
+      "name": "AC-07 text artifact sha",
+      "ok": true,
+      "detail": "bd701177bc02f001d1655889c2ac77677eb8c1600e97db3fc38fbf58c19255e0"
+    },
+    {
+      "name": "AC-07 readback artifact exists",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "name": "AC-06 same task_id",
+      "ok": true,
+      "detail": [
+        "tsk_56uxn2153bdf",
+        "tsk_56uxn2153bdf"
+      ]
+    },
+    {
+      "name": "AC-06 one task row",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "name": "AC-06 second deduplicated",
+      "ok": true,
+      "detail": {
+        "task_id": "tsk_56uxn2153bdf",
+        "state": "succeeded",
+        "approval_required": false,
+        "estimated_start_at": null,
+        "deduplicated": true,
+        "content_sha256": "25138881a277450adff7cfe2169f29a4be1fe807c061d65428e82f807f4dcb69"
+      }
+    },
+    {
+      "name": "AC-06 one adapter like",
+      "ok": true,
+      "detail": {
+        "like": 1
+      }
+    },
+    {
+      "name": "AC-08 succeeded after 429",
+      "ok": true,
+      "detail": {
+        "task_id": "tsk_q8jf2fy15q7x",
+        "state": "succeeded",
+        "approval_required": false,
+        "estimated_start_at": null,
+        "deduplicated": false,
+        "content_sha256": "470f3b51bc6c21b548387e3c3d7e1fb8a92b5056da66192c1b8ab9427aba80a7",
+        "work_id": "fake_work_10",
+        "share_url": "https://example.invalid/fake/10",
+        "readback": {
+          "work_id": "fake_work_10",
+          "share_url": "https://example.invalid/fake/10",
+          "readback_ok": true
+        }
+      }
+    },
+    {
+      "name": "AC-08 attempts=3",
+      "ok": true,
+      "detail": 3
+    },
+    {
+      "name": "AC-08 3 attempts 1 publish",
+      "ok": true,
+      "detail": {
+        "publish": 1,
+        "publish_429": 2,
+        "publish_attempt": 3,
+        "readback": 1
+      }
+    },
+    {
+      "name": "AC-09 waiting_approval",
+      "ok": true,
+      "detail": {
+        "task_id": "tsk_fnh4zjnevfo8",
+        "state": "waiting_approval",
+        "approval_required": true,
+        "estimated_start_at": null,
+        "deduplicated": false,
+        "content_sha256": "470d581c40b263dd42d2284101f2efa5c35159354fd661b398d2f3acd464c830",
+        "wait_reason": "manual_captcha"
+      }
+    },
+    {
+      "name": "AC-09 wait_reason manual_captcha",
+      "ok": true,
+      "detail": "manual_captcha"
+    },
+    {
+      "name": "AC-09 screenshot artifact",
+      "ok": true,
+      "detail": [
+        "text",
+        "screenshot"
+      ]
+    },
+    {
+      "name": "AC-09 no publish success",
+      "ok": true,
+      "detail": {
+        "publish_attempt": 1,
+        "publish_captcha": 1
+      }
+    },
+    {
+      "name": "AC-12 audit OK",
+      "ok": true,
+      "detail": "OK 10 entries"
+    },
+    {
+      "name": "AC-12 tamper detected",
+      "ok": true,
+      "detail": "FAIL at id=1 (hash)"
+    }
+  ]
+}

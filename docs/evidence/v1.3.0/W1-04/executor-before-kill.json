@@ -1,0 +1,6 @@
+﻿{
+    "ProcessId":  40080,
+    "ParentProcessId":  28052,
+    "Name":  "powershell.exe",
+    "CommandLine":  "powershell.exe  -NoProfile -ExecutionPolicy Bypass -File D:\\Chatbot\\staging\\scripts\\release_drill_90s.ps1 -Tag prod-stable-v1.2.2"
+}

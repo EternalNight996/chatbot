@@ -1,0 +1,69 @@
+{
+  "lark-oapi": {
+    "version": "1.9.0",
+    "requires_python": ">=3.8",
+    "license": "MIT",
+    "requires_dist": [
+      "requests>=2.25",
+      "requests_toolbelt>=0.9",
+      "pycryptodome>=3.9",
+      "websockets<16,>=11",
+      "httpx<1.0,>=0.24",
+      "aiohttp>=3.8; extra == \"aiohttp\"",
+      "fastapi>=0.100; extra == \"fastapi\"",
+      "uvicorn>=0.23; extra == \"fastapi\"",
+      "Flask>=2; extra == \"flask\"",
+      "pytest>=7; extra == \"test\"",
+      "pytest-asyncio>=0.21; extra == \"test\""
+    ],
+    "project_urls": {
+      "Homepage": "https://github.com/larksuite/oapi-sdk-python",
+      "Source": "https://github.com/larksuite/oapi-sdk-python"
+    }
+  },
+  "defusedxml": {
+    "version": "0.7.1",
+    "requires_python": ">=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*, !=3.4.*",
+    "license": "PSFL",
+    "requires_dist": [],
+    "project_urls": {
+      "Download": "https://pypi.python.org/pypi/defusedxml",
+      "Homepage": "https://github.com/tiran/defusedxml"
+    }
+  },
+  "lark-channel-sdk": {
+    "version": "1.4.0",
+    "requires_python": ">=3.8",
+    "license": "MIT AND BSD-3-Clause",
+    "requires_dist": [
+      "requests>=2.25",
+      "requests_toolbelt>=0.9",
+      "pycryptodome>=3.9",
+      "websockets<16,>=11",
+      "httpx<1.0,>=0.24",
+      "aiohttp>=3.8; extra == \"aiohttp\"",
+      "fastapi>=0.100; extra == \"fastapi\"",
+      "uvicorn>=0.23; extra == \"fastapi\"",
+      "Flask>=2; extra == \"flask\"",
+      "build>=1; extra == \"test\"",
+      "pytest>=7; extra == \"test\"",
+      "pytest-asyncio>=0.21; extra == \"test\""
+    ],
+    "project_urls": {
+      "Homepage": "https://github.com/larksuite/channel-sdk-python",
+      "Source": "https://github.com/larksuite/channel-sdk-python"
+    }
+  },
+  "github": {
+    "larksuite/oapi-sdk-python": {
+      "status": 200,
+      "license": "MIT",
+      "pushed_at": "2026-11-25T03:13:38Z"
+    },
+    "tiran/defusedxml": {
+      "status": 200,
+      "license": "NOASSERTION",
+      "pushed_at": "2024-09-03T22:29:39Z"
+    }
+  }
+}

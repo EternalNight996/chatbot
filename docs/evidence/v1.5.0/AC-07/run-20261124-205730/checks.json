@@ -1,0 +1,44 @@
+[
+  {
+    "name": "AC07-state",
+    "status": "PASS",
+    "detail": "state=succeeded",
+    "data": {}
+  },
+  {
+    "name": "AC07-work",
+    "status": "PASS",
+    "detail": "work_id=fake_work_38",
+    "data": {}
+  },
+  {
+    "name": "AC07-readback",
+    "status": "PASS",
+    "detail": "readback artifact 1 个",
+    "data": {}
+  },
+  {
+    "name": "AC07-sha",
+    "status": "PASS",
+    "detail": "sha 一致 2/2",
+    "data": {}
+  },
+  {
+    "name": "AC07-getwork",
+    "status": "PASS",
+    "detail": "get_work=fake_work_38",
+    "data": {}
+  },
+  {
+    "name": "AC07-share",
+    "status": "PASS",
+    "detail": "share_url=https://example.invalid/fake/38 / https://example.invalid/fake/38",
+    "data": {}
+  },
+  {
+    "name": "AC07-publish1",
+    "status": "PASS",
+    "detail": "publish 增量=1",
+    "data": {}
+  }
+]

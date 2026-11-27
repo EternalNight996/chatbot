@@ -1,0 +1,54 @@
+{
+  "staging": {
+    "path": "D:\\Chatbot\\staging\\data\\ccp.db",
+    "bots": [
+      {
+        "id": "bot_d8ce186e4af7",
+        "name": "FakeOneBot",
+        "config": "{\"self_id\": \"10001\", \"web_search\": true, \"groups\": [984074316], \"discovered_groups\": [], \"nickname\": \"FakeOneBot\", \"users\": [], \"duty\": {\"weekdays\": [1, 2, 3, 4, 5, 6, 7], \"end\": 24, \"start\": 0}, \"group_names\": {}, \"strategy_passive\": \"mention\", \"auto\": true, \"strategy_proactive\": \"companion\", \"at_names\": [\"小梦\"]}",
+        "work_state": "working"
+      },
+      {
+        "id": "bot_b79b5fc677d7",
+        "name": "FakeOneBot",
+        "config": "{\"driver_auto\": true, \"uin\": \"\"}",
+        "work_state": "working"
+      },
+      {
+        "id": "bot_8cf490aa131b",
+        "name": "FakeOneBot",
+        "config": "{\"driver_auto\": true, \"uin\": \"\"}",
+        "work_state": "working"
+      }
+    ],
+    "counts": {
+      "personas": 6,
+      "person_facts": 46,
+      "person_profiles": 23,
+      "group_facts": 0,
+      "role_switch_state": 1,
+      "chat_settings": 1,
+      "memory_extract_runs": 49
+    }
+  },
+  "production": {
+    "path": "D:\\Chatbot\\data\\ccp.db",
+    "bots": [
+      {
+        "id": "bot_080846a0515c",
+        "name": "值班小舟",
+        "config": "{\"nickname\": \"小粉\", \"groups\": [984074316], \"users\": [], \"auto\": false, \"llm_provider\": \"deepseek\", \"llm_model\": \"deepseek-chat\", \"strategy_passive\": \"mention\", \"strategy_proactive\": \"companion\", \"role_id\": \"support\", \"duty\": {\"weekdays\": [1, 2, 3, 4, 5, 6, 7], \"start\": 0, \"end\": 24}, \"announce\": {\"enabled\": false, \"time\": \"09:00\", \"sessions\": [], \"text\": \"值班公告测试（未启用）\", \"weekdays\": [1, 2, 3, 4, 5, 6, 7]}, \"uin\": \"2147314156\", \"self_id\": \"2147314156\", \"group_names\": {\"984074316\": \"代码百世书｜DSH·Codex·Claude·AI·前端·Python·Rust\"}, \"discovered_groups\": [984074316], \"web_search\": true}",
+        "work_state": "working"
+      }
+    ],
+    "counts": {
+      "personas": 4,
+      "person_facts": 4,
+      "person_profiles": 3,
+      "group_facts": 1,
+      "role_switch_state": 1,
+      "chat_settings": 1,
+      "memory_extract_runs": 15
+    }
+  }
+}

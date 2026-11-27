@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "db": "D:\\Chatbot\\staging\\data\\ccp.db",
+  "backup": "D:\\Chatbot\\staging\\data\\backups\\ccp.db.pre-memory-20261122-220615",
+  "first_migration": false,
+  "memory_schema_version": 1,
+  "tables": {
+    "personas": true,
+    "person_profiles": true,
+    "person_facts": true,
+    "group_facts": true,
+    "interaction_summaries": true,
+    "memory_extract_runs": true,
+    "deleted_facts": true,
+    "role_switch_state": true
+  },
+  "counts": {
+    "personas": 3,
+    "person_profiles": 22,
+    "person_facts": 46,
+    "group_facts": 0,
+    "interaction_summaries": 43,
+    "memory_extract_runs": 47,
+    "deleted_facts": 4,
+    "role_switch_state": 1
+  }
+}

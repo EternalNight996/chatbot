@@ -1,0 +1,38 @@
+﻿# W1-03 迁移/回滚三连（staging DB 副本）
+
+源库：D:\Chatbot\data\ccp.db 的只读副本（SQLite backup API, mode=ro）
+演练库：D:\Chatbot\staging\.pytest_tmp\v130-three-run\ccp.db
+冷备：D:\Chatbot\staging\.pytest_tmp\v130-three-run\backup\pre-v130-20261123-043305\ccp.db
+
+## 命令顺序
+1. migrate_v130_multibot.py --apply  (migrate-1.json)
+2. verify_v130.py schema          (schema-1.json)
+3. verify_v130.py backfill        (backfill-1.json)
+4. rollback_v130_multibot.py --apply (rollback-1.json)
+5. verify_v130.py rollback        (verify-rollback-1.json)
+6. migrate_v130_multibot.py --apply  (migrate-2.json)
+7. verify_v130.py schema/backfill  (schema-2.json / backfill-2.json)
+8. migrate_v130_multibot.py --apply  (migrate-3.json, 幂等)
+9. migrate_v130_multibot.py --check  (check-3.json)
+
+## 结果
+migrate-1: ok=True changed=9 migration_id=20261123-043305
+  counts_before==counts_after: True
+  hash_before==hash_after: True
+  backup=D:\Chatbot\staging\.pytest_tmp\v130-three-run\backup\pre-v130-20261123-043305\ccp.db
+  backup_integrity=ok integrity_check=ok fk=0 orphans=0
+schema-1: ok=True schema_ok=True
+backfill-1: ok=True failures=0 drift={"table":"interaction_summaries","count":15,"baseline":0}
+rollback-1: ok=True counts_match=True hashes_match=True sidecars=2
+verify-rollback-1: ok=True
+migrate-2: ok=True changed=9 migration_id=20261123-043306
+schema-2: ok=True
+backfill-2: ok=True failures=0 drift={"table":"interaction_summaries","count":15,"baseline":0}
+migrate-3 (idempotent): ok=True changed=0 message=already_migrated
+check-3: ok=True issues=0 changed=0
+
+## 结论
+apply→rollback→apply 三连通过；第 3 次 apply（重复执行）changed=0；回滚后 9 表无 bot_id 列，计数与 canonical hash 与冷备一致；每次 apply 都自动生成冷备并通过 integrity_check。
+基线漂移：interaction_summaries 实际 15 行，baseline-v122.json 记 0；已单列为 drift，不影响 AC-02 的 7 表哈希。
+
+pytest: 233 passed in 59.70s (0 failed, 基线 227 + 新增 6)
