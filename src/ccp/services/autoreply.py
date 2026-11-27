@@ -721,10 +721,12 @@ class AutoReply:
         token = _CURRENT_SESSION.set(session_id)
         chat_task = asyncio.create_task(self._chat(bot_for_chat, history, text, chat_prompt))
         logger.debug("chat task created session=%s history=%d", session_id, len(history))
+        notice_sent = False
         try:
             done, _pending = await asyncio.wait({chat_task}, timeout=WEB_NOTICE_SECONDS)
             if not done and web_expected and passive:
                 await self._send_notice(bot, session_id, WEB_NOTICE_TEXT)
+                notice_sent = True
             remaining = max(0.1, WEB_DEADLINE_SECONDS - (time.monotonic() - started))
             reply, tokens_in, tokens_out = await asyncio.wait_for(chat_task, timeout=remaining)
         except asyncio.TimeoutError:
@@ -761,11 +763,21 @@ class AutoReply:
             return
         except Exception:
             logger.exception("ai reply failed")
+            if notice_sent:
+                try:
+                    await self._send_notice(bot, session_id, WEB_TIMEOUT_TEXT)
+                except Exception:
+                    logger.debug("web fallback notice failed", exc_info=True)
             return
         finally:
             _CURRENT_SESSION.reset(token)
         latency_ms = int((time.monotonic() - started) * 1000)
         if not reply:
+            if notice_sent:
+                try:
+                    await self._send_notice(bot, session_id, WEB_TIMEOUT_TEXT)
+                except Exception:
+                    logger.debug("web fallback notice failed", exc_info=True)
             return
 
         # B：拟人化收口 + 字数口径；D：知识类回答按窗口推荐一次。
@@ -1425,7 +1437,7 @@ class AutoReply:
         )
         system = (
             persona
-            + "\n\n你在 QQ 群/私聊里回复消息：先给结论，1-3 句，口语化，"
+            + "\n\n你在群聊/私聊里回复消息：先给结论，1-3 句，口语化，"
             "不要用 Markdown 标题、不要列举编号，不要自我介绍。"
             "不要说「作为AI」「我是一个AI助手」「以下是」「首先…其次…最后」"
             "「希望对你有帮助」「有什么可以帮您」这类机器味的话。"
@@ -1618,9 +1630,9 @@ class AutoReply:
             "temperature": 0.8,
             "max_tokens": self._settings.ai_max_tokens,
         }
-        if web_expected and not direct_ok:
-            # 服务端直读失败时才让模型补读；有 URL 时只下发直读工具并强制调用，
-            # 模型没有“把整条原文当搜索词”的机会。
+        if use_web and not direct_ok:
+            # 只要本机允许联网就把工具下发给模型，让模型按问题自己决定是否搜；
+            # web_expected 只负责“正在搜索”提示与超时口径，不能反过来限制工具。
             payload["tools"] = list(READ_URL_TOOLS if urls else SERVER_TOOLS)
             if urls:
                 payload["tool_choice"] = "required"

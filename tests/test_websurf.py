@@ -59,6 +59,8 @@ def public_resolver(host):
 def test_needs_web_detects_time_sensitive_and_urls():
     assert needs_web("现在最新的版本是多少")
     assert needs_web("帮我看下 https://example.com")
+    assert needs_web("你能到github搜索一下mengbot?")
+    assert needs_web("上github搜索")
     assert not needs_web("这个函数怎么写")
     assert not needs_web("你好")
 
