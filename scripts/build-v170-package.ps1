@@ -193,7 +193,7 @@ Step "6/9 Tauri NSIS + MSI"
 Push-Location (Join-Path $Repo 'desktop')
 try {
     $ErrorActionPreference = 'Continue'
-    & npx tauri build --bundles nsis,msi 2>&1 | Tee-Object -FilePath $buildLog -Append
+    & npx tauri build --bundles nsis msi 2>&1 | Tee-Object -FilePath $buildLog -Append
     $tauriExit = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     if ($tauriExit -ne 0) { Fail "tauri build failed; log=$buildLog" }
