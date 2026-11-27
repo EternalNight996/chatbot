@@ -1,4 +1,4 @@
-﻿# 💬 Chatbot —— 一个总控台，管住你所有平台的机器人
+# 💬 Chatbot —— 一个总控台，管住你所有平台的机器人
 <p align="center"><img src="docs/dashboard.png" width="100%" alt="Chatbot 控制台总览"></p>
 <p align="center">
   <img src="https://img.shields.io/github/v/release/EternalNight996/chatbot?style=flat" alt="release" />
@@ -32,7 +32,7 @@
 |---|---|
 | `Chatbot_x.y.z_x64-setup.exe` | Windows 安装版（NSIS），绝大多数人选这个 |
 | `Chatbot_x.y.z_x64_en-US.msi` | 企业批量部署（perMachine，写 HKLM 卸载项） |
-| `Chatbot_x.y.z_x64_portable.zip` | 免安装便携版，解压即用，适合放 U 盘 |
+| `chatbot-desktop_x.y.z.exe` | 单文件免安装，拷到任意目录双击即用，适合放 U 盘 |
 > 数据默认落在 `%APPDATA%\\Chatbot\\data`，覆盖升级不丢配置。
 ### 方式二：从源码跑
 ```powershell
