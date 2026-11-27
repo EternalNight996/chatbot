@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -305,3 +306,42 @@ def test_channel_test_without_running_adapter_returns_channel_not_started(tmp_pa
         assert body["ok"] is False
         assert body["error_code"] == "channel_not_started"
         assert built == []
+
+
+def test_registry_persists_chat_entered_event(tmp_path, monkeypatch):
+    with channel_client(tmp_path, monkeypatch) as (client, app):
+        registry = app.state.ctx.channels
+
+        def build(bot):
+            return _LiveAdapter()
+
+        monkeypatch.setattr(registry, "build_adapter", build)
+        status = configure(
+            client,
+            "feishu",
+            {"app_id": "cli_event", "app_secret": "placeholder-sdk-secret"},
+        )
+        bot_id = status["bot_id"]
+        fake = registry._adapters[bot_id]
+        assert fake.on_event is not None
+        event = {
+            "ts": 1,
+            "bot_id": bot_id,
+            "platform": "feishu",
+            "kind": "chat.entered",
+            "session_id": "feishu:chat:oc_p2p",
+            "trace_id": "tr_test",
+            "level": "info",
+            "payload": {"open_id": "ou_operator", "open_chat_id": "oc_p2p"},
+        }
+        client.portal.call(fake.on_event, event)
+        conn = sqlite3.connect(tmp_path / "channels.db")
+        try:
+            row = conn.execute(
+                "SELECT kind,payload FROM events WHERE kind='chat.entered' ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+        finally:
+            conn.close()
+        assert row is not None
+        assert row[0] == "chat.entered"
+        assert json.loads(row[1])["open_id"] == "ou_operator"

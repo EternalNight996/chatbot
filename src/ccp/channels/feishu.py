@@ -31,6 +31,7 @@ from .base import (
     elapsed_ms,
 )
 from .capabilities import CAPABILITIES
+from ..ids import new_id, now_ms
 from .security import LruDedupe, RetryPolicy, TokenBucket, request_json
 
 # 提前 60s 刷新租户 token，和 _refresh_token 里的 0.8 TTL 系数配合。
@@ -509,6 +510,7 @@ class FeishuSdkAdapter(ChannelAdapter):
         self._callback_registered = False
         self._sdk_ready = False
         self._sdk_loop: asyncio.AbstractEventLoop | None = None
+        self._control_loop: asyncio.AbstractEventLoop | None = None
 
     @staticmethod
     def _is_ready(channel: Any) -> bool:
@@ -559,6 +561,7 @@ class FeishuSdkAdapter(ChannelAdapter):
     # ------------------------------------------------------------- lifecycle
     async def start(self) -> None:
         self._closed = False
+        self._control_loop = asyncio.get_running_loop()
         self._register_callback()
         try:
             self._ensure_sdk_loop()
@@ -582,11 +585,91 @@ class FeishuSdkAdapter(ChannelAdapter):
             raise ChannelError("feishu_not_ready")
         self._started = True
 
+    CHAT_ENTERED_EVENT = "im.chat.access_event.bot_p2p_chat_entered_v1"
+
     def _register_callback(self) -> None:
         if self._callback_registered:
             return
         self._channel.on("message", self._on_sdk_message)
+        raw_subscribe = getattr(self._channel, "on_raw_event", None)
+        if callable(raw_subscribe):
+            raw_subscribe(self.CHAT_ENTERED_EVENT, self._on_sdk_chat_entered)
         self._callback_registered = True
+
+    def _on_sdk_chat_entered(self, payload: Any) -> None:
+        """Bridge the SDK raw event onto the control-plane loop.
+
+        The raw subscription runs on the SDK background loop; the registry's
+        ingest writer is bound to the control plane. Schedule one coroutine
+        back and do not swallow failures: the future logs its exception.
+        """
+        loop = self._control_loop
+        if loop is None or not loop.is_running():
+            raise RuntimeError("feishu control loop is not running")
+        future = asyncio.run_coroutine_threadsafe(
+            self._handle_sdk_chat_entered(payload), loop
+        )
+        future.add_done_callback(self._chat_entered_done)
+
+    @staticmethod
+    def _chat_entered_done(future: Any) -> None:
+        try:
+            future.result()
+        except Exception:
+            import logging
+
+            logging.getLogger(__name__).exception("feishu chat.entered handler failed")
+
+    @staticmethod
+    def _sdk_value(data: Any, *names: str) -> str:
+        for name in names:
+            value = data.get(name) if isinstance(data, dict) else getattr(data, name, None)
+            if value:
+                return str(value)
+        return ""
+
+    async def _handle_sdk_chat_entered(self, payload: Any) -> None:
+        data = payload if isinstance(payload, dict) else {}
+        event = data.get("event") if isinstance(data.get("event"), dict) else data
+        operator = event.get("operator") if isinstance(event, dict) else None
+        if not isinstance(operator, dict):
+            operator = data.get("operator") if isinstance(data.get("operator"), dict) else {}
+        operator_id = operator.get("operator_id") if isinstance(operator, dict) else {}
+        if not isinstance(operator_id, dict):
+            operator_id = {}
+        open_id = (
+            self._sdk_value(operator, "open_id")
+            or self._sdk_value(operator_id, "open_id", "user_id")
+            or self._sdk_value(data, "open_id")
+        )
+        open_chat_id = (
+            self._sdk_value(event, "open_chat_id", "chat_id")
+            or self._sdk_value(data, "open_chat_id", "chat_id")
+            or self._sdk_value((event or {}).get("chat") if isinstance(event, dict) else None,
+                               "chat_id", "open_chat_id")
+        )
+        if not open_id and not open_chat_id:
+            return
+        now = now_ms()
+        session_id = (
+            f"feishu:chat:{open_chat_id}" if open_chat_id
+            else f"feishu:user:{open_id}"
+        )
+        await self.emit_event({
+            "ts": now,
+            "bot_id": self.bot_id,
+            "platform": self.platform,
+            "kind": "chat.entered",
+            "session_id": session_id,
+            "trace_id": new_id("tr"),
+            "level": "info",
+            "payload": {
+                "open_id": open_id,
+                "open_chat_id": open_chat_id,
+                "event_type": self.CHAT_ENTERED_EVENT,
+                "ts": now,
+            },
+        })
 
     async def stop(self) -> None:
         self._closed = True

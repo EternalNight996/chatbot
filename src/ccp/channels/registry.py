@@ -327,7 +327,14 @@ class ChannelRegistry:
         async def _sink(messages: list[InboundMessage]) -> None:
             await self._emit(bot_row, messages)
 
+        async def _event_sink(event: dict) -> None:
+            item = dict(event or {})
+            item.setdefault("bot_id", bot_id)
+            item.setdefault("platform", adapter.platform)
+            await self._ingest.emit([item])
+
         adapter.on_inbound = _sink
+        adapter.on_event = _event_sink
         self._adapters[bot_id] = adapter
         asyncio.create_task(adapter.start(), name=f"ccp-channel-{adapter.platform}-{bot_id}")
         return adapter

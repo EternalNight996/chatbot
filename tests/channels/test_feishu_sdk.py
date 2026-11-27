@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 
 import pytest
@@ -41,6 +42,7 @@ class FakeInbound:
 class FakeChannel:
     def __init__(self) -> None:
         self.handlers: dict[str, object] = {}
+        self.raw_handlers: dict[str, object] = {}
         self.sent: list[dict] = []
         self.started = 0
         self.stopped = 0
@@ -51,6 +53,9 @@ class FakeChannel:
 
     def on(self, event: str, handler) -> None:
         self.handlers[event] = handler
+
+    def on_raw_event(self, event: str, handler) -> None:
+        self.raw_handlers[event] = handler
 
     async def start_background(self, timeout: float = 30.0) -> None:
         self.started += 1
@@ -225,6 +230,38 @@ async def test_sdk_webhook_delegates_to_sdk_and_rejects_bad_status():
         assert caught.value.code == "signature_invalid"
     finally:
         await adapter.stop()
+
+
+async def test_sdk_p2p_chat_entered_emits_chat_entered_event():
+    adapter, fake = make()
+    seen: list[dict] = []
+
+    async def sink(event: dict) -> None:
+        seen.append(event)
+
+    adapter.on_event = sink
+    try:
+        await adapter.start()
+        handler = fake.raw_handlers[adapter.CHAT_ENTERED_EVENT]
+        handler(
+            {
+                "operator": {"open_id": "ou_operator"},
+                "chat_id": "oc_p2p",
+                "event_type": adapter.CHAT_ENTERED_EVENT,
+            }
+        )
+        for _ in range(50):
+            if seen:
+                break
+            await asyncio.sleep(0.01)
+    finally:
+        await adapter.stop()
+    assert len(seen) == 1
+    event = seen[0]
+    assert event["kind"] == "chat.entered"
+    assert event["payload"]["open_id"] == "ou_operator"
+    assert event["payload"]["open_chat_id"] == "oc_p2p"
+    assert event["payload"]["event_type"] == adapter.CHAT_ENTERED_EVENT
 
 
 async def test_sdk_health_reports_identity():

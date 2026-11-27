@@ -19,6 +19,7 @@ from typing import Any, Awaitable, Callable
 from ..ids import new_id, now_ms
 
 InboundSink = Callable[[list["InboundMessage"]], Awaitable[None]]
+EventSink = Callable[[dict], Awaitable[None]]
 
 
 @dataclass(slots=True)
@@ -182,6 +183,7 @@ class ChannelAdapter(ABC):
         self.config: dict = dict(config or {})
         self.bot_id = str(bot_id or "")
         self.on_inbound: InboundSink | None = None
+        self.on_event: EventSink | None = None
         self._closed = False
         self._started = False
         self._last_error: str | None = None
@@ -218,6 +220,10 @@ class ChannelAdapter(ABC):
     async def emit(self, messages: list[InboundMessage]) -> None:
         if messages and self.on_inbound is not None:
             await self.on_inbound(messages)
+
+    async def emit_event(self, event: dict) -> None:
+        if self.on_event is not None:
+            await self.on_event(event)
 
     @staticmethod
     def now_ms() -> int:
