@@ -31,6 +31,14 @@ DEFAULTS: dict[str, Any] = {
     "recommend_enabled": False,
     "recruit_enabled": False,
     "duty": None,
+    # 机器人能力开关（群级不可覆盖；None=继承全局联网设置）
+    "web_search": None,
+    "proactive_enabled": True,
+    "mention_reply_enabled": True,
+    "vision_enabled": False,
+    "image_gen_enabled": False,
+    "emoji_enabled": False,
+    "voice_enabled": False,
 }
 
 # 单群可覆盖的键；其他键只能落在单机器人配置，防止群配置越权改模型/密钥。
@@ -154,6 +162,13 @@ def resolve_config(
     cfg["ai_require_mention"] = bool(cfg.get("ai_require_mention", True))
     cfg["ai_enabled"] = bool(cfg.get("ai_enabled", True))
     cfg["recruit_enabled"] = bool(cfg.get("recruit_enabled", False))
+    # 主动回复总开关：bot 级关闭优先于群级/策略级。
+    if not bool(cfg.get("proactive_enabled", True)):
+        cfg["strategy_proactive"] = "off"
+    cfg["proactive_enabled"] = bool(cfg.get("proactive_enabled", True))
+    cfg["mention_reply_enabled"] = bool(cfg.get("mention_reply_enabled", True))
+    for key in ("vision_enabled", "image_gen_enabled", "emoji_enabled", "voice_enabled"):
+        cfg[key] = bool(cfg.get(key, False))
     try:
         cfg["hourly_cap"] = max(0, int(cfg.get("hourly_cap") or 0))
         cfg["daily_cap"] = max(0, int(cfg.get("daily_cap") or 0))

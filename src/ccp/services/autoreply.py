@@ -590,6 +590,15 @@ class AutoReply:
         cfg = resolve_config(bot, group_policy)
         if not cfg.get("ai_enabled", True):
             return
+        # 单 bot 能力开关：@回复关闭时，群内被 @ 也不回；私聊不受此开关影响。
+        if is_group and bool(payload.get("at_me")) and not bool(
+            cfg.get("mention_reply_enabled", True)
+        ):
+            return
+        # 识图关闭时丢弃图片，避免把图片交给不支持视觉的模型；视觉接入后再打开。
+        if not bool(cfg.get("vision_enabled", False)):
+            payload.pop("images", None)
+            payload.pop("image_urls", None)
         bot = {
             **bot,
             "config": cfg,

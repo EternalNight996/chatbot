@@ -21,6 +21,13 @@ FEATURES = {"reply", "proactive", "recruit", "knowledge", "recommend"}
 CONFIG_KEYS = {
     "model": str,
     "strategy_proactive": str,
+    "web_search": bool,
+    "proactive_enabled": bool,
+    "mention_reply_enabled": bool,
+    "vision_enabled": bool,
+    "image_gen_enabled": bool,
+    "emoji_enabled": bool,
+    "voice_enabled": bool,
     "persona_profile": dict,
     "reply_policy": dict,
     "recommend_enabled": bool,

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<meta name="app-version" content="1.7.1">
-<title>Chatbot 指挥台 · v1.7.1 UI</title>
+<meta name="app-version" content="1.5.0">
+<title>Chatbot 指挥台 · v1.5.0 UI</title>
 <style>
 /* =========================================================================
    Chatbot 指挥台 · v1.7.1 UI
@@ -1234,7 +1234,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 
 var LEGAL_VERSION = '2026-11-24-v1';
   var LEGAL_KEY = 'ccp.legal.acceptance.v1';
-  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.7.1';
+  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.5.0';
   var LEGAL_BODY = [
     '本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。',
     '',
@@ -3497,6 +3497,15 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<label class="cfg-field"><span>人设（只读库）</span><select class="input" id="bcfgPersona" style="width:100%">' + PERSONAS.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === p.id ? ' selected' : '') + '>' + esc(x.name) + ' · ' + fmtNum(x.chars) + ' 字</option>'; }).join('') + '</select></label>' +
       '<label class="cfg-field"><span>模型</span><input class="input" id="bcfgModel" list="bcfgModelList" value="' + esc(bot.model) + '"><datalist id="bcfgModelList">' + opts.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist></label>' +
       '<div class="cfg-note">人设正文在「配置中心 → 人设」维护并一键下放；这里只切换用哪一套。</div></div></section>' +
+      '<section class="card"><div class="card-head"><h3>能力开关</h3><span class="sub">单机器人</span></div><div class="card-body">' +
+      '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgWebSearch"' + (bot.webSearch ? ' checked' : '') + '> 联网搜索 <span class="badge ok">可用</span></label>' +
+      '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgProactive"' + (bot.proactiveEnabled ? ' checked' : '') + '> 主动回复 <span class="badge ok">可用</span></label>' +
+      '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgMentionReply"' + (bot.mentionReply ? ' checked' : '') + '> @ 回复 <span class="badge ok">可用</span></label>' +
+      '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgVision"' + (bot.visionEnabled ? ' checked' : '') + '> 识图 <span class="badge warn">待接入</span></label>' +
+      '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgImageGen"' + (bot.imageGenEnabled ? ' checked' : '') + '> 生成图片 <span class="badge warn">待接入</span></label>' +
+      '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgEmoji"' + (bot.emojiEnabled ? ' checked' : '') + '> 发送表情包 <span class="badge warn">待接入</span></label>' +
+      '<label class="checkline"><input type="checkbox" id="bcfgVoice"' + (bot.voiceEnabled ? ' checked' : '') + '> 发送语音 <span class="badge warn">待接入</span></label>' +
+      '<div class="cfg-note">联网/主动/@ 回复已接入；识图、生图、表情包、语音先落配置，接入 provider 后生效（语音参考 MengBot 火山方舟）。</div></div></section>' +
       '<section class="card"><div class="card-head"><h3>绑定与网关</h3><span class="sub">单机器人</span></div><div class="card-body">' +
       '<label class="cfg-field"><span>驱动地址</span><input class="input mono" id="bcfgEndpoint" value="' + esc(bot.endpoint || (M.driverUrl || 'http://127.0.0.1:3000')) + '"></label>' +
       '<label class="cfg-field"><span>覆盖令牌（可留空）</span><input class="input" id="bcfgToken" type="password" placeholder="不填就保留原令牌"></label>' +
@@ -3512,8 +3521,18 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var sid = ($('#bcfgShift') || {}).value || '';
     var mem = !!($('#bcfgMemory') && $('#bcfgMemory').checked);
     var days = Number((($('#bcfgMemoryDays') || {}).value) || 7) || 7;
+    var flags = {
+      web_search: !!($('#bcfgWebSearch') && $('#bcfgWebSearch').checked),
+      proactive_enabled: !!($('#bcfgProactive') && $('#bcfgProactive').checked),
+      mention_reply_enabled: !!($('#bcfgMentionReply') && $('#bcfgMentionReply').checked),
+      vision_enabled: !!($('#bcfgVision') && $('#bcfgVision').checked),
+      image_gen_enabled: !!($('#bcfgImageGen') && $('#bcfgImageGen').checked),
+      emoji_enabled: !!($('#bcfgEmoji') && $('#bcfgEmoji').checked),
+      voice_enabled: !!($('#bcfgVoice') && $('#bcfgVoice').checked)
+    };
     if (!model) { showToast('模型不能为空', true); return; }
     var patch = { llm_model: model, inherit_global: false, shift_role: sid, memory_enabled: mem, memory_keep_days: days };
+    Object.keys(flags).forEach(function (k) { patch[k] = flags[k]; });
     if (ep) patch.onebot_url = ep;
     if (tk) patch.onebot_token = tk;
     showToast('正在保存…');

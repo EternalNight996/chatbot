@@ -88,3 +88,35 @@ def test_missing_group_config_uses_bot_values():
     assert cfg["hourly_cap"] == 11
     assert cfg["daily_cap"] == 22
     assert cfg["duty"] is None
+
+
+def test_capability_switches_are_bot_scoped_and_proactive_master_wins():
+    a = bot(
+        "bot-a",
+        web_search=False,
+        proactive_enabled=False,
+        mention_reply_enabled=False,
+        vision_enabled=True,
+        image_gen_enabled=True,
+        emoji_enabled=True,
+        voice_enabled=True,
+    )
+    cfg = resolve_config(a, policy(proactive_enabled=True, strategy_proactive="faq"))
+    assert cfg["web_search"] is False
+    assert cfg["proactive_enabled"] is False
+    # bot 级主动回复总开关优先于群级；群级 true 不能把它重新打开
+    assert cfg["strategy_proactive"] == "off"
+    assert cfg["mention_reply_enabled"] is False
+    assert cfg["vision_enabled"] is True
+    assert cfg["image_gen_enabled"] is True
+    assert cfg["emoji_enabled"] is True
+    assert cfg["voice_enabled"] is True
+
+    b = bot("bot-b")
+    cfg_b = resolve_config(b, None)
+    assert cfg_b["proactive_enabled"] is True
+    assert cfg_b["mention_reply_enabled"] is True
+    assert cfg_b["vision_enabled"] is False
+    assert cfg_b["image_gen_enabled"] is False
+    assert cfg_b["emoji_enabled"] is False
+    assert cfg_b["voice_enabled"] is False
