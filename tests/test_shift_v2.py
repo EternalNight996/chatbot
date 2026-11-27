@@ -103,6 +103,15 @@ def test_shift_window_unit_math():
     )
 
 
+def test_default_shift_is_24h_full_day():
+    d = normalize_shift()
+    assert d["shift_id"] == "custom"
+    assert d["shift_start"] == "00:00"
+    assert d["shift_end"] == "24:00"
+    assert d["shift_label"] == "全日制"
+    assert d["segments"] == [(0, 1440)]
+
+
 def test_ac_s1_same_account_day_and_night(env):
     client, app = env
     day = create_shift_bot(client, name="小梦", account="10001", shift_id="day")

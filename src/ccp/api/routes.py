@@ -599,6 +599,7 @@ async def fleet_bot_chats(request: Request, bot_id: str) -> dict:
     except Exception:
         cfg = {}
     names = cfg.get("group_names") or {}
+    private_chats = {str(x) for x in (cfg.get("private_chats") or [])}
     items = []
     seen = set()
     allowed_groups = {str(g) for g in (cfg.get("groups") or [])}
@@ -608,11 +609,15 @@ async def fleet_bot_chats(request: Request, bot_id: str) -> dict:
             if sid.rsplit(":", 1)[-1] not in allowed_groups:
                 continue  # 过滤掉旧配置（演示群 111/222）留下的会话
         seen.add(sid)
+        last = sid.split(":")[-1]
+        kind = ("group" if sid.split(":")[1] == "chat" else sid.split(":")[1]) if sid.count(":") >= 2 else "chat"
+        if last in private_chats:
+            kind = "private"
         items.append(
             {
                 "session_id": sid,
-                "kind": sid.split(":")[1] if sid.count(":") >= 2 else "chat",
-                "name": names.get(sid.split(":")[-1], sid.split(":")[-1]),
+                "kind": kind,
+                "name": names.get(last, last),
                 "count": int(row["n"] or 0),
                 "last_ts": int(row["last_ts"] or 0),
             }

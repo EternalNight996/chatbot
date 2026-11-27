@@ -116,6 +116,10 @@
 
     var bots = fleet.map(function (b) {
       var cfg = b.config || {};
+      var platformLabel = { qq: 'QQ', feishu: '飞书', telegram: 'Telegram', discord: 'Discord', wecom: '企业微信', wechat_mp: '公众号' }[b.platform] || b.platform || '机器人';
+      var rawName = b.name || '机器人';
+      var displayName = rawName;
+      if (b.transport === 'channel' && rawName !== platformLabel) displayName = rawName + '·' + platformLabel;
       var gs = cfg.groups || [];
       var gnames = cfg.group_names || {};
       var chats = arr(q('/api/fleet/bots/' + encodeURIComponent(b.id) + '/chats'), 'items');
@@ -134,12 +138,15 @@
           };
         });
         var account = sid.indexOf('group:') >= 0 ? sid.split(':').pop() : (sid.split(':').pop() || sid);
-        var label = s.kind === 'group' ? ('群·' + (s.name || account)) : ('私聊·' + (s.name || account));
+        var isGroup = s.kind === 'group' || s.kind === 'chat';
+        var nm = String(s.name || '');
+        if (!nm || nm.indexOf('oc_') === 0) nm = isGroup ? '未命名群聊' : '私聊';
+        var label = isGroup ? ('群·' + nm) : ('私聊·' + nm);
         return {
           id: sid,
           name: cut(label, 40),
           kind: s.kind === 'group' ? 'group' : 'dm',
-          platform: 'QQ',
+          platform: platformLabel,
           account: account,
           members: null,
           events: Number(s.count) || 0,
@@ -162,13 +169,13 @@
       var isOfficial = b.transport === 'official' || b.mode === 'official';
       return {
         id: b.id,
-        name: b.name || 'QQ 机器人',
+        name: displayName,
         role: b.title || '值班机器人',
         status: b.work_state === 'working' ? 'online' : 'offline',
-        init: String(b.name || '机').slice(-1),
+        init: String(displayName || '机').slice(-1),
         color: b.avatar_color || '#4b8dff',
-        platform: 'QQ',
-        account: isOfficial ? (cfg.app_id ? ('AppID ' + cfg.app_id) : '未绑定') : (cfg.uin ? mask(cfg.uin) : '未绑定'),
+        platform: platformLabel,
+        account: (b.transport === 'channel' || isOfficial) ? (cfg.app_id ? ('AppID ' + cfg.app_id) : '未绑定') : (cfg.uin ? mask(cfg.uin) : '未绑定'),
         duty: roleName,
         window: roleWindow,
         remain: countdown(roles.next_at),

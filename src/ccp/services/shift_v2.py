@@ -119,7 +119,11 @@ def normalize_shift(
         elif role in _ROLE_TO_SHIFT:
             sid = _ROLE_TO_SHIFT[role]
         else:
-            sid = "day"
+            # 缺省全日制：00:00–24:00，人设由 bot.persona 独立选择（默认小梦）。
+            sid = "custom"
+            start_text = "00:00"
+            end_text = "24:00"
+            shift_label = shift_label or "全日制"
     if sid in DEFAULT_SHIFTS:
         default = DEFAULT_SHIFTS[sid]
         start_text = start_text or default["shift_start"]

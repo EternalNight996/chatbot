@@ -1,4 +1,4 @@
-"""v1.4.0 多机器人 / 多 AppID 后端契约。
+﻿"""v1.4.0 多机器人 / 多 AppID 后端契约。
 
 全部使用本机假网关与 monkeypatch，不连接真实 QQ：
 
@@ -219,7 +219,7 @@ def test_duplicate_self_id_returns_409(env):
     assert response.status_code == 409, response.text
     assert response.json()["code"] == "account_shift_conflict"
     assert response.json()["account"] == "10001"
-    assert response.json()["shift_id"] == "day"
+    assert response.json()["shift_id"] == "custom"
 
 
 def test_duplicate_app_id_returns_409(env):
@@ -238,7 +238,7 @@ def test_duplicate_app_id_returns_409(env):
     assert response.status_code == 409, response.text
     assert response.json()["code"] == "account_shift_conflict"
     assert response.json()["account"] == "app-aaa"
-    assert response.json()["shift_id"] == "day"
+    assert response.json()["shift_id"] == "custom"
 
 
 def test_per_bot_onebot_endpoint_split(env):
