@@ -13,6 +13,7 @@ from .. import __version__
 from ..adapters.mock import MockAdapter
 from ..adapters.official_registry import OfficialRegistry
 from ..adapters.onebot import OneBotAdapter
+from ..adapters.router import TransportRouter
 from ..channels.registry import ChannelRegistry
 from ..channels.security import CredentialVault
 from ..gateway import GatewaySupervisor
@@ -320,13 +321,14 @@ async def lifespan(app: FastAPI):
 
     driver = DriverManager(settings, supervisor)
     auto_reply: AutoReply | None = None
+    send_router = TransportRouter(onebot, lambda: channels)
     if onebot is not None:
         auto_reply = AutoReply(
             db=db,
             ingest=ingest,
             bots=bots,
             settings=settings,
-            adapter_getter=lambda: onebot,
+            adapter_getter=lambda: send_router,
             persona_memory=persona_memory,
             role_provider=lambda bot=None: str(
                 (bot or {}).get("persona_role_id") or ""

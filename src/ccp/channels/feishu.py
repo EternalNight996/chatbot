@@ -13,6 +13,7 @@ import base64
 import hashlib
 import inspect
 import json
+import logging
 import time
 from pathlib import Path
 from typing import Any, Awaitable, Callable
@@ -33,6 +34,8 @@ from .base import (
 from .capabilities import CAPABILITIES
 from ..ids import new_id, now_ms
 from .security import LruDedupe, RetryPolicy, TokenBucket, request_json
+
+logger = logging.getLogger(__name__)
 
 # 提前 60s 刷新租户 token，和 _refresh_token 里的 0.8 TTL 系数配合。
 TOKEN_REFRESH_MARGIN = 60.0
@@ -687,14 +690,37 @@ class FeishuSdkAdapter(ChannelAdapter):
         self._started = False
 
     # ---------------------------------------------------------------- inbound
-    async def _on_sdk_message(self, message: Any) -> None:
+    def _on_sdk_message(self, message: Any) -> Any:
+        """Bridge the SDK-loop message callback onto the control-plane loop.
+
+        lark-channel-sdk 1.4.0 invokes ``on("message")`` handlers on its own
+        background loop. ``Ingest``/``Writer``/``AutoReply`` are bound to the
+        control plane, so awaiting ``emit`` here stores the raw event but the
+        writer future never resolves on the control loop — the message row and
+        reply pipeline silently stop. This is the same bridge already used by
+        ``_on_sdk_chat_entered``.
+        """
         try:
             normalized = self._normalize_sdk_message(message)
         except Exception:
-            return
+            logger.exception("feishu sdk message normalize failed")
+            return None
         if normalized is None:
-            return
-        await self.emit([normalized])
+            return None
+        loop = self._control_loop
+        if loop is None or not loop.is_running():
+            logger.error("feishu sdk message dropped: control loop not running")
+            return None
+        future = asyncio.run_coroutine_threadsafe(self.emit([normalized]), loop)
+        future.add_done_callback(self._sdk_message_done)
+        return None
+
+    @staticmethod
+    def _sdk_message_done(future: Any) -> None:
+        try:
+            future.result()
+        except Exception:
+            logger.exception("feishu sdk message ingest failed")
 
     def _normalize_sdk_message(self, message: Any) -> InboundMessage | None:
         message_id = str(

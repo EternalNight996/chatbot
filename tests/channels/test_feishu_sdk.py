@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -79,7 +81,9 @@ class FakeChannel:
     async def handle_webhook_request(self, headers, body):
         self.webhook_calls.append({"headers": headers, "body": body})
         if self.webhook_status == 200 and "message" in self.handlers:
-            await self.handlers["message"](FakeInbound())
+            result = self.handlers["message"](FakeInbound())
+            if inspect.isawaitable(result):
+                await result
         return self.webhook_status, b"ok"
 
 
@@ -93,6 +97,13 @@ def make(channel: FakeChannel | None = None, **config):
         **config,
     }
     return FeishuAdapter(base, channel=fake), fake
+
+
+async def dispatch(adapter: FeishuAdapter, inbound: object):
+    """Drive the SDK-loop callback as the real SDK does, then wait its bridge."""
+    adapter._control_loop = asyncio.get_running_loop()
+    adapter._on_sdk_message(inbound)
+    await asyncio.sleep(0.05)
 
 
 def test_selector_defaults_to_sdk_and_raw_falls_back():
@@ -124,7 +135,7 @@ async def test_sdk_message_normalizes_text_and_image():
         received.extend(messages)
 
     adapter.on_inbound = sink
-    await adapter._on_sdk_message(FakeInbound())
+    await dispatch(adapter, FakeInbound())
     assert len(received) == 1
     message = received[0]
     assert message.session_id == "feishu:chat:oc_1"
@@ -142,8 +153,8 @@ async def test_sdk_duplicate_message_idempotent():
         received.extend(messages)
 
     adapter.on_inbound = sink
-    await adapter._on_sdk_message(FakeInbound())
-    await adapter._on_sdk_message(FakeInbound())
+    await dispatch(adapter, FakeInbound())
+    await dispatch(adapter, FakeInbound())
     assert len(received) == 1
 
 
@@ -158,7 +169,7 @@ async def test_sdk_empty_content_skipped():
     inbound = FakeInbound()
     inbound.content_text = "   "
     inbound.resources = []
-    await adapter._on_sdk_message(inbound)
+    await dispatch(adapter, inbound)
     assert received == []
 
 
@@ -223,6 +234,10 @@ async def test_sdk_webhook_delegates_to_sdk_and_rejects_bad_status():
         )
         assert messages == []
         assert fake.webhook_calls
+        for _ in range(50):
+            if received:
+                break
+            await asyncio.sleep(0.01)
         assert len(received) == 1
         fake.webhook_status = 401
         with pytest.raises(ChannelError) as caught:
@@ -303,3 +318,36 @@ async def test_sdk_send_exception_maps_error():
     assert result.ok is False
     assert result.error_code == "feishu_send_failed"
     assert result.detail["error"] == "RuntimeError"
+
+
+def test_sdk_message_callback_bridges_from_sdk_thread():
+    """SDK message callbacks run on the SDK loop; ingest must run on control loop.
+
+    Regression: ``_on_sdk_message`` used to be async and awaited ``emit`` on
+    the SDK background loop. The event was persisted but the writer future
+    never resolved on the control loop, so the message row and reply pipeline
+    stalled silently (live 8788: group @ arrived, no reply, no messages row).
+    """
+
+    async def main() -> None:
+        adapter, _fake = make()
+        adapter._control_loop = asyncio.get_running_loop()
+        seen: list = []
+        done = asyncio.Event()
+
+        async def sink(messages):
+            seen.extend(messages)
+            done.set()
+
+        adapter.on_inbound = sink
+        thread = threading.Thread(
+            target=adapter._on_sdk_message, args=(FakeInbound(),), daemon=True
+        )
+        thread.start()
+        thread.join(timeout=2)
+        assert not thread.is_alive()
+        await asyncio.wait_for(done.wait(), timeout=2)
+        assert len(seen) == 1
+        assert seen[0].session_id == "feishu:chat:oc_1"
+
+    asyncio.run(main())

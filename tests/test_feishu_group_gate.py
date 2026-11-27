@@ -187,6 +187,35 @@ def test_group_id_parser_maps_feishu_group_only():
     assert AutoReply._group_id("qq:private:123456") == ""
 
 
+def test_strategy_gate_reads_feishu_chat_session():
+    """真实飞书渠道事件的 chat 只有 type/name，群 id 必须从 session 取。
+
+    回归 779a769：event_group_id 当时只读 chat.id/group_id，导致已授权群
+    在 decide() 里被 group_allowed 判成 False，入站有记录但永不出站。
+    """
+    from ccp.services.strategies import event_group_id, group_allowed
+
+    event = _group_event()
+    assert "id" not in event["payload"]["chat"]
+    assert event_group_id(event) == FEISHU_CHAT
+    policy = {
+        "group_id": FEISHU_CHAT,
+        "bot_id": "bot_feishu",
+        "enabled": True,
+        "allowed_features": ["reply"],
+        "proactive_enabled": False,
+    }
+    assert group_allowed(policy, event) is True
+
+    private = {
+        **event,
+        "session_id": f"feishu:private:{FEISHU_CHAT}",
+        "payload": {**event["payload"], "chat": {"type": "private", "name": ""}},
+    }
+    assert event_group_id(private) == ""
+    assert group_allowed(policy, private) is False
+
+
 def _make_autoreply(tmp_path, *, group_auth: FakeGroupAuth) -> tuple[AutoReply, FakeAdapter]:
     settings = SimpleNamespace(
         data_dir=tmp_path,
@@ -285,7 +314,6 @@ async def test_feishu_group_authorized_replies(tmp_path, monkeypatch):
         return ("收到", 1, 1)
 
     monkeypatch.setattr(ai, "_chat", fake_chat)
-    monkeypatch.setattr("ccp.services.autoreply.decide", lambda **kwargs: (True, "faq"))
 
     await ai.handle(_group_event())
 

@@ -74,6 +74,11 @@ def event_group_id(event: dict) -> str:
     session_id = str(event.get("session_id") or "")
     if session_id.startswith("qq:group:"):
         return session_id.rsplit(":", 1)[-1]
+    if session_id.startswith("feishu:chat:"):
+        # 飞书渠道事件只把 oc_ 群 id 放在 session_id 里；payload.chat.name
+        # 是展示名（当前也是 oc_ id），不是可靠的结构字段。群回复门禁
+        # 必须从 session 取，否则授权群会被判成 group_not_allowed。
+        return session_id.split(":", 2)[2]
     chat = (event.get("payload") or {}).get("chat") or {}
     if chat.get("type") == "group":
         return str(chat.get("id") or chat.get("group_id") or "")
