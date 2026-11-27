@@ -29,6 +29,54 @@ def test_active_group_feature_gate(tmp_path, monkeypatch):
         assert client.portal.call(app.state.ctx.group_auth.reply_allowed, "111111", bot["id"]) is False
 
 
+def test_proactive_feature_syncs_group_channels(tmp_path, monkeypatch):
+    """allowed_features 与 group_channels.proactive_enabled 必须同源。
+
+    只改 features 时也要写 channel 行；否则页面显示 proactive=1、
+    实际 policy 仍是 false，群里永远不会主动接话。
+    """
+    with v160_client(tmp_path, monkeypatch) as (client, app):
+        bot = make_bot(client)
+        create_auth(client, "111111", bot["id"], features=["reply"])
+
+        def channel_flag() -> int:
+            conn = sqlite3.connect(str(app.state.ctx.settings.db_path))
+            try:
+                return int(
+                    conn.execute(
+                        "SELECT proactive_enabled FROM group_channels"
+                        " WHERE group_id = ? AND bot_id = ?",
+                        ("111111", bot["id"]),
+                    ).fetchone()[0]
+                )
+            finally:
+                conn.close()
+
+        approve(client, "111111", bot["id"])
+        assert channel_flag() == 0
+
+        updated = client.put(
+            "/api/groups/111111/" + bot["id"],
+            headers=ACTOR,
+            json={"allowed_features": ["reply", "proactive"]},
+        )
+        assert updated.status_code == 200, updated.text
+        assert channel_flag() == 1
+        policy = client.portal.call(
+            app.state.ctx.group_auth.policy, bot["id"], "111111"
+        )
+        assert policy is not None
+        assert policy["proactive_enabled"] is True
+
+        updated = client.put(
+            "/api/groups/111111/" + bot["id"],
+            headers=ACTOR,
+            json={"allowed_features": ["reply"]},
+        )
+        assert updated.status_code == 200, updated.text
+        assert channel_flag() == 0
+
+
 def test_expired_group_silent(tmp_path, monkeypatch):
     with v160_client(tmp_path, monkeypatch) as (client, app):
         bot = make_bot(client)

@@ -20,6 +20,7 @@ AUTH_STATUSES = {"pending", "active", "suspended", "expired", "revoked", "reject
 FEATURES = {"reply", "proactive", "recruit", "knowledge", "recommend"}
 CONFIG_KEYS = {
     "model": str,
+    "strategy_proactive": str,
     "persona_profile": dict,
     "reply_policy": dict,
     "recommend_enabled": bool,
@@ -159,6 +160,7 @@ class GroupAuthService:
         ) or {}
         current["hourly_cap"] = int(channel.get("hourly_cap") or defaults["hourly_cap"])
         current["daily_cap"] = int(channel.get("daily_cap") or defaults["daily_cap"])
+        current["proactive_enabled"] = "proactive" in current["allowed_features"]
         return current
 
     async def list(
@@ -191,6 +193,7 @@ class GroupAuthService:
             channel = channels.get((str(row["group_id"]), str(row["bot_id"]))) or {}
             row["hourly_cap"] = int(channel.get("hourly_cap") or defaults["hourly_cap"])
             row["daily_cap"] = int(channel.get("daily_cap") or defaults["daily_cap"])
+            row["proactive_enabled"] = "proactive" in row["allowed_features"]
             # 读时翻转已过期行；只写状态，不动审批人/理由。
             if row["status"] == "expired":
                 await self._writer.sql(
@@ -251,12 +254,16 @@ class GroupAuthService:
                 None, None, body.get("approval_reason"), None, None, None, now, now,
             ],
             "INSERT INTO group_channels"
-            " (group_id,bot_id,hourly_cap,daily_cap,created_at,updated_at)"
-            " VALUES (?,?,?,?,?,?)"
+            " (group_id,bot_id,proactive_enabled,hourly_cap,daily_cap,created_at,updated_at)"
+            " VALUES (?,?,?,?,?,?,?)"
             " ON CONFLICT(group_id,bot_id) DO UPDATE SET"
+            " proactive_enabled=excluded.proactive_enabled,"
             " hourly_cap=excluded.hourly_cap, daily_cap=excluded.daily_cap,"
             " updated_at=excluded.updated_at",
-            [group_id, bot_id, hourly_cap, daily_cap, now, now],
+            [
+                group_id, bot_id, 1 if "proactive" in features else 0,
+                hourly_cap, daily_cap, now, now,
+            ],
         )
         await self._event(
             group_id, bot_id, "create", actor, str(body.get("reason") or ""),
@@ -277,18 +284,25 @@ class GroupAuthService:
         expires_at = int(body.get("expires_at", row["expires_at"]) or 0)
         caps = _caps(body)
         now = now_ms()
-        channel_sql = None
-        channel_params = None
-        if caps is not None:
-            channel_sql = (
-                "INSERT INTO group_channels"
-                " (group_id,bot_id,hourly_cap,daily_cap,created_at,updated_at)"
-                " VALUES (?,?,?,?,?,?)"
-                " ON CONFLICT(group_id,bot_id) DO UPDATE SET"
-                " hourly_cap=excluded.hourly_cap, daily_cap=excluded.daily_cap,"
-                " updated_at=excluded.updated_at"
-            )
-            channel_params = [group_id, bot_id, caps[0], caps[1], now, now]
+        # group_channels.proactive_enabled 必须跟 allowed_features 同步；
+        # 只改 features 时也要写 channel 行，避免页面显示已开、策略却是 false。
+        effective_caps = caps or (
+            int(row.get("hourly_cap") or 0), int(row.get("daily_cap") or 0)
+        )
+        proactive = 1 if "proactive" in features else 0
+        channel_sql = (
+            "INSERT INTO group_channels"
+            " (group_id,bot_id,proactive_enabled,hourly_cap,daily_cap,created_at,updated_at)"
+            " VALUES (?,?,?,?,?,?,?)"
+            " ON CONFLICT(group_id,bot_id) DO UPDATE SET"
+            " proactive_enabled=excluded.proactive_enabled,"
+            " hourly_cap=excluded.hourly_cap, daily_cap=excluded.daily_cap,"
+            " updated_at=excluded.updated_at"
+        )
+        channel_params = [
+            group_id, bot_id, proactive,
+            effective_caps[0], effective_caps[1], now, now,
+        ]
         await self._write_pair(
             "UPDATE group_auth SET owner_id = ?, allowed_features = ?, expires_at = ?,"
             " updated_at = ? WHERE group_id = ? AND bot_id = ?",
@@ -296,7 +310,10 @@ class GroupAuthService:
             channel_sql,
             channel_params,
         )
-        detail = {"from": row["status"], "to": row["status"]}
+        detail = {
+            "from": row["status"], "to": row["status"],
+            "proactive_enabled": bool(proactive),
+        }
         if caps is not None:
             detail.update({"hourly_cap": caps[0], "daily_cap": caps[1]})
         await self._event(
