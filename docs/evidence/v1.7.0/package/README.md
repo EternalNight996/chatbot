@@ -41,7 +41,7 @@
 | 静默安装 `/S /D=…` | **PASS** | exit 0，3.08 s，235 文件 / 65,854,335 B |
 | 版本读回 | **PASS** | FileVersion 1.7.0，ProductVersion 1.7.0 |
 | sidecar 随包 | **PASS** | `ccp\ccp.exe` 15,684,724 B |
-| 启动 | **PASS** | PID 55880，日志 `smoke-logs\ccp.err.log` |
+| 启动 | **PASS** | PID 55880，日志 `smoke-logs\ccp.err.log`（证据副本 `smoke\ccp.err.txt`） |
 | `GET /api/health` | **PASS** | HTTP 200，`{"ok":true,"version":"1.7.0"}` |
 | `GET /api/system/info` | **PASS** | HTTP 200，version 1.7.0，mock=false |
 | 停止 sidecar | **PASS** | — |
@@ -62,7 +62,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File D:\Chatbot\.v170-build-high.
 #     -Dist "F:\Desktop\验证\Chatbot-v1.7.0"
 ```
 
-日志：`D:\Chatbot\staging\logs\build-v1.7.0-system.log`（控制台，副本 `BUILD-CONSOLE.log`）、`D:\Chatbot\staging\logs\build-v1.7.0-20261127-083541.log`（PyInstaller + Tauri 明细，副本 `BUILD-DETAIL.log`）。
+日志：`D:\Chatbot\staging\logs\build-v1.7.0-system.log`（控制台，副本 `BUILD-CONSOLE.txt`）、`D:\Chatbot\staging\logs\build-v1.7.0-20261127-083541.log`（PyInstaller + Tauri 明细，副本 `BUILD-DETAIL.txt`）。
 
 ## 5. 本次实际踩到的失败（已修，留痕）
 

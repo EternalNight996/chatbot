@@ -1,0 +1,18 @@
+2026-11-27 08:40:54,332 ERROR   ccp.api.app: channel dispatch mount failed; /channel unavailable
+Traceback (most recent call last):
+  File "ccp\api\app.py", line 635, in create_app
+  File "ccp\channel\mcp_server.py", line 107, in create_app
+  File "ccp\channel\service.py", line 131, in __init__
+  File "pathlib\_local.py", line 546, in read_text
+  File "pathlib\_abc.py", line 632, in read_text
+  File "pathlib\_local.py", line 537, in open
+FileNotFoundError: [Errno 2] No such file or directory: 'F:\\Desktop\\—È÷§\\Chatbot-v1.7.0-smoke\\install-test\\ccp\\docs\\design\\v1.5.0-channel\\mcp-tools-v1.5.0.json'
+INFO:     Started server process [55880]
+INFO:     Waiting for application startup.
+2026-11-27 08:40:54,525 INFO    ccp.services.groups: group migration: inserted=1 cleaned_bots=1
+2026-11-27 08:40:54,526 INFO    ccp.api.app: group legacy migration: {'inserted': 1, 'cleaned_bots': 1}
+2026-11-27 08:40:55,131 INFO    ccp.adapters.onebot: onebot adapter ready (base=)
+2026-11-27 08:40:55,139 INFO    ccp.api.app: chatbot-cp ready (db=D:\Chatbot\.v170-smoke-data\ccp.db, mock=False)
+2026-11-27 08:40:55,144 INFO    mcp.server.streamable_http_manager: StreamableHTTP session manager started
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8807 (Press CTRL+C to quit)
