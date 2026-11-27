@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<meta name="app-version" content="1.5.0">
-<title>Chatbot 指挥台 · v1.5.0 UI</title>
+<meta name="app-version" content="1.7.1">
+<title>Chatbot 指挥台 · v1.7.1 UI</title>
 <style>
 /* =========================================================================
-   Chatbot 指挥台 · v1.5.0 UI
+   Chatbot 指挥台 · v1.7.1 UI
    视觉语言：石墨底 / 冷蓝主色 / 细描边 / 低饱和状态色 / 中文优先
    层级：L1 全局 → L2 机器人对象 → L3 内容 → L4 上下文抽屉
    所有资源内联，无 CDN、无外部字体、无外链图片。
@@ -1234,7 +1234,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 
 var LEGAL_VERSION = '2026-11-24-v1';
   var LEGAL_KEY = 'ccp.legal.acceptance.v1';
-  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.5.0';
+  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.7.1';
   var LEGAL_BODY = [
     '本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。',
     '',
@@ -5209,7 +5209,7 @@ var legalGateEl = null, legalBound = false, legalBooted = false;
     if (legalBooted) return;
     legalBooted = true;
     applyLive();
-    document.title = 'Chatbot 指挥台 · v1.5.0 UI';
+    document.title = 'Chatbot 指挥台 · v1.7.1 UI';
     if (!location.hash || location.hash === '#') {
       try { history.replaceState(null, '', '#/overview'); } catch (e) { location.hash = '#/overview'; }
     }

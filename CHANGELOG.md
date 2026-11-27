@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.7.1 — 2026-11-28（飞书群回复修复 + 双版本安装包）
+
+- 飞书群 @ 真实回复：SDK 消息回调桥接回控制面循环、`oc_` 群 ID 纳入回复门禁、发送按 `bot.transport` 分流（渠道走 ChannelAdapter，QQ 保持 OneBot）
+- 群主动接话：`allowed_features` 与 `group_channels.proactive_enabled` 同源；`strategy_proactive` 支持通过配置 API 设置，飞书群对齐 QQ 的 companion
+- 联网：`needs_web` 覆盖「搜索/搜索一下」；开启 `web_search` 即下发工具；搜索提示后空回复/异常补发超时兜底
+- 桌面端：跳转前校验 `/api/system/info`（200 且含 `chatbot-cp`），避免 8787 非控制面时直接 404
+- 安装包：提供在线版（downloadBootstrapper）与离线版（内置 WebView2 离线安装器）两种
+
 ## v1.7.0 — 2026-11-27（渠道全接入 · UI）
 
 - 后端：飞书连接层改用 lark-channel-sdk 1.4.0（is_ready 为 property、SDK 独立事件循环，不再带停控制面），手写 JSON 帧保留 feishu_impl=raw 回退
