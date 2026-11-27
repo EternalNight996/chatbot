@@ -6,6 +6,7 @@
 - 群主动接话：`allowed_features` 与 `group_channels.proactive_enabled` 同源；`strategy_proactive` 支持通过配置 API 设置，飞书群对齐 QQ 的 companion
 - 联网：`needs_web` 覆盖「搜索/搜索一下」；开启 `web_search` 即下发工具；搜索提示后空回复/异常补发超时兜底
 - 桌面端：跳转前校验 `/api/system/info`（200 且含 `chatbot-cp`），避免 8787 非控制面时直接 404
+- 机器人配置：新增联网 / 主动回复 / @ 回复 / 识图 / 生成图片 / 表情包 / 语音开关（前 3 项已接入，后 4 项待接入）
 - 安装包：提供在线版（downloadBootstrapper）与离线版（内置 WebView2 离线安装器）两种
 
 ## v1.7.0 — 2026-11-27（渠道全接入 · UI）

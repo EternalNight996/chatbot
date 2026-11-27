@@ -29,6 +29,8 @@
 - 群 proactive 对齐（`allowed_features` 与 `group_channels.proactive_enabled` 同源，companion 可配置）
 - 联网触发覆盖「搜索/搜索一下」、工具下发与超时兜底
 - 桌面端 404 守卫：`/api/system/info` 200 + `chatbot-cp` 才跳转，否则 splash 显示原因
+- 机器人配置新增「能力开关」：联网 / 主动回复 / @ 回复 / 识图 / 生成图片 / 表情包 / 语音
+  （前 3 项已接入；后 4 项先落配置，UI 标「待接入」，语音参考 MengBot 火山方舟）
 - 桌面端安装包双版本（在线/离线 WebView2）
 
 ## 未做 / 待确认

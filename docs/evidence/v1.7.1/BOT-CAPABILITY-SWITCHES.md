@@ -32,6 +32,6 @@
 
 ## 验证
 
-- 全量回归：见本轮 pytest 输出（配置层新增 1 条开关用例）。
+- 全量回归：**661 passed / 18 skipped**（2026-11-28 06:02）。
 - 8788 已重启加载新代码；`GET /api/bots/{id}/config` 的 `effective` 已返回七个键。
-- 页面脚本 `node --check` 通过。
+- 页面脚本 `node --check` 通过，`GET /` 已包含「能力开关」与 `bcfgWebSearch`。
