@@ -1,0 +1,254 @@
+﻿[
+    {
+        "check":  "dir.exists",
+        "expected":  "True",
+        "actual":  "True",
+        "pass":  true
+    },
+    {
+        "check":  "file.chatbot-desktop-1.7.0.exe",
+        "expected":  "present",
+        "actual":  "8919040",
+        "pass":  false
+    },
+    {
+        "check":  "file.Chatbot_1.7.0_x64-setup.exe",
+        "expected":  "present",
+        "actual":  "28633000",
+        "pass":  false
+    },
+    {
+        "check":  "file.Chatbot_1.7.0_x64_en-US.msi",
+        "expected":  "present",
+        "actual":  "34311309",
+        "pass":  false
+    },
+    {
+        "check":  "file.PACKAGE-GATES-v1.7.0.json",
+        "expected":  "present",
+        "actual":  "1460",
+        "pass":  false
+    },
+    {
+        "check":  "file.PACKAGE-HASHES-v1.7.0.json",
+        "expected":  "present",
+        "actual":  "635",
+        "pass":  false
+    },
+    {
+        "check":  "file.SHA256.txt",
+        "expected":  "present",
+        "actual":  "312",
+        "pass":  false
+    },
+    {
+        "check":  "file.SHA256SUMS.txt",
+        "expected":  "present",
+        "actual":  "309",
+        "pass":  false
+    },
+    {
+        "check":  "Chatbot_1.7.0_x64-setup.exe.exists",
+        "expected":  "True",
+        "actual":  "True",
+        "pass":  true
+    },
+    {
+        "check":  "Chatbot_1.7.0_x64-setup.exe.bytes",
+        "expected":  "28633000",
+        "actual":  "28633000",
+        "pass":  true
+    },
+    {
+        "check":  "Chatbot_1.7.0_x64-setup.exe.sha256",
+        "expected":  "851F877BEFE58CE9DC1C34A0AE62799123125B1C3233160A090CA9FF2D917E89",
+        "actual":  "851F877BEFE58CE9DC1C34A0AE62799123125B1C3233160A090CA9FF2D917E89",
+        "pass":  true
+    },
+    {
+        "check":  "Chatbot_1.7.0_x64-setup.exe.fileversion",
+        "expected":  "1.7.0",
+        "actual":  "1.7.0",
+        "pass":  true
+    },
+    {
+        "check":  "Chatbot_1.7.0_x64-setup.exe.productversion",
+        "expected":  "1.7.0",
+        "actual":  "1.7.0",
+        "pass":  true
+    },
+    {
+        "check":  "chatbot-desktop-1.7.0.exe.exists",
+        "expected":  "True",
+        "actual":  "True",
+        "pass":  true
+    },
+    {
+        "check":  "chatbot-desktop-1.7.0.exe.bytes",
+        "expected":  "8919040",
+        "actual":  "8919040",
+        "pass":  true
+    },
+    {
+        "check":  "chatbot-desktop-1.7.0.exe.sha256",
+        "expected":  "1C6E78D949832F8C105F426DDF149FDEF37FE6BB631254BDDB10C183DFE7EA0F",
+        "actual":  "1C6E78D949832F8C105F426DDF149FDEF37FE6BB631254BDDB10C183DFE7EA0F",
+        "pass":  true
+    },
+    {
+        "check":  "chatbot-desktop-1.7.0.exe.fileversion",
+        "expected":  "1.7.0",
+        "actual":  "1.7.0",
+        "pass":  true
+    },
+    {
+        "check":  "chatbot-desktop-1.7.0.exe.productversion",
+        "expected":  "1.7.0",
+        "actual":  "1.7.0",
+        "pass":  true
+    },
+    {
+        "check":  "Chatbot_1.7.0_x64_en-US.msi.exists",
+        "expected":  "True",
+        "actual":  "True",
+        "pass":  true
+    },
+    {
+        "check":  "Chatbot_1.7.0_x64_en-US.msi.bytes",
+        "expected":  "34311309",
+        "actual":  "34311309",
+        "pass":  true
+    },
+    {
+        "check":  "Chatbot_1.7.0_x64_en-US.msi.sha256",
+        "expected":  "88F60BE9CC4F15AD2EB12B94E29A44C45FD0DD9581B99377D92EB925752C074C",
+        "actual":  "88F60BE9CC4F15AD2EB12B94E29A44C45FD0DD9581B99377D92EB925752C074C",
+        "pass":  true
+    },
+    {
+        "check":  "Chatbot_1.7.0_x64_en-US.msi.fileversion",
+        "expected":  "1.7.0",
+        "actual":  "",
+        "pass":  false
+    },
+    {
+        "check":  "Chatbot_1.7.0_x64_en-US.msi.productversion",
+        "expected":  "1.7.0",
+        "actual":  "",
+        "pass":  false
+    },
+    {
+        "check":  "nsis.pe_subsystem",
+        "expected":  "2",
+        "actual":  "2",
+        "pass":  true
+    },
+    {
+        "check":  "portable.pe_subsystem",
+        "expected":  "2",
+        "actual":  "2",
+        "pass":  true
+    },
+    {
+        "check":  "sidecar.bytes",
+        "expected":  "15684724",
+        "actual":  "15684724",
+        "pass":  true
+    },
+    {
+        "check":  "sidecar.sha256",
+        "expected":  "0FB2143F4AA2BD794E52BFD79B31685CBC4590C7D2578978E6AEB34EDD89347B",
+        "actual":  "0FB2143F4AA2BD794E52BFD79B31685CBC4590C7D2578978E6AEB34EDD89347B",
+        "pass":  true
+    },
+    {
+        "check":  "git.release_branch_type",
+        "expected":  "commit",
+        "actual":  "commit",
+        "pass":  true
+    },
+    {
+        "check":  "git.build_sha_type",
+        "expected":  "commit",
+        "actual":  "commit",
+        "pass":  true
+    },
+    {
+        "check":  "git.build_inside_release",
+        "expected":  "0",
+        "actual":  "0",
+        "pass":  true
+    },
+    {
+        "check":  "git.src_desktop_diff_since_build",
+        "expected":  "",
+        "actual":  "",
+        "pass":  true
+    },
+    {
+        "check":  "git.release_tip",
+        "expected":  "recorded",
+        "actual":  "4767129273651b0b7ff9efc8b1afbdde3b4a701f",
+        "pass":  false
+    },
+    {
+        "check":  "git.status_porcelain",
+        "expected":  "",
+        "actual":  "",
+        "pass":  true
+    },
+    {
+        "check":  "git.tag_v170_present",
+        "expected":  "",
+        "actual":  "",
+        "pass":  true
+    },
+    {
+        "check":  "git.tag_any_17",
+        "expected":  "",
+        "actual":  "",
+        "pass":  true
+    },
+    {
+        "check":  "app.head",
+        "expected":  "dc6b1da",
+        "actual":  "dc6b1da",
+        "pass":  true
+    },
+    {
+        "check":  "app.porcelain_lines",
+        "expected":  "19",
+        "actual":  "19",
+        "pass":  true
+    },
+    {
+        "check":  "app.porcelain_sha16",
+        "expected":  "recorded",
+        "actual":  "0ABE87040BF8A804",
+        "pass":  false
+    },
+    {
+        "check":  "port8787.listening",
+        "expected":  "True",
+        "actual":  "True",
+        "pass":  true
+    },
+    {
+        "check":  "port8787.pid",
+        "expected":  "22776",
+        "actual":  "22776",
+        "pass":  true
+    },
+    {
+        "check":  "port8787.start",
+        "expected":  "2026-11-24 16:30:36",
+        "actual":  "2026-11-24 16:30:36",
+        "pass":  true
+    },
+    {
+        "check":  "port8787.path",
+        "expected":  "recorded",
+        "actual":  "D:\\Chatbot\\app\\.venv\\Scripts\\chatbot-ccp.exe",
+        "pass":  false
+    }
+]

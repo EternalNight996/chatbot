@@ -1,0 +1,56 @@
+﻿[
+    {
+        "check":  "cfg.commitEncoding",
+        "expected":  "recorded",
+        "actual":  "",
+        "pass":  false
+    },
+    {
+        "check":  "cfg.logOutputEncoding",
+        "expected":  "recorded",
+        "actual":  "",
+        "pass":  false
+    },
+    {
+        "check":  "tag.mentions_10_paths",
+        "expected":  "True",
+        "actual":  "True",
+        "pass":  true
+    },
+    {
+        "check":  "tag.mentions_verifier",
+        "expected":  "True",
+        "actual":  "True",
+        "pass":  true
+    },
+    {
+        "check":  "tag.bad_bytes",
+        "expected":  "False",
+        "actual":  "False",
+        "pass":  true
+    },
+    {
+        "check":  "tag.line1",
+        "expected":  "recorded",
+        "actual":  "v1.7.0 channels-all：10 条通路、渠道 UI、飞书 SDK 修复",
+        "pass":  false
+    },
+    {
+        "check":  "tag.type",
+        "expected":  "tag",
+        "actual":  "tag",
+        "pass":  true
+    },
+    {
+        "check":  "tag.target",
+        "expected":  "4767129273651b0b7ff9efc8b1afbdde3b4a701f",
+        "actual":  "4767129273651b0b7ff9efc8b1afbdde3b4a701f",
+        "pass":  true
+    },
+    {
+        "check":  "status",
+        "expected":  "",
+        "actual":  "",
+        "pass":  true
+    }
+]

@@ -1,0 +1,17 @@
+﻿........................................................................ [ 10%]
+........................................................................ [ 21%]
+..................................................ssss.ssssssssssssss... [ 32%]
+........................................................................ [ 43%]
+........................................................................ [ 54%]
+........................................................................ [ 65%]
+........................................................................ [ 76%]
+........................................................................ [ 87%]
+........................................................................ [ 98%]
+.........                                                                [100%]
+============================== warnings summary ===============================
+tests/channels/test_feishu_sdk.py::test_start_registers_callback_and_stop_disconnects
+  D:\Chatbot\staging\.venv\Lib\site-packages\lark_channel\ws\pb\google\protobuf\internal\well_known_types.py:91: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+    _EPOCH_DATETIME_NAIVE = datetime.datetime.utcfromtimestamp(0)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+639 passed, 18 skipped, 1 warning in 168.34s (0:02:48)

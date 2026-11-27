@@ -49,3 +49,18 @@
 
 - 上轮两条争议裁定继续有效：`/api/health` 5 行越白名单改判 PASS；`0600` 改为 src/tests/README/CHANGELOG 字面 0 命中，历史证据不改写。
 - 未 push（release 分支无 upstream），未发群。
+
+## 六、本次验收自跑的测试（阿策，2026-11-27 09:10）
+
+用 staging 自带 .venv（Python 3.13.14，含 lark-channel-sdk / discord.py），在 release 分支工作树上跑：
+
+| 范围 | 结果 | 耗时 |
+|---|---|---|
+| 全量 pytest | **639 passed, 18 skipped, 0 failed** | 168.34s |
+| 渠道专项 tests/channels | **149 passed, 0 failed** | 85.97s |
+
+原始输出：machine-pytest-full.txt、machine-pytest-channels.txt（同目录）。
+
+过程留痕：首次用系统 Python 且缺 USERPROFILE 起进程，出现 67 failed / 50 errors（Path.home() 抛 Could not determine home directory.、缺 lark/discord）；换回 .venv 并补齐用户环境变量后全绿。该假红不计入结论，但记在这里以免下次重复踩。
+
+机器校验原始记录：machine-artifacts-check.json（产物/分支/冻结区 42 项）、machine-tag-check.json（tag 与提交编码校验）。
