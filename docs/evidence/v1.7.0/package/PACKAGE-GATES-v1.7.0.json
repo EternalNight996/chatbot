@@ -1,0 +1,31 @@
+﻿{
+    "version":  "1.7.0",
+    "checked_at":  "2026-11-27T08:41:13.5839100+08:00",
+    "all_pass":  true,
+    "items":  [
+                  {
+                      "artifact":  "Chatbot_1.7.0_x64-setup.exe",
+                      "path":  "F:\\Desktop\\验证\\Chatbot-v1.7.0\\Chatbot_1.7.0_x64-setup.exe",
+                      "bytes":  28633000,
+                      "min_bytes":  20000000,
+                      "pass":  true,
+                      "sha256":  "851F877BEFE58CE9DC1C34A0AE62799123125B1C3233160A090CA9FF2D917E89"
+                  },
+                  {
+                      "artifact":  "Chatbot_1.7.0_x64_en-US.msi",
+                      "path":  "F:\\Desktop\\验证\\Chatbot-v1.7.0\\Chatbot_1.7.0_x64_en-US.msi",
+                      "bytes":  34311309,
+                      "min_bytes":  20000000,
+                      "pass":  true,
+                      "sha256":  "88F60BE9CC4F15AD2EB12B94E29A44C45FD0DD9581B99377D92EB925752C074C"
+                  },
+                  {
+                      "artifact":  "chatbot-desktop-1.7.0.exe",
+                      "path":  "F:\\Desktop\\验证\\Chatbot-v1.7.0\\chatbot-desktop-1.7.0.exe",
+                      "bytes":  8919040,
+                      "min_bytes":  8000000,
+                      "pass":  true,
+                      "sha256":  "1C6E78D949832F8C105F426DDF149FDEF37FE6BB631254BDDB10C183DFE7EA0F"
+                  }
+              ]
+}

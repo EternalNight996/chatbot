@@ -1,0 +1,150 @@
+﻿{
+    "version":  "1.7.0",
+    "started_at":  "2026-11-27T08:40:47.5478868+08:00",
+    "package":  {
+                    "path":  "F:\\Desktop\\验证\\Chatbot-v1.7.0\\Chatbot_1.7.0_x64-setup.exe",
+                    "bytes":  28633000,
+                    "sha256":  "851F877BEFE58CE9DC1C34A0AE62799123125B1C3233160A090CA9FF2D917E89"
+                },
+    "install":  {
+                    "exit_code":  0,
+                    "elapsed_s":  3.08,
+                    "dir":  "F:\\Desktop\\验证\\Chatbot-v1.7.0-smoke\\install-test",
+                    "files":  235,
+                    "bytes":  65854335,
+                    "file_version":  "1.7.0",
+                    "product_version":  "1.7.0",
+                    "sidecar_present":  true,
+                    "sidecar_bytes":  15684724
+                },
+    "health":  {
+                   "status":  200,
+                   "body":  "{\"ok\":true,\"version\":\"1.7.0\"}",
+                   "version":  "1.7.0",
+                   "elapsed_s":  3.27,
+                   "pid":  55880,
+                   "process_alive":  true
+               },
+    "system_info":  {
+                        "status":  200,
+                        "version":  "1.7.0",
+                        "mock":  false
+                    },
+    "uninstall":  {
+                      "exit_code":  0,
+                      "elapsed_s":  1.04,
+                      "dir_removed":  true
+                  },
+    "steps":  [
+                  {
+                      "name":  "package_present",
+                      "pass":  true,
+                      "detail":  {
+                                     "bytes":  28633000,
+                                     "sha256":  "851F877BEFE58CE9DC1C34A0AE62799123125B1C3233160A090CA9FF2D917E89"
+                                 }
+                  },
+                  {
+                      "name":  "silent_install",
+                      "pass":  true,
+                      "detail":  {
+                                     "elapsed_s":  3.08,
+                                     "sidecar_bytes":  15684724,
+                                     "bytes":  65854335,
+                                     "dir":  "F:\\Desktop\\验证\\Chatbot-v1.7.0-smoke\\install-test",
+                                     "exit_code":  0,
+                                     "product_version":  "1.7.0",
+                                     "files":  235,
+                                     "sidecar_present":  true,
+                                     "file_version":  "1.7.0"
+                                 }
+                  },
+                  {
+                      "name":  "installed_sidecar_present",
+                      "pass":  true,
+                      "detail":  {
+                                     "bytes":  15684724,
+                                     "path":  "F:\\Desktop\\验证\\Chatbot-v1.7.0-smoke\\install-test\\ccp\\ccp.exe"
+                                 }
+                  },
+                  {
+                      "name":  "installed_version_readback",
+                      "pass":  true,
+                      "detail":  {
+                                     "file_version":  "1.7.0",
+                                     "product_version":  "1.7.0"
+                                 }
+                  },
+                  {
+                      "name":  "db_copy",
+                      "pass":  true,
+                      "detail":  {
+                                     "dst":  "D:\\Chatbot\\.v170-smoke-data\\ccp.db",
+                                     "bytes":  1503232,
+                                     "src":  "D:\\Chatbot\\data\\ccp.db"
+                                 }
+                  },
+                  {
+                      "name":  "start_installed_sidecar",
+                      "pass":  true,
+                      "detail":  {
+                                     "log":  "F:\\Desktop\\验证\\Chatbot-v1.7.0-smoke\\smoke-logs\\ccp.err.log",
+                                     "pid":  55880
+                                 }
+                  },
+                  {
+                      "name":  "health_200",
+                      "pass":  true,
+                      "detail":  {
+                                     "body":  "{\"ok\":true,\"version\":\"1.7.0\"}",
+                                     "status":  200
+                                 }
+                  },
+                  {
+                      "name":  "health_version_1_7_0",
+                      "pass":  true,
+                      "detail":  {
+                                     "version":  "1.7.0",
+                                     "expected":  "1.7.0"
+                                 }
+                  },
+                  {
+                      "name":  "system_info_version_1_7_0",
+                      "pass":  true,
+                      "detail":  {
+                                     "status":  200,
+                                     "mock":  false,
+                                     "version":  "1.7.0"
+                                 }
+                  },
+                  {
+                      "name":  "sidecar_stopped",
+                      "pass":  true,
+                      "detail":  {
+                                     "pid":  55880
+                                 }
+                  },
+                  {
+                      "name":  "silent_uninstall",
+                      "pass":  true,
+                      "detail":  {
+                                     "exit_code":  0,
+                                     "elapsed_s":  1.04
+                                 }
+                  },
+                  {
+                      "name":  "uninstall_dir_removed",
+                      "pass":  true,
+                      "detail":  {
+                                     "dir":  "F:\\Desktop\\验证\\Chatbot-v1.7.0-smoke\\install-test"
+                                 }
+                  }
+              ],
+    "errors":  [
+
+               ],
+    "passed":  true,
+    "timed_out":  false,
+    "elapsed_s":  11.4,
+    "finished_at":  "2026-11-27T08:40:58.9543968+08:00"
+}
