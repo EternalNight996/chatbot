@@ -1,7 +1,10 @@
 # Changelog
 
-## v1.7.0 — 未发布（渠道全接入 · UI）
+## v1.7.0 — 2026-11-27（渠道全接入 · UI）
 
+- 后端：飞书连接层改用 lark-channel-sdk 1.4.0（is_ready 为 property、SDK 独立事件循环，不再带停控制面），手写 JSON 帧保留 feishu_impl=raw 回退
+- 后端：新增入站 GET /api/health 存活别名，安装 smoke 用它判活
+- 依赖：channels extra 钉 lark-channel-sdk==1.4.0 / discord.py==2.7.1，constraints 钉 websockets==15.0.1
 - 新增「渠道接入」页：10 平台四态（未接 / 已接 / 待审核 / 不支持），待审核与不支持给原因和替代路径，不只画灰
 - 5 家真适配器动态表单：Telegram / Discord / 飞书 / 企微 / 公众号；凭证字段密码型、只回显后 4 位，留空不改已存值
 - 「测试连接」四态：成功（延迟 ms）/ 凭证错 / 平台拒 / 网络不通；错误码翻成中文，原始码只放在「技术详情」里
