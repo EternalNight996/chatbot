@@ -351,3 +351,28 @@ def test_sdk_message_callback_bridges_from_sdk_thread():
         assert seen[0].session_id == "feishu:chat:oc_1"
 
     asyncio.run(main())
+
+
+def test_sdk_p2p_message_normalizes_private_and_at_me():
+    """p2p 消息在飞书 SDK 里 chat_type=p2p，且不会带 @；仍应进入私聊回复链路。"""
+
+    async def main() -> None:
+        adapter, _fake = make()
+        seen: list = []
+
+        async def sink(messages):
+            seen.extend(messages)
+
+        adapter.on_inbound = sink
+        inbound = FakeInbound(message_id="om_p2p_1", text="你好")
+        inbound.chat_type = "p2p"
+        inbound.mentioned_bot = False
+        await dispatch(adapter, inbound)
+        assert len(seen) == 1
+        message = seen[0]
+        assert message.chat_type == "private"
+        assert message.session_id == "feishu:chat:oc_1"
+        assert message.at_me is True
+
+    asyncio.run(main())
+
