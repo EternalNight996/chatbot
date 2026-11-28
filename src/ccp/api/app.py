@@ -608,7 +608,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         @app.get("/memory-eternal", include_in_schema=False)
         async def memory_eternal_page() -> RedirectResponse:
             # 直接用原版 memory-eternal UI，不维护/不改写上游页面。
-            return RedirectResponse(url="http://127.0.0.1:8792/", status_code=302)
+            return RedirectResponse(
+                url=str(settings.memory_eternal_url or "http://127.0.0.1:18792").rstrip("/") + "/",
+                status_code=302,
+            )
 
         @app.get("/groups", include_in_schema=False)
         async def groups_page() -> FileResponse:

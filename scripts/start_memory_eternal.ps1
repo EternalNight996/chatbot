@@ -1,8 +1,9 @@
 # Ensure a dedicated memory-eternal web/API server is running.
 # The Chatbot control plane talks to it over HTTP; the vault is independent of ccp.db.
 param(
-  [int]$Port = 8792,
-  [string]$Vault = 'D:\Chatbot\data\memory-eternal-vault',
+  [int]$Port = 18792,
+  [string]$Vault = 'D:\Chatbot\data\memory-eternal-chatbot',
+  [string]$DbFile = 'chatbot-memory.db',
   [string]$Repo = 'F:\MyApp\eternal\memory-eternal'
 )
 
@@ -30,10 +31,13 @@ if (-not (Test-Path $entry)) { throw "memory-eternal entry not found: $entry" }
 New-Item -ItemType Directory -Force -Path $Vault, (Join-Path $Vault 'logs') | Out-Null
 $out = Join-Path $Vault 'logs\web-out.log'
 $err = Join-Path $Vault 'logs\web-err.log'
+$oldDbFile = $env:MEMORY_DB_FILE
+$env:MEMORY_DB_FILE = $DbFile
 Start-Process -FilePath $node `
   -ArgumentList @($entry, '--port', "$Port", '--vault', $Vault) `
   -WorkingDirectory $Repo -WindowStyle Hidden `
   -RedirectStandardOutput $out -RedirectStandardError $err
+if ($null -eq $oldDbFile) { Remove-Item Env:MEMORY_DB_FILE -ErrorAction SilentlyContinue } else { $env:MEMORY_DB_FILE = $oldDbFile }
 
 for ($i = 0; $i -lt 40; $i++) {
   Start-Sleep -Milliseconds 500
