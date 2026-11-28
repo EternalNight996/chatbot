@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.7.5 — 2026-11-28（私聊无回应修复）
+
+- 模型网关 429/5xx 自动重试 3 次
+- `model_not_available` 自动降级到 `deepseek-flash`
+- AI 彻底失败时给私聊/群发一句兜底提示，不再静默
+- 官方机器人私聊走 `C2C_MESSAGE_CREATE`；修复后重发即可
+
 ## v1.7.4 — 2026-11-28（QQ 官方真扫码 + 同驱动多机器人）
 
 - QQ 官方扫码接入：接 q.qq.com `create_bind_task` / `poll_bind_result`，手机扫码后 AES-GCM 解密 AppSecret 并建官方机器人

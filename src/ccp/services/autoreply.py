@@ -772,6 +772,15 @@ class AutoReply:
             return
         except Exception:
             logger.exception("ai reply failed")
+            if not notice_sent:
+                try:
+                    await self._send_notice(
+                        bot,
+                        session_id,
+                        "刚才模型服务抖了一下，能再发一次吗？",
+                    )
+                except Exception:
+                    logger.debug("generic fallback notice failed", exc_info=True)
             if notice_sent:
                 try:
                     await self._send_notice(bot, session_id, WEB_TIMEOUT_TEXT)
@@ -1222,17 +1231,26 @@ class AutoReply:
             logger.debug("web notice send failed", exc_info=True)
 
     async def _post_chat(self, base: str, key: str, payload: dict) -> dict:
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            resp = await client.post(
-                f"{base}/chat/completions",
-                headers={
-                    "content-type": "application/json",
-                    "authorization": f"Bearer {key}",
-                },
-                json=payload,
-            )
-            resp.raise_for_status()
-            return resp.json()
+        # 3 次短重试：模型网关偶发 429/5xx 很常见，不能让它变成“私聊没回应”。
+        for attempt in range(3):
+            try:
+                async with httpx.AsyncClient(timeout=60.0) as client:
+                    resp = await client.post(
+                        f"{base}/chat/completions",
+                        headers={
+                            "content-type": "application/json",
+                            "authorization": f"Bearer {key}",
+                        },
+                        json=payload,
+                    )
+                    resp.raise_for_status()
+                    return resp.json()
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code in {429, 500, 502, 503, 504} and attempt < 2:
+                    await asyncio.sleep(0.8 * (attempt + 1))
+                    continue
+                raise
+        raise RuntimeError("chat_retry_exhausted")
 
     async def _post_chat_gated(
         self,
@@ -1658,9 +1676,22 @@ class AutoReply:
                 data = await self._post_chat_gated(base, key, payload, bot=bot)
                 logger.debug("chat posted id=%s", data.get("id"))
             except httpx.HTTPStatusError as exc:
-                if not web_expected or exc.response.status_code != 400:
+                body = ""
+                try:
+                    body = exc.response.text
+                except Exception:
+                    body = ""
+                if (
+                    exc.response.status_code == 400
+                    and ("model_not_available" in body or "暂不可用" in body)
+                    and str(payload.get("model") or "") != "deepseek-flash"
+                ):
+                    logger.warning("model unavailable; fallback deepseek-flash")
+                    payload["model"] = "deepseek-flash"
+                    data = await self._post_chat_gated(base, key, payload, bot=bot)
+                elif not web_expected or exc.response.status_code != 400:
                     raise
-                if payload.pop("tool_choice", None) is not None:
+                elif payload.pop("tool_choice", None) is not None:
                     # 老网关不认 tool_choice：去掉强制后再试一次；第二次仍 400
                     # 不允许抛出去，交给外层统一降级到 websurf。
                     logger.warning("deepseek tool_choice rejected (400); retry without force")
