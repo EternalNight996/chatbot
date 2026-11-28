@@ -1618,6 +1618,46 @@ async def chat_settings_put(request: Request, body: dict) -> dict:
     return await chat_settings_get(request, session_id)
 
 
+@router.post("/official/onboard")
+async def official_onboard_start(request: Request, body: dict) -> dict:
+    ctx = get_ctx(request)
+    if ctx.official_onboard is None:
+        raise HTTPException(status_code=503, detail={"code": "official_onboard_unavailable"})
+    try:
+        return await ctx.official_onboard.start(
+            name=str((body or {}).get("name") or "QQ 官方机器人"),
+            sandbox=bool((body or {}).get("sandbox")),
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail={"code": "qr_create_failed", "error": str(exc)}) from exc
+
+
+@router.get("/official/onboard/{sid}")
+async def official_onboard_status(request: Request, sid: str) -> dict:
+    ctx = get_ctx(request)
+    if ctx.official_onboard is None:
+        raise HTTPException(status_code=503, detail={"code": "official_onboard_unavailable"})
+    try:
+        return await ctx.official_onboard.status(sid)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail={"code": "qr_session_not_found"}) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail={"code": "qr_poll_failed", "error": str(exc)}) from exc
+
+
+@router.post("/official/onboard/{sid}/finish")
+async def official_onboard_finish(request: Request, sid: str) -> dict:
+    ctx = get_ctx(request)
+    if ctx.official_onboard is None:
+        raise HTTPException(status_code=503, detail={"code": "official_onboard_unavailable"})
+    try:
+        return await ctx.official_onboard.finish(sid)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail={"code": "qr_session_not_found"}) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail={"code": "qr_not_completed", "error": str(exc)}) from exc
+
+
 @router.get("/official/status")
 async def official_status(request: Request) -> dict:
     ctx = get_ctx(request)

@@ -50,6 +50,7 @@ from ..services.persona_memory import PersonaMemory, scrub_sensitive
 from ..services.recommend import RecommendationService
 from ..services.recruit import RecruitService
 from ..services.eternal_memory import from_settings as eternal_from_settings
+from ..services.official_onboard import OfficialOnboard
 from ..services.shift_roles import ShiftManager
 from ..services.shift_v2 import BotShiftScheduler
 from ..writer import Writer
@@ -370,6 +371,8 @@ async def lifespan(app: FastAPI):
         )
         await official.register_bot(legacy_bot["id"])
 
+    official_onboard = OfficialOnboard(bots, official)
+
     adapters["mock"] = mock_adapter
     if onebot is not None:
         adapters["onebot"] = onebot
@@ -404,6 +407,7 @@ async def lifespan(app: FastAPI):
         gateway=supervisor,
         watchdog=watchdog,
         official=official,
+        official_onboard=official_onboard,
         driver=driver,
         ai=auto_reply,
         persona_memory=persona_memory,

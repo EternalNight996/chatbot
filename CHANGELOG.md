@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.7.4 — 2026-11-28（QQ 官方真扫码 + 同驱动多机器人）
+
+- QQ 官方扫码接入：接 q.qq.com `create_bind_task` / `poll_bind_result`，手机扫码后 AES-GCM 解密 AppSecret 并建官方机器人
+- 二维码 PNG 由 qrcode 本地渲染；新增 `qrcode[pil]` / `cryptography` 依赖
+- 同一驱动可建多个机器人（含同账号）；群消息按 `bot.config.groups` 路由
+- L3 记忆页改为 memory-eternal 记忆卡；L3 人设/班次退役
+- 最终客户端 v1.7.4 all-in-one（控制面 18787 + 记忆 18792）
+
 ## v1.7.3 — 2026-11-28（启动/接待/极简绑定/L3 收敛）
 
 - 启动：进度条替代空白/404；等 `/` 真正 200 再导航；错误延迟 10s 提示
