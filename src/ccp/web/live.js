@@ -191,6 +191,7 @@
         latency: gw.ready ? '在线' : null,
         model: cfg.llm_model || 'deepseek-chat',
         mode: b.mode || '',
+        transport: b.transport || '',
         endpoint: cfg.onebot_url || b.endpoint || '',
         webSearch: cfg.web_search !== false,
         proactiveEnabled: cfg.proactive_enabled !== false,
