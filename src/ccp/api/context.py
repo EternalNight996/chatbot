@@ -35,6 +35,7 @@ class AppContext:
     watchdog: Any = None
     official: Any = None
     official_onboard: Any = None
+    snowcat: Any = None
     driver: Any = None
     ai: Any = None
     persona_memory: Any = None

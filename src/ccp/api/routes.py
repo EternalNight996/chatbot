@@ -1428,6 +1428,33 @@ async def ai_proactive_test(request: Request, body: dict) -> dict:
     return {"ok": True, "text": text, "session_id": session_id, "ack": ack}
 
 
+@router.get("/protocol/snowcat/status")
+async def snowcat_status(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.snowcat is None:
+        return {"id": "snowcat", "running": False, "reason": "manager_unavailable"}
+    return ctx.snowcat.status()
+
+
+@router.post("/protocol/snowcat/start")
+async def snowcat_start(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.snowcat is None:
+        raise HTTPException(status_code=503, detail={"code": "manager_unavailable"})
+    return ctx.snowcat.start()
+
+
+@router.post("/protocol/snowcat/stop")
+async def snowcat_stop(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.snowcat is None:
+        raise HTTPException(status_code=503, detail={"code": "manager_unavailable"})
+    return ctx.snowcat.stop()
+
+
 @router.get("/qq/accounts")
 async def qq_accounts(request: Request) -> dict:
     from ..services.qq_accounts import QqAccounts

@@ -1,0 +1,86 @@
+"""SnowCat 协议端最小启停管理器（Windows）。
+
+只做三件事：查 3010、启动便携 SnowCat、停止便携 SnowCat。
+不修改 SnowCat 源码，不碰官方 QQ 进程，只操作便携目录下的 QQ.exe。
+"""
+from __future__ import annotations
+
+import os
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+
+def _port_open(port: int, host: str = "127.0.0.1", timeout: float = 0.6) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+class SnowCatManager:
+    def __init__(self, root: str | Path | None = None) -> None:
+        self.root = Path(
+            root
+            or os.environ.get("CCP_SNOWCAT_DIR")
+            or r"D:\SnowCat.Portable"
+        )
+        self.shell = self.root / "SnowCat.9.9.37-54395.Shell"
+        self.start_script = self.root / "start-snowcat.ps1"
+
+    def status(self) -> dict:
+        running = _port_open(3010)
+        webui = _port_open(6099)
+        return {
+            "id": "snowcat",
+            "name": "SnowCat",
+            "running": running,
+            "webui": webui,
+            "port": 3010,
+            "root": str(self.root),
+            "can_start": self.start_script.exists(),
+            "reason": "" if self.start_script.exists() else "start_script_missing",
+        }
+
+    def start(self) -> dict:
+        if _port_open(3010):
+            return {"ok": True, "state": "running", **self.status()}
+        if not self.start_script.exists():
+            return {"ok": False, "state": "missing", "reason": "start_script_missing", **self.status()}
+        flags = 0
+        if sys.platform == "win32":
+            flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        subprocess.Popen(
+            [
+                "powershell",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                str(self.start_script),
+            ],
+            cwd=str(self.root),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=flags,
+        )
+        return {"ok": True, "state": "starting", **self.status()}
+
+    def stop(self) -> dict:
+        # 只停便携壳里的 QQ，不动用户自己的官方 QQ。
+        if sys.platform == "win32" and self.shell.exists():
+            script = (
+                "$s='" + str(self.shell).replace("'", "''") + "'; "
+                "Get-Process QQ -ErrorAction SilentlyContinue | "
+                "Where-Object { $_.Path -like ($s + '\\*') } | "
+                "Stop-Process -Force -ErrorAction SilentlyContinue"
+            )
+            subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        return {"ok": True, "state": "stopped", **self.status()}
