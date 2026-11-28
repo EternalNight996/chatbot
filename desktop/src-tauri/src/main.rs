@@ -1,4 +1,4 @@
-﻿// 小茄 · Chatbot 总控台桌面端（Tauri 2）
+// 小茄 · Chatbot 总控台桌面端（Tauri 2）
 //
 // 本轮定位：连接已有控制面的瘦客户端。安装包不自带、也不拉起 sidecar；
 // 控制面由计划任务 Chatbot-QD-Start / D:\Chatbot\app 负责。
@@ -450,6 +450,19 @@ fn check_update() {
     }
 }
 
+#[tauri::command]
+fn open_external(url: String) -> Result<(), String> {
+    if !(url.starts_with("http://127.0.0.1:8787") || url.starts_with("https://")) {
+        return Err("blocked_url".into());
+    }
+    let mut cmd = Command::new("cmd");
+    cmd.args(["/C", "start", "", &url]);
+    quiet(&mut cmd)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -510,6 +523,7 @@ fn main() {
                 let _ = window.hide();
             }
         })
+        .invoke_handler(tauri::generate_handler![open_external])
         .build(tauri::generate_context!())
         .expect("failed to build tauri app")
         .run(|app, event| {

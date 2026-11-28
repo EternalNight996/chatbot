@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<meta name="app-version" content="1.7.8">
-<title>Chatbot 指挥台 · v1.7.8 UI</title>
+<meta name="app-version" content="1.7.9">
+<title>Chatbot 指挥台 · v1.7.9 UI</title>
 <style>
 /* =========================================================================
-   Chatbot 指挥台 · v1.7.8 UI
+   Chatbot 指挥台 · v1.7.9 UI
    视觉语言：石墨底 / 冷蓝主色 / 细描边 / 低饱和状态色 / 中文优先
    层级：L1 全局 → L2 机器人对象 → L3 内容 → L4 上下文抽屉
    所有资源内联，无 CDN、无外部字体、无外链图片。
@@ -1234,7 +1234,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 
 var LEGAL_VERSION = '2026-11-24-v1';
   var LEGAL_KEY = 'ccp.legal.acceptance.v1';
-  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.7.8';
+  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.7.9';
   var LEGAL_BODY = [
     '本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。',
     '',
@@ -2648,7 +2648,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       navItem({ label: '系统', icon: 'pulse', href: href('/system'), raw: '/system' }, !isBot && domain === 'system', null, false) +
       navItem({ label: '设置', icon: 'gear', href: href('/settings'), raw: '/settings' }, !isBot && domain === 'settings', null, false) +
       '</div>' +
-      '<div class="rail-foot"><div class="mcp" title="MCP 已就绪"><i></i><span>MCP 已就绪</span></div><div class="rail-actions"><button class="icon-btn" data-act="theme" title="切换主题" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button><button class="icon-btn" data-act="density" title="切换密度" aria-label="切换密度">' + icon('rows', 'sm') + '</button><span class="rail-ver">v1.7.8</span></div></div>' +
+      '<div class="rail-foot"><div class="mcp" title="MCP 已就绪"><i></i><span>MCP 已就绪</span></div><div class="rail-actions"><button class="icon-btn" data-act="theme" title="切换主题" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button><button class="icon-btn" data-act="density" title="切换密度" aria-label="切换密度">' + icon('rows', 'sm') + '</button><span class="rail-ver">v1.7.9</span></div></div>' +
       '</aside>';
   }
   function crumbHTML(r, bot, conv) {
@@ -3077,7 +3077,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     } else if (active === 'keys') {
       content = '<section class="card setting-section"><div class="card-head"><h3>快捷键</h3><span class="sub">全部键盘可达 · 焦点态可见</span></div><div class="card-body"><div class="kbd-table"><span>打开命令面板</span><span><kbd>Ctrl</kbd> <kbd>K</kbd></span><span>关闭抽屉 / 弹层</span><span><kbd>Esc</kbd></span><span>返回上一处</span><span><kbd>Alt</kbd> <kbd>←</kbd></span><span>命令面板上下选择</span><span><kbd>↑</kbd> <kbd>↓</kbd></span><span>执行选中命令</span><span><kbd>Enter</kbd></span><span>发送消息</span><span><kbd>Enter</kbd></span><span>换行</span><span><kbd>Shift</kbd> <kbd>Enter</kbd></span></div></div></section>';
     } else {
-      content = '<section class="card setting-section"><div class="card-head"><h3>关于</h3><span class="sub">Chatbot 指挥台</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.7.8</div><div>控制面：<code>127.0.0.1:8787</code> · 桌面壳：Tauri</div><div>生产版本以控制面 <code>/api/system/info</code> 为准。</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:8px"><span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section>';
+      content = '<section class="card setting-section"><div class="card-head"><h3>关于</h3><span class="sub">Chatbot 指挥台</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.7.9</div><div>控制面：<code>127.0.0.1:8787</code> · 桌面壳：Tauri</div><div>生产版本以控制面 <code>/api/system/info</code> 为准。</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:8px"><span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section>';
     }
     return '<div class="page">' + pageHead('L1 · 全局层', '设置', '界面偏好与全局默认。按机器人或会话下发走「配置中心」。', '') + nav + '<div class="set-page on">' + content + '</div></div>';
   }
@@ -3643,6 +3643,18 @@ var LEGAL_VERSION = '2026-11-24-v1';
       liveRefresh({ heavy: true, toast: false });
     }).catch(function (e) { showToast('绑定失败：' + e.message, true); });
   }
+  function openExternalUrl(url) {
+    try {
+      var tauri = window.__TAURI_INTERNALS__ || window.__TAURI__;
+      if (tauri && tauri.invoke) {
+        tauri.invoke('open_external', { url: url }).catch(function () {
+          window.open(url, '_blank');
+        });
+        return;
+      }
+    } catch (e) {}
+    window.open(url, '_blank');
+  }
   function unbindBot(botId, kind) {
     if (!botId) return;
     if (!confirm(kind === 'official' ? '解绑会移除这台官方机器人，之后需要重新扫码，继续？' : '解绑后这台机器人不再绑定 QQ，但保留机器人记录。继续？')) return;
@@ -3682,7 +3694,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<div class="cfg-note">官方机器人是扫码绑定的；解绑后会移除这台官方机器人，需要重新扫码。</div></div></section>';
   } else if (isOnebot) {
     if (clientScoped) {
-      current = '<section class="card" style="max-width:720px"><div class="card-head"><h3>个人 QQ</h3><span class="right"><span class="badge info">由主控 8787 托管</span></span></div><div class="card-body"><div class="cfg-note" style="margin-top:0">客户端 18787 不单独接个人 QQ，避免同一 QQ 两个协议端互踢。个人 QQ 的在线账号、绑定和机器人都在主控 8787 管理。</div><div class="row" style="margin-top:14px"><a class="btn sm primary" href="http://127.0.0.1:8787/#/bots" target="_blank" rel="noopener">打开 8787 管理个人 QQ</a><button class="btn sm" data-act="nav" data-href="/bots">返回机器人矩阵</button></div></div></section>';
+      current = '<section class="card" style="max-width:720px"><div class="card-head"><h3>个人 QQ</h3><span class="right"><span class="badge info">由主控 8787 托管</span></span></div><div class="card-body"><div class="cfg-note" style="margin-top:0">客户端 18787 不单独接个人 QQ，避免同一 QQ 两个协议端互踢。个人 QQ 的在线账号、绑定和机器人都在主控 8787 管理。</div><div class="row" style="margin-top:14px"><button class="btn sm primary" data-act="open-8787">打开 8787 管理个人 QQ</button><button class="btn sm" data-act="nav" data-href="/bots">返回机器人矩阵</button></div></div></section>';
     } else {
       current = '<section class="card" style="max-width:820px"><div class="card-head"><h3>当前 QQ</h3><span class="right"><span class="badge ' + (bound ? 'ok' : 'warn') + '">' + (bound ? '已绑定' : '未绑定') + '</span></span></div><div class="card-body"><div class="kv"><dt>账号</dt><dd class="mono">' + esc(account) + '</dd><dt>状态</dt><dd>' + (bound ? '<span class="badge ok">已在线</span>' : '<span class="badge warn">待选择</span>') + '</dd></div>' +
         '<div class="row" style="margin-top:12px">' + (bound ? '<button class="btn sm" data-act="unbind-bot" data-id="' + bot.id + '" data-kind="onebot">解绑</button>' : '') + '</div></div></section>' +
@@ -4901,6 +4913,10 @@ var LEGAL_VERSION = '2026-11-24-v1';
       quickBindQq(el.getAttribute('data-bot') || '', el.getAttribute('data-uin') || '', el.getAttribute('data-name') || '');
       return;
     }
+    if (act === 'open-8787') {
+      openExternalUrl('http://127.0.0.1:8787/#/bots');
+      return;
+    }
     if (act === 'unbind-bot') {
       unbindBot(el.getAttribute('data-id') || '', el.getAttribute('data-kind') || '');
       return;
@@ -5415,7 +5431,7 @@ var legalGateEl = null, legalBound = false, legalBooted = false;
     if (legalBooted) return;
     legalBooted = true;
     applyLive();
-    document.title = 'Chatbot 指挥台 · v1.7.8 UI';
+    document.title = 'Chatbot 指挥台 · v1.7.9 UI';
     if (!location.hash || location.hash === '#') {
       try { history.replaceState(null, '', '#/overview'); } catch (e) { location.hash = '#/overview'; }
     }
