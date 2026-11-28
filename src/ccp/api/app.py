@@ -374,6 +374,12 @@ async def lifespan(app: FastAPI):
 
     official_onboard = OfficialOnboard(bots, official)
     snowcat = SnowCatManager()
+    try:
+        _st = snowcat.status()
+        if _st.get("can_start") and not _st.get("running") and not _st.get("webui"):
+            snowcat.start()
+    except Exception:
+        logger.debug("snowcat auto-start skipped", exc_info=True)
 
     adapters["mock"] = mock_adapter
     if onebot is not None:

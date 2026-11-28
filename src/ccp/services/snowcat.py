@@ -73,9 +73,25 @@ class SnowCatManager:
             "reason": "" if self.start_script.exists() else "start_script_missing",
         }
 
+    def _portable_running(self) -> bool:
+        if sys.platform != "win32" or not self.shell.exists():
+            return False
+        try:
+            result = subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
+                 "Get-Process QQ -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '" + str(self.shell).replace("'", "''") + "\\*' } | Select-Object -First 1 | ForEach-Object { $_.Id }"],
+                capture_output=True, text=True, timeout=6,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            return bool(result.stdout.strip())
+        except Exception:
+            return False
+
     def start(self) -> dict:
         if _port_open(3010):
             return {"ok": True, "state": "running", **self.status()}
+        if _port_open(6099) or self._portable_running():
+            return {"ok": True, "state": "starting", "reason": "already_starting", **self.status()}
         if not self.start_script.exists():
             return {"ok": False, "state": "missing", "reason": "start_script_missing", **self.status()}
         flags = 0
