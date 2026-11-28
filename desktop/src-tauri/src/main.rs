@@ -451,6 +451,22 @@ fn check_update() {
 }
 
 #[tauri::command]
+async fn open_8787_window(app: AppHandle) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window("manage8787") {
+        let _ = w.show();
+        let _ = w.set_focus();
+        return Ok(());
+    }
+    let url: tauri::Url = "http://127.0.0.1:8787/".parse().map_err(|e| format!("{e}"))?;
+    tauri::WebviewWindowBuilder::new(&app, "manage8787", tauri::WebviewUrl::External(url))
+        .title("Chatbot 主控 · 8787")
+        .inner_size(1280.0, 860.0)
+        .build()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn open_external(url: String) -> Result<(), String> {
     if !(url.starts_with("http://127.0.0.1:8787") || url.starts_with("https://")) {
         return Err("blocked_url".into());
@@ -523,7 +539,7 @@ fn main() {
                 let _ = window.hide();
             }
         })
-        .invoke_handler(tauri::generate_handler![open_external])
+        .invoke_handler(tauri::generate_handler![open_external, open_8787_window])
         .build(tauri::generate_context!())
         .expect("failed to build tauri app")
         .run(|app, event| {
