@@ -230,7 +230,11 @@ class OfficialAdapter(Adapter):
             )
             logger.info("official: created bot %s", name)
         else:
-            await self._bots.update(target["id"], {"name": name, "config": cfg})
+            updates = {"config": cfg}
+            # 已经是用户命名的机器人（扫码后改过名）不要被平台 username 覆盖。
+            if not target.get("name") or str(target.get("name")) in {"官方机器人", "QQ 官方机器人", "official"}:
+                updates["name"] = name
+            await self._bots.update(target["id"], updates)
 
     # ------------------------------------------------------------------ ws
     async def _gateway_url(self) -> str | None:

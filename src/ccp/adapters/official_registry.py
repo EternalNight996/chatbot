@@ -333,7 +333,7 @@ class OfficialRegistry:
             sandbox=bool(cfg.get("sandbox", False)),
             token_url=self._token_url,
             api_base=self._api_base,
-            bot_id=bot_id,
+            bot_id=None,
             now_fn=self._now_fn,
         )
         self._adapters[bot_id] = adapter
