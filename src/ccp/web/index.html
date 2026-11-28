@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<meta name="app-version" content="1.7.14">
-<title>Chatbot 指挥台 · v1.7.14 UI</title>
+<meta name="app-version" content="1.7.15">
+<title>Chatbot 指挥台 · v1.7.15 UI</title>
 <style>
 /* =========================================================================
-   Chatbot 指挥台 · v1.7.14 UI
+   Chatbot 指挥台 · v1.7.15 UI
    视觉语言：石墨底 / 冷蓝主色 / 细描边 / 低饱和状态色 / 中文优先
    层级：L1 全局 → L2 机器人对象 → L3 内容 → L4 上下文抽屉
    所有资源内联，无 CDN、无外部字体、无外链图片。
@@ -1234,7 +1234,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 
 var LEGAL_VERSION = '2026-11-24-v1';
   var LEGAL_KEY = 'ccp.legal.acceptance.v1';
-  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.7.14';
+  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.7.15';
   var LEGAL_BODY = [
     '本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。',
     '',
@@ -1693,8 +1693,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
       qq_not_login: ['驱动在线，QQ 没登录', '先在协议端里登录这个 QQ，再回来预览。'],
       onebot_not_logged_in: ['驱动在线，QQ 没登录', '先在协议端里登录这个 QQ，再回来预览。'],
       rate_limited: ['查得有点频繁', '等 10 秒再试。已经填好的内容不会丢。'],
-      control_plane_unreachable: ['控制面没有响应', '127.0.0.1:8787 连不上。确认 Chatbot 还在运行，再试一次。'],
-      network_error: ['控制面没有响应', '127.0.0.1:8787 连不上。确认 Chatbot 还在运行，再试一次。'],
+      control_plane_unreachable: ['控制面没有响应', '127.0.0.1:18787 连不上。确认 Chatbot 还在运行，再试一次。'],
+      network_error: ['控制面没有响应', '127.0.0.1:18787 连不上。确认 Chatbot 还在运行，再试一次。'],
       invalid_request: ['还差一点信息', '检查必填项，尤其是驱动地址和令牌。'],
       token_required: ['还差一点信息', '检查必填项，尤其是驱动地址和令牌。'],
       endpoint_required: ['还差一点信息', '检查必填项，尤其是驱动地址和令牌。'],
@@ -2606,7 +2606,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       (state.menu === 'bot' ? switchMenuHTML(bot) : '') +
       '</div>' +
       '<button class="search-btn" data-act="palette" aria-label="打开命令面板 Ctrl K">' + icon('search', 'sm') + '<span>搜索机器人、会话、命令</span><kbd>Ctrl K</kbd></button>' +
-      '<div class="title-right">' + conn + '<span class="env">127.0.0.1:8787</span>' +
+      '<div class="title-right">' + conn + '<span class="env">127.0.0.1:18787</span>' +
       '<span class="demo-wrap"><label for="demoSel">演示</label><select id="demoSel" aria-label="切换界面状态">' + ALLOWED_DEMO.map(function (d) { var names = { normal: '正常', loading: '加载', empty: '空', error: '错误', offline: '离线', denied: '无权限', unbound: '未绑定' }; return '<option value="' + d + '"' + (state.demo === d ? ' selected' : '') + '>' + names[d] + '</option>'; }).join('') + '</select></span>' +
       '<button class="icon-btn keep" data-act="palette" title="命令面板 (Ctrl+K)" aria-label="命令面板">' + icon('command', 'sm') + '</button>' +
       '<button class="icon-btn" data-act="theme" title="切换深色 / 浅色" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button>' +
@@ -2647,7 +2647,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       navItem({ label: '系统', icon: 'pulse', href: href('/system'), raw: '/system' }, !isBot && domain === 'system', null, false) +
       navItem({ label: '设置', icon: 'gear', href: href('/settings'), raw: '/settings' }, !isBot && domain === 'settings', null, false) +
       '</div>' +
-      '<div class="rail-foot"><div class="mcp" title="MCP 已就绪"><i></i><span>MCP 已就绪</span></div><div class="rail-actions"><button class="icon-btn" data-act="theme" title="切换主题" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button><button class="icon-btn" data-act="density" title="切换密度" aria-label="切换密度">' + icon('rows', 'sm') + '</button><span class="rail-ver">v1.7.14</span></div></div>' +
+      '<div class="rail-foot"><div class="mcp" title="MCP 已就绪"><i></i><span>MCP 已就绪</span></div><div class="rail-actions"><button class="icon-btn" data-act="theme" title="切换主题" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button><button class="icon-btn" data-act="density" title="切换密度" aria-label="切换密度">' + icon('rows', 'sm') + '</button><span class="rail-ver">v1.7.15</span></div></div>' +
       '</aside>';
   }
   function crumbHTML(r, bot, conv) {
@@ -2691,7 +2691,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     return '<div class="page"><div class="card loading-hero"><span class="spin"></span><div class="lh-main"><b>正在同步控制面数据</b><span>已读取 3 / 8 个接口 · 保留 20:11 离线快照 · 不会清空已输入内容</span><div class="loading-bar"><i></i></div></div><span class="badge">约 1.2s</span></div><div class="grid g4" style="margin-bottom:12px">' + [0, 1, 2, 3].map(function () { return '<div class="card" style="padding:14px"><div class="skeleton sk-line" style="width:52%"></div><div class="skeleton sk-line" style="width:32%;height:22px;margin-top:10px"></div></div>'; }).join('') + '</div><div class="split"><div class="card"><div class="card-head"><div class="skeleton sk-line" style="width:120px"></div></div><div class="card-body">' + row + row + row + row + row + '</div></div><div class="card"><div class="card-head"><div class="skeleton sk-line" style="width:100px"></div></div><div class="card-body">' + row + row + row + '</div></div></div><div class="card" style="margin-top:12px"><div class="card-head"><div class="skeleton sk-line" style="width:150px"></div></div><div class="card-body">' + row + row + row + row + '</div></div></div>';
   }
   function offlinePage() {
-    return '<div class="offline-shell"><div class="offline-hero"><div class="state-icon warn">' + icon('offline', 'lg') + '</div><div style="min-width:0"><div class="eyebrow"><span class="layer">L1 · 连接状态</span></div><h2>控制面离线，界面进入只读快照</h2><p>客户端壳已连上本地页面，但 127.0.0.1:8787 没有响应。当前展示 20:11 的缓存快照；发消息、发版、切班等写操作已禁用，不会丢失草稿。</p><div class="offline-meta"><span>最后心跳 20:12:44</span><span>重试 3 次 · 退避 4s</span><span>快照来源 local-cache</span></div></div></div><div class="banner"><span>' + icon('alert', 'sm') + '</span>写操作已锁定：发送消息 / 发版 / 回滚 / 切班 / 修改白名单。恢复连接后自动解除。</div><div class="offline-grid"><div>当前班次<b>C 班 · 小梦值守</b></div><div>在线机器人<b>2 / 4（快照）</b></div><div>未读会话<b>22 条（快照）</b></div></div><div class="card" style="margin-top:12px"><div class="card-head"><h3>恢复建议</h3><span class="sub">按顺序检查，不改探测逻辑</span></div><div class="card-body" style="font-size:12px;line-height:1.9;color:var(--text-2)"><div>1. 确认控制面进程在运行：<span class="badge mono">Chatbot-QD-Start</span></div><div>2. 确认端口监听：<span class="badge mono">127.0.0.1:8787</span></div><div>3. 本页会自动重试，也可手动重试一次。</div><div style="margin-top:10px"><button class="btn primary" data-act="retry">' + icon('refresh', 'sm') + '立即重试</button> <button class="btn" data-act="drawer" data-kind="audit">查看离线审计</button></div></div></div></div>';
+    return '<div class="offline-shell"><div class="offline-hero"><div class="state-icon warn">' + icon('offline', 'lg') + '</div><div style="min-width:0"><div class="eyebrow"><span class="layer">L1 · 连接状态</span></div><h2>控制面离线，界面进入只读快照</h2><p>客户端壳已连上本地页面，但 127.0.0.1:18787 没有响应。当前展示 20:11 的缓存快照；发消息、发版、切班等写操作已禁用，不会丢失草稿。</p><div class="offline-meta"><span>最后心跳 20:12:44</span><span>重试 3 次 · 退避 4s</span><span>快照来源 local-cache</span></div></div></div><div class="banner"><span>' + icon('alert', 'sm') + '</span>写操作已锁定：发送消息 / 发版 / 回滚 / 切班 / 修改白名单。恢复连接后自动解除。</div><div class="offline-grid"><div>当前班次<b>C 班 · 小梦值守</b></div><div>在线机器人<b>2 / 4（快照）</b></div><div>未读会话<b>22 条（快照）</b></div></div><div class="card" style="margin-top:12px"><div class="card-head"><h3>恢复建议</h3><span class="sub">按顺序检查，不改探测逻辑</span></div><div class="card-body" style="font-size:12px;line-height:1.9;color:var(--text-2)"><div>1. 确认控制面进程在运行：<span class="badge mono">Chatbot-QD-Start</span></div><div>2. 确认端口监听：<span class="badge mono">127.0.0.1:18787</span></div><div>3. 本页会自动重试，也可手动重试一次。</div><div style="margin-top:10px"><button class="btn primary" data-act="retry">' + icon('refresh', 'sm') + '立即重试</button> <button class="btn" data-act="drawer" data-kind="audit">查看离线审计</button></div></div></div></div>';
   }
   function demoOverride(r, bot) {
     if (state.demo === 'loading') return skeletonPage();
@@ -2985,7 +2985,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       return '<div class="page">' + head + '<div class="card"><div class="card-body"><div class="empty-line" style="padding:30px"><span class="spin"></span> 正在汇总账单…</div></div></div></div>';
     }
     if (d.error) {
-      return '<div class="page">' + head + '<div class="card"><div class="card-body"><div class="empty-line" style="padding:24px">账单读取失败：' + esc(d.error) + '。确认控制面 127.0.0.1:8787 在线后重试。</div></div></div></div>';
+      return '<div class="page">' + head + '<div class="card"><div class="card-body"><div class="empty-line" style="padding:24px">账单读取失败：' + esc(d.error) + '。确认控制面 127.0.0.1:18787 在线后重试。</div></div></div></div>';
     }
     var t = d.totals || {};
     var series = billSeries(d);
@@ -3035,7 +3035,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
   return '<div class="page">' + pageHead('L1 · 全局层', '系统与日志', '控制面、网关、端口与运行日志。', '<button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>') +
     '<div class="stats-strip"><div class="stat-cell"><span>控制面</span><b style="font-size:14px">8787</b><small>在线</small></div><div class="stat-cell"><span>网关</span><b style="font-size:14px">' + (M.gatewayReady ? '就绪' : '未就绪') + '</b><small>127.0.0.1:3000</small></div><div class="stat-cell"><span>数据库</span><b style="font-size:14px">' + esc(String(M.dbMb || 0)) + ' MB</b><small>SQLite</small></div><div class="stat-cell"><span>版本</span><b style="font-size:14px">' + esc(M.version || '—') + '</b><small>' + esc(M.tag || '') + '</small></div></div>' +
     '<section class="card" style="margin-bottom:12px"><div class="card-head"><h3>运行日志</h3><span class="sub">最近 ' + LOGS.length + ' 行</span><span class="right"><div class="filterbar" style="margin:0"><button class="chip ' + (state.logLevel === 'all' ? 'on' : '') + '" data-act="log-level" data-v="all">全部</button><button class="chip ' + (state.logLevel === 'info' ? 'on' : '') + '" data-act="log-level" data-v="info">info</button><button class="chip ' + (state.logLevel === 'warn' ? 'on' : '') + '" data-act="log-level" data-v="warn">warn</button><button class="chip ' + (state.logLevel === 'error' ? 'on' : '') + '" data-act="log-level" data-v="error">error</button></div></span></div><div id="logsWrap">' + logsTable() + '</div></section>' +
-    '<div class="split-even"><section class="card"><div class="card-head"><h3>端口</h3><span class="sub">本机回环</span></div><div class="card-body"><div class="port-grid">' + (ports.length ? ports.map(function (p) { return '<div class="port"><b>' + esc(String(p.port)) + '</b><span>' + esc(p.name) + (p.open ? '' : ' · 关') + '</span></div>'; }).join('') : '<div class="port"><b>8787</b><span>控制面</span></div>') + '</div><div class="hr"></div><div class="kv"><dt>桌面壳</dt><dd>Tauri · 127.0.0.1</dd><dt>网关 pid</dt><dd class="mono">' + esc(String(M.gatewayPid || '—')) + '</dd><dt>防撤回档案</dt><dd>' + (M.antirevoke || 0) + ' 条</dd></div></div></section>' +
+    '<div class="split-even"><section class="card"><div class="card-head"><h3>端口</h3><span class="sub">本机回环</span></div><div class="card-body"><div class="port-grid">' + (ports.length ? ports.map(function (p) { return '<div class="port"><b>' + esc(String(p.port)) + '</b><span>' + esc(p.name) + (p.open ? '' : ' · 关') + '</span></div>'; }).join('') : '<div class="port"><b>18787</b><span>控制面</span></div>') + '</div><div class="hr"></div><div class="kv"><dt>桌面壳</dt><dd>Tauri · 127.0.0.1</dd><dt>网关 pid</dt><dd class="mono">' + esc(String(M.gatewayPid || '—')) + '</dd><dt>防撤回档案</dt><dd>' + (M.antirevoke || 0) + ' 条</dd></div></div></section>' +
     '<section class="card"><div class="card-head"><h3>最近错误</h3><span class="sub">level=error</span></div><div class="table-wrap"><table class="table"><thead><tr><th>时间</th><th>来源</th><th>消息</th></tr></thead><tbody>' + (LOGS.filter(function (l) { return l.level === 'error'; }).slice(0, 8).map(function (l) { return '<tr><td class="mono faint">' + esc(l.time) + '</td><td class="mono faint">' + esc(l.src) + '</td><td><div class="log-msg">' + esc(l.msg) + '</div></td></tr>'; }).join('') || '<tr><td colspan="3"><div class="empty-line">最近没有 error 日志。</div></td></tr>') + '</tbody></table></div></section></div></div>';
 }
 
@@ -3076,7 +3076,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     } else if (active === 'keys') {
       content = '<section class="card setting-section"><div class="card-head"><h3>快捷键</h3><span class="sub">全部键盘可达 · 焦点态可见</span></div><div class="card-body"><div class="kbd-table"><span>打开命令面板</span><span><kbd>Ctrl</kbd> <kbd>K</kbd></span><span>关闭抽屉 / 弹层</span><span><kbd>Esc</kbd></span><span>返回上一处</span><span><kbd>Alt</kbd> <kbd>←</kbd></span><span>命令面板上下选择</span><span><kbd>↑</kbd> <kbd>↓</kbd></span><span>执行选中命令</span><span><kbd>Enter</kbd></span><span>发送消息</span><span><kbd>Enter</kbd></span><span>换行</span><span><kbd>Shift</kbd> <kbd>Enter</kbd></span></div></div></section>';
     } else {
-      content = '<section class="card setting-section"><div class="card-head"><h3>关于</h3><span class="sub">Chatbot 指挥台</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.7.14</div><div>控制面：<code>127.0.0.1:8787</code> · 桌面壳：Tauri</div><div>生产版本以控制面 <code>/api/system/info</code> 为准。</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:8px"><span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section>';
+      content = '<section class="card setting-section"><div class="card-head"><h3>关于</h3><span class="sub">Chatbot 指挥台</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.7.15</div><div>控制面：<code>127.0.0.1:18787</code> · 桌面壳：Tauri</div><div>生产版本以控制面 <code>/api/system/info</code> 为准。</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:8px"><span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section>';
     }
     return '<div class="page">' + pageHead('L1 · 全局层', '设置', '界面偏好与全局默认。按机器人或会话下发走「配置中心」。', '') + nav + '<div class="set-page on">' + content + '</div></div>';
   }
@@ -3119,7 +3119,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var cfg = (liveMeta() || {}).config || {};
     var groups = cfg.groups || [], fields = (cfg.editable || []).filter(function (f) { return f.key !== 'llm_model'; });
     if (!fields.length) {
-      return '<section class="card setting-section" id="set-runtime"><div class="card-head"><h3>全局默认</h3><span class="sub">控制面没返回配置</span></div><div class="card-body"><div class="empty-line">点右上角刷新，或确认控制面 127.0.0.1:8787 在线。</div></div></section>';
+      return '<section class="card setting-section" id="set-runtime"><div class="card-head"><h3>全局默认</h3><span class="sub">控制面没返回配置</span></div><div class="card-body"><div class="empty-line">点右上角刷新，或确认控制面 127.0.0.1:18787 在线。</div></div></section>';
     }
     var body = groups.map(function (g) {
       var rows = fields.filter(function (f) { return f.group === g.id; });
@@ -3693,7 +3693,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<div class="cfg-note">官方机器人是扫码绑定的；解绑后会移除这台官方机器人，需要重新扫码。</div></div></section>';
   } else if (isOnebot) {
     if (clientScoped) {
-      current = '<section class="card" style="max-width:720px"><div class="card-head"><h3>个人 QQ</h3><span class="right"><span class="badge info">由主控 8787 托管</span></span></div><div class="card-body"><div class="cfg-note" style="margin-top:0">客户端 18787 不单独接个人 QQ，避免同一 QQ 两个协议端互踢。个人 QQ 的在线账号、绑定和机器人都在主控 8787 管理。</div><div class="row" style="margin-top:14px"><button class="btn sm primary" data-act="open-8787">打开 8787 管理个人 QQ</button><button class="btn sm" data-act="nav" data-href="/bots">返回机器人矩阵</button></div></div></section>';
+      current = '<section class="card" style="max-width:720px"><div class="card-head"><h3>个人 QQ</h3><span class="right"><span class="badge warn">SnowLuma 未连接</span></span></div><div class="card-body"><div class="cfg-note" style="margin-top:0">客户端已独立运行，不再连接 8787。个人 QQ 的启动/停止、在线 QQ 和绑定都在客户端完成；当前没有检测到 SnowLuma 驱动，所以暂时不能绑定。</div><div class="row" style="margin-top:14px"><button class="btn sm primary" data-act="drawer" data-kind="channels">打开渠道接入</button><button class="btn sm" data-act="retry">刷新状态</button></div><div class="faint" style="font-size:10.5px;margin-top:8px">在「渠道接入 → QQ 个人号」里选择协议端；正常已登录 QQ 走注入，不需要扫码。</div></div></section>';
     } else {
       current = '<section class="card" style="max-width:820px"><div class="card-head"><h3>当前 QQ</h3><span class="right"><span class="badge ' + (bound ? 'ok' : 'warn') + '">' + (bound ? '已绑定' : '未绑定') + '</span></span></div><div class="card-body"><div class="kv"><dt>账号</dt><dd class="mono">' + esc(account) + '</dd><dt>状态</dt><dd>' + (bound ? '<span class="badge ok">已在线</span>' : '<span class="badge warn">待选择</span>') + '</dd></div>' +
         '<div class="row" style="margin-top:12px">' + (bound ? '<button class="btn sm" data-act="unbind-bot" data-id="' + bot.id + '" data-kind="onebot">解绑</button>' : '') + '</div></div></section>' +
@@ -3711,7 +3711,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
   return '<div class="page">' + pageHead('L3 · 运维层', '发版与回滚', esc(bot.name) + ' 的版本、运行状态与备份。', '<button class="btn sm danger" data-act="modal" data-kind="release">' + icon('git', 'sm') + '发版 / 回滚</button>') +
     '<section class="card release-hero"><div class="release-main"><div class="eyebrow" style="margin-bottom:2px"><span class="layer">L3 · 运维层</span><span>' + esc(bot.name) + '</span></div><div class="faint" style="font-size:10.5px">当前生产</div><div class="release-ver"><b>v' + esc(M.version || '—') + '</b><span class="badge ok">运行中</span></div><div class="release-meta"><span class="mono">' + esc(M.tag || '—') + '</span><span>·</span><span class="mono">' + esc(String(M.commit || '').slice(0, 7)) + '</span><span>·</span><span>网关 ' + (M.gatewayReady ? '就绪' : '未就绪') + '</span></div><div class="release-actions"><button class="btn primary sm" data-act="modal" data-kind="release">' + icon('play', 'sm') + '发版 / 回滚</button><button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button></div><div class="warn-box" style="margin-top:12px">' + icon('alert', 'sm') + '<span>发版会备份 DB/config、替换生产并跑 smoke；失败自动回滚。</span></div></div>' +
     '<div class="release-side"><div class="rside-row"><span>生产 tag</span><b class="mono">' + esc(M.tag || '—') + '</b></div><div class="rside-row"><span>版本</span><b class="mono">' + esc(M.version || '—') + '</b></div><div class="rside-row"><span>回滚点</span><b class="mono">' + esc((RELEASES[1] && RELEASES[1].tag) || '—') + '</b></div><div class="rside-row"><span>备份</span><b>' + BACKUPS.length + ' 份</b></div><div class="rside-row"><span>会话</span><b>' + bot.sessions + ' 个</b></div><div class="rside-row"><span>白名单群</span><b>' + WHITELIST.length + ' 个</b></div></div></section>' +
-    '<div class="split"><section class="card"><div class="card-head"><h3>运行状态</h3><span class="sub">版本 / 网关 / DB</span></div><div class="card-body"><div class="kv"><dt>控制面</dt><dd><span class="badge ok">200 OK</span> · 8787</dd><dt>网关</dt><dd><span class="badge ' + (M.gatewayReady ? 'ok' : 'bad') + '">' + (M.gatewayReady ? '就绪' : '未就绪') + '</span> · pid ' + esc(String(M.gatewayPid || '—')) + '</dd><dt>数据库</dt><dd>SQLite · ' + esc(String(M.dbMb || 0)) + ' MB</dd><dt>记忆</dt><dd>' + (M.facts || 0) + ' 条</dd><dt>防撤回</dt><dd>' + (M.antirevoke || 0) + ' 条</dd></div><div class="hr"></div><div class="port-grid"><div class="port"><b>8787</b><span>控制面</span></div><div class="port"><b>3000</b><span>OneBot</span></div><div class="port"><b>3001</b><span>WS</span></div><div class="port"><b>' + esc(String(M.gatewayPid || '—')) + '</b><span>网关 pid</span></div></div></div></section>' +
+    '<div class="split"><section class="card"><div class="card-head"><h3>运行状态</h3><span class="sub">版本 / 网关 / DB</span></div><div class="card-body"><div class="kv"><dt>控制面</dt><dd><span class="badge ok">200 OK</span> · 8787</dd><dt>网关</dt><dd><span class="badge ' + (M.gatewayReady ? 'ok' : 'bad') + '">' + (M.gatewayReady ? '就绪' : '未就绪') + '</span> · pid ' + esc(String(M.gatewayPid || '—')) + '</dd><dt>数据库</dt><dd>SQLite · ' + esc(String(M.dbMb || 0)) + ' MB</dd><dt>记忆</dt><dd>' + (M.facts || 0) + ' 条</dd><dt>防撤回</dt><dd>' + (M.antirevoke || 0) + ' 条</dd></div><div class="hr"></div><div class="port-grid"><div class="port"><b>18787</b><span>控制面</span></div><div class="port"><b>3000</b><span>OneBot</span></div><div class="port"><b>3001</b><span>WS</span></div><div class="port"><b>' + esc(String(M.gatewayPid || '—')) + '</b><span>网关 pid</span></div></div></div></section>' +
     '<section class="card"><div class="card-head"><h3>备份</h3><span class="sub">最近 ' + Math.min(BACKUPS.length, 4) + ' 份</span></div><div class="table-wrap"><table class="table"><thead><tr><th>ID</th><th>时间</th><th>大小</th></tr></thead><tbody>' + (BACKUPS.slice(0, 4).map(function (b) { return '<tr><td class="mono">' + esc(b.id) + '</td><td class="mono">' + esc(b.time) + '</td><td class="num">' + esc(b.size) + '</td></tr>'; }).join('') || '<tr><td colspan="3"><div class="empty-line">暂无备份。</div></td></tr>') + '</tbody></table></div></section></div></div>';
 }
 
@@ -4665,7 +4665,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (!h) return '';
     var origin = (location.origin && location.origin.indexOf('http') === 0) ? location.origin : 'https://你的域名';
     var url = origin + h.path;
-    return '<div class="ch-webhook"><div class="wh-head">' + icon('link', 'sm') + '<b>' + esc(h.label) + '</b></div><div class="wh-url"><code>' + esc(url) + '</code><button class="btn sm" data-act="ch-copy" data-text="' + esc(url) + '">' + icon('copy', 'sm') + '复制</button></div><div class="wh-tip">' + esc(h.tip) + '<br><span style="color:var(--warn)">控制面默认只监听 127.0.0.1:8787；公网回调需要反代/隧道把该路径转进来，不要把 8787 直接暴露。</span></div></div>';
+    return '<div class="ch-webhook"><div class="wh-head">' + icon('link', 'sm') + '<b>' + esc(h.label) + '</b></div><div class="wh-url"><code>' + esc(url) + '</code><button class="btn sm" data-act="ch-copy" data-text="' + esc(url) + '">' + icon('copy', 'sm') + '复制</button></div><div class="wh-tip">' + esc(h.tip) + '<br><span style="color:var(--warn)">控制面默认只监听 127.0.0.1:18787；公网回调需要反代/隧道把该路径转进来，不要把 8787 直接暴露。</span></div></div>';
   }
   function chDetailText(t) {
     var detail = t.detail;
@@ -4966,7 +4966,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       return;
     }
     if (act === 'open-8787') {
-      openExternalUrl('http://127.0.0.1:8787/#/bots');
+      openExternalUrl('http://127.0.0.1:18787/#/bots');
       return;
     }
     if (act === 'unbind-bot') {
@@ -5483,7 +5483,7 @@ var legalGateEl = null, legalBound = false, legalBooted = false;
     if (legalBooted) return;
     legalBooted = true;
     applyLive();
-    document.title = 'Chatbot 指挥台 · v1.7.14 UI';
+    document.title = 'Chatbot 指挥台 · v1.7.15 UI';
     if (!location.hash || location.hash === '#') {
       try { history.replaceState(null, '', '#/overview'); } catch (e) { location.hash = '#/overview'; }
     }
