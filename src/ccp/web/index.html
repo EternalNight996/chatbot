@@ -2623,7 +2623,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var nav1 = [
       { id: 'overview', label: '总览', icon: 'grid', raw: '/overview' },
       { id: 'bots', label: '机器人', icon: 'bot', raw: '/bots', count: BOTS.length },
-      { id: 'chat', label: '会话', icon: 'chat', raw: '/bot/' + (bot ? bot.id : state.lastBot) + '/chat' }
+      { id: 'chat', label: '会话', icon: 'chat', raw: '/bot/' + (bot ? bot.id : state.lastBot) + '/chat' },
+      { id: 'memory', label: '记忆', icon: 'brain', raw: '/bot/' + (bot ? bot.id : state.lastBot) + '/memory' }
     ];
     function active(id) {
       if (!isBot) return domain === id;
@@ -3213,531 +3214,17 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var items = c.botId === bot.id ? c.items : [];
     var core = items.filter(function (x) { return x && x.core; }).length;
     var knowledge = items.filter(function (x) { return x && (x.memtype === 'knowledge' || x.kind === 'knowledge'); }).length;
-    var body;
-    if (c.loading && c.botId === bot.id) {
-      body = '<div class="card" style="padding:26px;display:flex;gap:10px;align-items:center"><span class="spin"></span><b>正在读取 memory-eternal…</b></div>';
-    } else if (c.error) {
-      body = '<div class="card" style="padding:24px"><b>memory-eternal 暂不可用</b><div class="faint" style="margin-top:6px">' + esc(c.error) + '</div><div style="margin-top:12px"><button class="btn primary" data-act="eternal-refresh">重试</button> <a class="btn" href="/memory-eternal">打开原版面板</a></div></div>';
-    } else {
-      body = '<div class="card"><div class="card-head"><h3>记忆卡</h3><span class="sub">memory-eternal · 按 host 隔离</span><span class="right"><span class="badge mono">' + items.length + '</span></span></div><div class="table-wrap"><table class="table"><thead><tr><th>标题</th><th>类型</th><th>摘要</th><th>路径</th></tr></thead><tbody>' + (items.map(function (x) {
-        var type = x.core ? 'core' : (x.memtype || x.kind || 'knowledge');
-        return '<tr><td><b>' + esc(x.title || '未命名') + '</b></td><td><span class="badge ' + (x.core ? 'warn' : 'info') + '">' + esc(type) + '</span></td><td>' + esc(x.summary || x.excerpt || '') + '</td><td class="mono faint">' + esc(x.path || '') + '</td></tr>';
-      }).join('') || '<tr><td colspan="4"><div class="empty-line">还没有记忆卡。对话产生后会由 memory-eternal 自动沉淀。</div></td></tr>') + '</tbody></table></div></div>';
-    }
-    return '<div class="page">' + pageHead('L3 · 内容层', '记忆库', esc(bot.name) + ' 的 memory-eternal 记忆卡；独立库、按 host 隔离。', '<a class="btn sm" href="/memory-eternal">' + icon('brain', 'sm') + ' 打开原版面板</a><button class="btn sm" data-act="eternal-refresh">' + icon('refresh', 'sm') + '刷新</button>') +
-      '<div class="stats-strip"><div class="stat-cell"><span>记忆卡</span><b>' + items.length + '</b><small>当前 host</small></div><div class="stat-cell"><span>核心记忆</span><b>' + core + '</b><small>core</small></div><div class="stat-cell"><span>知识卡</span><b>' + knowledge + '</b><small>knowledge</small></div><div class="stat-cell"><span>引擎</span><b style="font-size:14px">memory-eternal</b><small>0.55.5</small></div></div>' + body + '</div>';
-  }
-
-  /* ------------------------------ L3 人设 ------------------------------ */
-  function personaHTML(bot) {
-  var p = PERSONAS.filter(function (x) { return x.state === 'active'; })[0] || PERSONAS[0] || { id: '—', name: '—', text: '', chars: 0, at: '—', by: '—', note: '' };
-  return '<div class="page">' + pageHead('L3 · 内容层', '人设', '只选择，不改正文；编辑在配置中心。', '<button class="btn sm" data-href="/bot/' + bot.id + '/config" data-act="nav">' + icon('sliders', 'sm') + '去配置里编辑</button>') +
-    '<div class="persona-layout"><section class="card"><div class="card-head"><h3>当前生效 · ' + esc(p.id) + '</h3><span class="sub">' + esc(p.name) + ' · ' + fmtNum(p.chars) + ' 字符</span><span class="right"><span class="badge ok">生效中</span></span></div><div class="card-body" style="display:flex;flex-direction:column;gap:10px">' +
-    '<label class="cfg-field"><span>换一个人设（只读库，不改正文）</span><select class="input" id="personaPick" style="width:100%">' + PERSONAS.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === p.id ? ' selected' : '') + '>' + esc(x.name) + ' · ' + fmtNum(x.chars) + ' 字 · ' + (x.state === 'active' ? '生效中' : '备用') + '</option>'; }).join('') + '</select></label>' +
-    '<div class="row"><span class="badge">' + esc(p.note || '') + '</span><span class="badge">最近更新 ' + esc(p.at) + '</span><span class="spacer"></span><button class="btn sm primary" data-act="apply-persona" data-id="' + bot.id + '">' + icon('check', 'sm') + '应用所选人设</button></div>' +
-    '<div class="cfg-note">正文只读。要改正文或一次下发给多个机器人，走「配置中心 → 人设」。</div>' +
-    '<div style="flex:1"><div class="row" style="margin-bottom:4px"><span class="faint" style="font-size:10px">人设正文（只读）</span><span class="spacer"></span><span class="faint mono">' + fmtNum(p.chars) + ' 字符</span></div>' + '<div class="drawer-card" style="max-height:360px;overflow:auto;white-space:pre-wrap;line-height:1.75;font-size:11.5px">' + esc(cleanPersona(p.text) || '（暂无正文）') + '</div></div>' +
-    '</div></section><div class="stack"><section class="card"><div class="card-head"><h3>两班人设</h3><span class="sub">当前班次高亮</span></div><div class="card-body" style="padding-top:5px;padding-bottom:5px">' + PERSONAS.map(function (p2) { return '<div class="version-row"><span class="vtag ' + (p2.state === 'active' ? 'active' : '') + '">' + esc(p2.id) + '</span><div style="flex:1;min-width:0"><b style="font-size:11.5px;display:block">' + esc(p2.name) + '</b><span class="faint" style="font-size:9.5px">' + esc(p2.at) + ' · ' + esc(p2.by) + ' · ' + fmtNum(p2.chars) + ' 字符</span></div>' + (p2.state === 'active' ? '<span class="badge ok">生效</span>' : '') + '</div>'; }).join('') + '</div></section>' +
-    '<section class="card"><div class="card-head"><h3>硬约束</h3><span class="sub">只读</span></div><div class="card-body"><div class="pf-row"><span class="ok">' + icon('check', 'sm') + '</span><span>不超过 4,000 字符</span><span class="spacer"></span><span class="badge mono">' + fmtNum(p.chars) + '</span></div><div class="pf-row"><span class="ok">' + icon('check', 'sm') + '</span><span>当前班次唯一生效</span><span class="spacer"></span><span class="badge ok">已校验</span></div><div class="hr"></div><div class="faint" style="font-size:10.5px;line-height:1.7">人设正文在配置里维护，下发后下一轮回复立即生效。</div></div></section>' +
-    '<section class="card"><div class="card-head"><h3>使用位置</h3><span class="sub">L3 会话</span></div><div class="card-body"><div class="kv"><dt>值班班次</dt><dd>' + esc(liveMeta().roleLabel || '—') + ' · ' + esc(liveMeta().roleName || '') + '</dd><dt>绑定机器人</dt><dd>' + esc(bot.name) + '</dd></div><a class="link" style="margin-top:8px" href="' + href('/bot/' + bot.id + '/config') + '" data-href="/bot/' + bot.id + '/config">打开机器人配置 ' + icon('right', 'sm') + '</a></div></section></div></div></div>';
+    var rows = items.map(function (x) {
+      var type = x.core ? 'core' : (x.memtype || x.kind || 'knowledge');
+      return '<tr><td><b>' + esc(x.title || '未命名') + '</b></td><td><span class="badge ' + (x.core ? 'warn' : 'info') + '">' + esc(type) + '</span></td><td>' + esc(x.summary || x.excerpt || '') + '</td><td class="mono faint">' + esc(x.path || '') + '</td><td>' + (x.path ? '<button class="btn sm" data-act="memory-core" data-path="' + esc(x.path) + '">' + (x.core ? '取消 core' : '设 core') + '</button>' : '') + '</td></tr>';
+    }).join('');
+    return '<div class="page">' + pageHead('L3 · 内容层', '记忆', esc(bot.name) + ' 的原生记忆面板；独立库 18794，不走 iframe。', '<button class="btn sm" data-act="eternal-refresh">' + icon('refresh', 'sm') + '刷新</button>') +
+      '<div class="stats-strip"><div class="stat-cell"><span>记忆卡</span><b>' + items.length + '</b><small>当前 host</small></div><div class="stat-cell"><span>核心记忆</span><b>' + core + '</b><small>core</small></div><div class="stat-cell"><span>知识卡</span><b>' + knowledge + '</b><small>knowledge</small></div><div class="stat-cell"><span>引擎</span><b style="font-size:14px">memory-eternal</b><small>18794 · 独立 DB</small></div></div>' +
+      '<section class="card"><div class="card-head"><h3>搜索</h3><span class="sub">按语义检索当前机器人记忆</span></div><div class="card-body"><div class="row"><input class="input" id="memQuery" placeholder="输入关键词或一句话" style="flex:1"><button class="btn primary" data-act="memory-search">搜索</button><button class="btn" data-act="eternal-refresh">清空</button></div></div></section>' +
+      '<section class="card" style="margin-top:10px"><div class="card-head"><h3>写入记忆</h3><span class="sub">直接写入 memory-eternal</span></div><div class="card-body"><div class="row" style="gap:8px;align-items:flex-start"><input class="input" id="memTitle" placeholder="标题（可空）" style="width:180px"><select class="input" id="memType" style="width:130px"><option value="daily">daily</option><option value="knowledge">knowledge</option></select><textarea class="input" id="memText" placeholder="要记住的内容" rows="3" style="flex:1;min-height:70px"></textarea><button class="btn primary" data-act="memory-write">写入</button></div></div></section>' +
+      '<section class="card" style="margin-top:10px"><div class="card-head"><h3>记忆卡</h3><span class="sub">memory-eternal · 独立实例</span><span class="right"><span class="badge mono">' + items.length + '</span></span></div><div class="table-wrap"><table class="table"><thead><tr><th>标题</th><th>类型</th><th>摘要</th><th>路径</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="5"><div class="empty-line">还没有记忆卡。</div></td></tr>') + '</tbody></table></div></section></div>';
 }
 
-  /* ------------------------------ 多层级配置 ------------------------------ */
-  var CFG_CATS = [
-    { id: 'persona', label: '人设' },
-    { id: 'model', label: '模型' },
-    { id: 'gateway', label: '网关' },
-    { id: 'shift', label: '班次' },
-    { id: 'memory', label: '记忆' }
-  ];
-  function cfgCatLabel(id) { var c = CFG_CATS.filter(function (x) { return x.id === id; })[0]; return c ? c.label : id; }
-  function personaPreview(s, n) { return String(s || '').replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').trim().slice(0, n || 90); }
-  function cleanPersona(s) { return String(s || '').replace(/<!--[\s\S]*?-->/g, '').trim(); }
-  function cfgSelected() { return BOTS.filter(function (b) { return !!state.cfgBots[b.id]; }); }
-  function cfgOpenPush() {
-    var ids = cfgSelected().map(function (b) { return b.id; });
-    if (!ids.length) { showToast('先在左侧勾选要下发的机器人', true); return; }
-    var v = cfgReadValue();
-    if (!v) return;
-    state.pendingPush = { cat: state.cfgCat, ids: ids, value: v, at: Date.now() };
-    openModal('push');
-  }
-  function cfgReadValue() {
-    var cat = state.cfgCat;
-    if (cat === 'persona') {
-      var sel = state.cfgPersona || ((PERSONAS.filter(function (x) { return x.state === 'active'; })[0] || PERSONAS[0] || {}).id || '');
-      var ta = $('#cfgPersonaText');
-      var text = ta ? String(ta.value || '') : String((PERSONAS.filter(function (x) { return x.id === sel; })[0] || {}).text || '');
-      if (!text.trim()) { showToast('人设正文不能为空', true); return null; }
-      return { persona: sel, text: text, label: '人设 · ' + sel + ' · ' + text.length + ' 字符' };
-    }
-    if (cat === 'model') {
-      var m = ($('#cfgModelValue') || {}).value || state.cfgModel || '';
-      m = String(m).trim();
-      if (!m) { showToast('先填模型名', true); return null; }
-      return { model: m, label: '模型 · ' + m };
-    }
-    if (cat === 'gateway') {
-      var ep = String((($('#cfgGatewayEndpoint') || {}).value) || '').trim();
-      var tk = String((($('#cfgGatewayToken') || {}).value) || '').trim();
-      if (!ep) { showToast('先填驱动地址', true); return null; }
-      return { endpoint: ep, token: tk, label: '网关 · ' + ep + (tk ? ' · 覆盖令牌' : ' · 保留原令牌') };
-    }
-    if (cat === 'shift') {
-      var sid = ($('#cfgShiftValue') || {}).value || '';
-      if (!sid) { showToast('先选班次', true); return null; }
-      var s = SHIFTS.filter(function (x) { return x.id === sid; })[0] || { name: sid, window: '' };
-      return { shift: sid, label: '班次 · ' + s.name + ' · ' + s.window };
-    }
-    if (cat === 'memory') {
-      var on = !!($('#cfgMemoryEnabled') && $('#cfgMemoryEnabled').checked);
-      var days = Number((($('#cfgMemoryDays') || {}).value) || 7) || 7;
-      return { enabled: on, days: days, label: '记忆 · ' + (on ? '开启' : '关闭') + ' · 保留 ' + days + ' 天' };
-    }
-    return null;
-  }
-  function patchBotConfig(id, patch) {
-    return apiCall('/api/fleet/bots/' + encodeURIComponent(id), 'GET').then(function (bot) {
-      var cfg = (bot && bot.config) || {};
-      Object.keys(patch).forEach(function (k) { if (patch[k] === undefined) delete cfg[k]; else cfg[k] = patch[k]; });
-      return apiCall('/api/bots/' + encodeURIComponent(id), 'PATCH', { config: cfg });
-    });
-  }
-  function cfgLog(entry) {
-    state.pushLog.unshift(entry);
-    state.pushLog = state.pushLog.slice(0, 20);
-    try { safeSet('chatbot.v14.pushlog', JSON.stringify(state.pushLog)); } catch (e) { /* ignore */ }
-  }
-  function cfgCommitPush() {
-    var job = state.pendingPush;
-    if (!job) return;
-    closeModal(true);
-    var names = job.ids.map(function (id) { var b = botById(id); return b ? b.name : id; });
-    showToast('正在下发到 ' + job.ids.length + ' 个机器人…');
-    var tasks = job.ids.map(function (id) {
-      var pr;
-      if (job.cat === 'persona') {
-        pr = apiCall('/api/bots/' + encodeURIComponent(id) + '/persona', 'POST', { text: job.value.text });
-      } else if (job.cat === 'model') {
-        pr = apiCall('/api/fleet/bots/' + encodeURIComponent(id) + '/model', 'POST', { provider: job.value.provider, model: job.value.model });
-      } else if (job.cat === 'gateway') {
-        var patch = { onebot_url: job.value.endpoint, inherit_global: false };
-        if (job.value.token) patch.onebot_token = job.value.token;
-        pr = patchBotConfig(id, patch);
-      } else if (job.cat === 'shift') {
-        pr = patchBotConfig(id, { shift_role: job.value.shift, inherit_global: false });
-      } else {
-        pr = patchBotConfig(id, { memory_enabled: !!job.value.enabled, memory_keep_days: job.value.days, inherit_global: false });
-      }
-      return pr.then(function () { return { id: id, ok: true }; }).catch(function (e) { return { id: id, ok: false, err: String(e.message || e) }; });
-    });
-    Promise.all(tasks).then(function (rows) {
-      var ok = rows.filter(function (x) { return x.ok; }).length;
-      var bad = rows.length - ok;
-      cfgLog({ time: new Date().toLocaleTimeString(), cat: cfgCatLabel(job.cat), label: job.value.label, bots: names, ok: ok, fail: bad });
-      state.pendingPush = null;
-      if (bad) showToast('下发完成：成功 ' + ok + '，失败 ' + bad, true);
-      else showToast('已下发到 ' + ok + ' 台机器人');
-      liveRefresh({ heavy: true, toast: false });
-    });
-  }
-
-  function cfgPanelHTML() {
-    var cat = state.cfgCat;
-    var head = '<div class="cfg-panel-head">' + icon('sliders', 'sm') + '<b>' + esc(cfgCatLabel(cat)) + '</b><span class="sub">下发后覆盖目标机器人的对应配置</span></div>';
-    if (cat === 'persona') {
-      if (!state.cfgPersona) state.cfgPersona = (PERSONAS.filter(function (x) { return x.state === 'active'; })[0] || PERSONAS[0] || {}).id || '';
-      var sel = PERSONAS.filter(function (x) { return x.id === state.cfgPersona; })[0] || PERSONAS[0] || { id: '', name: '—', text: '', chars: 0, at: '', by: '', note: '' };
-      return head + PERSONAS.map(function (p) {
-        return '<div class="cfg-persona ' + (p.id === sel.id ? 'on' : '') + '" data-act="cfg-persona" data-v="' + esc(p.id) + '"><div class="cp-top"><b>' + esc(p.name) + '</b><span class="badge mono">' + esc(p.id) + '</span><span class="badge mono">' + fmtNum(p.chars) + '</span>' + (p.state === 'active' ? '<span class="badge ok">生效</span>' : '') + '</div><p>' + esc(personaPreview(p.text, 90)) + '</p></div>';
-      }).join('') + '<div class="cfg-field" style="margin-top:8px"><span>下发正文（可改，按此文本下发）</span><textarea class="input" id="cfgPersonaText" rows="7">' + esc(cleanPersona(sel.text)) + '</textarea></div>' + '<div class="cfg-note">只下发给勾选的机器人，不改人设库本身。特殊机器人可在它自己的「配置」页单独改。</div>';
-    }
-    if (cat === 'model') {
-      var cfg = (liveMeta() || {}).config || {};
-      var opts = (cfg.model_options || []).slice();
-      var cur = state.cfgModel || (cfgSelected()[0] || BOTS[0] || {}).model || '';
-      if (cur && opts.indexOf(cur) < 0) opts.unshift(cur);
-      return head + '<label class="cfg-field"><span>模型</span><input class="input" id="cfgModelValue" list="cfgModelList" value="' + esc(cur) + '" placeholder="deepseek-chat"><datalist id="cfgModelList">' + opts.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist></label>' + '<div class="cfg-note">按机器人写 config.llm_model；空白模型名会被拒绝。</div>';
-    }
-    if (cat === 'gateway') {
-      var b0 = cfgSelected()[0] || BOTS[0] || {};
-      var ep = state.cfgEndpoint || b0.endpoint || (liveMeta().driverUrl || 'http://127.0.0.1:3010');
-      return head + '<label class="cfg-field"><span>驱动地址</span><input class="input mono" id="cfgGatewayEndpoint" value="' + esc(ep) + '"></label><label class="cfg-field"><span>令牌（可留空，保留各机器人原值）</span><input class="input" id="cfgGatewayToken" type="password" placeholder="不填就不覆盖"></label>' + '<div class="cfg-note">会写 config.onebot_url；令牌非空才覆盖 onebot_token。QQ 官方机器人不受这一项影响。</div>';
-    }
-    if (cat === 'shift') {
-      var curS = state.cfgShift || ((SHIFTS[0] || {}).id || '');
-      return head + '<label class="cfg-field"><span>班次</span><select class="input" id="cfgShiftValue">' + SHIFTS.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === curS ? ' selected' : '') + '>' + esc(s.name + ' · ' + s.window + ' · ' + s.duty) + '</option>'; }).join('') + '</select></label>' + '<div class="cfg-note">写 config.shift_role，作为该机器人下一次切班的默认角色；改班次时间仍在「班次」页。</div>';
-    }
-    return head + '<label class="checkline" style="margin:2px 0 9px"><input type="checkbox" id="cfgMemoryEnabled"' + (state.cfgMemory !== false ? ' checked' : '') + '> 开启记忆抽取</label><label class="cfg-field"><span>记忆保留天数</span><input class="input" id="cfgMemoryDays" type="number" min="1" max="365" value="' + esc(String(state.cfgMemoryDays || 7)) + '"></label>' + '<div class="cfg-note">写 config.memory_enabled / memory_keep_days；删除单条记忆在「记忆」页的来源抽屉里。</div>';
-  }
-  function cfgTabsHTML() {
-    return '<div class="cfg-cat cfg-cat-top">' + CFG_CATS.map(function (c) { return '<button class="' + (state.cfgCat === c.id ? 'on' : '') + '" data-act="cfg-cat" data-v="' + c.id + '">' + esc(c.label) + '</button>'; }).join('') + '</div>';
-  }
-  function pushLogHTML() {
-    if (!state.pushLog.length) return '<div class="empty-line" style="padding:18px">还没有下发记录。勾选目标 → 选配置 → 下发。</div>';
-    return state.pushLog.map(function (x) {
-      return '<div class="cfg-push-row"><time>' + esc(x.time) + '</time><div class="pr-main"><b>' + esc(x.cat) + ' · ' + esc((x.bots || []).join('、')) + '</b><small>' + esc(x.label) + '</small></div><span class="badge ' + (x.fail ? 'warn' : 'ok') + '">' + (x.fail ? ('成功 ' + x.ok + ' / 失败 ' + x.fail) : ('成功 ' + x.ok)) + '</span></div>';
-    }).join('');
-  }
-  function configCenterBodyHTML() {
-    var tabs = cfgTabsHTML();
-    if (state.cfgCat === 'model') return tabs + modelCenterBodyHTML();
-    var sel = cfgSelected();
-    var targets = BOTS.map(function (b) {
-      var on = !!state.cfgBots[b.id];
-      return '<label class="cfg-bot ' + (on ? 'on' : '') + '"><input type="checkbox" data-cfg-bot="' + esc(b.id) + '"' + (on ? ' checked' : '') + '>' + platBadge(b.platform) + '<span class="cb-main"><b>' + esc(b.name) + '</b><small>' + esc(b.role) + ' · ' + esc(b.model) + ' · ' + esc(b.duty) + '</small></span><span class="badge ' + (on ? 'ok' : '') + '">' + (on ? '已选' : '未选') + '</span></label>';
-    }).join('');
-    return tabs +
-      '<div class="split cfg-split"><section class="card"><div class="card-head"><h3>下发目标</h3><span class="sub">' + sel.length + ' / ' + BOTS.length + ' 已选</span><span class="right"><button class="btn sm" data-act="cfg-all" data-v="1">全选</button><button class="btn sm" data-act="cfg-all" data-v="0">清空</button></span></div><div class="card-body"><div class="cfg-targets">' + (targets || '<div class="empty-line">还没有机器人。</div>') + '</div></div></section>' +
-      '<section class="card"><div class="card-head"><h3>下发内容</h3><span class="sub">' + esc(cfgCatLabel(state.cfgCat)) + '</span></div><div class="card-body">' + cfgPanelHTML() + '</div></section></div>' +
-      '<div class="push-bar"><div class="pb-main"><b>下发到 ' + sel.length + ' 个机器人</b><small>' + (sel.length ? esc(sel.map(function (b) { return b.name; }).join('、')) : '先在左侧勾选目标') + '</small></div><button class="btn primary" data-act="cfg-push">' + icon('push', 'sm') + '预览并下发</button></div>' +
-      '<section class="card" style="margin-top:12px"><div class="card-head"><h3>最近下发</h3><span class="sub">本机记录 · 最近 20 条</span></div><div class="card-body"><div class="cfg-push-log">' + pushLogHTML() + '</div></div></section>';
-  }
-  function configCenterHTML() {
-    return '<div class="page">' + pageHead('L1 · 全局层', '配置中心', '选目标 → 选配置 → 下发。全局默认在设置，单机器人覆盖在机器人配置。', '<button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>') + configCenterBodyHTML() + '</div>';
-  }
-  function loadAiProviders(force) {
-    if (state.aiLoading) return;
-    state.aiLoading = true;
-    apiCall('/api/ai/providers').then(function (d) {
-      state.aiProviders = (d && d.items) || [];
-      state.aiLoading = false;
-      var act = state.aiProviders.filter(function (p) { return p.active; })[0] || state.aiProviders[0] || null;
-      if (!providerById(state.modelProvider)) state.modelProvider = act ? act.id : '';
-      var p = providerById(state.modelProvider) || act;
-      if (p) {
-        var models = (p.models || []).slice();
-        if (p.configured_model && models.indexOf(p.configured_model) < 0) models.unshift(p.configured_model);
-        if (!state.modelName || models.indexOf(state.modelName) < 0) state.modelName = p.configured_model || models[0] || '';
-      }
-      renderApp();
-    }).catch(function (e) {
-      state.aiLoading = false;
-      showToast('模型列表读取失败：' + e.message, true);
-    });
-  }
-  function providerById(id) {
-    return (state.aiProviders || []).filter(function (p) { return p.id === id; })[0] || null;
-  }
-  function modelChipHTML(provider, model, current) {
-    return '<button type="button" class="model-chip ' + (model === current ? 'on' : '') + '" data-act="model-pick" data-p="' + esc(provider) + '" data-v="' + esc(model) + '">' + esc(model) + '</button>';
-  }
-  function providerCardHTML(p, on) {
-    return '<button type="button" class="provider-card ' + (on ? 'on' : '') + '" data-act="model-provider" data-v="' + esc(p.id) + '"><div class="pc-top"><b>' + esc(p.name) + '</b>' + (p.builtin ? '<span class="badge">本地</span>' : '') + (p.active ? '<span class="badge ok">当前默认</span>' : '') + '</div><div class="pc-base">' + esc(p.base || '—') + '</div><div class="pc-meta">' + (p.has_key ? '<span class="badge ok">密钥 ' + esc(p.key_hint || '已配置') + '</span>' : (p.builtin ? '<span class="badge ' + (p.installed === false ? 'warn' : 'ok') + '">' + (p.installed === false ? '本地离线' : '本地可用') + '</span>' : '<span class="badge warn">未配置密钥</span>')) + '<span class="badge mono">' + (p.models || []).length + ' 个模型</span></div></button>';
-  }
-  function modelBotsHTML() {
-    if (!BOTS.length) return '<div class="empty-line">还没有机器人。</div>';
-    return BOTS.map(function (b) {
-      var on = !!state.modelBots[b.id];
-      var cfg = b.config || {};
-      var current = cfg.llm_model || b.model || '继承全局';
-      return '<label class="cfg-bot ' + (on ? 'on' : '') + '"><input type="checkbox" data-model-bot="' + esc(b.id) + '"' + (on ? ' checked' : '') + '>' + platBadge(b.platform) + '<span class="cb-main"><b>' + esc(b.name) + '</b><small>' + esc(b.role || '') + ' · ' + esc(current) + ' · ' + (b.bound ? '已绑定' : '未绑定') + '</small></span><span class="badge ' + (on ? 'ok' : '') + '">' + (on ? '已选' : '未选') + '</span></label>';
-    }).join('');
-  }
-  function modelPickedBots() {
-    return BOTS.filter(function (b) { return !!state.modelBots[b.id]; });
-  }
-  function loadLocalModels(force) {
-    if (state.localLoading) return;
-    if (state.localModels && !force) return;
-    state.localLoading = true;
-    apiCall('/api/ai/local-models').then(function (d) {
-      state.localModels = d || { running: false, models: [], message: '没有返回本地模型。' };
-      state.localLoading = false;
-      renderApp();
-    }).catch(function (e) {
-      state.localModels = { running: false, base: '', models: [], message: '读取失败：' + e.message };
-      state.localLoading = false;
-      renderApp();
-    });
-  }
-  function modelCenterBodyHTML() {
-    if (!state.aiProviders) {
-      if (!state.aiLoading) setTimeout(function () { loadAiProviders(false); }, 0);
-      return '<div class="card"><div class="card-body"><div class="empty-line" style="padding:28px"><span class="spin"></span> 正在按已配置的密钥读取模型…</div></div></div>';
-    }
-    var providers = state.aiProviders;
-    if (!providers.length) return '<div class="card"><div class="card-body"><div class="empty-line" style="padding:24px">没有读到模型供应商。检查控制面或运行配置里的模型密钥。</div></div></div>';
-    var p = providerById(state.modelProvider) || providers[0];
-    if (!state.modelProvider) state.modelProvider = p.id;
-    var models = (p.models || []).slice();
-    if (p.configured_model && models.indexOf(p.configured_model) < 0 && p.id !== 'ollama') models.unshift(p.configured_model);
-    if (!state.modelName || models.indexOf(state.modelName) < 0) state.modelName = p.configured_model || models[0] || '';
-    var localData = state.localModels;
-    if (!localData && !state.localLoading) setTimeout(function () { loadLocalModels(false); }, 0);
-    var localChat = (localData && localData.models || []).filter(function (m) { return m.chat; });
-    var localEmbed = (localData && localData.models || []).filter(function (m) { return !m.chat; });
-    var picks = modelPickedBots();
-    var selectedLabel = picks.length ? (picks.length + ' 台 · ' + p.name + ' / ' + state.modelName) : '先在右侧勾选目标机器人';
-    var localBlock = '';
-    if (p.id === 'ollama') {
-      if (!localData) localBlock = '<div class="faint" style="font-size:10px;margin-top:8px">正在读取 7997 本地模型…</div>';
-      else if (!localData.running) localBlock = '<div class="warn-box" style="margin-top:8px">' + icon('alert', 'sm') + '<span>' + esc(localData.message || 'Ollama 未响应') + '</span></div>';
-      else {
-        localBlock = '<div class="hr"></div><div class="faint" style="font-size:10px;margin-bottom:6px">本地 Ollama · 7997 已安装</div><div class="model-chips">' +
-          (localChat.length ? localChat.map(function (m) { return '<span class="badge mono">' + esc(m.name) + ' · ' + esc(m.parameter_size) + ' · chat</span>'; }).join('') : '<span class="faint" style="font-size:10px">没有可聊天的本地模型。</span>') + '</div>' +
-          (localEmbed.length ? '<div class="faint" style="font-size:10px;margin:9px 0 5px">embedding 模型（不可当聊天模型）</div><div class="model-chips">' + localEmbed.map(function (m) { return '<span class="badge mono">' + esc(m.name) + ' · ' + esc(m.family || 'embedding') + '</span>'; }).join('') + '</div>' : '');
-      }
-    }
-    var keyBadge = p.has_key ? ('密钥 ' + esc(p.key_hint || '已配置')) : (p.builtin ? (p.installed === false ? '本地离线' : '本地可用') : '未配置密钥');
-    return '<div class="model-workbench">' +
-      '<section class="card model-pane"><div class="card-head"><h3>供应商</h3><span class="sub">' + providers.length + ' 个</span><span class="right"><button class="btn sm" data-act="model-refresh">' + icon('refresh', 'sm') + '刷新</button></span></div>' +
-      '<div class="pane-body provider-list">' + providers.map(function (x) { return providerCardHTML(x, x.id === p.id); }).join('') + '</div></section>' +
-      '<section class="card model-pane"><div class="card-head"><h3>' + esc(p.name) + '</h3><span class="sub">可用模型</span><span class="right"><span class="badge ' + ((p.has_key || p.builtin) ? 'ok' : 'warn') + '">' + keyBadge + '</span></span></div>' +
-      '<div class="pane-body">' +
-      '<div class="model-chips fill">' + (models.length ? models.map(function (m) { return modelChipHTML(p.id, m, state.modelName); }).join('') : '<span class="faint" style="font-size:10px">这个供应商没有可用模型，可手填或刷新。</span>') + '</div>' +
-      '<div class="row"><input class="input mono" id="modelCustom" value="' + esc(state.modelName) + '" placeholder="也可手填模型名" style="flex:1"><button class="btn sm" data-act="model-custom">使用手填</button></div>' +
-      ((p.has_key || p.builtin) ? '' : '<div class="warn-box">' + icon('alert', 'sm') + '<span>这个供应商还没配密钥；可以选模型并下发，但要能调用必须先到「运行配置」填密钥。</span></div>') +
-      localBlock +
-      '<div class="model-preview"><div class="mp-head"><b>下发预览</b><span>' + picks.length + ' 台</span><span class="mono">' + esc(state.modelName || '未选模型') + '</span></div><div class="mp-list">' + (picks.length ? picks.map(function (b) { return '<div class="mp-row">' + platBadge(b.platform) + '<b>' + esc(b.name) + '</b><span class="mono">' + esc(state.modelName) + '</span></div>'; }).join('') : '<div class="mp-empty">在右侧勾选机器人后，这里显示将要写入的模型与目标。</div>') + '</div></div>' +
-      '<div class="model-global-box"><div class="mg-main"><b>全局默认</b><small>只影响没有单独配置模型的机器人</small></div><button class="btn sm" data-act="model-global">' + icon('star', 'sm') + '设为全局默认</button></div>' +
-      '</div></section>' +
-      '<section class="card model-pane"><div class="card-head"><h3>下发目标</h3><span class="sub">' + picks.length + ' / ' + BOTS.length + ' 已选</span><span class="right"><button class="btn sm" data-act="model-all" data-v="1">全选</button><button class="btn sm" data-act="model-all" data-v="0">清空</button></span></div>' +
-      '<div class="pane-body"><div class="ms-list">' + modelBotsHTML() + '</div></div>' +
-      '<div class="pane-foot">按机器人写入 config.llm_provider / llm_model。</div></section></div>' +
-      '<div class="push-bar"><div class="pb-main"><b>下发到 ' + picks.length + ' 台机器人</b><small>' + esc(selectedLabel) + '</small></div><button class="btn primary" data-act="model-push">' + icon('push', 'sm') + '预览并下发</button></div>' +
-      '<section class="card" style="margin-top:12px"><div class="card-head"><h3>最近下发</h3><span class="sub">本机记录 · 最近 20 条</span></div><div class="card-body"><div class="cfg-push-log">' + pushLogHTML() + '</div></div></section>';
-  }
-  function modelOpenPush() {
-    var picks = modelPickedBots();
-    if (!picks.length) { showToast('先在右侧勾选目标机器人', true); return; }
-    var p = providerById(state.modelProvider);
-    if (!p || !state.modelName) { showToast('先选供应商和模型', true); return; }
-    state.pendingPush = { cat: 'model', ids: picks.map(function (b) { return b.id; }), value: { provider: p.id, model: state.modelName, label: '模型 · ' + p.name + ' · ' + state.modelName }, at: Date.now() };
-    openModal('push');
-  }
-  function modelSetGlobal() {
-    var p = providerById(state.modelProvider);
-    if (!p || !state.modelName) { showToast('先选供应商和模型', true); return; }
-    if (!p.has_key && !p.builtin) { showToast('这个供应商还没配密钥，不能设为全局默认', true); return; }
-    if (!confirm('把 ' + p.name + ' / ' + state.modelName + ' 设为全局默认模型？没有单独配置的机器人都会用它。')) return;
-    showToast('正在保存全局默认…');
-    apiCall('/api/ai/config', 'PUT', { llm_provider: p.id, llm_base: p.base || '', llm_model: state.modelName }).then(function () {
-      showToast('已设为全局默认：' + state.modelName);
-      state.aiProviders = null; state.aiLoading = false; loadAiProviders(true);
-      liveRefresh({ heavy: true, toast: false });
-    }).catch(function (e) { showToast('保存失败：' + e.message, true); });
-  }
-  function botConfigHTML(bot) {
-    var M = liveMeta() || {};
-    var cfg = (liveMeta() || {}).config || {};
-    var opts = (cfg.model_options || []).slice();
-    if (bot.model && opts.indexOf(bot.model) < 0) opts.unshift(bot.model);
-    return '<div class="page">' + pageHead('L3 · 配置层', '机器人配置', esc(bot.name) + ' 的独立配置。保存只改这一台；批量改走「配置中心」。', '<button class="btn sm primary" data-act="save-bot-config" data-id="' + bot.id + '">' + icon('check', 'sm') + '保存本机器人配置</button><button class="btn sm" data-act="reset-bot-config" data-id="' + bot.id + '">恢复继承全局</button>') +
-      '<div class="stats-strip"><div class="stat-cell"><span>配置来源</span><b style="font-size:14px">独立配置</b><small>覆盖全局默认</small></div><div class="stat-cell"><span>平台</span><b style="font-size:14px">' + esc(bot.platform) + '</b><small>' + esc(bot.account) + '</small></div><div class="stat-cell"><span>模型</span><b style="font-size:13px">' + esc(bot.model) + '</b><small>本机器人</small></div><div class="stat-cell"><span>记忆</span><b style="font-size:13px">' + (bot.memory || 0) + ' 条</b><small>memory-eternal</small></div></div>' +
-      '<div class="split"><div class="stack"><section class="card"><div class="card-head"><h3>模型</h3><span class="sub">人设统一在全局</span></div><div class="card-body">' +
-      '<label class="cfg-field"><span>角色</span><select class="input" id="bcfgRole">' + ROLE_TEMPLATES.map(function (r) { return '<option value="' + r.id + '"' + ((bot.roleId || 'cyber-girlfriend') === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select></label>' +
-      '<label class="cfg-field"><span>模型</span><input class="input" id="bcfgModel" list="bcfgModelList" value="' + esc(bot.model) + '"><datalist id="bcfgModelList">' + opts.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist></label>' +
-      '<div class="cfg-note">人设不再按机器人配置，统一在「配置中心 → 人设」选择，所有机器人共用。</div></div></section>' +
-      '<section class="card"><div class="card-head"><h3>能力开关</h3><span class="sub">单机器人</span></div><div class="card-body">' +
-      '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgWebSearch"' + (bot.webSearch ? ' checked' : '') + '> 联网搜索 <span class="badge ok">可用</span></label>' +
-      '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgProactive"' + (bot.proactiveEnabled ? ' checked' : '') + '> 主动回复 <span class="badge ok">可用</span></label>' +
-      '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgMentionReply"' + (bot.mentionReply ? ' checked' : '') + '> @ 回复 <span class="badge ok">可用</span></label>' +
-      '<div class="cfg-note">联网 / 主动 / @ 回复已接入；未接入的能力不再显示。</div></div></section>' +
-      '<section class="card"><div class="card-head"><h3>绑定与网关</h3><span class="sub">单机器人</span></div><div class="card-body">' +
-      '<label class="cfg-field"><span>协议</span><select class="input" id="bcfgProtocol"><option value="snowcat"' + ((bot.protocolId || 'snowcat') === 'snowcat' ? ' selected' : '') + '>SnowCat</option><option value="external"' + (bot.protocolId === 'external' ? ' selected' : '') + '>外部 OneBot</option></select></label>' +
-      '<label class="cfg-field"><span>驱动地址</span><input class="input mono" id="bcfgEndpoint" value="' + esc(bot.endpoint || (M.driverUrl || 'http://127.0.0.1:3010')) + '"></label>' +
-      '<label class="cfg-field"><span>覆盖令牌（可留空）</span><input class="input" id="bcfgToken" type="password" placeholder="不填就保留原令牌"></label>' +
-      '<div class="kv"><dt>平台</dt><dd>' + platBadge(bot.platform) + '</dd><dt>账号</dt><dd class="mono">' + esc(bot.account) + '</dd><dt>网关</dt><dd>' + (M.gatewayReady ? '就绪' : '未就绪') + '</dd></div><div class="row" style="margin-top:9px"><button class="btn sm" data-href="/bot/' + bot.id + '/bindings" data-act="nav">打开绑定与网关</button></div></div></section></div>' +
-      '<div class="stack"><section class="card"><div class="card-head"><h3>记忆</h3><span class="sub">本机器人</span></div><div class="card-body"><label class="checkline" style="margin-bottom:9px"><input type="checkbox" id="bcfgMemory" checked> 开启记忆抽取</label><label class="cfg-field"><span>保留天数</span><input class="input" id="bcfgMemoryDays" type="number" min="1" max="365" value="7"></label><div class="kv"><dt>现有条目</dt><dd>' + (bot.memory || 0) + ' 条</dd><dt>删除</dt><dd>到记忆页的来源抽屉</dd></div><a class="link" style="margin-top:8px" href="' + href('/bot/' + bot.id + '/memory') + '" data-href="/bot/' + bot.id + '/memory">打开记忆库 ' + icon('right', 'sm') + '</a></div></section></div></div></div>';
-  }
-  function saveBotConfig(id) {
-    var model = String((($('#bcfgModel') || {}).value) || '').trim();
-    var roleId = String((($('#bcfgRole') || {}).value) || 'cyber-girlfriend').trim();
-    var role = ROLE_TEMPLATES.filter(function (r) { return r.id === roleId; })[0] || ROLE_TEMPLATES[0];
-    var ep = String((($('#bcfgEndpoint') || {}).value) || '').trim();
-    var tk = String((($('#bcfgToken') || {}).value) || '').trim();
-    var proto = String((($('#bcfgProtocol') || {}).value) || 'snowcat').trim();
-    var mem = !!($('#bcfgMemory') && $('#bcfgMemory').checked);
-    var days = Number((($('#bcfgMemoryDays') || {}).value) || 7) || 7;
-    var flags = {
-      web_search: !!($('#bcfgWebSearch') && $('#bcfgWebSearch').checked),
-      proactive_enabled: !!($('#bcfgProactive') && $('#bcfgProactive').checked),
-      mention_reply_enabled: !!($('#bcfgMentionReply') && $('#bcfgMentionReply').checked),
-    };
-    if (!model) { showToast('模型不能为空', true); return; }
-    var patch = { llm_model: model, inherit_global: false, memory_enabled: mem, memory_keep_days: days, persona: role.persona, role_id: role.id };
-    Object.keys(flags).forEach(function (k) { patch[k] = flags[k]; });
-    if (ep) patch.onebot_url = ep;
-    if (tk) patch.onebot_token = tk;
-    patch.protocol_id = proto;
-    showToast('正在保存…');
-    patchBotConfig(id, patch).then(function () {
-      showToast('已保存本机器人配置');
-      liveRefresh({ heavy: true, toast: false });
-    }).catch(function (e) { showToast('保存失败：' + e.message, true); });
-  }
-  function saveShift(id) {
-    var start = String((($('#shiftStart') || {}).value) || '00:00').trim() || '00:00';
-    var end = String((($('#shiftEnd') || {}).value) || '24:00').trim() || '24:00';
-    var pid = ($('#shiftPersona') || {}).value || '';
-    var label = (start === '00:00' && end === '24:00') ? '全日制' : '自定义';
-    showToast('正在保存班次…');
-    apiCall('/api/bots/' + encodeURIComponent(id), 'PATCH', { shift_start: start, shift_end: end, shift_label: label }).then(function () {
-      var p = PERSONAS.filter(function (x) { return x.id === pid; })[0];
-      if (!p) return null;
-      return apiCall('/api/bots/' + encodeURIComponent(id) + '/persona', 'POST', { text: cleanPersona(p.text) });
-    }).then(function () {
-      showToast('班次已保存');
-      liveRefresh({ heavy: true, toast: false });
-    }).catch(function (e) { showToast('保存失败：' + e.message, true); });
-  }
-  function resetBotConfig(id) {
-    if (!confirm('恢复为继承全局？本机器人当前覆盖值会保留，但标记为继承。')) return;
-    patchBotConfig(id, { inherit_global: true }).then(function () {
-      showToast('已标记为继承全局');
-      liveRefresh({ heavy: true, toast: false });
-    }).catch(function (e) { showToast('操作失败：' + e.message, true); });
-  }
-  function applyPersona(id) {
-    var pid = ($('#personaPick') || {}).value || '';
-    var p = PERSONAS.filter(function (x) { return x.id === pid; })[0];
-    if (!p) { showToast('没有可选人设', true); return; }
-    apiCall('/api/bots/' + encodeURIComponent(id) + '/persona', 'POST', { text: cleanPersona(p.text) })
-      .then(function () { showToast('已应用人设：' + p.name); liveRefresh({ heavy: true, toast: false }); })
-      .catch(function (e) { showToast('应用失败：' + e.message, true); });
-  }
-  function deleteFact(id) {
-    if (!confirm('删除这条记忆？删除后不再参与回复。')) return;
-    apiCall('/api/memory/facts/' + encodeURIComponent(id), 'DELETE')
-      .then(function () { closeDrawer(); showToast('已删除'); liveRefresh({ heavy: true, toast: false }); })
-      .catch(function (e) { showToast('删除失败：' + e.message, true); });
-  }
-
-  /* ------------------------------ L3 绑定与网关 ------------------------------ */
-  function loadQuickQq(botId) {
-    var box = $('#quickQqList');
-    if (!box) return;
-    apiCall('/api/qq/accounts').then(function (d) {
-      var items = ((d && d.items) || []).filter(function (x) { return x && (x.connected || x.logged_in); });
-      if (!items.length) {
-        box.innerHTML = '<span class="warn">没有发现在线 QQ。先启动协议端登录，再点刷新。</span>';
-        return;
-      }
-      box.innerHTML = items.map(function (a) {
-        return '<button type="button" class="btn sm" data-act="quick-bind-qq" data-bot="' + esc(botId) + '" data-uin="' + esc(a.uin) + '" data-name="' + esc(a.nickname || ('QQ ' + a.uin)) + '" style="margin:0 8px 8px 0;border-color:rgba(61,219,164,.45);background:rgba(61,219,164,.08)">' + esc(a.nickname || ('QQ ' + a.uin)) + ' · ' + esc(a.uin) + ' <span class="badge ok">绑定</span></button>';
-      }).join('');
-    }).catch(function () {
-      box.innerHTML = '<span class="warn">读取在线 QQ 失败；检查协议端是否启动。</span>';
-    });
-  }
-  function quickBindQq(botId, uin, name) {
-    if (!botId || !uin) return;
-    showToast('正在绑定 ' + name + '…');
-    apiCall('/api/fleet/bots/' + encodeURIComponent(botId), 'GET').then(function (full) {
-      var cfg = (full && full.config) || {};
-      cfg.uin = uin;
-      cfg.self_id = uin;
-      cfg.nickname = name || '';
-      return apiCall('/api/bots/' + encodeURIComponent(botId), 'PATCH', { config: cfg });
-    }).then(function () {
-      showToast('✅ 绑定成功：' + name + '（' + uin + '）');
-      liveRefresh({ heavy: true, toast: false });
-    }).catch(function (e) { showToast('绑定失败：' + e.message, true); });
-  }
-  function loadQqCreateList() {
-    var box = document.getElementById('qqCreateList');
-    if (!box) return;
-    var info = document.getElementById('qqProtocolInfo');
-    var pid = (document.getElementById('qqProtocol') || {}).value || 'snowcat';
-    apiCall('/api/protocols').then(function (d) {
-      var s = ((d && d.items) || []).filter(function (x) { return x.id === pid; })[0] || {};
-      if (!info) return;
-      var ver = s.qq_version ? ('QQ ' + s.qq_version) : (s.name || '协议');
-      info.innerHTML = ver + ' · ' + (s.running ? '协议已启动' : '协议未启动') + (s.compatible === false ? ' · <span class="badge bad">不兼容</span>' : '');
-      var tk = document.getElementById('qqWebuiToken');
-      if (tk) tk.textContent = s.webui_token ? ('WebUI 密码：' + s.webui_token) : '';
-    }).catch(function () { if (info) info.textContent = '协议状态读取失败'; });
-    box.innerHTML = '<span class="faint">正在读取在线 QQ…</span>';
-    apiCall('/api/qq/accounts').then(function (d) {
-      var items = (d && d.items) || [];
-      if (!items.length) {
-        box.innerHTML = '<div class="drawer-card">没有在线 QQ。<br><span class="faint">先启动 SnowCat，登录 QQ 后刷新。</span><br><br><button class="btn sm primary" data-act="protocol-start">启动 SnowCat</button> <button class="btn sm" data-act="qq-create-refresh">刷新</button></div>';
-        return;
-      }
-      box.innerHTML = items.map(function (x) {
-        return '<button type="button" class="drawer-card" style="width:100%;text-align:left;margin-bottom:8px" data-act="qq-create-bind" data-uin="' + esc(String(x.uin || x.user_id || '')) + '" data-name="' + esc(String(x.nickname || x.name || 'QQ 机器人')) + '"><div class="row"><b>' + esc(String(x.nickname || x.name || 'QQ')) + '</b><span class="spacer"></span><span class="badge ok">在线</span></div><div class="faint mono" style="font-size:10px;margin-top:4px">' + esc(String(x.uin || x.user_id || '')) + '</div></button>';
-      }).join('');
-    }).catch(function (e) { box.innerHTML = '<div class="drawer-card">读取失败：' + esc(e.message) + '</div>'; });
-  }
-  function deleteBot(botId, name) {
-    if (!botId) return;
-    if (!confirm('删除机器人「' + (name || botId) + '」？\n\n会同时移除绑定、会话关联和协议配置；这个操作不可撤销。')) return;
-    apiCall('/api/bots/' + encodeURIComponent(botId), 'DELETE').then(function () {
-      showToast('已删除：' + (name || botId));
-      if (currentBot(state.route) && currentBot(state.route).id === botId) {
-        go('/bots');
-      } else {
-        liveRefresh({ heavy: true, toast: false });
-      }
-    }).catch(function (e) {
-      showToast('删除失败：' + e.message, true);
-    });
-  }
-  function openExternalUrl(url) {
-    try {
-      var tauri = window.__TAURI_INTERNALS__ || window.__TAURI__;
-      if (tauri && tauri.invoke) {
-        tauri.invoke('open_8787_window', {}).catch(function () {
-          window.location.href = url;
-        });
-        return;
-      }
-    } catch (e) {}
-    window.location.href = url;
-  }
-  function unbindBot(botId, kind) {
-    if (!botId) return;
-    if (!confirm(kind === 'official' ? '解绑会移除这台官方机器人，之后需要重新扫码，继续？' : '解绑后这台机器人不再绑定 QQ，但保留机器人记录。继续？')) return;
-    if (kind === 'official') {
-      apiCall('/api/bots/' + encodeURIComponent(botId), 'DELETE').then(function () {
-        showToast('已解绑官方机器人');
-        go('/bots');
-      }).catch(function (e) { showToast('解绑失败：' + e.message, true); });
-      return;
-    }
-    apiCall('/api/fleet/bots/' + encodeURIComponent(botId), 'GET').then(function (full) {
-      var cfg = (full && full.config) || {};
-      delete cfg.uin;
-      delete cfg.self_id;
-      delete cfg.nickname;
-      return apiCall('/api/bots/' + encodeURIComponent(botId), 'PATCH', { config: cfg });
-    }).then(function () {
-      showToast('已解绑 QQ；可选择新的在线 QQ');
-      liveRefresh({ heavy: true, toast: false });
-    }).catch(function (e) { showToast('解绑失败：' + e.message, true); });
-  }
-  function bindingsHTML(bot) {
-  var official = bot.transport === 'official';
-  var bound = bot.bound !== false;
-  var isOnebot = bot.transport === 'onebot';
-  var clientScoped = location.port === '18787';
-  if (isOnebot && !clientScoped) setTimeout(function () { loadQuickQq(bot.id); }, 0);
-  var account = bot.account || '—';
-  var head = pageHead('L3 · 配置层', '绑定', official ? 'QQ 官方机器人扫码绑定' : (isOnebot ? '选择在线 QQ，一键绑定' : '渠道账号'), '<button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>');
-  var current;
-  if (official) {
-    current = '<section class="card" style="max-width:720px"><div class="card-head"><h3>' + esc(bot.name) + '</h3><span class="right"><span class="badge ' + (bound ? 'ok' : 'warn') + '">' + (bound ? '已绑定' : '未绑定') + '</span></span></div><div class="card-body"><div class="kv"><dt>QQ 官方</dt><dd>' + esc(account) + '</dd><dt>连接</dt><dd>' + (bound ? '<span class="badge ok">已登录</span>' : '<span class="badge warn">未登录</span>') + '</dd></div>' +
-      '<div class="row" style="margin-top:14px">' + (bound
-        ? '<button class="btn sm danger" data-act="unbind-bot" data-id="' + bot.id + '" data-kind="official">解绑</button>'
-        : '<button class="btn sm primary" data-act="newbot-platform" data-v="official">扫码绑定</button>') +
-      '<button class="btn sm" data-act="nav" data-href="/bots">返回机器人矩阵</button></div>' +
-      '<div class="cfg-note">官方机器人是扫码绑定的；解绑后会移除这台官方机器人，需要重新扫码。</div></div></section>';
-  } else if (isOnebot) {
-    if (clientScoped) {
-      current = '<section class="card" style="max-width:720px"><div class="card-head"><h3>个人 QQ</h3><span class="right"><span class="badge warn">SnowLuma 未连接</span></span></div><div class="card-body"><div class="cfg-note" style="margin-top:0">客户端已独立运行，不再连接 8787。个人 QQ 的启动/停止、在线 QQ 和绑定都在客户端完成；当前没有检测到 SnowLuma 驱动，所以暂时不能绑定。</div><div class="row" style="margin-top:14px"><button class="btn sm primary" data-act="drawer" data-kind="channels">打开渠道接入</button><button class="btn sm" data-act="retry">刷新状态</button></div><div class="faint" style="font-size:10.5px;margin-top:8px">在「渠道接入 → QQ 个人号」里选择协议端；正常已登录 QQ 走注入，不需要扫码。</div></div></section>';
-    } else {
-      current = '<section class="card" style="max-width:820px"><div class="card-head"><h3>当前 QQ</h3><span class="right"><span class="badge ' + (bound ? 'ok' : 'warn') + '">' + (bound ? '已绑定' : '未绑定') + '</span></span></div><div class="card-body"><div class="kv"><dt>账号</dt><dd class="mono">' + esc(account) + '</dd><dt>状态</dt><dd>' + (bound ? '<span class="badge ok">已在线</span>' : '<span class="badge warn">待选择</span>') + '</dd></div>' +
-        '<div class="row" style="margin-top:12px">' + (bound ? '<button class="btn sm" data-act="unbind-bot" data-id="' + bot.id + '" data-kind="onebot">解绑</button>' : '') + '</div></div></section>' +
-        '<section class="card" style="max-width:820px;margin-top:12px"><div class="card-head"><h3>在线 QQ</h3><span class="sub">点一下直接绑定</span></div><div class="card-body"><div id="quickQqList" class="faint">正在读取在线 QQ…</div></div></section>';
-    }
-  } else {
-    current = '<section class="card" style="max-width:720px"><div class="card-head"><h3>' + esc(bot.name) + '</h3><span class="right"><span class="badge ' + (bound ? 'ok' : 'warn') + '">' + (bound ? '已绑定' : '未绑定') + '</span></span></div><div class="card-body"><div class="kv"><dt>平台</dt><dd>' + platBadge(bot.platform) + '</dd><dt>账号</dt><dd class="mono">' + esc(account) + '</dd></div><div class="row" style="margin-top:12px"><button class="btn sm" data-act="nav" data-href="/channels?p=' + encodeURIComponent(bot.platform === '飞书' ? 'feishu' : bot.platform) + '">去渠道接入重配</button></div></div></section>';
-  }
-  return '<div class="page">' + head + current + '</div>';
-}
-
-  /* ------------------------------ L3 运维 ------------------------------ */
   function opsHTML(bot) {
   var M = liveMeta() || {};
   return '<div class="page">' + pageHead('L3 · 运维层', '发版与回滚', esc(bot.name) + ' 的版本、运行状态与备份。', '<button class="btn sm danger" data-act="modal" data-kind="release">' + icon('git', 'sm') + '发版 / 回滚</button>') +
@@ -5063,6 +4550,33 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     if (act === 'unbind-bot') {
       unbindBot(el.getAttribute('data-id') || '', el.getAttribute('data-kind') || '');
+      return;
+    }
+    if (act === 'memory-search') {
+      var q = (($('#memQuery') || {}).value || '').trim();
+      if (!q) { showToast('先输入关键词', true); return; }
+      var b = currentBot(state.route); if (!b) return;
+      apiCall('/api/memory/eternal/search', 'POST', { host: b.id, query: q, limit: 20 }).then(function (d) {
+        ETERNAL_CACHE = { botId: b.id, items: (d && d.items) || [], loading: false, error: '' };
+        renderApp(); showToast('找到 ' + ((d && d.items) || []).length + ' 条');
+      }).catch(function (e) { showToast('搜索失败：' + e.message, true); });
+      return;
+    }
+    if (act === 'memory-write') {
+      var b2 = currentBot(state.route); if (!b2) return;
+      var txt = (($('#memText') || {}).value || '').trim();
+      if (!txt) { showToast('内容不能为空', true); return; }
+      apiCall('/api/memory/eternal/cards', 'POST', { host: b2.id, text: txt, title: (($('#memTitle') || {}).value || ''), memtype: (($('#memType') || {}).value || 'daily') }).then(function () {
+        showToast('已写入记忆'); ETERNAL_CACHE = { botId: b2.id, items: [], loading: true, error: '' }; renderApp(); loadEternalMemory(b2.id);
+      }).catch(function (e) { showToast('写入失败：' + e.message, true); });
+      return;
+    }
+    if (act === 'memory-core') {
+      var b3 = currentBot(state.route); var path = el.getAttribute('data-path') || '';
+      if (!b3 || !path) return;
+      var card = (ETERNAL_CACHE.items || []).filter(function (x) { return x.path === path; })[0] || {};
+      if (!confirm(card.core ? '取消 core？' : '设为 core？')) return;
+      apiCall('/api/memory/eternal/core', 'POST', { path: path, core: !card.core, confirm: true }).then(function () { showToast('已更新'); loadEternalMemory(b3.id); }).catch(function (e) { showToast('更新失败：' + e.message, true); });
       return;
     }
     if (act === 'eternal-refresh') {
