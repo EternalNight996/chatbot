@@ -3200,15 +3200,39 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (!arr.length) return '<div class="empty-line" style="padding:30px">没有匹配的记忆。<br><button class="link" data-act="fact-filter" data-v="all">清除筛选</button></div>';
     return arr.map(factHTML).join('');
   }
+  var ETERNAL_CACHE = { botId: '', items: [], loading: false, error: '' };
+  function loadEternalMemory(botId) {
+    if (!botId) return;
+    ETERNAL_CACHE = { botId: botId, items: ETERNAL_CACHE.botId === botId ? ETERNAL_CACHE.items : [], loading: true, error: '' };
+    renderApp();
+    apiCall('/api/memory/eternal/cards?host=' + encodeURIComponent(botId) + '&limit=200').then(function (d) {
+      ETERNAL_CACHE = { botId: botId, items: (d && d.items) || [], loading: false, error: '' };
+      renderApp();
+    }).catch(function (e) {
+      ETERNAL_CACHE = { botId: botId, items: [], loading: false, error: String((e && e.message) || e) };
+      renderApp();
+    });
+  }
   function memoryHTML(bot) {
-  var M = liveMeta() || {};
-  return '<div class="page">' + pageHead('L3 · 内容层', '记忆库', esc(bot.name) + ' 的事实、来源与抽取运行。', '<a class="btn sm" href="/memory-eternal">' + icon('brain', 'sm') + ' memory-eternal 原版</a><button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>') +
-    '<div class="stats-strip"><div class="stat-cell"><span>记忆条目</span><b>' + (M.facts || 0) + '</b><small>人物 + 群记忆</small></div><div class="stat-cell"><span>覆盖人物</span><b>' + MEMBERS.length + '</b><small>有记忆的人</small></div><div class="stat-cell"><span>待裁决冲突</span><b>' + (M.conflicts || 0) + '</b><small>' + ((M.conflicts || 0) ? '需处理' : '无') + '</small></div><div class="stat-cell"><span>最近抽取</span><b style="font-size:14px">' + esc((RUNS[0] && RUNS[0].time) || '—') + '</b><small>' + esc((RUNS[0] && RUNS[0].cost) || '') + '</small></div></div>' +
-    '<div class="toolbar"><div class="searchline" style="width:240px">' + icon('search', 'sm') + '<input id="factSearch" data-filter="facts" placeholder="搜索人物 / 谓词 / 事实" value="' + esc(state.factQuery) + '" aria-label="搜索记忆"></div><button class="chip ' + (state.factKind === 'all' ? 'on' : '') + '" data-act="fact-filter" data-v="all">全部</button><button class="chip ' + (state.factKind === '人物' ? 'on' : '') + '" data-act="fact-filter" data-v="人物">人物</button><button class="chip ' + (state.factKind === '群记忆' ? 'on' : '') + '" data-act="fact-filter" data-v="群记忆">群记忆</button><span class="spacer"></span><span class="faint" style="font-size:10px">点击任意条目打开 L4 来源抽屉</span></div>' +
-    '<div class="split"><section class="card"><div class="card-head"><h3>事实条目</h3><span class="sub">按最近更新</span><span class="right"><span class="badge mono" id="factCount">' + factFiltered().length + ' / ' + FACTS.length + '</span></span></div><div id="factList">' + factsListHTML() + '</div></section>' +
-    '<div class="stack"><section class="card"><div class="card-head"><h3>冲突队列</h3><span class="sub">需要裁决</span></div><div class="card-body">' + ((M.conflicts || 0) ? '<div class="drawer-card"><b>存在待裁决冲突</b><div class="faint" style="margin-top:4px">在来源抽屉里核对后处理。</div></div>' : '<div class="empty-line" style="padding:22px 6px">暂无冲突。<br>新记忆写入后会在这里出现。</div>') + '</div></section>' +
-    '<section class="card"><div class="card-head"><h3>最近抽取</h3><span class="sub">' + RUNS.length + ' runs</span></div><div class="card-body" style="padding-top:6px;padding-bottom:6px">' + (RUNS.slice(0, 4).map(function (r) { return '<div class="version-row"><span class="mono faint" style="width:56px">' + esc(r.id) + '</span><div style="flex:1;min-width:0"><b style="font-size:11px;font-weight:550">' + esc(r.scope) + '</b><div class="faint" style="font-size:9.5px">+' + r.add + ' 新增 · ' + esc(r.cost) + '</div></div></div>'; }).join('') || '<div class="empty-line" style="padding:18px">还没有抽取运行。</div>') + '</div></section></div></div></div>';
-}
+    var c = ETERNAL_CACHE;
+    if (c.botId !== bot.id && !c.loading) setTimeout(function () { loadEternalMemory(bot.id); }, 0);
+    var items = c.botId === bot.id ? c.items : [];
+    var core = items.filter(function (x) { return x && x.core; }).length;
+    var knowledge = items.filter(function (x) { return x && (x.memtype === 'knowledge' || x.kind === 'knowledge'); }).length;
+    var body;
+    if (c.loading && c.botId === bot.id) {
+      body = '<div class="card" style="padding:26px;display:flex;gap:10px;align-items:center"><span class="spin"></span><b>正在读取 memory-eternal…</b></div>';
+    } else if (c.error) {
+      body = '<div class="card" style="padding:24px"><b>memory-eternal 暂不可用</b><div class="faint" style="margin-top:6px">' + esc(c.error) + '</div><div style="margin-top:12px"><button class="btn primary" data-act="eternal-refresh">重试</button> <a class="btn" href="/memory-eternal">打开原版面板</a></div></div>';
+    } else {
+      body = '<div class="card"><div class="card-head"><h3>记忆卡</h3><span class="sub">memory-eternal · 按 host 隔离</span><span class="right"><span class="badge mono">' + items.length + '</span></span></div><div class="table-wrap"><table class="table"><thead><tr><th>标题</th><th>类型</th><th>摘要</th><th>路径</th></tr></thead><tbody>' + (items.map(function (x) {
+        var type = x.core ? 'core' : (x.memtype || x.kind || 'knowledge');
+        return '<tr><td><b>' + esc(x.title || '未命名') + '</b></td><td><span class="badge ' + (x.core ? 'warn' : 'info') + '">' + esc(type) + '</span></td><td>' + esc(x.summary || x.excerpt || '') + '</td><td class="mono faint">' + esc(x.path || '') + '</td></tr>';
+      }).join('') || '<tr><td colspan="4"><div class="empty-line">还没有记忆卡。对话产生后会由 memory-eternal 自动沉淀。</div></td></tr>') + '</tbody></table></div></div>';
+    }
+    return '<div class="page">' + pageHead('L3 · 内容层', '记忆库', esc(bot.name) + ' 的 memory-eternal 记忆卡；独立库、按 host 隔离。', '<a class="btn sm" href="/memory-eternal">' + icon('brain', 'sm') + ' 打开原版面板</a><button class="btn sm" data-act="eternal-refresh">' + icon('refresh', 'sm') + '刷新</button>') +
+      '<div class="stats-strip"><div class="stat-cell"><span>记忆卡</span><b>' + items.length + '</b><small>当前 host</small></div><div class="stat-cell"><span>核心记忆</span><b>' + core + '</b><small>core</small></div><div class="stat-cell"><span>知识卡</span><b>' + knowledge + '</b><small>knowledge</small></div><div class="stat-cell"><span>引擎</span><b style="font-size:14px">memory-eternal</b><small>0.55.5</small></div></div>' + body + '</div>';
+  }
 
   /* ------------------------------ L3 人设 ------------------------------ */
   function personaHTML(bot) {
@@ -4825,6 +4849,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     if (act === 'quick-bind-qq') {
       quickBindQq(el.getAttribute('data-bot') || '', el.getAttribute('data-uin') || '', el.getAttribute('data-name') || '');
+      return;
+    }
+    if (act === 'eternal-refresh') {
+      var eb = currentBot(state.route);
+      if (eb) loadEternalMemory(eb.id);
       return;
     }
     if (act === 'save-shift') { saveShift(el.dataset.id); return; }

@@ -1,8 +1,8 @@
 ﻿# v1.7.3 UI/客户端修复验证（2026-11-28）
 
-- 包：`Chatbot_1.7.3_x64-setup.exe` 66,741,731 B（63.65 MiB）
-- SHA256：`EEC8EB5B1F1441EFFE6C3C612C51C44787AA38C83B1266C837C1FEDA8741957B`
-- 解包 payload：272,738,648 B；客户端/控制面 1.7.3，memory-eternal 0.55.5
+- 包：`Chatbot_1.7.3_x64-setup.exe` 66,751,002 B（63.66 MiB）
+- SHA256：`9A62EC31468C7AE478BA17B8B8536ECC8C41C5EA208A4D97C76A3357E5492AFE`
+- 解包 payload：272,739,014 B；客户端/控制面 1.7.3，memory-eternal 0.55.5
 - 客户端默认端口：控制面 18787，记忆 18792
 - 解包运行：`/api/system/info` version=1.7.3；`/` 含 v1.7.3 UI、▶继续、⏸️暂停、⌛等待
 - `/memory-eternal` 302 → `http://127.0.0.1:18792/`
