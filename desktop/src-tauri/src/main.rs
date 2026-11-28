@@ -472,7 +472,7 @@ async fn open_8787_window(app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 fn open_external(url: String) -> Result<(), String> {
-    if !(url.starts_with("http://127.0.0.1:8787") || url.starts_with("https://")) {
+    if !(url.starts_with("http://127.0.0.1:") || url.starts_with("http://localhost:") || url.starts_with("https://")) {
         return Err("blocked_url".into());
     }
     let mut cmd = Command::new("cmd");

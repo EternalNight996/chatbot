@@ -79,7 +79,7 @@ def test_console_has_dispatch_entry_and_v150_title(tmp_path):
         assert page.status_code == 200
         assert "/channel/dispatch" in page.text
         assert "调度台" in page.text
-        assert "v1.7.39 UI" in page.text
+        assert "v1.7.40 UI" in page.text
         assert "v1.4.0 UI" not in page.text
 
 
