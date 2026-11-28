@@ -3531,6 +3531,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgMentionReply"' + (bot.mentionReply ? ' checked' : '') + '> @ 回复 <span class="badge ok">可用</span></label>' +
       '<div class="cfg-note">联网 / 主动 / @ 回复已接入；未接入的能力不再显示。</div></div></section>' +
       '<section class="card"><div class="card-head"><h3>绑定与网关</h3><span class="sub">单机器人</span></div><div class="card-body">' +
+      '<label class="cfg-field"><span>协议</span><select class="input" id="bcfgProtocol"><option value="snowcat"' + ((bot.protocolId || 'snowcat') === 'snowcat' ? ' selected' : '') + '>SnowCat</option><option value="external"' + (bot.protocolId === 'external' ? ' selected' : '') + '>外部 OneBot</option></select></label>' +
       '<label class="cfg-field"><span>驱动地址</span><input class="input mono" id="bcfgEndpoint" value="' + esc(bot.endpoint || (M.driverUrl || 'http://127.0.0.1:3010')) + '"></label>' +
       '<label class="cfg-field"><span>覆盖令牌（可留空）</span><input class="input" id="bcfgToken" type="password" placeholder="不填就保留原令牌"></label>' +
       '<div class="kv"><dt>平台</dt><dd>' + platBadge(bot.platform) + '</dd><dt>账号</dt><dd class="mono">' + esc(bot.account) + '</dd><dt>网关</dt><dd>' + (M.gatewayReady ? '就绪' : '未就绪') + '</dd></div><div class="row" style="margin-top:9px"><button class="btn sm" data-href="/bot/' + bot.id + '/bindings" data-act="nav">打开绑定与网关</button></div></div></section></div>' +
@@ -3540,6 +3541,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var model = String((($('#bcfgModel') || {}).value) || '').trim();
     var ep = String((($('#bcfgEndpoint') || {}).value) || '').trim();
     var tk = String((($('#bcfgToken') || {}).value) || '').trim();
+    var proto = String((($('#bcfgProtocol') || {}).value) || 'snowcat').trim();
     var mem = !!($('#bcfgMemory') && $('#bcfgMemory').checked);
     var days = Number((($('#bcfgMemoryDays') || {}).value) || 7) || 7;
     var flags = {
@@ -3552,6 +3554,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     Object.keys(flags).forEach(function (k) { patch[k] = flags[k]; });
     if (ep) patch.onebot_url = ep;
     if (tk) patch.onebot_token = tk;
+    patch.protocol_id = proto;
     showToast('正在保存…');
     patchBotConfig(id, patch).then(function () {
       showToast('已保存本机器人配置');
@@ -5001,10 +5004,15 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'qq-create-bind') {
       var qu = el.getAttribute('data-uin') || '';
       var qn = el.getAttribute('data-name') || ('QQ ' + qu);
+      var pid = (document.getElementById('qqProtocol') || {}).value || 'snowcat';
+      var addr = (document.getElementById('qqProtoAddr') || {}).value || '127.0.0.1';
+      var port = (document.getElementById('qqProtoPort') || {}).value || '3010';
+      var tok = (document.getElementById('qqProtoToken') || {}).value || '';
+      var baseUrl = 'http://' + addr + ':' + port;
       apiCall('/api/bots', 'POST', {
         platform: 'qq', name: qn, title: 'QQ 个人号', transport: 'onebot',
-        endpoint: 'http://127.0.0.1:3010', mode: 'dream',
-        config: { self_id: qu, uin: qu, onebot_url: 'http://127.0.0.1:3010', onebot_token: 'chatbot-local', auto: true, driver_kind: 'existing' }
+        endpoint: baseUrl, mode: 'dream',
+        config: { self_id: qu, uin: qu, protocol_id: pid, onebot_url: baseUrl, onebot_token: tok, auto: true, driver_kind: pid }
       }).then(function () {
         closeModal(); showToast('已创建：' + qn); liveRefresh({ heavy: true, toast: false }); setTimeout(function () { go('/bots'); }, 120);
       }).catch(function (e) { showToast('创建失败：' + e.message, true); });
