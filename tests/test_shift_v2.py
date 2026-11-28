@@ -139,15 +139,16 @@ def test_ac_s1_same_account_day_and_night(env):
         conn.close()
 
 
-def test_ac_s2_same_account_same_shift_allowed(env):
+def test_ac_s2_same_account_same_shift_409(env):
     client, _app = env
     assert create_shift_bot(
         client, name="小梦", account="10001", shift_id="day"
     ).status_code == 201
     before = len(bots_of(client))
-    second = create_shift_bot(client, name="小梦副本", account="10001", shift_id="day")
-    assert second.status_code == 201, second.text
-    assert len(bots_of(client)) == before + 1
+    conflict = create_shift_bot(client, name="小梦副本", account="10001", shift_id="day")
+    assert conflict.status_code == 409, conflict.text
+    assert conflict.json()["code"] == "account_shift_conflict"
+    assert len(bots_of(client)) == before
 
 
 def test_ac_s3_different_accounts_same_shift(env):
@@ -174,7 +175,8 @@ def test_ac_s4_same_account_overlap_and_non_overlap(env):
         shift_end="15:00",
         shift_label="午班",
     )
-    assert overlap.status_code == 201, overlap.text
+    assert overlap.status_code == 409, overlap.text
+    assert overlap.json()["code"] == "shift_overlap"
 
     non_overlap = create_shift_bot(
         client,
@@ -431,12 +433,12 @@ def test_shift_update_conflict_and_success(env):
     client, _app = env
     first = create_shift_bot(client, name="A", account="10001", shift_id="day").json()
     second = create_shift_bot(client, name="B", account="10001", shift_id="night").json()
-    # 同账号同班现在允许（一个驱动多机器人），PUT 直接成功。
+    # 同账号同班 -> 409（PUT 与 PATCH 同一契约）
     conflict = client.put(
         f"/api/bots/{second['id']}", json={"shift_id": "day"}
     )
-    assert conflict.status_code == 200, conflict.text
-    assert conflict.json()["shift_id"] == "day"
+    assert conflict.status_code == 409, conflict.text
+    assert conflict.json()["code"] == "account_shift_conflict"
 
     # 把 day 改成与夜班不重叠的自定义班次 -> 200 成功
     updated = client.patch(

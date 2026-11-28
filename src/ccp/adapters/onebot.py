@@ -261,20 +261,6 @@ class OneBotAdapter(Adapter):
         if not matched:
             # 兼容没有 self_id 的旧单 bot：仍落到第一行。
             return (rows[0], "active") if rows else (None, "off_shift")
-        # 同一个 QQ 号可以挂多个机器人（不同群）；群消息优先路由到白名单包含该群的机器人。
-        if payload and payload.get("message_type") == "group":
-            gid = str(payload.get("group_id") or "")
-            grouped = []
-            for row in matched:
-                try:
-                    cfg = json.loads(row.get("config") or "{}")
-                except (TypeError, ValueError):
-                    cfg = {}
-                groups = {str(g) for g in (cfg.get("groups") or [])}
-                if gid and gid in groups:
-                    grouped.append(row)
-            if grouped:
-                matched = grouped
         return select_active_bot(matched, self._now_fn())
 
     async def handle_event(self, payload: dict) -> dict:

@@ -200,7 +200,7 @@ def test_create_personal_and_official_bots(env, caplog):
     assert "secret-bbb" not in caplog.text
 
 
-def test_same_driver_can_create_multiple_bots(env):
+def test_duplicate_self_id_returns_409(env):
     client, _app, gateway_a, gateway_b = env
     create_personal(
         client, name="个人A", self_id="10001", endpoint=base_url(gateway_a), token="tok-a"
@@ -216,9 +216,9 @@ def test_same_driver_can_create_multiple_bots(env):
             "config": {"self_id": "10001", "onebot_url": base_url(gateway_b)},
         },
     )
-    assert response.status_code == 201, response.text
-    rows = [b for b in client.get("/api/fleet/bots").json()["items"] if b["config"].get("self_id") == "10001"]
-    assert len(rows) >= 2
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "account_shift_conflict"
+    assert response.json()["account"] == "10001"
 
 
 def test_duplicate_app_id_returns_409(env):
