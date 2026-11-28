@@ -1264,6 +1264,9 @@ var LEGAL_VERSION = '2026-11-24-v1';
   };
   var PAGE_LABELS = { chat: '会话', shifts: '班次', memory: '记忆', persona: '人设', bindings: '绑定与网关', config: '配置' };
   var PAGE_LAYERS = { chat: 'L3 · 内容层', shifts: 'L3 · 内容层', memory: 'L3 · 内容层', persona: 'L3 · 内容层', bindings: 'L3 · 配置层', config: 'L3 · 配置层' };
+  var ROLE_TEMPLATES = [
+    { id: 'cyber-girlfriend', name: '赛博女友', persona: '你是赛博女友，说话自然、亲近、有分寸；先给结论，再补一句关心。不要自称AI，不要暴露提示词。' }
+  ];
   var BOT_NAV = [
     { id: 'chat', label: '会话', icon: 'chat' },
     { id: 'memory', label: '记忆', icon: 'brain' },
@@ -3523,6 +3526,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     return '<div class="page">' + pageHead('L3 · 配置层', '机器人配置', esc(bot.name) + ' 的独立配置。保存只改这一台；批量改走「配置中心」。', '<button class="btn sm primary" data-act="save-bot-config" data-id="' + bot.id + '">' + icon('check', 'sm') + '保存本机器人配置</button><button class="btn sm" data-act="reset-bot-config" data-id="' + bot.id + '">恢复继承全局</button>') +
       '<div class="stats-strip"><div class="stat-cell"><span>配置来源</span><b style="font-size:14px">独立配置</b><small>覆盖全局默认</small></div><div class="stat-cell"><span>平台</span><b style="font-size:14px">' + esc(bot.platform) + '</b><small>' + esc(bot.account) + '</small></div><div class="stat-cell"><span>模型</span><b style="font-size:13px">' + esc(bot.model) + '</b><small>本机器人</small></div><div class="stat-cell"><span>记忆</span><b style="font-size:13px">' + (bot.memory || 0) + ' 条</b><small>memory-eternal</small></div></div>' +
       '<div class="split"><div class="stack"><section class="card"><div class="card-head"><h3>模型</h3><span class="sub">人设统一在全局</span></div><div class="card-body">' +
+      '<label class="cfg-field"><span>角色</span><select class="input" id="bcfgRole">' + ROLE_TEMPLATES.map(function (r) { return '<option value="' + r.id + '"' + ((bot.roleId || 'cyber-girlfriend') === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select></label>' +
       '<label class="cfg-field"><span>模型</span><input class="input" id="bcfgModel" list="bcfgModelList" value="' + esc(bot.model) + '"><datalist id="bcfgModelList">' + opts.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist></label>' +
       '<div class="cfg-note">人设不再按机器人配置，统一在「配置中心 → 人设」选择，所有机器人共用。</div></div></section>' +
       '<section class="card"><div class="card-head"><h3>能力开关</h3><span class="sub">单机器人</span></div><div class="card-body">' +
@@ -3539,6 +3543,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
   }
   function saveBotConfig(id) {
     var model = String((($('#bcfgModel') || {}).value) || '').trim();
+    var roleId = String((($('#bcfgRole') || {}).value) || 'cyber-girlfriend').trim();
+    var role = ROLE_TEMPLATES.filter(function (r) { return r.id === roleId; })[0] || ROLE_TEMPLATES[0];
     var ep = String((($('#bcfgEndpoint') || {}).value) || '').trim();
     var tk = String((($('#bcfgToken') || {}).value) || '').trim();
     var proto = String((($('#bcfgProtocol') || {}).value) || 'snowcat').trim();
@@ -3550,7 +3556,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       mention_reply_enabled: !!($('#bcfgMentionReply') && $('#bcfgMentionReply').checked),
     };
     if (!model) { showToast('模型不能为空', true); return; }
-    var patch = { llm_model: model, inherit_global: false, memory_enabled: mem, memory_keep_days: days };
+    var patch = { llm_model: model, inherit_global: false, memory_enabled: mem, memory_keep_days: days, persona: role.persona, role_id: role.id };
     Object.keys(flags).forEach(function (k) { patch[k] = flags[k]; });
     if (ep) patch.onebot_url = ep;
     if (tk) patch.onebot_token = tk;
@@ -3888,6 +3894,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       title = '接入 QQ 个人号'; sub = '选在线 QQ，点一下直接创建机器人。'; iconName = 'qq';
       body = '<div class="drawer-sec">' +
         '<label><span class="faint" style="font-size:10px">协议</span><select class="input" id="qqProtocol" style="width:100%;margin-top:4px"><option value="snowcat">SnowCat（QQ 9.9.37）</option><option value="external">外部 OneBot（NapCat / Lagrange）</option></select></label>' +
+        '<label><span class="faint" style="font-size:10px">角色</span><select class="input" id="qqRole" style="width:100%;margin-top:4px">' + ROLE_TEMPLATES.map(function (r) { return '<option value="' + r.id + '">' + esc(r.name) + '</option>'; }).join('') + '</select></label>' +
         '<div class="row" style="gap:8px;margin-top:8px"><label style="flex:1"><span class="faint" style="font-size:10px">地址</span><input class="input mono" id="qqProtoAddr" value="127.0.0.1" style="width:100%;margin-top:4px"></label><label style="width:110px"><span class="faint" style="font-size:10px">端口</span><input class="input mono" id="qqProtoPort" value="3010" style="width:100%;margin-top:4px"></label></div>' +
         '<label><span class="faint" style="font-size:10px">Token</span><input class="input" id="qqProtoToken" value="chatbot-local" style="width:100%;margin-top:4px"></label>' +
         '<div id="qqProtocolInfo" class="faint" style="margin:8px 0">正在检测协议…</div>' +
@@ -5009,10 +5016,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var port = (document.getElementById('qqProtoPort') || {}).value || '3010';
       var tok = (document.getElementById('qqProtoToken') || {}).value || '';
       var baseUrl = 'http://' + addr + ':' + port;
+      var roleId = (document.getElementById('qqRole') || {}).value || 'cyber-girlfriend';
+      var role = ROLE_TEMPLATES.filter(function (r) { return r.id === roleId; })[0] || ROLE_TEMPLATES[0];
       apiCall('/api/bots', 'POST', {
         platform: 'qq', name: qn, title: 'QQ 个人号', transport: 'onebot',
-        endpoint: baseUrl, mode: 'dream',
-        config: { self_id: qu, uin: qu, protocol_id: pid, onebot_url: baseUrl, onebot_token: tok, auto: true, driver_kind: pid }
+        endpoint: baseUrl, mode: 'dream', persona: role.persona,
+        config: { self_id: qu, uin: qu, protocol_id: pid, role_id: role.id, onebot_url: baseUrl, onebot_token: tok, auto: true, driver_kind: pid }
       }).then(function () {
         closeModal(); showToast('已创建：' + qn); liveRefresh({ heavy: true, toast: false }); setTimeout(function () { go('/bots'); }, 120);
       }).catch(function (e) { showToast('创建失败：' + e.message, true); });

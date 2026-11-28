@@ -192,6 +192,7 @@
         model: cfg.llm_model || 'deepseek-chat',
         mode: b.mode || '',
         protocolId: (cfg.protocol_id || ''),
+        roleId: (cfg.role_id || 'cyber-girlfriend'),
         transport: b.transport || '',
         endpoint: cfg.onebot_url || b.endpoint || '',
         webSearch: cfg.web_search !== false,
