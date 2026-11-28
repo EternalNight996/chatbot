@@ -311,15 +311,60 @@ fn control_plane_error(port: u16) -> Option<String> {
     None
 }
 
+fn ui_ready(port: u16) -> bool {
+    let mut stream = match TcpStream::connect_timeout(
+        &format!("127.0.0.1:{}", port).parse().unwrap(),
+        Duration::from_millis(600),
+    ) {
+        Ok(stream) => stream,
+        Err(_) => return false,
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(1200)));
+    let request = format!(
+        "GET / HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n\r\n",
+        port
+    );
+    if stream.write_all(request.as_bytes()).is_err() {
+        return false;
+    }
+    let mut buf = [0u8; 256];
+    match stream.read(&mut buf) {
+        Ok(n) if n > 0 => String::from_utf8_lossy(&buf[..n])
+            .split_whitespace()
+            .nth(1)
+            .map(|status| status == "200")
+            .unwrap_or(false),
+        _ => false,
+    }
+}
+
 /// 先停留在本地 splash，端口通了再跳转；端口不通时每 2 秒让 splash 显示
 /// 可读错误页并继续探测，用户点“重试”后端口一旦恢复仍会自动跳转。
 fn probe_and_navigate(app: AppHandle, target: String, port: u16) {
     std::thread::spawn(move || {
-        let mut last_notice = Instant::now() - Duration::from_secs(10);
+        let started = Instant::now();
+        let mut last_notice = started;
         loop {
+            let elapsed = started.elapsed().as_secs_f64();
+            let pct = (8.0 + elapsed * 12.0).min(92.0) as u32;
+            let message = if !port_open(port) {
+                "正在启动记忆引擎与控制面…"
+            } else if control_plane_error(port).is_some() {
+                "控制面已启动，正在加载界面…"
+            } else {
+                "正在进入总控台…"
+            };
+            if let Some(window) = app.get_webview_window("main") {
+                let js = format!(
+                    "window.showConnectProgress && window.showConnectProgress({}, {});",
+                    pct,
+                    serde_json::to_string(message).unwrap_or_else(|_| "\"正在启动…\"".to_string())
+                );
+                let _ = window.eval(&js);
+            }
             if port_open(port) {
                 match control_plane_error(port) {
-                    None => {
+                    None if ui_ready(port) => {
                         if let Some(window) = app.get_webview_window("main") {
                             if let Ok(url) = tauri::Url::parse(&target) {
                                 let _ = window.navigate(url);
@@ -327,8 +372,9 @@ fn probe_and_navigate(app: AppHandle, target: String, port: u16) {
                         }
                         break;
                     }
+                    None => {}
                     Some(reason) => {
-                        if last_notice.elapsed() >= Duration::from_secs(2) {
+                        if last_notice.elapsed() >= Duration::from_secs(10) {
                             if let Some(window) = app.get_webview_window("main") {
                                 let js = format!(
                                     "window.showConnectError && window.showConnectError({});",
@@ -340,10 +386,10 @@ fn probe_and_navigate(app: AppHandle, target: String, port: u16) {
                         }
                     }
                 }
-            } else if last_notice.elapsed() >= Duration::from_secs(2) {
+            } else if last_notice.elapsed() >= Duration::from_secs(10) {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.eval(
-                        "window.showConnectError && window.showConnectError('控制面未启动或 18787 无响应');",
+                        "window.showConnectError && window.showConnectError('控制面还未就绪，客户端会继续重试');",
                     );
                 }
                 last_notice = Instant::now();
@@ -416,6 +462,7 @@ fn main() {
 
             // 托盘菜单
             let show = MenuItem::with_id(app, "show", "显示主界面", true, None::<&str>)?;
+            let home = MenuItem::with_id(app, "home", "返回总控台", true, None::<&str>)?;
             let auto = MenuItem::with_id(
                 app,
                 "autostart",
@@ -425,7 +472,7 @@ fn main() {
             )?;
             let update = MenuItem::with_id(app, "update", "检查更新", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &auto, &update, &quit])?;
+            let menu = Menu::with_items(app, &[&show, &home, &auto, &update, &quit])?;
             let icon = app.default_window_icon().cloned();
             let _tray = TrayIconBuilder::new()
                 .menu(&menu)
@@ -434,6 +481,15 @@ fn main() {
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "show" => {
                         if let Some(w) = app.get_webview_window("main") {
+                            let _ = w.show();
+                            let _ = w.set_focus();
+                        }
+                    }
+                    "home" => {
+                        if let Some(w) = app.get_webview_window("main") {
+                            if let Ok(url) = tauri::Url::parse(&desktop_url()) {
+                                let _ = w.navigate(url);
+                            }
                             let _ = w.show();
                             let _ = w.set_focus();
                         }

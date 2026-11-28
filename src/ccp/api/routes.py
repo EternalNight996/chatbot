@@ -1435,6 +1435,25 @@ async def qq_accounts(request: Request) -> dict:
     ctx = get_ctx(request)
     acc = QqAccounts(ctx.settings)
     items = await acc.accounts()
+    if not items and ctx.onebot is not None:
+        # 没有驱动管理台凭证时，至少回显当前 OneBot 登录账号，便于一键绑定。
+        try:
+            info = await ctx.onebot._post("get_login_info", {})
+            data = (info or {}).get("data") if isinstance(info, dict) else None
+            if isinstance(data, dict) and data.get("user_id"):
+                items = [
+                    {
+                        "pid": None,
+                        "uin": str(data.get("user_id")),
+                        "nickname": str(data.get("nickname") or ""),
+                        "injected": True,
+                        "connected": True,
+                        "logged_in": True,
+                        "status": "online",
+                    }
+                ]
+        except Exception:
+            pass
     return {"items": items, "total": len(items)}
 
 

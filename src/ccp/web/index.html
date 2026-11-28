@@ -1,14 +1,14 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN" data-theme="dark" data-accent="blue" data-density="comfortable">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<meta name="app-version" content="1.7.2">
-<title>Chatbot 指挥台 · v1.7.2 UI</title>
+<meta name="app-version" content="1.7.3">
+<title>Chatbot 指挥台 · v1.7.3 UI</title>
 <style>
 /* =========================================================================
-   Chatbot 指挥台 · v1.7.2 UI
+   Chatbot 指挥台 · v1.7.3 UI
    视觉语言：石墨底 / 冷蓝主色 / 细描边 / 低饱和状态色 / 中文优先
    层级：L1 全局 → L2 机器人对象 → L3 内容 → L4 上下文抽屉
    所有资源内联，无 CDN、无外部字体、无外链图片。
@@ -1120,7 +1120,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 <link rel="icon" type="image/png" href="/static/favicon.png">
 </head>
 <body>
-<div style="position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;gap:8px;font:12px/1.4 'Microsoft YaHei UI',sans-serif"><a href="/v160-admin" style="padding:8px 13px;border-radius:999px;background:rgba(184,156,255,.16);border:1px solid rgba(184,156,255,.45);color:#e9eff7;text-decoration:none">v1.6.0 管理台</a><a href="/groups" style="padding:8px 13px;border-radius:999px;background:rgba(61,219,164,.14);border:1px solid rgba(61,219,164,.4);color:#e9eff7;text-decoration:none">群授权</a><a id="memoryEternalLink" href="/memory-eternal" target="_blank" rel="noopener" style="padding:8px 13px;border-radius:999px;background:rgba(106,167,255,.16);border:1px solid rgba(106,167,255,.45);color:#e9eff7;text-decoration:none;backdrop-filter:blur(6px)">记忆库 · memory-eternal</a></div>
+<div style="position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;gap:8px;font:12px/1.4 'Microsoft YaHei UI',sans-serif"><a href="/v160-admin" style="padding:8px 13px;border-radius:999px;background:rgba(184,156,255,.16);border:1px solid rgba(184,156,255,.45);color:#e9eff7;text-decoration:none">v1.6.0 管理台</a><a href="/groups" style="padding:8px 13px;border-radius:999px;background:rgba(61,219,164,.14);border:1px solid rgba(61,219,164,.4);color:#e9eff7;text-decoration:none">群授权</a><a id="memoryEternalLink" href="/memory-eternal" style="padding:8px 13px;border-radius:999px;background:rgba(106,167,255,.16);border:1px solid rgba(106,167,255,.45);color:#e9eff7;text-decoration:none;backdrop-filter:blur(6px)">记忆库 · memory-eternal</a></div>
 <button class="skip" type="button" data-act="skip">跳到主内容</button>
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.2" height="7.2" rx="1.6"/><rect x="13.8" y="3" width="7.2" height="7.2" rx="1.6"/><rect x="3" y="13.8" width="7.2" height="7.2" rx="1.6"/><rect x="13.8" y="13.8" width="7.2" height="7.2" rx="1.6"/></symbol>
@@ -1234,7 +1234,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 
 var LEGAL_VERSION = '2026-11-24-v1';
   var LEGAL_KEY = 'ccp.legal.acceptance.v1';
-  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.7.2';
+  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.7.3';
   var LEGAL_BODY = [
     '本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。',
     '',
@@ -1267,15 +1267,13 @@ var LEGAL_VERSION = '2026-11-24-v1';
   var PAGE_LAYERS = { chat: 'L3 · 内容层', shifts: 'L3 · 内容层', memory: 'L3 · 内容层', persona: 'L3 · 内容层', bindings: 'L3 · 配置层', config: 'L3 · 配置层' };
   var BOT_NAV = [
     { id: 'chat', label: '会话', icon: 'chat' },
-    { id: 'shifts', label: '班次', icon: 'clock' },
     { id: 'memory', label: '记忆', icon: 'brain' },
-    { id: 'persona', label: '人设', icon: 'mask' },
     { id: 'bindings', label: '绑定与网关', icon: 'link' },
     { id: 'config', label: '配置', icon: 'sliders' }
   ];
   var PLATFORMS = [
     { key: 'personal', label: 'QQ 个人号', sub: 'OneBot · 本机协议端', brand: 'qq', icon: 'qq', ready: true },
-    { key: 'official', label: 'QQ 官方', sub: '扫码接入 · 官方 API', brand: 'qq', icon: 'qq', ready: true },
+    { key: 'official', label: 'QQ 官方', sub: 'AppID/Secret · 官方 API', brand: 'qq', icon: 'qq', ready: true },
     { key: 'wecom', label: '企业微信', sub: '群机器人 · 规划中', brand: 'wecom', icon: 'wecom', ready: false },
     { key: 'feishu', label: '飞书', sub: '自建应用 · 规划中', brand: 'feishu', icon: 'feishu', ready: false },
     { key: 'wechat', label: '微信', sub: '个人号 · 规划中', brand: 'wechat', icon: 'wechat', ready: false },
@@ -1996,7 +1994,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
   }
   function pvAForm() {
     var proto = pvVal('nbProtocol') || 'personal';
-    var f = { platform: proto, name: '', endpoint: '', uin: '', token: '', apiBase: '', sandbox: false, appId: '', secret: '', officialMode: 'qr' };
+    var f = { platform: proto, name: '', endpoint: '', uin: '', token: '', apiBase: '', sandbox: false, appId: '', secret: '', officialMode: 'text' };
     if (proto === 'personal') {
       f.name = pvVal('nbName'); f.endpoint = pvVal('nbEndpoint'); f.uin = pvVal('nbUin'); f.token = pvVal('nbToken');
     } else if (proto === 'telegram') {
@@ -2650,7 +2648,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       navItem({ label: '系统', icon: 'pulse', href: href('/system'), raw: '/system' }, !isBot && domain === 'system', null, false) +
       navItem({ label: '设置', icon: 'gear', href: href('/settings'), raw: '/settings' }, !isBot && domain === 'settings', null, false) +
       '</div>' +
-      '<div class="rail-foot"><div class="mcp" title="MCP 已就绪"><i></i><span>MCP 已就绪</span></div><div class="rail-actions"><button class="icon-btn" data-act="theme" title="切换主题" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button><button class="icon-btn" data-act="density" title="切换密度" aria-label="切换密度">' + icon('rows', 'sm') + '</button><span class="rail-ver">v1.7.2</span></div></div>' +
+      '<div class="rail-foot"><div class="mcp" title="MCP 已就绪"><i></i><span>MCP 已就绪</span></div><div class="rail-actions"><button class="icon-btn" data-act="theme" title="切换主题" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button><button class="icon-btn" data-act="density" title="切换密度" aria-label="切换密度">' + icon('rows', 'sm') + '</button><span class="rail-ver">v1.7.3</span></div></div>' +
       '</aside>';
   }
   function crumbHTML(r, bot, conv) {
@@ -2669,11 +2667,17 @@ var LEGAL_VERSION = '2026-11-24-v1';
     return '<div class="crumb"><button class="back-btn" data-act="back" title="返回上一处（Alt+←）" aria-label="返回">' + icon('left', 'sm') + '<span class="stack">' + readStack().length + '</span></button><nav class="crumbs" aria-label="面包屑">' + pieces.join('') + '</nav><div class="crumb-right"><span class="crumb-chip">' + (r.bot ? 'L1 + L2' : 'L1 · 全局层') + '</span><span class="crumb-chip">' + ({ normal: '正常', loading: '加载中', empty: '空', error: '异常', offline: '离线', denied: '无权限', unbound: '未绑定' }[state.demo] || state.demo) + '</span><button class="icon-btn" data-act="ann" title="层级标注" aria-label="切换层级标注">' + icon('layers', 'sm') + '</button></div></div>';
   }
   function botScopeHTML(bot, r) {
+  var bound = bot.bound !== false;
+  var paused = bot.work_state === 'paused';
+  var recvLabel = !bound ? '⌛ 等待' : paused ? '⏸️ 已暂停' : '▶ 接待中';
+  var recvCls = !bound ? 'info' : paused ? 'warn' : 'ok';
+  var workLabel = !bound ? '⌛ 等待绑定' : paused ? '▶ 继续' : '⏸️ 暂停';
+  var workStyle = !bound ? 'opacity:.55;cursor:not-allowed' : paused ? 'background:rgba(47,125,246,.18);border-color:rgba(47,125,246,.55);color:#8fbcff' : 'background:rgba(217,164,65,.16);border-color:rgba(217,164,65,.5);color:#f3c46b';
   return '<div class="botscope">' +
     '<div class="bot-head">' + avatar(bot, 'l') +
-    '<div class="bot-head-main"><div class="bot-title"><h2>' + esc(bot.name) + '</h2>' + statusChip(bot) + '<span class="badge ' + (bot.work_state === 'paused' ? 'warn' : 'ok') + '">' + (bot.work_state === 'paused' ? '已暂停接待' : '接待中') + '</span><span class="badge mono">' + esc(bot.version) + '</span></div>' +
+    '<div class="bot-head-main"><div class="bot-title"><h2>' + esc(bot.name) + '</h2>' + statusChip(bot) + '<span class="badge ' + recvCls + '">' + recvLabel + '</span><span class="badge mono">' + esc(bot.version) + '</span></div>' +
     '<div class="bot-sub"><span>' + esc(bot.role) + '</span><span class="dot-sep"></span><span>' + platBadge(bot.platform) + ' ' + esc(bot.account) + '</span><span class="dot-sep"></span><span>' + esc(bot.duty) + ' ' + esc(bot.window) + '</span><span class="dot-sep"></span><span>' + esc(bot.note) + '</span></div></div>' +
-    '<div class="bot-head-actions"><button class="btn sm" data-act="toggle-work">' + icon('pause', 'sm') + (bot.work_state === 'working' ? '暂停接待' : '恢复接待') + '</button><button class="btn sm primary" data-href="/bot/' + bot.id + '/chat" data-act="nav">' + icon('chat', 'sm') + '打开会话</button><button class="icon-btn" data-act="drawer" data-kind="audit" title="审计" aria-label="审计">' + icon('history', 'sm') + '</button></div></div>' +
+    '<div class="bot-head-actions"><button class="btn sm" data-act="toggle-work"' + (bound ? '' : ' disabled aria-disabled="true" title="未绑定账号，无法接待"') + ' style="' + workStyle + '">' + workLabel + '</button><button class="btn sm primary" data-href="/bot/' + bot.id + '/chat" data-act="nav">' + icon('chat', 'sm') + '打开会话</button><button class="icon-btn" data-act="drawer" data-kind="audit" title="审计" aria-label="审计">' + icon('history', 'sm') + '</button></div></div>' +
     '<nav class="subnav" aria-label="机器人内导航（L2）">' + BOT_NAV.map(function (n) {
       var active = (r.name === n.id);
       var cnt = n.id === 'chat' ? sessionsOf(bot.id).length : null;
@@ -3073,7 +3077,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     } else if (active === 'keys') {
       content = '<section class="card setting-section"><div class="card-head"><h3>快捷键</h3><span class="sub">全部键盘可达 · 焦点态可见</span></div><div class="card-body"><div class="kbd-table"><span>打开命令面板</span><span><kbd>Ctrl</kbd> <kbd>K</kbd></span><span>关闭抽屉 / 弹层</span><span><kbd>Esc</kbd></span><span>返回上一处</span><span><kbd>Alt</kbd> <kbd>←</kbd></span><span>命令面板上下选择</span><span><kbd>↑</kbd> <kbd>↓</kbd></span><span>执行选中命令</span><span><kbd>Enter</kbd></span><span>发送消息</span><span><kbd>Enter</kbd></span><span>换行</span><span><kbd>Shift</kbd> <kbd>Enter</kbd></span></div></div></section>';
     } else {
-      content = '<section class="card setting-section"><div class="card-head"><h3>关于</h3><span class="sub">Chatbot 指挥台</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.7.2</div><div>控制面：<code>127.0.0.1:8787</code> · 桌面壳：Tauri</div><div>生产版本以控制面 <code>/api/system/info</code> 为准。</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:8px"><span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section>';
+      content = '<section class="card setting-section"><div class="card-head"><h3>关于</h3><span class="sub">Chatbot 指挥台</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.7.3</div><div>控制面：<code>127.0.0.1:8787</code> · 桌面壳：Tauri</div><div>生产版本以控制面 <code>/api/system/info</code> 为准。</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:8px"><span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section>';
     }
     return '<div class="page">' + pageHead('L1 · 全局层', '设置', '界面偏好与全局默认。按机器人或会话下发走「配置中心」。', '') + nav + '<div class="set-page on">' + content + '</div></div>';
   }
@@ -3198,7 +3202,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
   }
   function memoryHTML(bot) {
   var M = liveMeta() || {};
-  return '<div class="page">' + pageHead('L3 · 内容层', '记忆库', esc(bot.name) + ' 的事实、来源与抽取运行。', '<a class="btn sm" href="/memory-eternal" target="_blank" rel="noopener">' + icon('brain', 'sm') + ' memory-eternal 原版</a><button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>') +
+  return '<div class="page">' + pageHead('L3 · 内容层', '记忆库', esc(bot.name) + ' 的事实、来源与抽取运行。', '<a class="btn sm" href="/memory-eternal">' + icon('brain', 'sm') + ' memory-eternal 原版</a><button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>') +
     '<div class="stats-strip"><div class="stat-cell"><span>记忆条目</span><b>' + (M.facts || 0) + '</b><small>人物 + 群记忆</small></div><div class="stat-cell"><span>覆盖人物</span><b>' + MEMBERS.length + '</b><small>有记忆的人</small></div><div class="stat-cell"><span>待裁决冲突</span><b>' + (M.conflicts || 0) + '</b><small>' + ((M.conflicts || 0) ? '需处理' : '无') + '</small></div><div class="stat-cell"><span>最近抽取</span><b style="font-size:14px">' + esc((RUNS[0] && RUNS[0].time) || '—') + '</b><small>' + esc((RUNS[0] && RUNS[0].cost) || '') + '</small></div></div>' +
     '<div class="toolbar"><div class="searchline" style="width:240px">' + icon('search', 'sm') + '<input id="factSearch" data-filter="facts" placeholder="搜索人物 / 谓词 / 事实" value="' + esc(state.factQuery) + '" aria-label="搜索记忆"></div><button class="chip ' + (state.factKind === 'all' ? 'on' : '') + '" data-act="fact-filter" data-v="all">全部</button><button class="chip ' + (state.factKind === '人物' ? 'on' : '') + '" data-act="fact-filter" data-v="人物">人物</button><button class="chip ' + (state.factKind === '群记忆' ? 'on' : '') + '" data-act="fact-filter" data-v="群记忆">群记忆</button><span class="spacer"></span><span class="faint" style="font-size:10px">点击任意条目打开 L4 来源抽屉</span></div>' +
     '<div class="split"><section class="card"><div class="card-head"><h3>事实条目</h3><span class="sub">按最近更新</span><span class="right"><span class="badge mono" id="factCount">' + factFiltered().length + ' / ' + FACTS.length + '</span></span></div><div id="factList">' + factsListHTML() + '</div></section>' +
@@ -3498,22 +3502,14 @@ var LEGAL_VERSION = '2026-11-24-v1';
   }
   function botConfigHTML(bot) {
     var M = liveMeta() || {};
-    var p = PERSONAS.filter(function (x) { return x.state === 'active'; })[0] || PERSONAS[0] || { id: '', name: '—', text: '', chars: 0, at: '' };
     var cfg = (liveMeta() || {}).config || {};
     var opts = (cfg.model_options || []).slice();
     if (bot.model && opts.indexOf(bot.model) < 0) opts.unshift(bot.model);
-    var curS = (SHIFTS[0] || {}).id || '';
-    var bw = String(bot.window || '').split(/[–-]/);
-    var ws = /^\d{2}:\d{2}$/.test(String(bw[0] || '').trim()) ? String(bw[0]).trim() : '00:00';
-    var we = /^\d{2}:\d{2}$/.test(String(bw[1] || '').trim()) ? String(bw[1]).trim() : '24:00';
-    var defaultP = PERSONAS.filter(function (x) { return x.id === 'xiaomeng' || String(x.name).indexOf('小梦') >= 0; })[0] || p;
-    var shiftPid = p.id || defaultP.id;
     return '<div class="page">' + pageHead('L3 · 配置层', '机器人配置', esc(bot.name) + ' 的独立配置。保存只改这一台；批量改走「配置中心」。', '<button class="btn sm primary" data-act="save-bot-config" data-id="' + bot.id + '">' + icon('check', 'sm') + '保存本机器人配置</button><button class="btn sm" data-act="reset-bot-config" data-id="' + bot.id + '">恢复继承全局</button>') +
-      '<div class="stats-strip"><div class="stat-cell"><span>配置来源</span><b style="font-size:14px">独立配置</b><small>覆盖全局默认</small></div><div class="stat-cell"><span>平台</span><b style="font-size:14px">' + esc(bot.platform) + '</b><small>' + esc(bot.account) + '</small></div><div class="stat-cell"><span>模型</span><b style="font-size:13px">' + esc(bot.model) + '</b><small>本机器人</small></div><div class="stat-cell"><span>班次</span><b style="font-size:13px">' + esc(bot.duty) + '</b><small>' + esc(bot.window) + '</small></div></div>' +
-      '<div class="split"><div class="stack"><section class="card"><div class="card-head"><h3>人设与模型</h3><span class="sub">只选择，不改正文</span></div><div class="card-body">' +
-      '<label class="cfg-field"><span>人设（只读库）</span><select class="input" id="bcfgPersona" style="width:100%">' + PERSONAS.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === p.id ? ' selected' : '') + '>' + esc(x.name) + ' · ' + fmtNum(x.chars) + ' 字</option>'; }).join('') + '</select></label>' +
+      '<div class="stats-strip"><div class="stat-cell"><span>配置来源</span><b style="font-size:14px">独立配置</b><small>覆盖全局默认</small></div><div class="stat-cell"><span>平台</span><b style="font-size:14px">' + esc(bot.platform) + '</b><small>' + esc(bot.account) + '</small></div><div class="stat-cell"><span>模型</span><b style="font-size:13px">' + esc(bot.model) + '</b><small>本机器人</small></div><div class="stat-cell"><span>记忆</span><b style="font-size:13px">' + (bot.memory || 0) + ' 条</b><small>memory-eternal</small></div></div>' +
+      '<div class="split"><div class="stack"><section class="card"><div class="card-head"><h3>模型</h3><span class="sub">人设统一在全局</span></div><div class="card-body">' +
       '<label class="cfg-field"><span>模型</span><input class="input" id="bcfgModel" list="bcfgModelList" value="' + esc(bot.model) + '"><datalist id="bcfgModelList">' + opts.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist></label>' +
-      '<div class="cfg-note">人设正文在「配置中心 → 人设」维护并一键下放；这里只切换用哪一套。</div></div></section>' +
+      '<div class="cfg-note">人设不再按机器人配置，统一在「配置中心 → 人设」选择，所有机器人共用。</div></div></section>' +
       '<section class="card"><div class="card-head"><h3>能力开关</h3><span class="sub">单机器人</span></div><div class="card-body">' +
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgWebSearch"' + (bot.webSearch ? ' checked' : '') + '> 联网搜索 <span class="badge ok">可用</span></label>' +
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgProactive"' + (bot.proactiveEnabled ? ' checked' : '') + '> 主动回复 <span class="badge ok">可用</span></label>' +
@@ -3527,22 +3523,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<label class="cfg-field"><span>驱动地址</span><input class="input mono" id="bcfgEndpoint" value="' + esc(bot.endpoint || (M.driverUrl || 'http://127.0.0.1:3000')) + '"></label>' +
       '<label class="cfg-field"><span>覆盖令牌（可留空）</span><input class="input" id="bcfgToken" type="password" placeholder="不填就保留原令牌"></label>' +
       '<div class="kv"><dt>平台</dt><dd>' + platBadge(bot.platform) + '</dd><dt>账号</dt><dd class="mono">' + esc(bot.account) + '</dd><dt>网关</dt><dd>' + (M.gatewayReady ? '就绪' : '未就绪') + '</dd></div><div class="row" style="margin-top:9px"><button class="btn sm" data-href="/bot/' + bot.id + '/bindings" data-act="nav">打开绑定与网关</button></div></div></section></div>' +
-      '<div class="stack"><section class="card"><div class="card-head"><h3>班次</h3><span class="sub">时间 + 人设（解耦）</span></div><div class="card-body">' +
-      '<div class="cfg-field"><span>班次时间</span><div class="row"><input class="input mono" type="time" id="bcfgShiftStart" value="' + esc(ws) + '"><span class="faint">至</span><input class="input mono" type="time" id="bcfgShiftEnd" value="' + esc(we) + '"></div></div>' +
-      '<label class="cfg-field"><span>班次人设</span><select class="input" id="bcfgShiftPersona" style="width:100%">' + PERSONAS.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === shiftPid ? ' selected' : '') + '>' + esc(x.name) + ' · ' + fmtNum(x.chars) + ' 字</option>'; }).join('') + '</select></label>' +
-      '<div class="cfg-note">班次与人设解耦；默认 00:00–24:00、默认小梦。保存只改这一台。</div>' +
-      '<div class="kv"><dt>当前</dt><dd>' + esc(bot.duty) + ' · ' + esc(bot.window) + '</dd></div>' +
-      '<a class="link" style="margin-top:8px" href="' + href('/bot/' + bot.id + '/shifts') + '" data-href="/bot/' + bot.id + '/shifts">去班次页编辑 ' + icon('right', 'sm') + '</a></div></section>' +
-      '<section class="card"><div class="card-head"><h3>记忆</h3><span class="sub">本机器人</span></div><div class="card-body"><label class="checkline" style="margin-bottom:9px"><input type="checkbox" id="bcfgMemory" checked> 开启记忆抽取</label><label class="cfg-field"><span>保留天数</span><input class="input" id="bcfgMemoryDays" type="number" min="1" max="365" value="7"></label><div class="kv"><dt>现有条目</dt><dd>' + (bot.memory || 0) + ' 条</dd><dt>删除</dt><dd>到记忆页的来源抽屉</dd></div><a class="link" style="margin-top:8px" href="' + href('/bot/' + bot.id + '/memory') + '" data-href="/bot/' + bot.id + '/memory">打开记忆库 ' + icon('right', 'sm') + '</a></div></section></div></div></div>';
+      '<div class="stack"><section class="card"><div class="card-head"><h3>记忆</h3><span class="sub">本机器人</span></div><div class="card-body"><label class="checkline" style="margin-bottom:9px"><input type="checkbox" id="bcfgMemory" checked> 开启记忆抽取</label><label class="cfg-field"><span>保留天数</span><input class="input" id="bcfgMemoryDays" type="number" min="1" max="365" value="7"></label><div class="kv"><dt>现有条目</dt><dd>' + (bot.memory || 0) + ' 条</dd><dt>删除</dt><dd>到记忆页的来源抽屉</dd></div><a class="link" style="margin-top:8px" href="' + href('/bot/' + bot.id + '/memory') + '" data-href="/bot/' + bot.id + '/memory">打开记忆库 ' + icon('right', 'sm') + '</a></div></section></div></div></div>';
   }
   function saveBotConfig(id) {
     var model = String((($('#bcfgModel') || {}).value) || '').trim();
     var ep = String((($('#bcfgEndpoint') || {}).value) || '').trim();
     var tk = String((($('#bcfgToken') || {}).value) || '').trim();
-    var pid = ($('#bcfgPersona') || {}).value || '';
-    var shiftPid = ($('#bcfgShiftPersona') || {}).value || pid;
-    var shiftStart = String((($('#bcfgShiftStart') || {}).value) || '00:00').trim() || '00:00';
-    var shiftEnd = String((($('#bcfgShiftEnd') || {}).value) || '24:00').trim() || '24:00';
     var mem = !!($('#bcfgMemory') && $('#bcfgMemory').checked);
     var days = Number((($('#bcfgMemoryDays') || {}).value) || 7) || 7;
     var flags = {
@@ -3561,16 +3547,6 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (tk) patch.onebot_token = tk;
     showToast('正在保存…');
     patchBotConfig(id, patch).then(function () {
-      return apiCall('/api/bots/' + encodeURIComponent(id), 'PATCH', {
-        shift_start: shiftStart,
-        shift_end: shiftEnd,
-        shift_label: (shiftStart === '00:00' && shiftEnd === '24:00') ? '全日制' : '自定义'
-      });
-    }).then(function () {
-      var p = PERSONAS.filter(function (x) { return x.id === shiftPid; })[0];
-      if (!p) return null;
-      return apiCall('/api/bots/' + encodeURIComponent(id) + '/persona', 'POST', { text: cleanPersona(p.text) });
-    }).then(function () {
       showToast('已保存本机器人配置');
       liveRefresh({ heavy: true, toast: false });
     }).catch(function (e) { showToast('保存失败：' + e.message, true); });
@@ -3613,9 +3589,41 @@ var LEGAL_VERSION = '2026-11-24-v1';
   }
 
   /* ------------------------------ L3 绑定与网关 ------------------------------ */
+  function loadQuickQq(botId) {
+    var box = $('#quickQqList');
+    if (!box) return;
+    apiCall('/api/qq/accounts').then(function (d) {
+      var items = ((d && d.items) || []).filter(function (x) { return x && (x.connected || x.logged_in); });
+      if (!items.length) {
+        box.innerHTML = '<span class="warn">没有发现在线 QQ。先启动协议端登录，再点刷新。</span>';
+        return;
+      }
+      box.innerHTML = items.map(function (a) {
+        return '<button type="button" class="btn sm" data-act="quick-bind-qq" data-bot="' + esc(botId) + '" data-uin="' + esc(a.uin) + '" data-name="' + esc(a.nickname || ('QQ ' + a.uin)) + '" style="margin:0 8px 8px 0;border-color:rgba(61,219,164,.45);background:rgba(61,219,164,.08)">' + esc(a.nickname || ('QQ ' + a.uin)) + ' · ' + esc(a.uin) + ' <span class="badge ok">绑定</span></button>';
+      }).join('');
+    }).catch(function () {
+      box.innerHTML = '<span class="warn">读取在线 QQ 失败；检查协议端是否启动。</span>';
+    });
+  }
+  function quickBindQq(botId, uin, name) {
+    if (!botId || !uin) return;
+    showToast('正在绑定 ' + name + '…');
+    apiCall('/api/fleet/bots/' + encodeURIComponent(botId), 'GET').then(function (full) {
+      var cfg = (full && full.config) || {};
+      cfg.uin = uin;
+      cfg.self_id = uin;
+      cfg.nickname = name || '';
+      return apiCall('/api/bots/' + encodeURIComponent(botId), 'PATCH', { config: cfg });
+    }).then(function () {
+      showToast('✅ 绑定成功：' + name + '（' + uin + '）');
+      liveRefresh({ heavy: true, toast: false });
+    }).catch(function (e) { showToast('绑定失败：' + e.message, true); });
+  }
   function bindingsHTML(bot) {
   var M = liveMeta() || {};
-  return '<div class="page">' + pageHead('L3 · 配置层', '绑定与网关', '账号、模型与群白名单。', '<button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>') +
+  setTimeout(function () { loadQuickQq(bot.id); }, 0);
+  return '<div class="page">' + pageHead('L3 · 配置层', '绑定与网关', '一键绑定在线 QQ；高级项在下面。', '<button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>') +
+    '<section class="card" style="margin-bottom:12px"><div class="card-head"><h3>一键绑定</h3><span class="sub">选择在线 QQ，直接绑定</span></div><div class="card-body"><div id="quickQqList" class="faint">正在读取在线 QQ…</div><div class="cfg-note">一个驱动可以带多个 QQ；每个 QQ 绑定成一个机器人。点名字即可绑定。</div></div></section>' +
     '<div class="bind-grid"><section class="card bind-card"><div class="bind-head"><div class="bind-ico">' + icon('server', 'sm') + '</div><div style="flex:1"><b>网关连接</b><span>Gateway · QQ</span></div><span class="badge ' + (M.gatewayReady ? 'ok' : 'bad') + '">' + (M.gatewayReady ? '已连接' : '未就绪') + '</span></div><div class="kv"><dt>地址</dt><dd class="mono">127.0.0.1:3000</dd><dt>运行</dt><dd>' + (M.gatewayRunning ? '是' : '否') + '</dd><dt>进程</dt><dd class="mono">' + esc(String(M.gatewayPid || '—')) + '</dd><dt>控制面</dt><dd class="mono">8787</dd></div></section>' +
     '<section class="card bind-card" id="bindAccountCard"><div class="bind-head"><div class="bind-ico">' + icon('user', 'sm') + '</div><div style="flex:1"><b>账号绑定</b><span>' + esc(bot.transport === 'official' ? 'QQ 官方机器人' : 'QQ 机器人') + '</span></div><span class="badge ' + (pvBBound(bot) ? 'ok' : 'warn') + '">' + (pvBBound(bot) ? '已绑定' : '未绑定') + '</span></div><div id="bindPreviewHost" class="acct-preview" data-pv-kind="b" role="group" aria-label="账号预览状态">' + pvBHostHTML(bot) + '</div></section>' +
     '<section class="card bind-card"><div class="bind-head"><div class="bind-ico">' + icon('command', 'sm') + '</div><div style="flex:1"><b>模型路由</b><span>按会话</span></div><span class="badge accent">' + esc(bot.model) + '</span></div><div class="kv"><dt>默认模型</dt><dd class="mono">' + esc(bot.model) + '</dd><dt>知识记忆</dt><dd>' + bot.memory + ' 条</dd><dt>会话</dt><dd>' + bot.sessions + ' 个</dd><dt>版本</dt><dd class="mono">' + esc(bot.version) + '</dd></div></section>' +
@@ -3762,14 +3770,15 @@ var LEGAL_VERSION = '2026-11-24-v1';
         + '<div class="faint" style="font-size:10px;margin-top:7px">标「规划中」的暂未接入协议端；QQ 分个人号与官方两种接入。</div></div>'
         + '<div id="nbPersonal"><div class="drawer-sec"><h3>个人 QQ</h3>'
         + '<label><span class="faint" style="font-size:10px">名称 <b style="color:var(--danger)">*</b></span><input class="input" id="nbName" value="小梦" required aria-required="true" style="width:100%;margin-top:4px"></label>'
+        + '<div id="nbQqOnline" class="cfg-note" style="margin-top:6px">正在读取在线 QQ…</div>'
         + '<label><span class="faint" style="font-size:10px">QQ 号</span><input class="input mono" id="nbUin" placeholder="例如 2147314156" style="width:100%;margin-top:4px"></label>'
         + '<label><span class="faint" style="font-size:10px">驱动地址 <b style="color:var(--danger)">*</b></span><input class="input mono" id="nbEndpoint" value="' + esc(M.driverUrl || 'http://127.0.0.1:3000') + '" required aria-required="true" style="width:100%;margin-top:4px"></label>'
         + '<label><span class="faint" style="font-size:10px">驱动令牌（可留空，沿用全局）</span><input class="input" id="nbToken" type="password" style="width:100%;margin-top:4px"></label>'
         + '<label class="checkline"><input type="checkbox" id="nbAuto"> 创建后自动启动驱动（本机首个 QQ 用）</label>'
         + '<div class="faint" style="font-size:10px;margin-top:6px">多开个人 QQ：每个 QQ 单独一个协议端端口（如 3000、3010），事件回调统一指向 /api/onebot/event。</div></div></div>'
         + '<div id="nbOfficial" hidden><div class="drawer-sec"><h3>官方 QQ 机器人</h3>'
-        + '<div class="filterbar" style="margin:0 0 8px"><button type="button" class="chip on" id="nbOffModeQr" data-act="official-mode" data-v="qr">扫码接入（推荐）</button><button type="button" class="chip" id="nbOffModeText" data-act="official-mode" data-v="text">手动填写 AppID</button></div>'
-        + '<div id="nbOffQrPane">'
+        + '<div class="filterbar" style="margin:0 0 8px"><button type="button" class="chip" id="nbOffModeQr" disabled title="QQ 官方暂未开放扫码自动建号">扫码接入（暂未开放）</button><button type="button" class="chip on" id="nbOffModeText" data-act="official-mode" data-v="text">手动填写 AppID</button></div>'
+        + '<div id="nbOffQrPane" hidden>'
         + '<label style="display:block;margin-top:8px"><span class="faint" style="font-size:10px">名字 <b style="color:var(--danger)">*</b></span><input class="input" id="nbOffNameQr" value="小梦" required aria-required="true" style="width:100%;margin-top:4px"></label>'
         + '<label class="checkline"><input type="checkbox" id="nbSandboxQr"> 沙箱环境（测试群用）</label>'
         + '<div id="nbOffQrFixed" class="faint" style="font-size:11px;margin:6px 0" hidden></div>'
@@ -3778,7 +3787,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
         + '<div class="qr-box"><img id="nbOffQrImg" class="qr-hero" alt="官方机器人扫码绑定" style="display:none"></div>'
         + officialWarnHTML()
         + '</div>'
-        + '<div id="nbOffTextPane" hidden>'
+        + '<div id="nbOffTextPane">'
         + '<label><span class="faint" style="font-size:10px">名称 <b style="color:var(--danger)">*</b></span><input class="input" id="nbOffName" value="小梦" required aria-required="true" style="width:100%;margin-top:4px"></label>'
         + '<label><span class="faint" style="font-size:10px">AppID <b style="color:var(--danger)">*</b></span><input class="input mono" id="nbAppId" placeholder="QQ 开放平台 AppID" required aria-required="true" style="width:100%;margin-top:4px"></label>'
         + '<label><span class="faint" style="font-size:10px">AppSecret <b style="color:var(--danger)">*</b></span><input class="input" id="nbSecret" type="password" required aria-required="true" style="width:100%;margin-top:4px"></label>'
@@ -3994,7 +4003,24 @@ var LEGAL_VERSION = '2026-11-24-v1';
     setTimeout(function () {
       var tile = document.querySelector('[data-act="nb-platform"][data-v="' + (proto || 'personal') + '"]');
       if (tile) tile.click();
+      loadQqOnline();
     }, 40);
+  }
+  function loadQqOnline() {
+    var box = $('#nbQqOnline');
+    if (!box) return;
+    apiCall('/api/qq/accounts').then(function (d) {
+      var items = ((d && d.items) || []).filter(function (x) { return x && (x.connected || x.logged_in); });
+      if (!items.length) {
+        box.innerHTML = '没有发现在线 QQ。先启动协议端并登录手机 QQ，再回来刷新。';
+        return;
+      }
+      box.innerHTML = '<div class="faint" style="font-size:10px;margin-bottom:5px">在线 QQ · 点一下直接填入</div>' + items.map(function (a) {
+        return '<button type="button" class="chip" data-act="nb-qq-pick" data-uin="' + esc(a.uin) + '" data-name="' + esc(a.nickname || ('QQ ' + a.uin)) + '" style="margin:0 6px 6px 0">' + esc(a.nickname || ('QQ ' + a.uin)) + ' · ' + esc(a.uin) + '</button>';
+      }).join('');
+    }).catch(function () {
+      box.innerHTML = '读取在线 QQ 失败；可手动填写 QQ 号和驱动地址。';
+    });
   }
   function openModal(kind, id, openerEl) {
     // 显式 opener 优先；程序化 .click() 时 activeElement 可能是 BODY。
@@ -4004,7 +4030,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     state.pv.modalTriggerKind = opener && opener.getAttribute ? (opener.getAttribute('data-kind') || '') : '';
     state.pv.modalTriggerId = opener && opener.id ? opener.id : '';
     state.pv.pendingFocusSelector = '';
-    if (kind === 'newbot') { pvResetA(); state.pv.a.focusPending = true; }
+    if (kind === 'newbot') { pvResetA(); state.pv.a.focusPending = true; setTimeout(loadQqOnline, 120); }
     var raw = location.hash.slice(1).split('?');
     var q = new URLSearchParams(raw[1] || '');
     q.set('modal', kind);
@@ -4366,7 +4392,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     { key: 'xiaohongshu', label: '小红书专业号', brand: 'xhs', mode: 'approval', sub: '无公开开放平台', desc: '私信/发布无公开 API；当前只有回放夹具与 not_supported 发送口径。' },
     { key: 'wechat_personal', label: '微信个人号', brand: 'wechat', mode: 'unsupported', sub: '无官方 API · 明确不做', desc: '协议 hook 违规、会封号，明确不做；改用企业微信自建应用或公众号。' },
     { key: 'qq', label: 'QQ 个人号', brand: 'qq', mode: 'qq', sub: 'OneBot v11 · 本机协议端', desc: '沿用现有 NapCat / Lagrange 协议端，在机器人矩阵里创建和管理。' },
-    { key: 'qq_official', label: 'QQ 官方号', brand: 'qq', mode: 'qq-official', sub: '官方 API v2 · 手机 QQ 扫码', desc: '官方机器人，推荐扫码接入；不用手抄 AppID/AppSecret。' }
+    { key: 'qq_official', label: 'QQ 官方号', brand: 'qq', mode: 'qq-official', sub: '官方 API v2 · AppID/Secret', desc: '官方机器人需要开放平台 AppID/AppSecret；扫码建号接口暂未开放。' }
   ];
   var CH_FIELDS = {
     telegram: [
@@ -4448,7 +4474,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var qKind = card.mode === 'qq' ? 'onebot' : 'official';
       var qb = chQQBot(qKind);
       meta = qb ? ('<span class="badge mono">' + esc(qb.name || qb.id) + '</span><span>' + esc(qb.account || '') + '</span>') : '<span>还没建 ' + (qKind === 'official' ? 'QQ 官方机器人' : 'QQ 个人号机器人') + '</span>';
-      foot = qb ? '<button class="btn sm" data-act="nav" data-href="/bots">机器人矩阵</button>' : '<button class="btn sm primary" data-act="newbot-platform" data-v="' + (qKind === 'official' ? 'official' : 'personal') + '">' + (qKind === 'official' ? '扫码接入' : '新建 QQ 机器人') + '</button>';
+      foot = qb ? '<button class="btn sm" data-act="nav" data-href="/bots">机器人矩阵</button>' : '<button class="btn sm" data-act="nav" data-href="/bots">去机器人矩阵新建</button>';
     } else if (card.mode === 'approval') {
       meta = '<span class="badge warn">live=false</span><span>资质通过后再开真实请求</span>';
       foot = '<button class="btn sm" data-act="ch-select" data-v="' + card.key + '">查看审核要求</button>';
@@ -4700,7 +4726,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
         : '<div class="ch-note ok"><b>QQ 个人号走现有 OneBot 通道，不在这页配凭证</b><br>协议端（NapCat / Lagrange）和账号绑定在「机器人矩阵 → 绑定与网关」里管理；这页只做状态展示。</div>';
       body = qNote +
         (list.length ? list.map(function (b) { return '<div class="ch-note"><b>' + esc(b.name) + '</b> · ' + esc(b.platform || 'QQ') + ' · ' + esc(b.account || '') + '<br><span class="faint">' + esc(b.duty || '') + ' ' + esc(b.window || '') + '</span></div>'; }).join('') : '<div class="ch-note warn">还没有 ' + (qKind === 'official' ? 'QQ 官方机器人' : 'QQ 个人号机器人') + '。</div>') +
-        '<div class="ch-actions"><button class="btn primary" data-act="newbot-platform" data-v="' + (qKind === 'official' ? 'official' : 'personal') + '">' + (qKind === 'official' ? '生成二维码 / 扫码接入' : '新建 QQ 机器人') + '</button><button class="btn" data-act="nav" data-href="/bots">打开机器人矩阵</button></div>';
+        '<div class="ch-actions"><button class="btn primary" data-act="nav" data-href="/bots">去机器人矩阵新建</button><button class="btn" data-act="nav" data-href="/system">查看网关状态</button></div>';
     } else {
       body = chFormHTML(card) + chWebhookHTML(card) + chTestBoxHTML(card) +
         '<div class="ch-actions"><button class="btn primary" data-act="ch-save" data-v="' + card.key + '"' + (state.channels.saving ? ' disabled' : '') + '>' + icon('check', 'sm') + (state.channels.saving ? '保存中…' : '保存配置') + '</button>' +
@@ -4788,6 +4814,19 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'toast') { showToast(el.dataset.msg || '该操作请到对应页面完成'); return; }
     if (act === 'toggle-work') { toggleWork(); return; }
     if (act === 'newbot-platform') { openNewBot(el.dataset.v || 'personal'); return; }
+    if (act === 'nb-qq-pick') {
+      var uin = el.getAttribute('data-uin') || '';
+      var nm = el.getAttribute('data-name') || ('QQ ' + uin);
+      var ni = $('#nbName'), ui = $('#nbUin');
+      if (ni) ni.value = nm;
+      if (ui) ui.value = uin;
+      showToast('已选择在线 QQ：' + nm + '（' + uin + '）');
+      return;
+    }
+    if (act === 'quick-bind-qq') {
+      quickBindQq(el.getAttribute('data-bot') || '', el.getAttribute('data-uin') || '', el.getAttribute('data-name') || '');
+      return;
+    }
     if (act === 'save-shift') { saveShift(el.dataset.id); return; }
     if (act === 'do-confirm') { commitModal(el.dataset.kind); return; }
     if (act === 'reset-model') {
@@ -5127,13 +5166,14 @@ var LEGAL_VERSION = '2026-11-24-v1';
   function toggleWork() {
     var r = state.route, bot = currentBot(r);
     if (!bot) return;
+    if (bot.bound === false) { showToast('未绑定账号，无法接待；请先完成绑定', true); return; }
     var paused = bot.work_state === 'paused';
     var enable = paused;
     apiCall('/api/bots/' + encodeURIComponent(bot.id) + '/work', 'POST', { enabled: enable })
       .then(function (b) {
         var state2 = (b && b.work_state) || (enable ? 'working' : 'paused');
         bot.work_state = state2;
-        showToast(state2 === 'paused' ? '已暂停接待，消息不再自动回复' : '已恢复接待');
+        showToast(state2 === 'paused' ? '⏸️ 已暂停接待' : '▶ 已继续接待');
         renderApp();
         liveRefresh({ heavy: true, toast: false });
       })
@@ -5292,7 +5332,7 @@ var legalGateEl = null, legalBound = false, legalBooted = false;
     if (legalBooted) return;
     legalBooted = true;
     applyLive();
-    document.title = 'Chatbot 指挥台 · v1.7.2 UI';
+    document.title = 'Chatbot 指挥台 · v1.7.3 UI';
     if (!location.hash || location.hash === '#') {
       try { history.replaceState(null, '', '#/overview'); } catch (e) { location.hash = '#/overview'; }
     }

@@ -60,6 +60,8 @@
   .retry:hover { filter: brightness(1.12); }
   .retry:active { transform: translateY(1px); }
   .hint { margin-top: 14px; font-size: 12px; color: #62748a; }
+  .progress { width: min(360px, 78vw); margin: 16px auto 0; height: 4px; border-radius: 99px; background: #172333; overflow: hidden; }
+  .progress i { display: block; width: 0; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #6d3cc9, #a86bff); transition: width .35s ease; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -70,16 +72,18 @@
 
     <section id="status" class="status">
       <div class="spinner"></div>
-      <div>正在连接控制面 <strong>127.0.0.1:8787</strong>…</div>
+      <div id="statusText">正在准备控制面 <strong>127.0.0.1:18787</strong>…</div>
+      <div class="progress"><i id="bar"></i></div>
+      <div class="hint" id="statusHint">首次启动会先拉起记忆引擎，再启动控制面，请稍候。</div>
     </section>
 
     <section id="error" class="error" hidden>
       <div class="icon">!</div>
-      <h1>控制面未启动或 8787 无响应</h1>
-      <p>请先启动控制面：计划任务 <code>Chatbot-QD-Start</code>，<br>或运行 <code>D:\Chatbot\app</code> 下的服务。</p>
+      <h1>控制面没有就绪</h1>
+      <p id="errorMain">客户端仍在后台启动控制面。</p>
       <p id="detail" class="hint"></p>
       <button id="retry" class="retry" type="button">重试</button>
-      <p class="hint">客户端会继续自动重试；控制面恢复后会自动进入总控台。</p>
+      <p class="hint">进度条会继续走；就绪后自动进入总控台。</p>
     </section>
   </main>
 
@@ -89,17 +93,29 @@
     var errorBox = document.getElementById('error');
     var detail = document.getElementById('detail');
     var retry = document.getElementById('retry');
+    var bar = document.getElementById('bar');
+    var statusText = document.getElementById('statusText');
+    var statusHint = document.getElementById('statusHint');
+
+    window.showConnectProgress = function (percent, text) {
+      errorBox.hidden = true;
+      statusBox.hidden = false;
+      var p = Math.max(8, Math.min(96, Number(percent) || 0));
+      if (bar) bar.style.width = p + '%';
+      if (text && statusText) statusText.textContent = text;
+    };
 
     window.showConnectError = function (message) {
-      statusBox.hidden = true;
       errorBox.hidden = false;
       if (detail) detail.textContent = message || '';
+      if (statusHint) statusHint.textContent = '首次启动较慢；仍在自动重试。';
     };
 
     retry.addEventListener('click', function () {
       errorBox.hidden = true;
       statusBox.hidden = false;
-      statusBox.querySelector('div:last-child').textContent = '正在重试连接…';
+      if (bar) bar.style.width = '20%';
+      if (statusText) statusText.textContent = '正在重试连接…';
       // 重载本地 splash；后台探测仍在继续，端口恢复后会自动跳转。
       setTimeout(function () { location.reload(); }, 400);
     });
