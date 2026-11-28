@@ -4,13 +4,16 @@
 // 控制面由计划任务 Chatbot-QD-Start / D:\Chatbot\app 负责。
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::fs;
 use std::io::{Read, Write};
 use std::net::TcpStream;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
+use std::path::PathBuf;
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, RunEvent};
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -28,7 +31,27 @@ fn quiet(cmd: &mut Command) -> &mut Command {
 
 const AUTOSTART_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 const AUTOSTART_NAME: &str = "Chatbot";
-const DEFAULT_URL: &str = "http://127.0.0.1:8787";
+const DEFAULT_URL: &str = "http://127.0.0.1:18787";
+const MEMORY_PORT: u16 = 18792;
+const MEMORY_DB_FILE: &str = "chatbot-memory.db";
+
+struct Sidecars {
+    ccp: Option<Child>,
+    memory: Option<Child>,
+}
+
+impl Sidecars {
+    fn stop(&mut self) {
+        for child in [self.ccp.as_mut(), self.memory.as_mut()] {
+            if let Some(child) = child {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
+        }
+        self.ccp = None;
+        self.memory = None;
+    }
+}
 
 fn desktop_url() -> String {
     std::env::var("CCP_DESKTOP_URL")
@@ -42,7 +65,7 @@ fn url_port(url: &str) -> u16 {
     tauri::Url::parse(url)
         .ok()
         .and_then(|parsed| parsed.port_or_known_default())
-        .unwrap_or(8787)
+        .unwrap_or(18787)
 }
 
 fn port_open(port: u16) -> bool {
@@ -53,7 +76,194 @@ fn port_open(port: u16) -> bool {
     .is_ok()
 }
 
-/// 8787 有监听不等于它就是 Chatbot 控制面。先请求 /api/system/info，
+fn plain_path(path: PathBuf) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let text = path.to_string_lossy();
+        if let Some(rest) = text.strip_prefix(r"\\?\") {
+            return PathBuf::from(rest);
+        }
+    }
+    path
+}
+
+fn find_resource(app: &AppHandle, name: &str) -> Option<std::path::PathBuf> {
+    let mut candidates = Vec::new();
+    if let Ok(dir) = app.path().resource_dir() {
+        candidates.push(dir.join(name));
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join("resources").join(name));
+            candidates.push(dir.join(name));
+        }
+    }
+    let found = candidates.into_iter().find(|path| path.exists()).map(plain_path);
+    sidecar_log(&format!("resource {name}: {:?}", found));
+    found
+}
+
+fn sidecar_log(message: &str) {
+    let path = std::env::temp_dir().join("chatbot-sidecar.log");
+    if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(file, "{}", message);
+    }
+}
+
+/// 客户端自带 memory-eternal（原版 Node 引擎）。已有同端口服务时不抢端口。
+fn start_memory_eternal(app: &AppHandle) -> Option<Child> {
+    if port_open(MEMORY_PORT) {
+        sidecar_log("memory: port already open; skip");
+        return None;
+    }
+    let root = find_resource(app, "memory-eternal")?;
+    let node = root.join("node.exe");
+    let entry = root.join("lib").join("web.js");
+    if !node.is_file() || !entry.is_file() {
+        sidecar_log(&format!("memory: missing node/entry root={:?}", root));
+        return None;
+    }
+    let vault = app
+        .path()
+        .app_local_data_dir()
+        .ok()?
+        .join("memory-eternal");
+    fs::create_dir_all(&vault).ok()?;
+    let logs = vault.join("logs");
+    fs::create_dir_all(&logs).ok()?;
+    let stdout = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(logs.join("web-out.log"))
+        .ok();
+    let stderr = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(logs.join("web-err.log"))
+        .ok();
+    let mut cmd = Command::new(&node);
+    cmd.arg(&entry)
+        .args(["--port", "18792", "--vault"])
+        .arg(&vault)
+        .env("MEMORY_DB_FILE", MEMORY_DB_FILE)
+        .current_dir(&root);
+    if let Some(file) = stdout {
+        cmd.stdout(Stdio::from(file));
+    } else {
+        cmd.stdout(Stdio::null());
+    }
+    if let Some(file) = stderr {
+        cmd.stderr(Stdio::from(file));
+    } else {
+        cmd.stderr(Stdio::null());
+    }
+    quiet(&mut cmd);
+    let child = match cmd.spawn() {
+        Ok(child) => {
+            sidecar_log(&format!("memory: spawned pid={}", child.id()));
+            Some(child)
+        }
+        Err(err) => {
+            sidecar_log(&format!("memory: spawn failed {err}"));
+            None
+        }
+    };
+    // 给引擎一点启动时间，再拉起控制面；控制面自身也有健康重试。
+    for _ in 0..40 {
+        if port_open(MEMORY_PORT) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(150));
+    }
+    child
+}
+
+/// 客户端自带控制面：仅在目标端口没有 Chatbot 控制面时启动。
+fn start_control_plane(app: &AppHandle, port: u16) -> Option<Child> {
+    if control_plane_error(port).is_none() {
+        sidecar_log(&format!("ccp: port {port} already healthy; skip"));
+        return None;
+    }
+    let root = find_resource(app, "ccp")?;
+    let exe = root.join("ccp.exe");
+    if !exe.is_file() {
+        sidecar_log(&format!("ccp: missing exe root={:?}", root));
+        return None;
+    }
+    let data = app
+        .path()
+        .app_local_data_dir()
+        .ok()?
+        .join("control-plane");
+    let mem_vault = app
+        .path()
+        .app_local_data_dir()
+        .ok()?
+        .join("memory-eternal");
+    fs::create_dir_all(&data).ok()?;
+    fs::create_dir_all(&mem_vault).ok()?;
+    let logs = data.join("logs");
+    fs::create_dir_all(&logs).ok()?;
+    let stdout = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(logs.join("ccp-out.log"))
+        .ok();
+    let stderr = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(logs.join("ccp-err.log"))
+        .ok();
+    let db = data.join("ccp.db");
+    let port_text = port.to_string();
+    let mut cmd = Command::new(&exe);
+    cmd.args(["--host", "127.0.0.1", "--port"])
+        .arg(&port_text)
+        .arg("--db")
+        .arg(&db)
+        .env("CCP_DATA_DIR", &data)
+        .env("CCP_DB", &db)
+        .env("CCP_PORT", &port_text)
+        .env("CCP_HOST", "127.0.0.1")
+        .env("CCP_PROVIDER", "external")
+        .env("CCP_ONEBOT_URL", "")
+        .env("CCP_MOCK", "0")
+        .env("CCP_AI_ENABLED", "1")
+        .env("CCP_MEMORY_ETERNAL", "1")
+        .env(
+            "CCP_MEMORY_ETERNAL_URL",
+            format!("http://127.0.0.1:{}", MEMORY_PORT),
+        )
+        .env("CCP_MEMORY_ETERNAL_VAULT", &mem_vault)
+        .env("CCP_MEMORY_ETERNAL_DB", MEMORY_DB_FILE)
+        .env("CCP_DRIVER_AUTO_START", "0")
+        .env("CCP_GATEWAY_FORCE_START", "0")
+        .env("CCP_WEB_SEARCH", "1")
+        .current_dir(&data);
+    if let Some(file) = stdout {
+        cmd.stdout(Stdio::from(file));
+    } else {
+        cmd.stdout(Stdio::null());
+    }
+    if let Some(file) = stderr {
+        cmd.stderr(Stdio::from(file));
+    } else {
+        cmd.stderr(Stdio::null());
+    }
+    quiet(&mut cmd);
+    match cmd.spawn() {
+        Ok(child) => {
+            sidecar_log(&format!("ccp: spawned pid={} port={}", child.id(), port));
+            Some(child)
+        }
+        Err(err) => {
+            sidecar_log(&format!("ccp: spawn failed {err}"));
+            None
+        }
+    }
+}
+
+/// 端口有监听不等于它就是 Chatbot 控制面。先请求 /api/system/info，
 /// 确认 200 且响应里带 chatbot-cp，再导航；否则把具体原因留在 splash，
 /// 避免直接跳到一个 404 页面。
 fn control_plane_error(port: u16) -> Option<String> {
@@ -62,7 +272,7 @@ fn control_plane_error(port: u16) -> Option<String> {
         Duration::from_millis(600),
     ) {
         Ok(stream) => stream,
-        Err(_) => return Some("8787 无响应".to_string()),
+        Err(_) => return Some(format!("{port} 无响应")),
     };
     let _ = stream.set_read_timeout(Some(Duration::from_millis(1200)));
     let request = format!(
@@ -70,7 +280,7 @@ fn control_plane_error(port: u16) -> Option<String> {
         port
     );
     if stream.write_all(request.as_bytes()).is_err() {
-        return Some("8787 连接已建立但请求失败".to_string());
+        return Some(format!("{port} 连接已建立但请求失败"));
     }
     let mut buf: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 1024];
@@ -93,10 +303,10 @@ fn control_plane_error(port: u16) -> Option<String> {
         .unwrap_or("")
         .to_string();
     if status != "200" {
-        return Some(format!("8787 返回 HTTP {}，可能不是 Chatbot 控制面", status));
+        return Some(format!("{port} 返回 HTTP {status}，可能不是 Chatbot 控制面"));
     }
     if !text.contains("chatbot-cp") {
-        return Some("8787 有服务但不是 Chatbot 控制面".to_string());
+        return Some(format!("{port} 有服务但不是 Chatbot 控制面"));
     }
     None
 }
@@ -122,7 +332,7 @@ fn probe_and_navigate(app: AppHandle, target: String, port: u16) {
                             if let Some(window) = app.get_webview_window("main") {
                                 let js = format!(
                                     "window.showConnectError && window.showConnectError({});",
-                                    serde_json::to_string(&reason).unwrap_or_else(|_| "\"8787 不是 Chatbot 控制面\"".to_string())
+                                    serde_json::to_string(&reason).unwrap_or_else(|_| "\"控制面不是 Chatbot\"".to_string())
                                 );
                                 let _ = window.eval(&js);
                             }
@@ -133,7 +343,7 @@ fn probe_and_navigate(app: AppHandle, target: String, port: u16) {
             } else if last_notice.elapsed() >= Duration::from_secs(2) {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.eval(
-                        "window.showConnectError && window.showConnectError('控制面未启动或 8787 无响应');",
+                        "window.showConnectError && window.showConnectError('控制面未启动或 18787 无响应');",
                     );
                 }
                 last_notice = Instant::now();
@@ -199,6 +409,9 @@ fn main() {
         .setup(|app| {
             let target = desktop_url();
             let target_port = url_port(&target);
+            let memory = start_memory_eternal(app.handle());
+            let ccp = start_control_plane(app.handle(), target_port);
+            app.manage(Mutex::new(Sidecars { ccp, memory }));
             probe_and_navigate(app.handle().clone(), target, target_port);
 
             // 托盘菜单
@@ -243,5 +456,13 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("failed to build tauri app")
-        .run(|_, _| {});
+        .run(|app, event| {
+            if let RunEvent::Exit = event {
+                if let Some(state) = app.try_state::<Mutex<Sidecars>>() {
+                    if let Ok(mut sidecars) = state.lock() {
+                        sidecars.stop();
+                    }
+                }
+            }
+        });
 }

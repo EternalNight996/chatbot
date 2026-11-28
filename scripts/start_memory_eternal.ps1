@@ -1,4 +1,4 @@
-# Ensure a dedicated memory-eternal web/API server is running.
+﻿# Ensure a dedicated memory-eternal web/API server is running.
 # The Chatbot control plane talks to it over HTTP; the vault is independent of ccp.db.
 param(
   [int]$Port = 18792,
@@ -16,7 +16,7 @@ try {
     Write-Host "[memory-eternal] already running port=$Port version=$($h.version) db=$($h.db)"
     exit 0
   }
-} catch { /* not up yet */ }
+} catch { }
 
 if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
   throw "port $Port is held by a non-memory-eternal process"

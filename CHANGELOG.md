@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.7.2 — 2026-11-28（客户端内置控制面 + memory-eternal）
+
+- 桌面端改为 **all-in-one**：安装包内置 `ccp.exe` 控制面 + 原版 memory-eternal 0.55.5（Node 引擎）
+- 启动时自动拉起：控制面 `127.0.0.1:8787` + 记忆引擎 `127.0.0.1:18792`；退出清理
+- 记忆专用：`chatbot-memory.db` + 独立 vault，原版 UI 直接打开；不改上游 memory-eternal 源码
+- 数据目录：客户端本地数据目录（`control-plane/ccp.db`、`memory-eternal/`）
+- 渠道/飞书/恢复接待/班次-人设解耦等 1.7.1 修复全部带入
+
 ## v1.7.1 — 2026-11-28（飞书群回复修复 + 双版本安装包）
 
 - 飞书群 @ 真实回复：SDK 消息回调桥接回控制面循环、`oc_` 群 ID 纳入回复门禁、发送按 `bot.transport` 分流（渠道走 ChannelAdapter，QQ 保持 OneBot）
