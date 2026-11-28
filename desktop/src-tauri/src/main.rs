@@ -1,4 +1,4 @@
-// 小茄 · Chatbot 总控台桌面端（Tauri 2）
+﻿// 小茄 · Chatbot 总控台桌面端（Tauri 2）
 //
 // 本轮定位：连接已有控制面的瘦客户端。安装包不自带、也不拉起 sidecar；
 // 控制面由计划任务 Chatbot-QD-Start / D:\Chatbot\app 负责。
@@ -32,7 +32,7 @@ fn quiet(cmd: &mut Command) -> &mut Command {
 const AUTOSTART_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 const AUTOSTART_NAME: &str = "Chatbot";
 const DEFAULT_URL: &str = "http://127.0.0.1:18787";
-const MEMORY_PORT: u16 = 18792;
+const MEMORY_PORT: u16 = 18794;
 const MEMORY_DB_FILE: &str = "chatbot-memory.db";
 
 struct Sidecars {
@@ -143,7 +143,7 @@ fn start_memory_eternal(app: &AppHandle) -> Option<Child> {
         .ok();
     let mut cmd = Command::new(&node);
     cmd.arg(&entry)
-        .args(["--port", "18792", "--vault"])
+        .args(["--port", "18794", "--vault"])
         .arg(&vault)
         .env("MEMORY_DB_FILE", MEMORY_DB_FILE)
         .current_dir(&root);
