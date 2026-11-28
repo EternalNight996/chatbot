@@ -2746,7 +2746,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
   }
   var fleetRows = BOTS.map(function (b) {
     return '<tr data-href="/bot/' + b.id + '/chat" data-act="nav" style="cursor:pointer"><td><div class="bot-cell">' + avatar(b, 'm') + '<div><b>' + esc(b.name) + '</b><span>' + esc(b.role) + ' · ' + platBadge(b.platform) + '</span></div></div></td>' +
-      '<td>' + statusChip(b) + '</td><td class="duty-cell"><b>' + esc(b.duty) + '</b>' + esc(b.window) + '</td>' +
+      '<td>' + statusChip(b) + '</td>' +
       '<td class="num">' + b.sessions + ' <span class="faint">/ ' + b.unread + ' 未读</span></td><td class="num">' + b.memory + '</td>' +
       '<td><span class="badge mono">' + esc(b.version) + '</span></td><td class="num"><span class="link">进入 ' + icon('right', 'sm') + '</span></td></tr>';
   }).join('');
@@ -2756,19 +2756,16 @@ var LEGAL_VERSION = '2026-11-24-v1';
   risks.push({ tone: 'warn', icon: 'users', title: '群白名单 ' + groups + ' 个', sub: '主动回复策略以绑定页为准 · 发消息前确认班次', href: '/bot/' + bot0.id + '/bindings' });
   return '<div class="page">' +
     pageHead('L1 · 全局层', '总览', '当前班次、在线状态、白名单与版本。', '<button class="btn sm" data-act="modal" data-kind="newbot">' + icon('plus', 'sm') + '新建机器人</button><button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>') +
-    '<section class="hero"><div class="hero-main"><div class="hero-top"><span class="eyebrow" style="margin:0"><span class="layer">L1</span><span>当前班次</span></span><span class="badge warn">交接倒计时 ' + esc(liveCountdown()) + '</span></div>' +
-    '<h2>' + esc(M.roleName || '—') + '值守中 <span class="live"></span></h2><div class="hero-sub"><b>' + esc(M.roleLabel || '') + ' ' + esc(M.roleWindow || '') + '</b> · 覆盖 ' + groups + ' 个白名单群 · ' + esc(M.nextName || '—') + ' ' + (M.nextAt ? new Date(M.nextAt).toTimeString().slice(0, 5) : '—') + ' 接班</div>' +
-    '<div class="shift-track">' + SHIFTS.map(function (s) {
-      return '<div class="shift-seg ' + (s.state === 'active' ? 'active' : s.state === 'done' ? 'done' : '') + '"><span class="seg-name">' + esc(s.name) + ' ' + esc(String(s.window).replace(':00', '')) + '</span>' + (s.state === 'active' ? '<span class="seg-bar" style="width:' + pct + '%"></span>' : '') + '</div>';
-    }).join('') + '</div>' +
-    '<div class="hero-actions"><button class="btn primary sm" data-href="/duty" data-act="nav">' + icon('clock', 'sm') + '查看值班台</button><button class="btn sm" data-href="/bots" data-act="nav">' + icon('bot', 'sm') + '机器人矩阵</button><button class="btn sm ghost" data-href="/ops" data-act="nav">发版与回滚</button></div></div>' +
+    '<section class="hero"><div class="hero-main"><div class="hero-top"><span class="eyebrow" style="margin:0"><span class="layer">L1</span><span>运行状态</span></span><span class="badge ok">' + online + ' / ' + BOTS.length + ' 在线</span></div>' +
+    '<h2>机器人平台 <span class="live"></span></h2><div class="hero-sub"><b>不排班、不交接</b> · 覆盖 ' + groups + ' 个白名单群 · 模型与角色在机器人里配置</div>' +
+    '<div class="hero-actions"><button class="btn primary sm" data-href="/bots" data-act="nav">' + icon('bot', 'sm') + '机器人矩阵</button><button class="btn sm ghost" data-href="/ops" data-act="nav">发版与回滚</button></div></div>' +
     '<div class="hero-kpis">' +
     '<div class="kpi"><div class="kpi-label">在线机器人</div><div class="kpi-val">' + online + '<small>/ ' + BOTS.length + '</small></div><div class="kpi-delta">' + (BOTS.length - online) + ' 个离线</div></div>' +
     '<div class="kpi"><div class="kpi-label">群白名单</div><div class="kpi-val">' + groups + '<small>个</small></div><div class="kpi-delta">主动回复按群策略</div></div>' +
     '<div class="kpi"><div class="kpi-label">记忆条目</div><div class="kpi-val">' + (M.facts || 0) + '<small>条</small></div><div class="kpi-delta">人物 + 群记忆</div></div>' +
     '<div class="kpi"><div class="kpi-label">网关</div><div class="kpi-val" style="font-size:20px">' + (M.gatewayReady ? '就绪' : '未就绪') + '</div><div class="kpi-delta ' + (M.gatewayReady ? '' : 'warn') + '">127.0.0.1:3010</div></div>' +
     '</div></section>' +
-    '<div class="split" style="margin-bottom:12px"><section class="card"><div class="card-head"><h3>机器人矩阵</h3><span class="sub">按 L1 → L2 → L3 进入</span><span class="right"><span class="badge mono">' + BOTS.length + ' bots</span><a class="link" href="' + href('/bots') + '" data-href="/bots">全部 ' + icon('right', 'sm') + '</a></span></div><div class="table-wrap"><table class="table fleet-table"><thead><tr><th>机器人 / 角色</th><th>状态</th><th>班次</th><th class="num">会话 / 未读</th><th class="num">记忆</th><th>版本</th><th></th></tr></thead><tbody>' + (fleetRows || '<tr><td colspan="7"><div class="empty-line">还没有机器人。</div></td></tr>') + '</tbody></table></div></section>' +
+    '<div class="split" style="margin-bottom:12px"><section class="card"><div class="card-head"><h3>机器人矩阵</h3><span class="sub">按 L1 → L2 → L3 进入</span><span class="right"><span class="badge mono">' + BOTS.length + ' bots</span><a class="link" href="' + href('/bots') + '" data-href="/bots">全部 ' + icon('right', 'sm') + '</a></span></div><div class="table-wrap"><table class="table fleet-table"><thead><tr><th>机器人 / 角色</th><th>状态</th><th class="num">会话 / 未读</th><th class="num">记忆</th><th>版本</th><th></th></tr></thead><tbody>' + (fleetRows || '<tr><td colspan="6"><div class="empty-line">还没有机器人。</div></td></tr>') + '</tbody></table></div></section>' +
     '<section class="card"><div class="card-head"><h3>运行检查</h3><span class="sub">按影响面排序</span></div><div class="risk-list">' + risks.map(function (x) { return '<div class="risk-item" data-href="' + x.href + '" data-act="nav" style="cursor:pointer"><div class="risk-ico ' + x.tone + '">' + icon(x.icon, 'sm') + '</div><div class="risk-main"><b>' + esc(x.title) + '</b><span>' + esc(x.sub) + '</span></div><div class="risk-time">' + icon('right', 'sm') + '</div></div>'; }).join('') + '</div></section></div>' +
     '<div class="split"><section class="card"><div class="card-head"><h3>实时动态</h3><span class="sub">最近 ' + ACTIVITY.length + ' 条事件</span><span class="right"><span class="badge ok"><span style="width:5px;height:5px;border-radius:50%;background:var(--ok)"></span>live</span></div><div class="feed">' + (ACTIVITY.slice(0, 8).map(function (e) { return '<div class="feed-row"><span class="feed-dot ' + e.dot + '"></span><div class="feed-main"><b>' + esc(e.type) + '</b> · ' + esc(e.text) + '</div><time class="feed-time">' + esc(e.time) + '</time></div>'; }).join('') || '<div class="empty-line" style="padding:20px">暂无事件。</div>') + '</div></section>' +
     '<section class="card"><div class="card-head"><h3>发版与回滚点</h3><span class="sub">' + esc(M.tag || '—') + '</span></div><div class="card-body"><div class="row" style="justify-content:space-between"><div><div class="faint" style="font-size:10px">当前</div><b class="mono" style="font-size:18px">' + esc(M.version || '—') + '</b></div><span class="badge ok">运行中</span></div><div class="hr"></div><div class="kv"><dt>生产 tag</dt><dd><span class="mono">' + esc(M.tag || '—') + '</span></dd><dt>提交</dt><dd><span class="mono">' + esc(String(M.commit || '').slice(0, 7)) + '</span></dd><dt>回滚点</dt><dd><span class="mono">' + esc((RELEASES[1] && RELEASES[1].tag) || '—') + '</span></dd><dt>备份</dt><dd>' + BACKUPS.length + ' 份可用</dd></div><div class="hr"></div><div class="row"><button class="btn sm" data-href="/ops" data-act="nav">全局运维</button></div></div></section></div></div>';
@@ -3113,7 +3110,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
   }
   function runtimeConfigHTML() {
     var cfg = (liveMeta() || {}).config || {};
-    var groups = cfg.groups || [], fields = (cfg.editable || []).filter(function (f) { return f.key !== 'llm_model'; });
+    var groups = cfg.groups || [], fields = (cfg.editable || []).filter(function (f) { return f.key !== 'llm_model' && !/gateway|driver|onebot|webui/i.test(f.key); });
     if (!fields.length) {
       return '<section class="card setting-section" id="set-runtime"><div class="card-head"><h3>全局默认</h3><span class="sub">控制面没返回配置</span></div><div class="card-body"><div class="empty-line">点右上角刷新，或确认控制面 127.0.0.1:18787 在线。</div></div></section>';
     }
