@@ -3630,10 +3630,14 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var box = document.getElementById('qqCreateList');
     if (!box) return;
     var info = document.getElementById('qqProtocolInfo');
-    apiCall('/api/protocol/snowcat/status').then(function (s) {
+    var pid = (document.getElementById('qqProtocol') || {}).value || 'snowcat';
+    apiCall('/api/protocols').then(function (d) {
+      var s = ((d && d.items) || []).filter(function (x) { return x.id === pid; })[0] || {};
       if (!info) return;
-      var ver = s.qq_version ? ('QQ ' + s.qq_version) : 'QQ 版本未识别';
-      info.innerHTML = ver + ' · ' + (s.running ? '协议已启动' : '协议未启动') + (s.compatible ? '' : ' · <span class="badge bad">不兼容</span>');
+      var ver = s.qq_version ? ('QQ ' + s.qq_version) : (s.name || '协议');
+      info.innerHTML = ver + ' · ' + (s.running ? '协议已启动' : '协议未启动') + (s.compatible === false ? ' · <span class="badge bad">不兼容</span>' : '');
+      var tk = document.getElementById('qqWebuiToken');
+      if (tk) tk.textContent = s.webui_token ? ('WebUI 密码：' + s.webui_token) : '';
     }).catch(function () { if (info) info.textContent = '协议状态读取失败'; });
     box.innerHTML = '<span class="faint">正在读取在线 QQ…</span>';
     apiCall('/api/qq/accounts').then(function (d) {
@@ -3879,8 +3883,15 @@ var LEGAL_VERSION = '2026-11-24-v1';
     foot = '<button class="btn" data-act="close-modal">取消</button><button class="btn danger" id="releaseGo" data-act="do-confirm" data-kind="' + kind + '" disabled>' + icon(kind === 'release' ? 'play' : 'history', 'sm') + (kind === 'release' ? '确认发版' : '确认回滚') + '</button>';
     } else if (kind === 'qq-create') {
       title = '接入 QQ 个人号'; sub = '选在线 QQ，点一下直接创建机器人。'; iconName = 'qq';
-      body = '<div class="drawer-sec"><div id="qqProtocolInfo" class="faint" style="margin-bottom:8px">正在检测协议…</div><div id="qqCreateList" class="faint">正在读取在线 QQ…</div><div class="cfg-note">协议：SnowCat · OneBot 3010。不会填表，也不会跳 8787。</div></div>';
-      foot = '<button class="btn" data-act="close-modal">取消</button><button class="btn" data-act="qq-create-refresh">刷新</button><button class="btn danger" data-act="protocol-stop">停止协议</button>';
+      body = '<div class="drawer-sec">' +
+        '<label><span class="faint" style="font-size:10px">协议</span><select class="input" id="qqProtocol" style="width:100%;margin-top:4px"><option value="snowcat">SnowCat（QQ 9.9.37）</option><option value="external">外部 OneBot（NapCat / Lagrange）</option></select></label>' +
+        '<div class="row" style="gap:8px;margin-top:8px"><label style="flex:1"><span class="faint" style="font-size:10px">地址</span><input class="input mono" id="qqProtoAddr" value="127.0.0.1" style="width:100%;margin-top:4px"></label><label style="width:110px"><span class="faint" style="font-size:10px">端口</span><input class="input mono" id="qqProtoPort" value="3010" style="width:100%;margin-top:4px"></label></div>' +
+        '<label><span class="faint" style="font-size:10px">Token</span><input class="input" id="qqProtoToken" value="chatbot-local" style="width:100%;margin-top:4px"></label>' +
+        '<div id="qqProtocolInfo" class="faint" style="margin:8px 0">正在检测协议…</div>' +
+        '<div class="row"><button class="btn sm primary" data-act="protocol-start">启动协议</button><button class="btn sm" data-act="qq-create-refresh">刷新</button><button class="btn sm danger" data-act="protocol-stop">停止协议</button></div>' +
+        '<div id="qqWebuiToken" class="mono faint" style="font-size:10px;word-break:break-all"></div>' +
+        '<div id="qqCreateList" class="faint" style="margin-top:10px">正在读取在线 QQ…</div></div>';
+      foot = '<button class="btn" data-act="close-modal">取消</button>';
       setTimeout(loadQqCreateList, 60);
     } else if (kind === 'channel-create') {
       var ckey = state.route.q.get('did') || 'telegram';
@@ -4961,16 +4972,29 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     if (act === 'delete-bot') { deleteBot(el.getAttribute('data-id') || '', el.getAttribute('data-name') || ''); return; }
     if (act === 'protocol-start') {
-      showToast('正在启动 SnowCat…');
-      apiCall('/api/protocol/snowcat/start', 'POST', {}).then(function (s) {
-        showToast(s && s.running ? 'SnowCat 已启动' : '正在启动，登录后刷新');
-        setTimeout(loadQqCreateList, 3000);
+      var pid = (document.getElementById('qqProtocol') || {}).value || 'snowcat';
+      showToast('正在启动协议…');
+      apiCall('/api/protocols/' + encodeURIComponent(pid) + '/start', 'POST', {}).then(function (s) {
+        var token = s && s.webui_token ? s.webui_token : '';
+        if (token && document.getElementById('qqWebuiToken')) document.getElementById('qqWebuiToken').textContent = 'WebUI 密码：' + token;
+        showToast(s && s.running ? '协议已启动' : '正在启动');
+        setTimeout(function () {
+          if (pid === 'snowcat') {
+            try {
+              var tauri = window.__TAURI_INTERNALS__ || window.__TAURI__;
+              if (tauri && tauri.invoke) tauri.invoke('open_external', { url: 'http://127.0.0.1:6099/webui/' });
+              else window.open('http://127.0.0.1:6099/webui/', '_blank');
+            } catch (e) {}
+          }
+          loadQqCreateList();
+        }, 2500);
       }).catch(function (e) { showToast('启动失败：' + e.message, true); });
       return;
     }
     if (act === 'protocol-stop') {
-      if (!confirm('停止 SnowCat？在线 QQ 会暂时断开。')) return;
-      apiCall('/api/protocol/snowcat/stop', 'POST', {}).then(function () { showToast('SnowCat 已停止'); loadQqCreateList(); }).catch(function (e) { showToast('停止失败：' + e.message, true); });
+      var pid2 = (document.getElementById('qqProtocol') || {}).value || 'snowcat';
+      if (!confirm('停止协议？在线 QQ 会暂时断开。')) return;
+      apiCall('/api/protocols/' + encodeURIComponent(pid2) + '/stop', 'POST', {}).then(function () { showToast('协议已停止'); loadQqCreateList(); }).catch(function (e) { showToast('停止失败：' + e.message, true); });
       return;
     }
     if (act === 'qq-create-refresh') { loadQqCreateList(); return; }

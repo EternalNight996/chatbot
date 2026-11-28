@@ -1428,6 +1428,45 @@ async def ai_proactive_test(request: Request, body: dict) -> dict:
     return {"ok": True, "text": text, "session_id": session_id, "ack": ack}
 
 
+@router.get("/protocols")
+async def protocols_list(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.snowcat is None:
+        return {"items": []}
+    return {"items": ctx.snowcat.list_protocols()}
+
+
+@router.get("/protocols/{protocol_id}")
+async def protocol_status(request: Request, protocol_id: str) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.snowcat is None:
+        raise HTTPException(status_code=503, detail={"code": "manager_unavailable"})
+    try:
+        return ctx.snowcat.status_for(protocol_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail={"code": "protocol_not_found"}) from exc
+
+
+@router.post("/protocols/{protocol_id}/start")
+async def protocol_start(request: Request, protocol_id: str) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.snowcat is None:
+        raise HTTPException(status_code=503, detail={"code": "manager_unavailable"})
+    return ctx.snowcat.start_for(protocol_id)
+
+
+@router.post("/protocols/{protocol_id}/stop")
+async def protocol_stop(request: Request, protocol_id: str) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.snowcat is None:
+        raise HTTPException(status_code=503, detail={"code": "manager_unavailable"})
+    return ctx.snowcat.stop_for(protocol_id)
+
+
 @router.get("/protocol/snowcat/status")
 async def snowcat_status(request: Request) -> dict:
     _require_loopback(request)

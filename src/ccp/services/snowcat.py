@@ -53,6 +53,12 @@ class SnowCatManager:
         webui = _port_open(6099)
         qq_version = self._qq_version()
         compatible = qq_version.startswith("9.9.37") or not qq_version
+        webui_token = ""
+        try:
+            data = json.loads((self.shell / "config" / "webui.json").read_text(encoding="utf-8", errors="ignore"))
+            webui_token = str(data.get("token") or "")
+        except OSError:
+            pass
         return {
             "id": "snowcat",
             "name": "SnowCat",
@@ -62,6 +68,7 @@ class SnowCatManager:
             "root": str(self.root),
             "qq_version": qq_version,
             "compatible": compatible,
+            "webui_token": webui_token,
             "can_start": self.start_script.exists(),
             "reason": "" if self.start_script.exists() else "start_script_missing",
         }
@@ -106,3 +113,51 @@ class SnowCatManager:
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         return {"ok": True, "state": "stopped", **self.status()}
+
+    def list_protocols(self) -> list[dict]:
+        base = self.status()
+        snow = {
+            "id": "snowcat",
+            "name": "SnowCat",
+            "kind": "managed",
+            "description": "QQ 9.9.37 便携协议，支持启动/停止",
+            "running": base["running"],
+            "webui": base["webui"],
+            "port": base["port"],
+            "webui_port": 6099,
+            "webui_token": base.get("webui_token", ""),
+            "qq_version": base.get("qq_version", ""),
+            "compatible": base.get("compatible", True),
+            "can_start": base["can_start"],
+        }
+        ext = {
+            "id": "external",
+            "name": "外部 OneBot",
+            "kind": "external",
+            "description": "已有 NapCat / Lagrange / 其他 OneBot，只填地址和 Token",
+            "running": _port_open(int(os.environ.get("CCP_EXTERNAL_ONEBOT_PORT", "3010"))),
+            "webui": False,
+            "port": int(os.environ.get("CCP_EXTERNAL_ONEBOT_PORT", "3010")),
+            "webui_port": 0,
+            "webui_token": "",
+            "qq_version": "",
+            "compatible": True,
+            "can_start": False,
+        }
+        return [snow, ext]
+
+    def status_for(self, protocol_id: str) -> dict:
+        for item in self.list_protocols():
+            if item["id"] == protocol_id:
+                return item
+        raise KeyError(protocol_id)
+
+    def start_for(self, protocol_id: str) -> dict:
+        if protocol_id == "snowcat":
+            return self.start()
+        return {"ok": False, "state": "unsupported", "reason": "external_protocol_must_be_started_by_user"}
+
+    def stop_for(self, protocol_id: str) -> dict:
+        if protocol_id == "snowcat":
+            return self.stop()
+        return {"ok": False, "state": "unsupported", "reason": "external_protocol_must_be_stopped_by_user"}
