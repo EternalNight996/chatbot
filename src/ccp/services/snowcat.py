@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import json
 import os
 import socket
 import subprocess
@@ -30,9 +31,28 @@ class SnowCatManager:
         self.shell = self.root / "SnowCat.9.9.37-54395.Shell"
         self.start_script = self.root / "start-snowcat.ps1"
 
+    def _qq_version(self) -> str:
+        roots = [self.shell / "versions"]
+        for parent in (Path(r"C:\Program Files\Tencent\QQNT\versions"),):
+            roots.append(parent)
+        for root in roots:
+            try:
+                for item in sorted(root.iterdir(), reverse=True):
+                    pkg = item / "resources" / "app" / "package.json"
+                    if pkg.exists():
+                        data = json.loads(pkg.read_text(encoding="utf-8", errors="ignore"))
+                        version = str(data.get("version") or item.name).strip()
+                        if version:
+                            return version
+            except OSError:
+                continue
+        return ""
+
     def status(self) -> dict:
         running = _port_open(3010)
         webui = _port_open(6099)
+        qq_version = self._qq_version()
+        compatible = qq_version.startswith("9.9.37") or not qq_version
         return {
             "id": "snowcat",
             "name": "SnowCat",
@@ -40,6 +60,8 @@ class SnowCatManager:
             "webui": webui,
             "port": 3010,
             "root": str(self.root),
+            "qq_version": qq_version,
+            "compatible": compatible,
             "can_start": self.start_script.exists(),
             "reason": "" if self.start_script.exists() else "start_script_missing",
         }
