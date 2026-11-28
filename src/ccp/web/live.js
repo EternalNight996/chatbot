@@ -331,7 +331,7 @@
       gatewayRunning: !!gw.running,
       gatewayPid: gw.pid || null,
       driverVersion: driver.version || '',
-      driverUrl: driver.gateway && driver.gateway.http_port ? ('http://127.0.0.1:' + driver.gateway.http_port) : 'http://127.0.0.1:3000',
+      driverUrl: (location.port === '18787' ? 'http://127.0.0.1:3010' : (driver.gateway && driver.gateway.http_port ? ('http://127.0.0.1:' + driver.gateway.http_port) : 'http://127.0.0.1:3010')),
       protocolPersonal: 'SnowLuma ' + (driver.version || '') + ' · OneBot v11',
       version: info.version || '',
       tag: curTag,
