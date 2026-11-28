@@ -243,7 +243,7 @@ class OneBotAdapter(Adapter):
                 queue.task_done()
 
     # ------------------------------------------------------------- inbound
-    async def _resolve_bot(self, self_id: Any) -> tuple[dict | None, str]:
+    async def _resolve_bot(self, self_id: Any, payload: dict | None = None) -> tuple[dict | None, str]:
         """同 self_id 多行时按当前时间选当班；非当班返回代表行 + off_shift。"""
         rows = await self._db.query(
             "SELECT id, name, platform, transport, config, work_state,"
@@ -261,13 +261,27 @@ class OneBotAdapter(Adapter):
         if not matched:
             # 兼容没有 self_id 的旧单 bot：仍落到第一行。
             return (rows[0], "active") if rows else (None, "off_shift")
+        # 同一个 QQ 号可以挂多个机器人（不同群）；群消息优先路由到白名单包含该群的机器人。
+        if payload and payload.get("message_type") == "group":
+            gid = str(payload.get("group_id") or "")
+            grouped = []
+            for row in matched:
+                try:
+                    cfg = json.loads(row.get("config") or "{}")
+                except (TypeError, ValueError):
+                    cfg = {}
+                groups = {str(g) for g in (cfg.get("groups") or [])}
+                if gid and gid in groups:
+                    grouped.append(row)
+            if grouped:
+                matched = grouped
         return select_active_bot(matched, self._now_fn())
 
     async def handle_event(self, payload: dict) -> dict:
         """Webhook 入口：只做快速判定 + 入队，不在这里 await ingest/LLM。"""
         post_type = payload.get("post_type")
         self_id = payload.get("self_id")
-        bot, shift_state = await self._resolve_bot(self_id)
+        bot, shift_state = await self._resolve_bot(self_id, payload)
         if bot is None:
             return {"ok": False, "reason": "no_onebot_bot"}
 

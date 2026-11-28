@@ -272,6 +272,10 @@ async def find_account_shift_conflict(
     """返回 PRD 规定的 409 错误体；没有冲突返回 None。"""
     if not isinstance(config, dict):
         return None
+    # 一个协议端可以挂多个机器人：QQ onebot 不再按账号做班次互斥。
+    # 群消息由 OneBotAdapter 按 bot.config.groups 路由到对应机器人。
+    if transport == "onebot":
+        return None
     candidate = dict(config)
     candidate.setdefault("transport", transport)
     accounts = _bot_accounts({"config": candidate, "transport": transport})
