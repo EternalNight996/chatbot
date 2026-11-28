@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<meta name="app-version" content="1.7.11">
-<title>Chatbot 指挥台 · v1.7.11 UI</title>
+<meta name="app-version" content="1.7.12">
+<title>Chatbot 指挥台 · v1.7.12 UI</title>
 <style>
 /* =========================================================================
-   Chatbot 指挥台 · v1.7.11 UI
+   Chatbot 指挥台 · v1.7.12 UI
    视觉语言：石墨底 / 冷蓝主色 / 细描边 / 低饱和状态色 / 中文优先
    层级：L1 全局 → L2 机器人对象 → L3 内容 → L4 上下文抽屉
    所有资源内联，无 CDN、无外部字体、无外链图片。
@@ -1234,7 +1234,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 
 var LEGAL_VERSION = '2026-11-24-v1';
   var LEGAL_KEY = 'ccp.legal.acceptance.v1';
-  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.7.11';
+  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.7.12';
   var LEGAL_BODY = [
     '本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。',
     '',
@@ -2622,8 +2622,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var nav1 = [
       { id: 'overview', label: '总览', icon: 'grid', raw: '/overview' },
       { id: 'bots', label: '机器人', icon: 'bot', raw: '/bots', count: BOTS.length },
-      { id: 'channels', label: '渠道接入', icon: 'link', raw: '/channels' },
-      { id: 'chat', label: '会话', icon: 'chat', raw: '/bot/' + (bot ? bot.id : state.lastBot) + '/chat' },
+          { id: 'chat', label: '会话', icon: 'chat', raw: '/bot/' + (bot ? bot.id : state.lastBot) + '/chat' },
       { id: 'duty', label: '值班', icon: 'clock', raw: '/duty' },
       { id: 'memory', label: '记忆', icon: 'brain', raw: '/memory', count: 36 }
     ];
@@ -2648,7 +2647,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       navItem({ label: '系统', icon: 'pulse', href: href('/system'), raw: '/system' }, !isBot && domain === 'system', null, false) +
       navItem({ label: '设置', icon: 'gear', href: href('/settings'), raw: '/settings' }, !isBot && domain === 'settings', null, false) +
       '</div>' +
-      '<div class="rail-foot"><div class="mcp" title="MCP 已就绪"><i></i><span>MCP 已就绪</span></div><div class="rail-actions"><button class="icon-btn" data-act="theme" title="切换主题" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button><button class="icon-btn" data-act="density" title="切换密度" aria-label="切换密度">' + icon('rows', 'sm') + '</button><span class="rail-ver">v1.7.11</span></div></div>' +
+      '<div class="rail-foot"><div class="mcp" title="MCP 已就绪"><i></i><span>MCP 已就绪</span></div><div class="rail-actions"><button class="icon-btn" data-act="theme" title="切换主题" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button><button class="icon-btn" data-act="density" title="切换密度" aria-label="切换密度">' + icon('rows', 'sm') + '</button><span class="rail-ver">v1.7.12</span></div></div>' +
       '</aside>';
   }
   function crumbHTML(r, bot, conv) {
@@ -2795,7 +2794,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
   function botsHTML() {
     var counts = { all: BOTS.length, online: 0, degraded: 0, offline: 0 };
     BOTS.forEach(function (b) { counts[b.status] = (counts[b.status] || 0) + 1; });
-    return '<div class="page">' + pageHead('L1 · 全局层', '机器人矩阵', '进入机器人后管理会话、班次、记忆、人设、绑定与配置。', '<button class="btn sm" data-act="modal" data-kind="newbot">' + icon('plus', 'sm') + '新建机器人</button><button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>') +
+    return '<div class="page">' + pageHead('L1 · 全局层', '机器人矩阵', '进入机器人后管理会话、班次、记忆、人设、绑定与配置。', '<button class="btn sm" data-act="drawer" data-kind="channels">' + icon('link', 'sm') + '渠道接入</button><button class="btn sm" data-act="modal" data-kind="newbot">' + icon('plus', 'sm') + '新建机器人</button><button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>') +
       '<div class="matrix-note">' + icon('layers', 'sm') + '<span>层级说明：L1 全局导航 → L2 机器人对象 → L3 内容页 → L4 右侧抽屉。点击任意卡片进入该机器人的 L3。</span></div>' +
       '<div class="filterbar"><button class="chip ' + (state.botFilter === 'all' ? 'on' : '') + '" data-act="bot-filter" data-v="all">全部 <span class="n">' + counts.all + '</span></button><button class="chip ' + (state.botFilter === 'online' ? 'on' : '') + '" data-act="bot-filter" data-v="online">在线 <span class="n">' + (counts.online || 0) + '</span></button><button class="chip ' + (state.botFilter === 'degraded' ? 'on' : '') + '" data-act="bot-filter" data-v="degraded">降级 <span class="n">' + (counts.degraded || 0) + '</span></button><button class="chip ' + (state.botFilter === 'offline' ? 'on' : '') + '" data-act="bot-filter" data-v="offline">离线 <span class="n">' + (counts.offline || 0) + '</span></button><span class="spacer"></span><span class="faint" style="font-size:10.5px">按状态分组 · 不改变排序</span></div>' +
       '<div class="bot-grid" id="botGrid">' + botGridHTML() + '</div>' +
@@ -3077,7 +3076,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     } else if (active === 'keys') {
       content = '<section class="card setting-section"><div class="card-head"><h3>快捷键</h3><span class="sub">全部键盘可达 · 焦点态可见</span></div><div class="card-body"><div class="kbd-table"><span>打开命令面板</span><span><kbd>Ctrl</kbd> <kbd>K</kbd></span><span>关闭抽屉 / 弹层</span><span><kbd>Esc</kbd></span><span>返回上一处</span><span><kbd>Alt</kbd> <kbd>←</kbd></span><span>命令面板上下选择</span><span><kbd>↑</kbd> <kbd>↓</kbd></span><span>执行选中命令</span><span><kbd>Enter</kbd></span><span>发送消息</span><span><kbd>Enter</kbd></span><span>换行</span><span><kbd>Shift</kbd> <kbd>Enter</kbd></span></div></div></section>';
     } else {
-      content = '<section class="card setting-section"><div class="card-head"><h3>关于</h3><span class="sub">Chatbot 指挥台</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.7.11</div><div>控制面：<code>127.0.0.1:8787</code> · 桌面壳：Tauri</div><div>生产版本以控制面 <code>/api/system/info</code> 为准。</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:8px"><span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section>';
+      content = '<section class="card setting-section"><div class="card-head"><h3>关于</h3><span class="sub">Chatbot 指挥台</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.7.12</div><div>控制面：<code>127.0.0.1:8787</code> · 桌面壳：Tauri</div><div>生产版本以控制面 <code>/api/system/info</code> 为准。</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:8px"><span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section>';
     }
     return '<div class="page">' + pageHead('L1 · 全局层', '设置', '界面偏好与全局默认。按机器人或会话下发走「配置中心」。', '') + nav + '<div class="set-page on">' + content + '</div></div>';
   }
@@ -3741,6 +3740,19 @@ var LEGAL_VERSION = '2026-11-24-v1';
   } else if (kind === 'activity') {
     title = '实时动态'; kicker = 'L4 · 只读';
     content = '<div class="drawer-sec"><h3>最近 ' + ACTIVITY.length + ' 条</h3>' + ACTIVITY.map(function (e) { return '<div class="event-row"><span class="ev-ico">' + icon('pulse', 'sm') + '</span><div style="flex:1;min-width:0"><b>' + esc(e.type) + '</b><p>' + esc(e.text) + '</p></div><time>' + esc(e.time) + '</time></div>'; }).join('') + '</div>';
+  } else if (kind === 'channels') {
+    title = '渠道接入'; kicker = '合并到机器人';
+    if (!state.channels.loaded && !state.channels.loading) {
+      setTimeout(function () { loadChannels(); }, 0);
+    }
+    var chDefs = [['feishu', '飞书'], ['telegram', 'Telegram'], ['discord', 'Discord'], ['wecom', '企业微信'], ['wechat_mp', '微信公众号']];
+    var chRows = chDefs.map(function (d) {
+      var it = chItem(d[0]);
+      var st = it ? (it.connected || it.enabled ? '已接入' : '已保存') : '未接入';
+      var cls = it ? (it.connected || it.enabled ? 'ok' : 'warn') : '';
+      return '<div class="drawer-card" style="margin-bottom:8px"><div class="row"><b>' + esc(d[1]) + '</b><span class="spacer"></span><span class="badge ' + cls + '">' + st + '</span></div>' + (it && it.account ? '<div class="faint mono" style="font-size:10px;margin-top:4px">' + esc(it.account) + '</div>' : '') + '</div>';
+    }).join('');
+    content = '<div class="drawer-sec"><div class="row"><b>渠道</b><span class="spacer"></span><button class="btn sm" data-act="modal" data-kind="newbot">新建接入</button></div><div style="margin-top:8px">' + (state.channels.loading && !state.channels.loaded ? '<div class="faint">正在读取渠道…</div>' : chRows) + '</div><div class="cfg-note">渠道接入已合并到机器人；新建机器人时选择平台即可。完整配置仍可从下方进入。</div><button class="btn sm" data-act="nav" data-href="/channels">打开完整渠道配置</button></div>';
   } else if (kind === 'memory') {
     title = '记忆库'; kicker = 'L4 · memory-eternal';
     if (ETERNAL_CACHE.botId !== bot.id && !ETERNAL_CACHE.loading) {
@@ -5432,7 +5444,7 @@ var legalGateEl = null, legalBound = false, legalBooted = false;
     if (legalBooted) return;
     legalBooted = true;
     applyLive();
-    document.title = 'Chatbot 指挥台 · v1.7.11 UI';
+    document.title = 'Chatbot 指挥台 · v1.7.12 UI';
     if (!location.hash || location.hash === '#') {
       try { history.replaceState(null, '', '#/overview'); } catch (e) { location.hash = '#/overview'; }
     }
