@@ -47,6 +47,12 @@ PRESETS = [
         "cooldown_s": 150, "prob": 0.5, "hourly_cap": 5, "daily_cap": 30,
         "active_hours": "8-23", "trigger": "ambient",
     },
+    {
+        "id": "unlimited", "name": "无限制陪聊（土豪）", "kind": "proactive",
+        "desc": "只要判断是提问就接，不限额、不冷却",
+        "cooldown_s": 0, "prob": 1.0, "hourly_cap": 0, "daily_cap": 0,
+        "active_hours": "", "trigger": "question",
+    },
 ]
 
 QUESTION_RE = re.compile(r"[?？]|怎么|如何|为什么|为啥|能不能|可不可以|是不是|有没有|求|请问|帮我|报错|出错|怎么弄|咋|哪里|哪个|多少")
@@ -319,6 +325,11 @@ def decide(*, bot: dict, event: dict, text: str, is_group: bool, at_me: bool,
             return False, "group_not_allowed"
         if group_policy is not None and not group_policy.get("proactive_enabled") and not at_me:
             return False, "group_proactive_off"
+        if proactive_id == "unlimited" and is_question(text):
+            payload = event.get("payload") or {}
+            if is_bot_sender(payload):
+                return False, "unlimited"
+            return True, "unlimited"
     if not in_duty(cfg.get("duty"), now):
         return False, "duty_off"
 

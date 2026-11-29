@@ -370,7 +370,12 @@ fn probe_and_navigate(app: AppHandle, target: String, port: u16) {
                 match control_plane_error(port) {
                     None if ui_ready(port) => {
                         if let Some(window) = app.get_webview_window("main") {
-                            if let Ok(url) = tauri::Url::parse(&target) {
+                            let local_ui = std::env::var("CCP_DESKTOP_LOCAL_UI")
+                                .map(|v| v != "0")
+                                .unwrap_or(true);
+                            if local_ui {
+                                let _ = window.eval("window.location.replace('app/index.html')");
+                            } else if let Ok(url) = tauri::Url::parse(&target) {
                                 let _ = window.navigate(url);
                             }
                         }
@@ -452,6 +457,22 @@ fn check_update() {
             }
         }
     }
+}
+
+#[tauri::command]
+async fn open_memory_window(app: AppHandle) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window("memory") {
+        let _ = w.show();
+        let _ = w.set_focus();
+        return Ok(());
+    }
+    let url: tauri::Url = "http://127.0.0.1:18794/".parse().map_err(|e| format!("{e}"))?;
+    tauri::WebviewWindowBuilder::new(&app, "memory", tauri::WebviewUrl::External(url))
+        .title("memory-eternal · 记忆")
+        .inner_size(1200.0, 820.0)
+        .build()
+        .map(|_| ())
+        .map_err(|e| format!("{e}"))
 }
 
 #[tauri::command]
@@ -558,7 +579,7 @@ fn main() {
                 let _ = window.hide();
             }
         })
-        .invoke_handler(tauri::generate_handler![open_external, open_8787_window])
+        .invoke_handler(tauri::generate_handler![open_external, open_memory_window, open_8787_window])
         .build(tauri::generate_context!())
         .expect("failed to build tauri app")
         .run(|app, event| {

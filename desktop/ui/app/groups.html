@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>群授权 · Chatbot 控制面</title>
+<style>
+:root{--bg:#090d12;--surface:#111923;--surface-2:#16212d;--line:#22303f;--text:#e9eff7;--muted:#a9b8c9;--faint:#7f92a8;--accent:#6aa7ff;--ok:#3ddba4;--warn:#f3b64d;--bad:#ff7d72}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+a{color:var(--accent);text-decoration:none}
+header{display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0d131b,#090d12)}
+header h1{font-size:17px;margin:0}
+header .sub{color:var(--faint);font-size:12px}
+.spacer{flex:1}
+.badge{display:inline-flex;padding:2px 8px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--muted)}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 26px 60px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
+.card-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.card-head h2{font-size:14px;margin:0}
+.card-body{padding:16px}
+input,select,button{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+input:focus,select:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+button{cursor:pointer}
+button.primary{background:rgba(106,167,255,.16);border-color:rgba(106,167,255,.45)}
+button.sm{padding:3px 8px;font-size:12px}
+button.danger{color:var(--bad);border-color:rgba(255,125,114,.35)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--faint);font-weight:500;font-size:12px}
+td.mono{font-family:Consolas,monospace;font-size:12px;color:var(--muted)}
+.empty{padding:34px;text-align:center;color:var(--faint)}
+.rowline{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.rowline label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--faint)}
+.rowline input,.rowline select{min-width:130px}
+.checks{display:flex;gap:14px;flex-wrap:wrap;padding-bottom:7px;color:var(--muted);font-size:12px}
+.checks label{flex-direction:row;align-items:center;gap:5px;display:flex}
+.pill{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line)}
+.pill.on{color:var(--ok);border-color:rgba(61,219,164,.35);background:rgba(61,219,164,.08)}
+.pill.off{color:var(--bad);border-color:rgba(255,125,114,.35);background:rgba(255,125,114,.08)}
+.hint{color:var(--faint);font-size:12px}
+#toast{position:fixed;right:20px;bottom:20px;padding:10px 14px;border-radius:8px;background:#16212d;border:1px solid var(--line);display:none;max-width:420px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>群授权 <span class="sub">白名单 · 单群上限 · 单群主动开关</span></h1><div class="sub" id="summary">读取中…</div></div>
+  <div class="spacer"></div>
+  <a class="badge" href="/">← 返回控制面</a>
+</header>
+<div class="wrap">
+  <section class="card">
+    <div class="card-head"><h2>新增 / 编辑授权群</h2><span class="spacer"></span><span class="hint">群号 + 机器人唯一确定一行；停用立即生效</span></div>
+    <div class="card-body">
+      <div class="rowline">
+        <label>群号 <input id="gid" placeholder="例如 984074316"></label>
+        <label>机器人 <select id="bot"></select></label>
+        <label>群名 <input id="name" placeholder="可选"></label>
+        <label>每小时上限 <input id="hourly" type="number" value="5" min="0" style="width:100px"></label>
+        <label>每日上限 <input id="daily" type="number" value="30" min="0" style="width:100px"></label>
+      </div>
+      <div class="rowline" style="margin-top:10px">
+        <label>班次开始 <input id="shiftStart" type="number" value="9" min="0" max="24" style="width:90px"></label>
+        <label>班次结束 <input id="shiftEnd" type="number" value="23" min="0" max="24" style="width:90px"></label>
+        <div class="checks">
+          <label><input type="checkbox" id="enabled" checked style="width:auto"> 启用</label>
+          <label><input type="checkbox" id="proactive" checked style="width:auto"> 允许主动发言</label>
+          <label><input type="checkbox" id="recruit" style="width:auto"> 允许招募话术</label>
+        </div>
+        <button class="primary" id="save">保存</button>
+        <button id="reset">清空</button>
+      </div>
+      <div class="hint" style="margin-top:8px">招募话术只写个人资料；群内每小时最多 2 次，不发链接、不群发、不私聊。</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>授权群列表</h2><span class="spacer"></span><span class="hint" id="count"></span></div>
+    <div id="list"></div>
+  </section>
+</div>
+<div id="toast"></div>
+<script>
+(function(){
+  function $(id){return document.getElementById(id)}
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function toast(msg,bad){var t=$('toast');t.textContent=msg;t.style.display='block';t.style.borderColor=bad?'#ff7d72':'#22303f';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},3600)}
+  function api(path,opt){return fetch(path,opt).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.detail&&JSON.stringify(j.detail)||('HTTP '+r.status));return j})})}
+  var bots=[],rows=[],editing=null;
+  function loadBots(){return api('/api/fleet/bots').then(function(d){bots=d.items||[];$('bot').innerHTML=bots.map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.name)+' · '+esc(b.id.slice(0,8))+'</option>'}).join('')})}
+  function load(){return api('/api/groups').then(function(d){rows=d.items||[];render()})}
+  function render(){
+    $('count').textContent=rows.length+' 个群';
+    var on=rows.filter(function(r){return r.enabled}).length;
+    $('summary').textContent='共 '+rows.length+' 个授权群 · 启用 '+on+' 个 · 停用 '+(rows.length-on)+' 个';
+    if(!rows.length){$('list').innerHTML='<div class="empty">还没有授权群。<br><span class="hint">在上方填群号和机器人后保存。</span></div>';return}
+    $('list').innerHTML='<table><thead><tr><th>群</th><th>绑定机器人</th><th>状态</th><th>主动</th><th class="num">小时/日</th><th>班次</th><th>招募</th><th style="width:130px"></th></tr></thead><tbody>'+rows.map(function(r){
+      var bot=bots.find(function(b){return b.id===r.bot_id});
+      return '<tr><td><b>'+esc(r.name||r.group_id)+'</b><div class="mono">'+esc(r.group_id)+'</div></td><td>'+esc(bot?bot.name:r.bot_id||'—')+'</td><td><span class="pill '+(r.enabled?'on':'off')+'">'+(r.enabled?'启用':'停用')+'</span></td><td><span class="pill '+(r.proactive_enabled?'on':'off')+'">'+(r.proactive_enabled?'开':'关')+'</span></td><td class="mono">'+r.hourly_cap+' / '+r.daily_cap+'</td><td class="mono">'+(r.shift&&r.shift.start!=null?esc(r.shift.start+'-'+r.shift.end):'跟随 bot')+'</td><td>'+(r.recruit_enabled?'<span class="pill on">开</span>':'<span class="hint">关</span>')+'</td><td><button class="sm" data-edit="'+esc(r.group_id)+'" data-bot="'+esc(r.bot_id)+'">编辑</button> <button class="sm danger" data-del="'+esc(r.group_id)+'" data-bot="'+esc(r.bot_id)+'">删除</button></td></tr>'
+    }).join('')+'</tbody></table>';
+  }
+  $('list').addEventListener('click',function(ev){
+    var e=ev.target.closest('[data-edit]');
+    if(e){var r=rows.find(function(x){return x.group_id===e.getAttribute('data-edit')&&x.bot_id===e.getAttribute('data-bot')});if(!r)return;editing={group_id:r.group_id,bot_id:r.bot_id};$('gid').value=r.group_id;$('gid').disabled=true;$('bot').value=r.bot_id;$('name').value=r.name||'';$('hourly').value=r.hourly_cap;$('daily').value=r.daily_cap;$('enabled').checked=!!r.enabled;$('proactive').checked=!!r.proactive_enabled;$('recruit').checked=!!r.recruit_enabled;var s=r.shift||{};$('shiftStart').value=s.start==null?9:s.start;$('shiftEnd').value=s.end==null?23:s.end;return}
+    var d=ev.target.closest('[data-del]');
+    if(d){if(!confirm('删除这个群的授权？'))return;api('/api/groups/'+encodeURIComponent(d.getAttribute('data-del'))+'?bot_id='+encodeURIComponent(d.getAttribute('data-bot')),{method:'DELETE'}).then(function(){toast('已删除');return load()}).catch(function(err){toast('删除失败：'+err.message,true)})}
+  });
+  function reset(){editing=null;$('gid').value='';$('gid').disabled=false;$('name').value='';$('hourly').value=5;$('daily').value=30;$('enabled').checked=true;$('proactive').checked=true;$('recruit').checked=false;$('shiftStart').value=9;$('shiftEnd').value=23;if(bots[0])$('bot').value=bots[0].id}
+  $('reset').addEventListener('click',reset);
+  $('save').addEventListener('click',function(){
+    var gid=$('gid').value.trim(),bot=$('bot').value;
+    if(!gid||!bot){toast('群号和机器人都要填',true);return}
+    var body={group_id:gid,bot_id:bot,name:$('name').value.trim(),hourly_cap:+$('hourly').value,daily_cap:+$('daily').value,enabled:$('enabled').checked,proactive_enabled:$('proactive').checked,recruit_enabled:$('recruit').checked,shift:{weekdays:[1,2,3,4,5,6,7],start:+$('shiftStart').value,end:+$('shiftEnd').value}};
+    var req=editing?api('/api/groups/'+encodeURIComponent(editing.group_id),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)}):api('/api/groups',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+    req.then(function(){toast(editing?'已保存':'已新增');reset();return load()}).catch(function(e){toast('保存失败：'+e.message,true)})
+  });
+  loadBots().then(load).catch(function(e){$('list').innerHTML='<div class="empty">加载失败：'+esc(e.message)+'</div>'});
+})();
+</script>
+</body>
+</html>

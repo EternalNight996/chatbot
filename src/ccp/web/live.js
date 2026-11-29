@@ -22,7 +22,8 @@
   }
 
   function fetchJson(url) {
-    return fetch(url, { headers: { accept: 'application/json' }, cache: 'no-store' })
+    var base = (typeof window !== 'undefined' && window.__CCP_API_BASE__) ? window.__CCP_API_BASE__ : '';
+    return fetch(base + url, { headers: { accept: 'application/json' }, cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
   }
@@ -175,7 +176,7 @@
         init: String(displayName || '机').slice(-1),
         color: b.avatar_color || '#4b8dff',
         platform: platformLabel,
-        account: (b.transport === 'channel' || isOfficial) ? (cfg.app_id ? ('AppID ' + cfg.app_id) : '未绑定') : (cfg.uin ? mask(cfg.uin) : '未绑定'),
+        account: (b.transport === 'channel' || isOfficial) ? (cfg.app_id ? ('AppID ' + cfg.app_id) : '未绑定') : (cfg.uin || cfg.self_id ? mask(cfg.uin || cfg.self_id) : '未绑定'),
         duty: roleName,
         window: roleWindow,
         remain: countdown(roles.next_at),
@@ -185,14 +186,12 @@
         memory: factsRes.items.length,
         personaV: 'v' + (b.persona_revision || 1),
         version: info.version || '—',
-        bound: isOfficial ? !!cfg.app_id : !!cfg.uin,
+        bound: isOfficial ? !!cfg.app_id : !!(cfg.uin || cfg.self_id),
         hasSecret: !!cfg.has_secret,
         health: (b.status === 'online' || b.work_state === 'working') ? 100 : 0,
         latency: gw.ready ? '在线' : null,
         model: cfg.llm_model || 'deepseek-chat',
         mode: b.mode || '',
-        protocolId: (cfg.protocol_id || ''),
-        roleId: (cfg.role_id || 'cyber-girlfriend'),
         transport: b.transport || '',
         endpoint: cfg.onebot_url || b.endpoint || '',
         webSearch: cfg.web_search !== false,

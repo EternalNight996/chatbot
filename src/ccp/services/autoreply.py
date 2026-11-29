@@ -581,6 +581,13 @@ class AutoReply:
         if bot is None or bot.get("work_state") == "paused":
             return
 
+        # 群聊里直接叫名字（不带 @）也视为点名，避免用户必须每次 @。
+        if is_group and not bool(payload.get("at_me")):
+            bot_name = str(bot.get("name") or (bot.get("config") or {}).get("nickname") or "").strip()
+            if bot_name and bot_name in text:
+                payload["at_me"] = True
+                payload["at_me_by_name"] = True
+
         group_id = self._group_id(session_id)
         group_policy: dict | None = None
         if is_group:
@@ -1452,7 +1459,8 @@ class AutoReply:
                 force_web = True
                 logger.info("follow-up reuses recent url=%s text=%s", recent_url, text[:40])
         query = build_query(text, urls)
-        web_expected = bool(use_web and (urls or force_web or needs_web(text) or proactive))
+        # 主动说话不强制联网；普通聊天仍按需（URL/实时问题）联网。
+        web_expected = bool(use_web and (urls or force_web or needs_web(text)))
         logger.debug(
             "chat start bot=%s base=%s model=%s urls=%d web=%s query=%s",
             (bot or {}).get("id"),
@@ -1657,9 +1665,9 @@ class AutoReply:
             "temperature": 0.8,
             "max_tokens": self._settings.ai_max_tokens,
         }
-        if use_web and not direct_ok:
-            # 只要本机允许联网就把工具下发给模型，让模型按问题自己决定是否搜；
-            # web_expected 只负责“正在搜索”提示与超时口径，不能反过来限制工具。
+        if web_expected and not direct_ok:
+            # 只在确实需要联网时下发 tools；普通私聊/群聊不带 tools，
+            # 避免网关因 tools 结构直接 400。
             payload["tools"] = list(READ_URL_TOOLS if urls else SERVER_TOOLS)
             if urls:
                 payload["tool_choice"] = "required"

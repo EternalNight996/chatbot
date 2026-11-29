@@ -331,6 +331,17 @@ async def _emit_shift_reject(ctx, bot_id: str, conflict: dict, shift: dict) -> N
 
 
 def _conflict_response(conflict: dict) -> JSONResponse:
+    if conflict.get("code") == "account_shift_conflict":
+        existing = str(conflict.get("existing_bot") or "")
+        return JSONResponse(
+            status_code=409,
+            content={
+                "detail": "该 QQ 已经绑定机器人，不能重复创建；要换机器人请先删除旧的。",
+                "code": "account_already_bound",
+                "account": conflict.get("account"),
+                "existing_bot": existing,
+            },
+        )
     return JSONResponse(status_code=409, content=conflict)
 
 

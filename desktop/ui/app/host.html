@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MCP Apps 宿主测试台</title>
+<style>
+:root{--ink:#111;--paper:#f5f5f5;--line:#ddd;--ok:#00b56a;--accent:#1084fe}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,"Segoe UI","PingFang SC",system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#111;color:#fff}
+header b{font-size:14px;letter-spacing:.4px}
+header .dot{width:9px;height:9px;border-radius:50%;background:#888}
+header .dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+header .meta{margin-left:auto;font:11px ui-monospace,monospace;color:#aaa}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:14px;height:calc(100vh - 52px)}
+.stage{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.stage .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font:11px ui-monospace,monospace;color:#666}
+.stage iframe{flex:1;border:0;width:100%;background:#fff}
+.log{background:#0e0e0e;color:#d7e0ea;border-radius:10px;padding:12px;overflow:auto;font:11px/1.6 ui-monospace,monospace}
+.log h3{margin:0 0 8px;font-size:11px;color:#7f8fa3;letter-spacing:1px;text-transform:uppercase}
+.log .row{border-bottom:1px solid #1d1d1d;padding:4px 0;word-break:break-all}
+.log .row b{color:#7fc0ff}
+.log .row.ok{color:#5fe0a8}
+.log .row.err{color:#ff8f8f}
+.pill{font:10px ui-monospace,monospace;padding:2px 6px;border:1px solid #333;border-radius:4px;color:#aaa}
+</style>
+</head>
+<body>
+<header>
+  <span class="dot" id="dot"></span>
+  <b>MCP Apps 宿主测试台</b>
+  <span class="pill">protocol 2026-01-26</span>
+  <span class="meta" id="meta">等待 app 连接…</span>
+</header>
+<main>
+  <section class="stage">
+    <div class="bar"><span>iframe /app</span><span id="frameState">loading</span><span style="margin-left:auto"><button id="reload" style="border:1px solid #ccc;background:#fff;padding:3px 8px;border-radius:6px;cursor:pointer">重载</button></span></div>
+    <iframe id="app" src="/app?host=1"></iframe>
+  </section>
+  <aside class="log">
+    <h3>Host ↔ App 日志</h3>
+    <div id="log"></div>
+  </aside>
+</main>
+<script>
+(function(){
+  "use strict";
+  var frame=document.getElementById("app");
+  var dot=document.getElementById("dot");
+  var meta=document.getElementById("meta");
+  var frameState=document.getElementById("frameState");
+  var logEl=document.getElementById("log");
+  var calls=0, initialized=false;
+
+  function log(text, cls){
+    var row=document.createElement("div");
+    row.className="row "+(cls||"");
+    row.innerHTML='<b>'+new Date().toLocaleTimeString()+'</b> '+text;
+    logEl.appendChild(row);
+    logEl.scrollTop=logEl.scrollHeight;
+  }
+  function reply(id,result,error){
+    frame.contentWindow.postMessage(error?{jsonrpc:"2.0",id:id,error:error}:{jsonrpc:"2.0",id:id,result:result},"*");
+  }
+  function setConnected(on){
+    dot.className="dot"+(on?" on":"");
+    meta.textContent=on?("HOST CONNECTED · tools/call "+calls):"等待 app 连接…";
+    if(on) frameState.textContent="host ready";
+  }
+
+  window.addEventListener("message",async function(e){
+    if(e.source!==frame.contentWindow) return;
+    var m=e.data;
+    if(!m||m.jsonrpc!=="2.0") return;
+    if(m.method==="ui/initialize"){
+      log("← ui/initialize", "");
+      reply(m.id,{
+        protocolVersion:"2026-01-26",
+        hostInfo:{name:"dev-host",version:"0.1.0"},
+        hostCapabilities:{serverTools:{},serverResources:{},message:{text:{}},openLinks:{}},
+        hostContext:{theme:"light",locale:"zh-CN",platform:"web",displayMode:"inline",availableDisplayModes:["inline"]}
+      });
+      setConnected(true);
+      return;
+    }
+    if(m.method==="ui/notifications/initialized"){
+      initialized=true; log("← initialized", "ok"); setConnected(true); return;
+    }
+    if(m.method==="tools/call"){
+      calls++;
+      var name=(m.params&&m.params.name)||"?";
+      log("← tools/call <b>"+name+"</b>");
+      try{
+        var res=await fetch("/api/dev/tool",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:name,arguments:(m.params&&m.params.arguments)||{}})});
+        if(!res.ok){ reply(m.id,null,{code:-32603,message:"HTTP "+res.status}); log("→ error HTTP "+res.status,"err"); return; }
+        var data=await res.json();
+        reply(m.id,data);
+        log("→ result ok ("+(data.content&&data.content[0]?data.content[0].text.length:0)+" bytes)","ok");
+        meta.textContent="HOST CONNECTED · tools/call "+calls;
+      }catch(err){
+        reply(m.id,null,{code:-32603,message:String(err)}); log("→ error "+String(err),"err");
+      }
+      return;
+    }
+    if(m.method==="ui/message"){ log("← ui/message"); reply(m.id,{ok:true}); return; }
+    if(m.method==="ui/open-link"){ reply(m.id,{ok:true}); return; }
+    log("← "+m.method+" (ignored)");
+  });
+
+  frame.addEventListener("load",function(){ frameState.textContent="loaded"; log("iframe loaded", "ok"); });
+  document.getElementById("reload").addEventListener("click",function(){ frame.src="/app?host=1&t="+Date.now(); initialized=false; setConnected(false); });
+})();
+</script>
+</body>
+</html>
