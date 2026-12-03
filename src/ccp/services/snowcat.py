@@ -177,3 +177,58 @@ class SnowCatManager:
         if protocol_id == "snowcat":
             return self.stop()
         return {"ok": False, "state": "unsupported", "reason": "external_protocol_must_be_stopped_by_user"}
+
+    def ensure_onebot(self, port: int = 3010) -> dict:
+        """通过 SnowCat WebUI 给当前登录账号自动补 3010 + webhook。
+
+        不修改 QQ 登录态；SnowCat 会热应用 OneBot 配置。
+        """
+        import hashlib
+        import json as _json
+        import httpx
+
+        try:
+            token = _json.loads((self.shell / "config" / "webui.json").read_text(encoding="utf-8", errors="ignore")).get("token") or ""
+        except OSError:
+            token = ""
+        if not token:
+            return {"ok": False, "reason": "webui_token_missing"}
+        try:
+            login = httpx.post(
+                "http://127.0.0.1:6099/api/auth/login",
+                json={"hash": hashlib.sha256((token + ".napcat").encode()).hexdigest()},
+                timeout=8,
+            ).json()
+            credential = ((login or {}).get("data") or {}).get("Credential") or ""
+            if not credential:
+                return {"ok": False, "reason": "webui_auth_failed"}
+            headers = {"Authorization": "Bearer " + credential}
+            got = httpx.post("http://127.0.0.1:6099/api/OB11Config/GetConfig", headers=headers, json={}, timeout=8).json()
+            if int(got.get("code") or 0) != 0:
+                return {"ok": False, "reason": str(got.get("message") or "not_login")}
+            cfg = got.get("data") or {}
+            network = cfg.get("network") if isinstance(cfg.get("network"), dict) else cfg
+            servers = network.setdefault("httpServers", [])
+            if not any(int(item.get("port") or 0) == port for item in servers):
+                servers.append({
+                    "name": "chatbot-http", "enable": True, "host": "127.0.0.1",
+                    "port": port, "messagePostFormat": "array", "token": "chatbot-local",
+                    "debug": False, "heartInterval": 30000,
+                })
+            clients = network.setdefault("httpClients", [])
+            if not any(str(item.get("url") or "").endswith("/api/onebot/event") for item in clients):
+                clients.append({
+                    "name": "chatbot-webhook", "enable": True,
+                    "url": "http://127.0.0.1:18787/api/onebot/event",
+                    "messagePostFormat": "array", "token": "chatbot-local",
+                    "reportSelfMessage": False, "debug": False, "heartInterval": 30000,
+                })
+            saved = httpx.post(
+                "http://127.0.0.1:6099/api/OB11Config/SetConfig",
+                headers=headers, json={"config": _json.dumps(cfg, ensure_ascii=False)}, timeout=8,
+            ).json()
+            if int(saved.get("code") or 0) != 0:
+                return {"ok": False, "reason": str(saved.get("message") or "save_failed")}
+            return {"ok": True, "port": port, "saved": True}
+        except Exception as exc:
+            return {"ok": False, "reason": type(exc).__name__, "detail": str(exc)[:200]}

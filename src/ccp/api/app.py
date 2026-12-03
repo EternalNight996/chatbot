@@ -4,10 +4,11 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from mcp.server.transport_security import TransportSecuritySettings
 
@@ -53,6 +54,7 @@ from ..services.recruit import RecruitService
 from ..services.eternal_memory import from_settings as eternal_from_settings
 from ..services.official_onboard import OfficialOnboard
 from ..services.snowcat import SnowCatManager
+from ..services.instances import InstanceRegistry
 from ..services.shift_roles import ShiftManager
 from ..services.shift_v2 import BotShiftScheduler
 from ..writer import Writer
@@ -375,6 +377,7 @@ async def lifespan(app: FastAPI):
 
     official_onboard = OfficialOnboard(bots, official)
     snowcat = SnowCatManager()
+    instances = InstanceRegistry(settings.data_dir)
     try:
         _st = snowcat.status()
         if _st.get("can_start") and not _st.get("running") and not _st.get("webui"):
@@ -418,6 +421,7 @@ async def lifespan(app: FastAPI):
         official=official,
         official_onboard=official_onboard,
         snowcat=snowcat,
+        instances=instances,
         driver=driver,
         ai=auto_reply,
         persona_memory=persona_memory,
@@ -559,10 +563,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["tauri://localhost", "http://tauri.localhost", "http://127.0.0.1:18787"],
+        allow_origins=["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost", "null", "http://127.0.0.1:18787"],
         allow_methods=["*"],
         allow_headers=["*"],
         allow_credentials=False,
+        allow_private_network=True,
     )
 
     @app.middleware("http")
@@ -608,15 +613,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async def _no_cache_static(request, call_next):
             response = await call_next(request)
             path = request.url.path
-            if path.startswith("/static") or path == "/":
+            if path.startswith("/static") or path == "/" or path.endswith((".js", ".css", ".html")):
                 response.headers["cache-control"] = "no-store, must-revalidate"
             return response
 
         app.mount("/static", StaticFiles(directory=str(settings.web_dir)), name="static")
 
+        @app.api_route("/memory-eternal/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
+        async def memory_eternal_proxy(request: Request, path: str):
+            """同源反向代理 memory-eternal 原生 UI，允许左侧栏 iframe 嵌入。"""
+            import httpx
+            target = str(getattr(settings, "memory_eternal_url", "http://127.0.0.1:18795")).rstrip("/") + "/" + path
+            if request.url.query:
+                target += "?" + request.url.query
+            body = await request.body()
+            headers = {k: v for k, v in request.headers.items() if k.lower() not in {"host", "content-length", "connection", "accept-encoding"}}
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                resp = await client.request(request.method, target, content=body, headers=headers)
+            blocked = {"content-encoding", "transfer-encoding", "connection", "content-length"}
+            out = {k: v for k, v in resp.headers.items() if k.lower() not in blocked}
+            return Response(content=resp.content, status_code=resp.status_code, headers=out, media_type=resp.headers.get("content-type"))
+
         @app.get("/", include_in_schema=False)
-        async def index() -> FileResponse:
-            return FileResponse(settings.web_dir / "index.html")
+        async def index() -> HTMLResponse:
+            html = (settings.web_dir / "index.html").read_text(encoding="utf-8")
+            html = html.replace("__CCP_VERSION__", __version__)
+            return HTMLResponse(
+                html,
+                headers={"cache-control": "no-store, no-cache, must-revalidate, max-age=0"},
+            )
 
         @app.get("/app", include_in_schema=False)
         async def pop_app() -> FileResponse:

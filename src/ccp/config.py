@@ -272,6 +272,10 @@ class Settings:
 
     RUNTIME_KEYS = (
         "ai_enabled",
+        "memory_eternal_enabled",
+        "web_search",
+        "group_reply_mode",
+        "group_leader_bot_id",
         "llm_provider",
         "llm_model",
         "llm_base",

@@ -10,8 +10,13 @@ $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
 if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
-  Write-Host '未检测到 cargo，请先安装 Rust: winget install Rustlang.Rustup' -ForegroundColor Red
-  exit 1
+  $cargoCandidates = @(Get-ChildItem (Join-Path $env:USERPROFILE '.rustup\toolchains\*\bin\cargo.exe') -ErrorAction SilentlyContinue)
+  if ($cargoCandidates.Count -gt 0) {
+    $env:PATH = $cargoCandidates[0].DirectoryName + ';' + $env:PATH
+  } else {
+    Write-Host '未检测到 cargo，请先安装 Rust: winget install Rustlang.Rustup' -ForegroundColor Red
+    exit 1
+  }
 }
 
 # 版本一致性：package.json / tauri.conf.json / Cargo.toml 必须同为 1.2.3

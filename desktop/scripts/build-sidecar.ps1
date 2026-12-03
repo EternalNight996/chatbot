@@ -13,6 +13,7 @@ $args = @(
   '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir',
   '--name', 'ccp',
   '--paths', (Join-Path $app 'src'),
+  '--collect-submodules', 'ccp',
   '--collect-submodules', 'uvicorn',
   '--collect-submodules', 'websockets',
   '--collect-submodules', 'mcp.server',

@@ -38,7 +38,8 @@
       '/api/roles/state',
       '/api/logs?limit=300',
       '/api/observe/events?limit=30',
-      '/api/fleet/bots'
+      '/api/fleet/bots',
+      '/api/instances'
     ];
     var heavyUrls = [
       '/api/personas',
@@ -61,7 +62,7 @@
           if (chats !== null) raw[cu] = chats;
           var sessions = (((chats || {}).items) || []).filter(function (s) { return s.session_id && s.count > 0; });
           return Promise.all(sessions.map(function (s) {
-            var mu = '/api/chat/messages?session_id=' + encodeURIComponent(s.session_id) + '&limit=60';
+            var mu = '/api/chat/messages?session_id=' + encodeURIComponent(s.session_id) + '&bot_id=' + encodeURIComponent(b.id) + '&limit=60';
             return fetchJson(mu).then(function (m) { if (m !== null) raw[mu] = m; });
           }));
         });
@@ -94,6 +95,8 @@
     var runs = arr(q('/api/memory/runs?limit=20'), 'items');
     var persons = arr(q('/api/memory/persons?limit=300'), 'items');
     var fleet = arr(q('/api/fleet/bots'), 'items');
+    var instById = {};
+    arr(q('/api/instances'), 'items').forEach(function (it) { instById[it.id] = it; });
     var antirevoke = q('/api/antirevoke?limit=50') || { items: [] };
 
     if (!info.version && !fleet.length) return out;
@@ -127,7 +130,7 @@
       var sessions = chats.filter(function (s) { return s.session_id; }).map(function (s) {
         var sid = s.session_id;
         var msgs = [];
-        if (s.count > 0) msgs = arr(q('/api/chat/messages?session_id=' + encodeURIComponent(sid) + '&limit=60'), 'items');
+        if (s.count > 0) msgs = arr(q('/api/chat/messages?session_id=' + encodeURIComponent(sid) + '&bot_id=' + encodeURIComponent(b.id) + '&limit=60'), 'items');
         var last = msgs.length ? msgs[msgs.length - 1] : null;
         messageMap[b.id + ':' + sid] = msgs.map(function (m) {
           return {
@@ -167,18 +170,22 @@
         });
       });
       sessionMap[b.id] = sessions;
-      var isOfficial = b.transport === 'official' || b.mode === 'official';
+      var isOfficial = b.transport === 'official';
+      var botInstId = (cfg.instance_id || (cfg.protocol_id === 'snowcat-b' ? 'snowcat-b' : 'snowcat-a'));
+      var botInst = instById[botInstId];
+      var liveOnline = botInst ? !!botInst.running : (b.work_state === 'working');
       return {
         id: b.id,
+        config: cfg,
         name: displayName,
         role: b.title || '值班机器人',
-        status: b.work_state === 'working' ? 'online' : 'offline',
+        status: liveOnline ? 'online' : 'offline',
         init: String(displayName || '机').slice(-1),
         color: b.avatar_color || '#4b8dff',
         platform: platformLabel,
         account: (b.transport === 'channel' || isOfficial) ? (cfg.app_id ? ('AppID ' + cfg.app_id) : '未绑定') : (cfg.uin || cfg.self_id ? mask(cfg.uin || cfg.self_id) : '未绑定'),
-        duty: roleName,
-        window: roleWindow,
+        duty: '',
+        window: '',
         remain: countdown(roles.next_at),
         groups: gs.length,
         sessions: sessions.length,
@@ -188,13 +195,15 @@
         version: info.version || '—',
         bound: isOfficial ? !!cfg.app_id : !!(cfg.uin || cfg.self_id),
         hasSecret: !!cfg.has_secret,
-        health: (b.status === 'online' || b.work_state === 'working') ? 100 : 0,
+        health: liveOnline ? 100 : 0,
         latency: gw.ready ? '在线' : null,
+        instanceId: botInstId,
         model: cfg.llm_model || 'deepseek-chat',
+        persona: b.persona || '',
         mode: b.mode || '',
         transport: b.transport || '',
         endpoint: cfg.onebot_url || b.endpoint || '',
-        webSearch: cfg.web_search !== false,
+        webSearch: cfg.web_search === true,
         proactiveEnabled: cfg.proactive_enabled !== false,
         mentionReply: cfg.mention_reply_enabled !== false,
         visionEnabled: !!cfg.vision_enabled,
@@ -269,7 +278,7 @@
 
     out.personas = (arr(personas, 'items') || []).map(function (p) {
       return {
-        id: p.role_id, name: p.name + ' · ' + (p.shift_label || ''),
+        id: p.role_id, name: p.name,
         state: p.role_id === roles.role_id ? 'active' : 'history',
         chars: Number(p.chars) || String(p.persona || '').length,
         at: p.updated_at ? mdh(p.updated_at) : '内置',

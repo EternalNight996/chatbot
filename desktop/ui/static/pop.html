@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CONTROL PLANE! · 员工总控台</title>
+<style>
+:root{
+  --paper:#FFF4DE; --ink:#141414; --pink:#FF2E88; --cyan:#00D9FF; --yellow:#FFE500;
+  --orange:#FF7A00; --blue:#2B2BFF; --mint:#00E08A; --red:#FF3B30; --white:#fff;
+  --display:"Impact","Haettenschweiler","Arial Black","PingFang SC","Microsoft YaHei",sans-serif;
+  --body:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --line:3px solid var(--ink); --shadow:7px 7px 0 var(--ink); --shadow-sm:4px 4px 0 var(--ink);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:var(--body); color:var(--ink);
+  background-color:var(--paper);
+  background-image:radial-gradient(var(--ink) 1.1px, transparent 1.1px);
+  background-size:14px 14px;
+  background-position:0 0;
+}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.page{max-width:1500px;margin:0 auto;padding:18px 22px 40px}
+
+/* masthead */
+.masthead{display:flex;align-items:center;gap:18px;padding:12px 16px;background:var(--ink);color:var(--paper);border:var(--line);box-shadow:var(--shadow);transform:rotate(-0.4deg);margin-bottom:22px}
+.logo{width:64px;height:64px;background:var(--yellow);color:var(--ink);border:var(--line);display:grid;place-items:center;font-family:var(--display);font-size:26px;letter-spacing:-1px;transform:rotate(-6deg);box-shadow:var(--shadow-sm)}
+.titles{flex:1;min-width:0}
+.titles h1{margin:0;font-family:var(--display);font-size:34px;letter-spacing:0.5px;line-height:1;color:var(--paper);text-transform:uppercase}
+.titles h1 span{display:inline-block;color:var(--yellow);margin-left:10px;transform:rotate(-1deg)}
+.titles p{margin:6px 0 0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#ffd9ea}
+.live{display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:2px;font-weight:800;background:var(--mint);color:var(--ink);border:var(--line);padding:6px 10px;box-shadow:var(--shadow-sm);transform:rotate(1.5deg)}
+.live i{width:9px;height:9px;background:var(--ink);border-radius:50%;animation:blink 1.4s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.btn{border:var(--line);background:var(--yellow);font-weight:900;letter-spacing:.5px;padding:10px 14px;box-shadow:var(--shadow-sm);transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 var(--ink)}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.pink{background:var(--pink);color:#fff}
+.btn.cyan{background:var(--cyan)}
+.btn.ghost{background:var(--white)}
+.btn.sm{padding:6px 10px;font-size:12px;box-shadow:3px 3px 0 var(--ink)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.stat{background:var(--white);border:var(--line);box-shadow:var(--shadow);padding:12px 14px;position:relative;overflow:hidden}
+.stat:nth-child(1){transform:rotate(-.6deg)} .stat:nth-child(2){transform:rotate(.5deg)}
+.stat:nth-child(3){transform:rotate(-.3deg)} .stat:nth-child(4){transform:rotate(.7deg)}
+.stat b{display:block;font-family:var(--display);font-size:32px;line-height:1}
+.stat span{font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#555}
+.stat::after{content:"";position:absolute;right:-18px;bottom:-18px;width:60px;height:60px;background:var(--pink);border-radius:50%;opacity:.18}
+
+/* layout */
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr) 320px;gap:16px;align-items:start}
+.panel{background:var(--white);border:var(--line);box-shadow:var(--shadow);padding:12px}
+.panel h2{margin:0 0 10px;font-family:var(--display);font-size:20px;letter-spacing:1px;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.panel h2 .badge{font-family:var(--body);font-size:11px;background:var(--pink);color:#fff;border:2px solid var(--ink);padding:2px 7px;border-radius:999px}
+.hint{font-size:11px;color:#666;margin-top:8px}
+
+/* staff */
+.staff-list{display:flex;flex-direction:column;gap:10px}
+.staff{display:flex;gap:10px;align-items:center;padding:10px;border:2px solid var(--ink);background:var(--paper);box-shadow:3px 3px 0 var(--ink);cursor:pointer;transition:transform .1s}
+.staff:hover{transform:translate(-1px,-1px)}
+.staff .ava{width:42px;height:42px;flex:none;border:2px solid var(--ink);display:grid;place-items:center;font-family:var(--display);font-size:18px;box-shadow:2px 2px 0 var(--ink)}
+.staff .who{min-width:0;flex:1}
+.staff .who b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.staff .who span{font-size:10.5px;color:#666;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.staff .switch{width:38px;height:22px;border:2px solid var(--ink);background:#ddd;position:relative;flex:none;box-shadow:2px 2px 0 var(--ink)}
+.staff .switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;background:var(--ink);transition:transform .12s}
+.staff .switch.on{background:var(--mint)}
+.staff .switch.on::after{transform:translateX(16px)}
+.staff.paused{opacity:.62;filter:grayscale(.5)}
+
+/* composer */
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{border:2px solid var(--ink);background:var(--white);padding:7px 14px;font-weight:900;font-size:12px;letter-spacing:1px;text-transform:uppercase;box-shadow:3px 3px 0 var(--ink)}
+.tab.on{background:var(--ink);color:var(--paper)}
+.targets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--cyan);border:2px solid var(--ink);padding:3px 8px;font-size:12px;font-weight:800;box-shadow:2px 2px 0 var(--ink)}
+.chip button{border:0;background:transparent;font-weight:900;padding:0 2px}
+textarea{width:100%;min-height:76px;resize:vertical;border:var(--line);background:var(--paper);padding:12px;font-family:var(--body);font-size:15px;box-shadow:inset 3px 3px 0 rgba(0,0,0,.06);outline:none}
+textarea:focus{background:#fff;box-shadow:inset 3px 3px 0 var(--yellow)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.quick button{border:2px solid var(--ink);background:var(--white);padding:5px 9px;font-size:11.5px;font-weight:800;box-shadow:2px 2px 0 var(--ink)}
+.quick button:hover{background:var(--yellow)}
+.send-row{display:flex;align-items:center;gap:12px;margin-top:4px}
+.send-row .note{font-size:11px;color:#666}
+.send-row .btn{margin-left:auto;font-size:15px;padding:12px 22px}
+
+/* commands */
+.commands{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+.cmd{border:2px solid var(--ink);background:var(--white);box-shadow:var(--shadow-sm);padding:10px 12px;position:relative}
+.cmd-top{display:flex;align-items:center;gap:8px}
+.cmd-title{font-weight:900;font-size:14px}
+.stamp{margin-left:auto;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;border:2px solid var(--ink);padding:2px 7px;transform:rotate(-3deg);background:var(--yellow)}
+.stamp.done{background:var(--mint)} .stamp.failed{background:var(--red);color:#fff} .stamp.skipped{background:var(--orange)} .stamp.running{background:var(--cyan)}
+.cmd-text{font-size:12.5px;color:#333;margin:5px 0 7px;word-break:break-word}
+.cmd-text .at{color:var(--blue);font-weight:800}
+.targets-row{display:flex;flex-wrap:wrap;gap:5px}
+.tline{display:inline-flex;align-items:center;gap:5px;border:2px solid var(--ink);padding:2px 7px;font-size:11px;font-weight:700;background:var(--paper)}
+.tline.acked{background:#c9ffe9} .tline.skipped{background:#ffe1b8} .tline.failed{background:#ffd0cd}
+.cmd-detail{font-size:11px;color:#666;margin-top:6px}
+.empty{border:2px dashed var(--ink);padding:18px;text-align:center;font-size:12px;color:#666;background:var(--paper)}
+
+/* recall */
+.recall-list{display:flex;flex-direction:column;gap:10px}
+.recall{border:2px solid var(--ink);background:var(--white);box-shadow:3px 3px 0 var(--ink);padding:10px 12px;display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:start}
+.recall .ava{width:36px;height:36px;border:2px solid var(--ink);display:grid;place-items:center;font-family:var(--display);font-size:15px}
+.recall .who{font-size:10.5px;color:#666;margin-bottom:3px}
+.recall .content{font-size:13px;font-weight:600;word-break:break-word}
+.recall .meta{text-align:right;font-size:10px;color:#666;white-space:nowrap}
+.recall .meta b{display:block;color:var(--red);font-size:11px;letter-spacing:.5px}
+
+/* feed */
+.feed-list{display:flex;flex-direction:column;gap:7px;max-height:70vh;overflow:auto}
+.feed-item{border-bottom:2px dashed rgba(20,20,20,.2);padding-bottom:6px;font-size:11.5px}
+.feed-item .l1{display:flex;gap:6px;align-items:center;font-weight:800;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px}
+.feed-item .l1 span{margin-left:auto;color:#777;font-weight:600}
+.feed-item .txt{color:#444;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;border:1.5px solid var(--ink);padding:0 4px;font-size:9px;font-weight:900;background:var(--paper)}
+.tag.m{background:#cfeaff} .tag.l{background:#e2d4ff} .tag.e{background:#ffc9c4} .tag.c{background:#ffe9a8}
+
+/* misc */
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) rotate(-1deg);background:var(--yellow);border:var(--line);box-shadow:var(--shadow-sm);padding:10px 16px;font-weight:900;z-index:50;display:none}
+.toast.show{display:block;animation:pop .18s ease}
+@keyframes pop{from{transform:translateX(-50%) translateY(6px) rotate(-1deg);opacity:0}}
+@media (max-width:1150px){.layout{grid-template-columns:260px 1fr}.feed{display:none}.stats{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:780px){.layout{grid-template-columns:1fr}.masthead{flex-wrap:wrap}.titles h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="masthead">
+    <div class="logo">CP!</div>
+    <div class="titles">
+      <h1>CONTROL PLANE<span>员工总控台</span></h1>
+      <p>多平台 · 一个台子 · 说人话派活</p>
+    </div>
+    <div class="live"><i></i><span id="liveText">LIVE</span></div>
+    <button class="btn pink" id="newBtn">＋ 招员工</button>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><b id="sBots">0</b><span>员工</span></div>
+    <div class="stat"><b id="sOnline">0</b><span>在线</span></div>
+    <div class="stat"><b id="sCmds">0</b><span>派活记录</span></div>
+    <div class="stat"><b id="sRecall">0</b><span>撤回留档</span></div>
+  </section>
+
+  <main class="layout">
+    <aside class="panel">
+      <h2>员工 <span class="badge" id="staffCount">0</span></h2>
+      <div class="staff-list" id="staffList"></div>
+      <div class="hint">点卡片编辑人设 · 开关控制上班</div>
+    </aside>
+
+    <section class="panel">
+      <div class="tabs">
+        <button class="tab on" data-tab="cmd">派活</button>
+        <button class="tab" data-tab="recall">防撤回</button>
+      </div>
+      <div id="cmdView">
+        <div class="targets" id="targets"></div>
+        <textarea id="text" placeholder="@小水 推广今日新闻&#10;@小王 关闭工作"></textarea>
+        <div class="quick">
+          <button data-fill="推广今日新闻">推广今日新闻</button>
+          <button data-fill="开启工作">开启工作</button>
+          <button data-fill="关闭工作">关闭工作</button>
+          <button data-fill="更新人设：">更新人设</button>
+          <button data-fill="关闭防撤回">关闭防撤回</button>
+        </div>
+        <div class="send-row">
+          <span class="note" id="sendNote">不选人 = 发给全部</span>
+          <button class="btn" id="sendBtn">SEND IT!</button>
+        </div>
+        <div class="commands" id="commands"></div>
+      </div>
+      <div id="recallView" hidden>
+        <div class="recall-list" id="recallList"></div>
+      </div>
+    </section>
+
+    <aside class="panel feed">
+      <h2>动态</h2>
+      <div class="feed-list" id="feed"></div>
+    </aside>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var state={bids:[],staff:[],commands:[],recall:{items:[],stats:{}},events:[],tab:"cmd"};
+
+  // ---- MCP Apps bridge (host) with REST fallback
+  var BRIDGE=(function(){
+    if(window.parent===window) return null;
+    var pending={},seq=1,ready=false,initPromise=null;
+    window.addEventListener("message",function(e){
+      if(e.source!==window.parent) return;
+      var m=e.data; if(!m||m.jsonrpc!=="2.0") return;
+      if(m.id!==undefined&&pending[m.id]){pending[m.id](m);delete pending[m.id];}
+    });
+    function request(method,params){
+      return new Promise(function(resolve,reject){
+        var id=seq++;
+        pending[id]=function(m){ m.error?reject(new Error(m.error.message||"rpc error")):resolve(m.result); };
+        window.parent.postMessage({jsonrpc:"2.0",id:id,method:method,params:params||{}},"*");
+        setTimeout(function(){ if(pending[id]){delete pending[id];reject(new Error("bridge timeout"));} },2000);
+      });
+    }
+    function init(){
+      if(initPromise) return initPromise;
+      initPromise=request("ui/initialize",{protocolVersion:"2026-01-26",appInfo:{name:"mengbot-control-plane",version:"0.1.0"},appCapabilities:{}})
+        .then(function(res){ready=true;window.parent.postMessage({jsonrpc:"2.0",method:"ui/notifications/initialized",params:{}},"*");return res;})
+        .catch(function(){ready=false;return null;});
+      return initPromise;
+    }
+    return {
+      call:async function(name,args){
+        await init();
+        if(!ready) throw new Error("no host");
+        var res=await request("tools/call",{name:name,arguments:args||{}});
+        if(res&&res.structuredContent) return res.structuredContent;
+        var text=res&&res.content&&res.content[0]&&res.content[0].text;
+        return text?JSON.parse(text):res;
+      }
+    };
+  })();
+
+  function $(id){return document.getElementById(id);}
+  function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove("show");},2200);}
+  function time(ts){if(!ts)return "—";var d=new Date(ts);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+  function platformMark(b){
+    var map={qq:"Q",wechat:"微",wecom:"企",telegram:"T",discord:"D"};
+    return map[b.platform]||(b.name||"?").slice(0,1);
+  }
+  function colorOf(b){return b.avatar_color||"#FFE500";}
+
+  async function rest(path,opt){
+    var r=await fetch(path,opt||{});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return r.json();
+  }
+  async function callTool(name,args,restFn){
+    if(BRIDGE){ try{ var out=await BRIDGE.call(name,args); if(out!=null) return out; }catch(e){} }
+    return restFn();
+  }
+
+  async function loadStaff(){
+    var data=await callTool("control_employees",{},function(){return rest("/api/fleet/bots");});
+    state.staff=(data&&data.items)||[];
+    renderStaff(); renderStats();
+  }
+  async function loadCommands(){
+    var data=await callTool("control_commands",{limit:30},function(){return rest("/api/commands?limit=30");});
+    state.commands=(data&&data.items)||[];
+    renderCommands(); renderStats();
+  }
+  async function loadRecall(){
+    var data=await callTool("control_recall",{limit:100},function(){return rest("/api/antirevoke?limit=100");});
+    state.recall=data||{items:[],stats:{}};
+    renderRecall(); renderStats();
+  }
+  async function loadEvents(){
+    try{
+      var data=await callTool("observe_query_events",{limit:40},function(){return rest("/api/observe/events?limit=40");});
+      state.events=((data&&data.items)||[]).slice().reverse();
+      renderFeed();
+      var live=$("liveText"); if(live) live.textContent=state.events.length?"LIVE":"IDLE";
+    }catch(e){}
+  }
+
+  function renderStats(){
+    $("sBots").textContent=state.staff.length;
+    $("sOnline").textContent=state.staff.filter(function(b){return b.status==="online";}).length;
+    $("sCmds").textContent=state.commands.length;
+    $("sRecall").textContent=(state.recall.stats&&state.recall.stats.total)||0;
+    $("staffCount").textContent=state.staff.length;
+  }
+
+  function renderStaff(){
+    var wrap=$("staffList");
+    if(!state.staff.length){wrap.innerHTML='<div class="empty">还没有员工<br>点右上角招一个</div>';return;}
+    wrap.innerHTML=state.staff.map(function(b){
+      var working=b.work_state!=="paused";
+      return '<div class="staff '+(working?"":"paused")+'" data-id="'+esc(b.id)+'">'+
+        '<div class="ava" style="background:'+esc(colorOf(b))+'">'+esc(platformMark(b))+'</div>'+
+        '<div class="who"><b>'+esc(b.name)+'</b><span>'+esc(b.platform_name||b.platform)+' · '+esc(b.title||"未设定位")+'</span></div>'+
+        '<div class="switch '+(working?"on":"")+'" data-toggle="'+esc(b.id)+'"></div>'+
+      '</div>';
+    }).join("");
+    Array.prototype.forEach.call(wrap.querySelectorAll(".staff"),function(el){
+      el.addEventListener("click",function(e){ if(e.target.closest("[data-toggle]")) return; toast("人设编辑下一步接"); });
+    });
+    Array.prototype.forEach.call(wrap.querySelectorAll("[data-toggle]"),function(sw){
+      sw.addEventListener("click",function(e){
+        e.stopPropagation();
+        var id=sw.getAttribute("data-toggle");
+        var bot=state.staff.find(function(b){return b.id===id;});
+        if(!bot) return;
+        var enabled=bot.work_state==="paused";
+        var prev=bot.work_state;
+        bot.work_state=enabled?"working":"paused"; renderStaff();
+        callTool("control_set_work",{bot_id:id,enabled:enabled},function(){
+          return rest("/api/bots/"+encodeURIComponent(id)+"/work",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({enabled:enabled})});
+        }).then(function(b){ if(b&&b.work_state) bot.work_state=b.work_state; renderStaff(); toast(enabled?"上班了":"下班了"); })
+          .catch(function(){ bot.work_state=prev; renderStaff(); toast("开关失败"); });
+      });
+    });
+  }
+
+  function cmdStamp(c){
+    if(c.state==="done") return '<span class="stamp done">DONE</span>';
+    if(c.state==="partial") return '<span class="stamp skipped">PARTIAL</span>';
+    if(c.state==="skipped") return '<span class="stamp skipped">SKIPPED</span>';
+    if(c.state==="failed") return '<span class="stamp failed">FAILED</span>';
+    return '<span class="stamp running">RUNNING</span>';
+  }
+  var LABEL={"news.publish":"推广今日新闻","message.send":"发消息","bot.enable":"开启工作","bot.disable":"关闭工作","persona.update":"更新人设","antirevoke.toggle":"防撤回设置"};
+  var TLABEL={pending:"等待",dispatched:"执行中",acked:"已回执",skipped:"已跳过",failed:"失败"};
+
+  function renderCommands(){
+    var wrap=$("commands");
+    if(!state.commands.length){wrap.innerHTML='<div class="empty">还没有派活记录。试一句：@小水 推广今日新闻</div>';return;}
+    wrap.innerHTML=state.commands.map(function(c){
+      var targets=(c.targets||[]).map(function(t){
+        return '<span class="tline '+esc(t.state)+'">'+esc(t.name)+' · '+esc(TLABEL[t.state]||t.state)+(t.error?" （"+esc(t.error)+"）":"")+'</span>';
+      }).join("");
+      var txt=esc(c.text||"").replace(/@([^\s，。,.:：]+)/g,'<span class="at">@$1</span>');
+      var detail="";
+      (c.targets||[]).forEach(function(t){
+        var d=t.detail||{};
+        if(d.headline) detail="推送："+d.headline;
+        else if(d.sent) detail="共发送 "+d.sent+" 条";
+      });
+      return '<article class="cmd">'+
+        '<div class="cmd-top"><span class="cmd-title">'+esc(LABEL[c.action]||c.action)+'</span>'+cmdStamp(c)+'</div>'+
+        '<div class="cmd-text">'+txt+'</div>'+
+        '<div class="targets-row">'+targets+'</div>'+
+        (detail?'<div class="cmd-detail">'+esc(detail)+'</div>':'')+
+      '</article>';
+    }).join("");
+  }
+
+  function renderRecall(){
+    var items=state.recall.items||[];
+    var wrap=$("recallList");
+    if(!items.length){wrap.innerHTML='<div class="empty">还没有撤回记录</div>';return;}
+    wrap.innerHTML=items.map(function(r){
+      return '<div class="recall">'+
+        '<div class="ava" style="background:'+esc(r.avatar_color||"#FFE500")+'">'+esc({qq:"Q",wechat:"微",wecom:"企",telegram:"T",discord:"D"}[r.platform]||(r.name||"?").slice(0,1))+'</div>'+
+        '<div><div class="who">'+esc(r.name||r.bot_id)+' · '+esc(r.platform||"")+(r.sender?" · "+esc(r.sender):"")+'</div>'+
+        '<div class="content">'+esc(r.content||"")+'</div></div>'+
+        '<div class="meta"><b>'+(r.status==="archived"?"已留档":"已忽略")+'</b>'+time(r.recalled_at)+'</div>'+
+      '</div>';
+    }).join("");
+  }
+
+  function renderFeed(){
+    var wrap=$("feed");
+    if(!state.events.length){wrap.innerHTML='<div class="empty">等待动态…</div>';return;}
+    wrap.innerHTML=state.events.slice(0,40).map(function(e){
+      var p=e.payload||{};
+      var txt=p.text||p.headline||(p.model?p.model+" "+p.latency_ms+"ms":(p.tool?p.tool+" "+p.latency_ms+"ms":(p.code||"")));
+      if(e.kind==="recall.archived") txt="已留档："+(p.content||"");
+      if(e.kind==="message.recalled") txt="检测到撤回";
+      if(e.kind==="command.completed") txt="指令 "+(p.state||"");
+      if(e.kind==="command.acked") txt=(p.action||"")+" · "+(p.state||"");
+      var cls=e.kind.indexOf("message")===0?"m":e.kind.indexOf("llm")===0?"l":e.kind.indexOf("error")===0?"e":"c";
+      return '<div class="feed-item"><div class="l1"><span class="tag '+cls+'">'+esc(e.kind)+'</span><span>'+time(e.ts)+'</span></div>'+
+        '<div class="txt">'+esc(txt||"(空)")+'</div></div>';
+    }).join("");
+  }
+
+  async function dispatch(){
+    var text=$("text").value.trim();
+    if(!text){toast("先写一句指令");$("text").focus();return;}
+    var ids=state.bids.slice();
+    $("sendBtn").disabled=true;
+    try{
+      await callTool("control_dispatch",{text:text,bot_ids:ids.length?ids:null},function(){
+        return rest("/api/commands",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(ids.length?{text:text,bot_ids:ids}:{text:text})});
+      });
+      $("text").value="";state.bids=[];renderTargets();toast("已派出！");
+      setTimeout(loadCommands,400);
+    }catch(e){toast("派活失败："+e.message);}
+    $("sendBtn").disabled=false;
+  }
+
+  function renderTargets(){
+    var wrap=$("targets");
+    wrap.innerHTML=state.bids.map(function(id){
+      var b=state.staff.find(function(x){return x.id===id;});
+      if(!b) return "";
+      return '<span class="chip">'+esc(b.name)+'<button data-del="'+esc(id)+'">×</button></span>';
+    }).join("");
+    Array.prototype.forEach.call(wrap.querySelectorAll("[data-del]"),function(btn){
+      btn.addEventListener("click",function(){state.bids=state.bids.filter(function(x){return x!==btn.getAttribute("data-del");});renderTargets();});
+    });
+  }
+
+  function init(){
+    $("sendBtn").addEventListener("click",dispatch);
+    $("text").addEventListener("keydown",function(e){ if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();dispatch();} });
+    Array.prototype.forEach.call(document.querySelectorAll(".quick button"),function(b){
+      b.addEventListener("click",function(){$("text").value=b.getAttribute("data-fill");$("text").focus();});
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){
+      t.addEventListener("click",function(){
+        Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(x){x.classList.remove("on");});
+        t.classList.add("on");
+        state.tab=t.getAttribute("data-tab");
+        $("cmdView").hidden=state.tab!=="cmd";
+        $("recallView").hidden=state.tab!=="recall";
+        if(state.tab==="recall") loadRecall();
+      });
+    });
+    $("newBtn").addEventListener("click",function(){toast("招员工向导下一步接");});
+    loadStaff().then(loadCommands).then(loadRecall).then(loadEvents);
+    setInterval(loadCommands,5000);
+    setInterval(loadEvents,5000);
+    setInterval(loadStaff,15000);
+  }
+  init();
+})();
+</script>
+</body>
+</html>

@@ -97,6 +97,29 @@ def _clean(text: str) -> str:
     return out
 
 
+def _clean_pretty(text: str) -> str:
+    """保留换行和列表，只清机器腔/代码块，供长回复排版。"""
+    value = str(text or "").strip().replace("\r\n", "\n").replace("\r", "\n")
+    value = re.sub(r"```.*?```", "", value, flags=re.S)
+    value = re.sub(r"[ \t]+", " ", value)
+    lines = []
+    for line in value.split("\n"):
+        raw = line.rstrip()
+        if not raw.strip():
+            if lines and lines[-1] != "":
+                lines.append("")
+            continue
+        cleaned = _OPENING_RE.sub("", raw.strip())
+        if detect_robotic(cleaned):
+            continue
+        lines.append(cleaned)
+    while lines and lines[0] == "":
+        lines.pop(0)
+    while lines and lines[-1] == "":
+        lines.pop()
+    return "\n".join(lines).strip()
+
+
 def _truncate(text: str, max_chars: int) -> str:
     value = text.strip()
     if len(value) <= max_chars:
@@ -109,9 +132,9 @@ def _truncate(text: str, max_chars: int) -> str:
     return cut.rstrip() + "…"
 
 
-def finalize_reply(text: str, *, max_chars: int | None = None) -> str:
+def finalize_reply(text: str, *, max_chars: int | None = None, pretty: bool = False) -> str:
     """清洗 + 字数口径：普通 40 字，步骤 80 字（可用 max_chars 覆盖）。"""
-    cleaned = _clean(text)
+    cleaned = _clean_pretty(text) if pretty else _clean(text)
     if not cleaned:
         return _FALLBACK
     limit = max_chars if max_chars is not None else (80 if is_step_answer(cleaned) else 40)

@@ -1,15 +1,14 @@
 <!doctype html>
 <html lang="zh-CN" data-theme="dark" data-accent="blue" data-density="comfortable">
 <head>
-<script>window.__CCP_API_BASE__ = 'http://127.0.0.1:18787';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<meta name="app-version" content="1.7.58">
-<title>Chatbot 指挥台 · v1.7.58 UI</title>
+<meta name="app-version" content="1.8.66">
+<title>Chatbot 指挥台 · v1.8.66 UI</title>
 <style>
 /* =========================================================================
-   Chatbot 指挥台 · v1.7.58 UI
+   Chatbot 指挥台 · v1.8.66 UI
    视觉语言：石墨底 / 冷蓝主色 / 细描边 / 低饱和状态色 / 中文优先
    层级：L1 全局 → L2 机器人对象 → L3 内容 → L4 上下文抽屉
    所有资源内联，无 CDN、无外部字体、无外链图片。
@@ -824,6 +823,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
   .search-btn{width:34px;padding:0;justify-content:center}
   .search-btn span,.search-btn kbd{display:none}
   .page{padding:14px}
+  .memory-fill{display:block;width:100%;height:calc(100vh - var(--title-h));border:0;background:#fff}
   .botscope{padding:10px 14px 0}
   .crumb{padding:0 10px}
   .stats-strip{grid-template-columns:repeat(2,1fr)}
@@ -943,6 +943,8 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 .provider-card.on{border-color:var(--accent-line);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line)}
 .provider-card .pc-top{display:flex;align-items:center;gap:6px}
 .provider-card .pc-top b{font-size:12px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prov-logo{width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font:700 11px var(--font-mono);color:#fff;flex:0 0 auto}
+  .model-title{display:flex;align-items:center;gap:8px}
 .provider-card .pc-base{font:9px var(--font-mono);color:var(--text-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .provider-card .pc-meta{display:flex;align-items:center;gap:4px;margin-top:5px;flex-wrap:wrap}
 .model-chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -1223,7 +1225,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
   </div>
 </div>
 
-<script src="/static/live.js?v=bind1"></script>
+<script src="/static/live.js?v=__CCP_VERSION__"></script>
 <noscript><div style="padding:40px;font-family:sans-serif;color:#e9eff7">此原型需要启用 JavaScript 才能演示多层导航与深链。</div></noscript>
 <script>
 (function () {
@@ -1234,7 +1236,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 
 var LEGAL_VERSION = '2026-11-24-v1';
   var LEGAL_KEY = 'ccp.legal.acceptance.v1';
-  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.7.58';
+  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.8.66';
   var LEGAL_BODY = [
     '本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。',
     '',
@@ -1472,6 +1474,9 @@ var LEGAL_VERSION = '2026-11-24-v1';
   var avatar = function (b, size) {
     b = b || {};
     var brand = brandOf(b.platform || b.transport || '');
+    if (brand === 'qq' && b.selfId && /^\d+$/.test(String(b.selfId))) {
+      return '<span class="avatar plat-avatar ' + (size || 'm') + '" style="background:#12B7F5" aria-hidden="true"><img class="brand-img" src="https://q1.qlogo.cn/g?b=qq&nk=' + encodeURIComponent(String(b.selfId)) + '&s=100" alt=""></span>';
+    }
     if (brand !== 'unknown' && BRAND_SVG[brand]) {
       var inner = AVATAR_IMG[brand] ? '<img class="brand-img" src="' + AVATAR_IMG[brand] + '" alt="">' : brandSVG(brand);
       return '<span class="avatar plat-avatar ' + (size || 'm') + '" style="background:' + (AVATAR_BG[brand] || b.color || '#4a6178') + '" aria-hidden="true">' + inner + '</span>';
@@ -1976,7 +1981,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) { } }, timeoutMs);
     var o = opts || {};
     o.signal = ctrl.signal;
-    var p = fetch(url, o).then(function (r) {
+    var p = fetch(apiUrl(url), o).then(function (r) {
       return r.text().then(function (txt) {
         var j = {};
         try { j = txt ? JSON.parse(txt) : {}; } catch (e) { j = {}; }
@@ -2636,12 +2641,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
     return '<aside class="rail" aria-label="全局导航（L1）">' +
       '<div class="rail-group"><div class="rail-label">指挥</div>' +
       nav1.map(function (n) { return navItem({ label: n.label, icon: n.icon, href: href(n.raw), raw: n.raw }, active(n.id), n.count, n.hot); }).join('') +
-      '<a class="nav-item" href="#" data-act="open-memory" aria-label="记忆" title="记忆">' + icon('brain') + '<span class="nav-label">记忆</span></a>' +
+      '<a class="nav-item" href="#/memory" data-href="/memory" data-act="nav" aria-label="记忆" title="记忆">' + icon('brain') + '<span class="nav-label">记忆</span></a>' +
       '</div>' +
       '<div class="rail-group"><div class="rail-label">系统</div>' +
       navItem({ label: '设置', icon: 'gear', href: href('/settings'), raw: '/settings' }, !isBot && domain === 'settings', null, false) +
       '</div>' +
-      '<div class="rail-foot"><div class="rail-actions"><button class="icon-btn" data-act="theme" title="切换主题" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button><button class="icon-btn" data-act="density" title="切换密度" aria-label="切换密度">' + icon('rows', 'sm') + '</button><span class="rail-ver">v1.7.58</span></div></div>' +
+      '<div class="rail-foot"><div class="rail-actions"><button class="icon-btn" data-act="theme" title="切换主题" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button><button class="icon-btn" data-act="density" title="切换密度" aria-label="切换密度">' + icon('rows', 'sm') + '</button><span class="rail-ver">v1.8.66</span></div></div>' +
       '</aside>';
   }
   function crumbHTML(r, bot, conv) {
@@ -2890,13 +2895,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
 
   /* ------------------------------ L1 记忆库 ------------------------------ */
   function globalMemoryHTML() {
-  var M = liveMeta() || {};
-  return '<div class="page">' + pageHead('L1 · 全局层', '记忆库', '记忆覆盖、冲突与抽取运行。', '<button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>') +
-    '<div class="stats-strip"><div class="stat-cell"><span>记忆条目</span><b>' + (M.facts || 0) + '</b><small>人物 + 群记忆</small></div><div class="stat-cell"><span>覆盖角色</span><b>' + PERSONAS.length + ' <small>/ ' + SHIFTS.length + '</small></b></div><div class="stat-cell"><span>待裁决冲突</span><b>' + (M.conflicts || 0) + '</b><small>' + ((M.conflicts || 0) ? '需处理' : '无') + '</small></div><div class="stat-cell"><span>最近抽取</span><b style="font-size:14px">' + esc((RUNS[0] && RUNS[0].time) || '—') + '</b><small>' + esc((RUNS[0] && RUNS[0].cost) || '') + '</small></div></div>' +
-    '<div class="split"><section class="card"><div class="card-head"><h3>按机器人覆盖</h3><span class="sub">L2 入口</span></div><div class="table-wrap"><table class="table"><thead><tr><th>机器人</th><th class="num">条目</th><th>状态</th><th>最近抽取</th><th></th></tr></thead><tbody>' + BOTS.map(function (b) { return '<tr><td><b>' + esc(b.name) + '</b></td><td class="num">' + b.memory + '</td><td>' + statusChip(b) + '</td><td class="mono faint">' + esc((RUNS[0] && RUNS[0].time) || '—') + '</td><td><a class="link" href="' + href('/bot/' + b.id + '/memory') + '" data-href="/bot/' + b.id + '/memory">进入 ' + icon('right', 'sm') + '</a></td></tr>'; }).join('') + '</tbody></table></div></section>' +
-    '<section class="card"><div class="card-head"><h3>冲突队列</h3><span class="sub">需要人工裁决</span><span class="right"><span class="badge ' + ((M.conflicts || 0) ? 'bad' : 'ok') + '">' + (M.conflicts || 0) + '</span></span></div><div class="card-body">' + ((M.conflicts || 0) ? '<div class="drawer-card"><b>存在待裁决冲突</b><div class="faint" style="margin-top:4px">进入单机器人记忆页处理。</div></div>' : '<div class="empty-line" style="padding:24px 6px">当前没有冲突。<br>新记忆写入后会在这里出现。</div>') + '<div class="hr"></div><div class="faint" style="font-size:10.5px">抽取失败不会写入；来源与置信度随条目保存。</div></div></section></div>' +
-    '<section class="card" style="margin-top:12px"><div class="card-head"><h3>最近抽取运行</h3><span class="sub">memory_extract_runs · ' + RUNS.length + ' 条</span></div><div class="table-wrap"><table class="table"><thead><tr><th>Run</th><th>时间</th><th>范围</th><th class="num">新增</th><th class="num">冲突</th><th class="num">状态</th></tr></thead><tbody>' + (RUNS.map(function (r) { return '<tr><td class="mono">' + esc(r.id) + '</td><td class="mono">' + esc(r.time) + '</td><td>' + esc(r.scope) + '</td><td class="num">+' + r.add + '</td><td class="num">' + (r.conflict ? '<span class="badge bad">' + r.conflict + '</span>' : '0') + '</td><td class="num">' + esc(r.cost) + '</td></tr>'; }).join('') || '<tr><td colspan="6"><div class="empty-line">还没有抽取运行。</div></td></tr>') + '</tbody></table></div></section></div>';
-}
+    return '<iframe class="memory-fill" src="/memory-eternal/" title="memory-eternal"></iframe>';
+  }
 
   /* ------------------------------ L1 运维台 ------------------------------ */
   function globalOpsHTML() {
@@ -3067,7 +3067,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     } else if (active === 'keys') {
       content = '<section class="card setting-section"><div class="card-head"><h3>快捷键</h3><span class="sub">全部键盘可达 · 焦点态可见</span></div><div class="card-body"><div class="kbd-table"><span>打开命令面板</span><span><kbd>Ctrl</kbd> <kbd>K</kbd></span><span>关闭抽屉 / 弹层</span><span><kbd>Esc</kbd></span><span>返回上一处</span><span><kbd>Alt</kbd> <kbd>←</kbd></span><span>命令面板上下选择</span><span><kbd>↑</kbd> <kbd>↓</kbd></span><span>执行选中命令</span><span><kbd>Enter</kbd></span><span>发送消息</span><span><kbd>Enter</kbd></span><span>换行</span><span><kbd>Shift</kbd> <kbd>Enter</kbd></span></div></div></section>';
     } else {
-      content = '<section class="card setting-section"><div class="card-head"><h3>关于</h3><span class="sub">Chatbot 指挥台</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.7.58</div><div>控制面：<code>127.0.0.1:18787</code> · 桌面壳：Tauri</div><div>生产版本以控制面 <code>/api/system/info</code> 为准。</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:8px"><span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section>';
+      content = '<section class="card setting-section"><div class="card-head"><h3>关于</h3><span class="sub">Chatbot 指挥台</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.8.66</div><div>控制面：<code>127.0.0.1:18787</code> · 桌面壳：Tauri</div><div>生产版本以控制面 <code>/api/system/info</code> 为准。</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:8px"><span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section>';
     }
     return '<div class="page">' + pageHead('L1 · 全局层', '设置', '界面偏好与全局默认。按机器人或会话下发走「配置中心」。', '') + nav + '<div class="set-page on">' + content + '</div></div>';
   }
@@ -3117,7 +3117,10 @@ var LEGAL_VERSION = '2026-11-24-v1';
       if (!rows.length) return '';
       return '<div style="margin:16px 0 4px"><b style="font-size:13px">' + esc(g.label) + '</b><div class="faint" style="font-size:10px;margin-top:2px">' + esc(g.desc || '') + '</div></div>' + rows.map(function (f) { return cfgFieldHTML(f, cfg); }).join('');
     }).join('');
-    var modelRow = '<div class="setting-row"><div class="sr-main"><b>模型</b><span>在「配置中心 → 模型」按供应商和会话配置。</span></div><button class="btn sm" data-href="/settings?set=config&cat=model" data-act="nav">去配置模型</button></div>';
+    var modelRow = '<div class="setting-row"><div class="sr-main"><b>模型</b><span>在「配置中心 → 模型」按供应商和会话配置。</span></div><button class="btn sm" data-href="/settings?set=config&cat=model" data-act="nav">去配置模型</button></div>' +
+      '<div class="setting-row"><div class="sr-main"><b>启用联网搜索</b><span>全局开关；仅需要实时信息时带 web_search，表情包/主动说话不联网。</span></div><label class="checkline"><input type="checkbox" data-cfg="web_search"' + (cfg.web_search ? ' checked' : '') + '> 启用</label></div>' +
+      '<div class="setting-row"><div class="sr-main"><b>群回复模式</b><span>多个机器人在同群时，选择都回或被 @ 的都回，或只由主机器人回。</span></div><select class="input" data-cfg="group_reply_mode" style="width:210px"><option value="each"' + ((cfg.group_reply_mode || 'each') === 'each' ? ' selected' : '') + '>每个机器人都可回</option><option value="leader"' + (cfg.group_reply_mode === 'leader' ? ' selected' : '') + '>只有主机器人回</option></select></div>' +
+      '<div class="setting-row"><div class="sr-main"><b>群主机器人</b><span>“只有主机器人回”模式下生效。</span></div><select class="input" data-cfg="group_leader_bot_id" style="width:210px"><option value="">未指定</option>' + BOTS.map(function (b) { return '<option value="' + esc(b.id) + '"' + (cfg.group_leader_bot_id === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') + '</select></div>';
     return '<section class="card setting-section" id="set-runtime"><div class="card-head"><h3>全局默认</h3><span class="sub">改完点保存</span></div><div class="card-body">' + modelRow + body +
       '<div class="row setting-savebar"><button class="btn primary" data-act="save-config">' + icon('check', 'sm') + '保存全局默认</button><span id="cfgSaved" class="faint" style="font-size:11px"></span></div>' +
       '<div class="faint" style="font-size:10px;margin-top:6px">带「重启后生效」的项保存后不会马上变，重启控制面才完全生效。</div></div></section>';
@@ -3323,12 +3326,24 @@ var LEGAL_VERSION = '2026-11-24-v1';
       } else {
         pr = patchBotConfig(id, { memory_enabled: !!job.value.enabled, memory_keep_days: job.value.days, inherit_global: false });
       }
-      return pr.then(function () { return { id: id, ok: true }; }).catch(function (e) { return { id: id, ok: false, err: String(e.message || e) }; });
+      return pr.then(function () {
+        if (job.cat !== 'model') return { id: id, ok: true };
+        return apiCall('/api/fleet/bots/' + encodeURIComponent(id), 'GET').then(function (fresh) {
+          var got = String((fresh && fresh.config && fresh.config.llm_model) || '');
+          var want = String(job.value.model || '');
+          if (got !== want) return { id: id, ok: false, err: '回读模型不一致：' + (got || '空') };
+          return { id: id, ok: true };
+        });
+      }).catch(function (e) { return { id: id, ok: false, err: String(e.message || e) }; });
     });
     Promise.all(tasks).then(function (rows) {
       var ok = rows.filter(function (x) { return x.ok; }).length;
       var bad = rows.length - ok;
       cfgLog({ time: new Date().toLocaleTimeString(), cat: cfgCatLabel(job.cat), label: job.value.label, bots: names, ok: ok, fail: bad });
+      if (job.cat === 'model') {
+        state.pushResult = {};
+        rows.forEach(function (r) { state.pushResult[r.id] = { ok: r.ok, err: r.err || '' }; });
+      }
       state.pendingPush = null;
       if (bad) showToast('下发完成：成功 ' + ok + '，失败 ' + bad, true);
       else showToast('已下发到 ' + ok + ' 台机器人');
@@ -3416,8 +3431,34 @@ var LEGAL_VERSION = '2026-11-24-v1';
   function modelChipHTML(provider, model, current) {
     return '<button type="button" class="model-chip ' + (model === current ? 'on' : '') + '" data-act="model-pick" data-p="' + esc(provider) + '" data-v="' + esc(model) + '">' + esc(model) + '</button>';
   }
+  function providerLogo(p) {
+    var id = (p && p.id) || '';
+    var map = {deepseek:['D','#4d6bfe'], openai:['◎','#10a37f'], claude:['C','#d97757'], kimi:['K','#111827'], qwen:['Q','#615ced'], tencent:['T','#0052d9'], custom:['⚙','#64748b'], ollama:['O','#111827'], teamorouter:['R','#0f766e']};
+    var v = map[id] || [String((p && p.name) || '?').slice(0,1), '#64748b'];
+    return '<span class="prov-logo" style="background:' + v[1] + '">' + esc(v[0]) + '</span>';
+  }
+  function openAiKeyEditor(pid) {
+    var p = providerById(pid) || {};
+    var old = document.getElementById('aiKeyOverlay'); if (old) old.remove();
+    var wrap = document.createElement('div');
+    wrap.id = 'aiKeyOverlay';
+    wrap.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:2000;display:flex;align-items:center;justify-content:center';
+    wrap.innerHTML = '<div style="width:min(460px,92vw);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.25)"><div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><b style="font-size:15px">配置 ' + esc(p.name || pid) + ' 密钥</b><span class="badge mono">' + esc(pid) + '</span></div><div class="faint" style="font-size:11px;margin-bottom:8px">只保存在本机，不下发到机器人。</div><label class="cfg-field"><span>API Key</span><input class="input" id="aiKeyInput" type="password" placeholder="粘贴密钥" style="width:100%"></label><label class="cfg-field"><span>Base URL</span><input class="input mono" id="aiKeyBase" value="' + esc(p.base || '') + '" style="width:100%"></label><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" id="aiKeyCancel">取消</button><button class="btn primary" id="aiKeySave">保存并测试</button></div><div id="aiKeyMsg" class="faint" style="font-size:11px;margin-top:8px"></div></div>';
+    document.body.appendChild(wrap);
+    var input = document.getElementById('aiKeyInput'); if (input) setTimeout(function () { input.focus(); }, 30);
+    document.getElementById('aiKeyCancel').onclick = function () { wrap.remove(); };
+    document.getElementById('aiKeySave').onclick = function () {
+      var key = String((document.getElementById('aiKeyInput') || {}).value || '').trim();
+      var base = String((document.getElementById('aiKeyBase') || {}).value || '').trim();
+      if (!key) { showToast('先填 API Key', true); return; }
+      var msg = document.getElementById('aiKeyMsg'); if (msg) msg.textContent = '保存中…';
+      apiCall('/api/ai/config', 'PUT', { llm_provider: pid, llm_base: base, llm_key: key, llm_model: state.modelName || p.model || '' }).then(function () {
+        wrap.remove(); state.aiProviders = null; state.aiLoading = false; showToast('密钥已保存'); renderApp(); loadAiProviders(true);
+      }).catch(function (e) { if (msg) msg.textContent = '保存失败：' + e.message; });
+    };
+  }
   function providerCardHTML(p, on) {
-    return '<button type="button" class="provider-card ' + (on ? 'on' : '') + '" data-act="model-provider" data-v="' + esc(p.id) + '"><div class="pc-top"><b>' + esc(p.name) + '</b>' + (p.builtin ? '<span class="badge">本地</span>' : '') + (p.active ? '<span class="badge ok">当前默认</span>' : '') + '</div><div class="pc-base">' + esc(p.base || '—') + '</div><div class="pc-meta">' + (p.has_key ? '<span class="badge ok">密钥 ' + esc(p.key_hint || '已配置') + '</span>' : (p.builtin ? '<span class="badge ' + (p.installed === false ? 'warn' : 'ok') + '">' + (p.installed === false ? '本地离线' : '本地可用') + '</span>' : '<span class="badge warn">未配置密钥</span>')) + '<span class="badge mono">' + (p.models || []).length + ' 个模型</span></div></button>';
+    return '<button type="button" class="provider-card ' + (on ? 'on' : '') + '" data-act="model-provider" data-v="' + esc(p.id) + '"><div class="pc-top">' + providerLogo(p) + '<b>' + esc(p.name) + '</b>' + (p.builtin ? '<span class="badge">本地</span>' : '') + (p.active ? '<span class="badge ok">当前默认</span>' : '') + '</div><div class="pc-base">' + esc(p.base || '—') + '</div><div class="pc-meta">' + (p.has_key ? '<span class="badge ok">密钥 ' + esc(p.key_hint || '已配置') + '</span>' : (p.builtin ? '<span class="badge ' + (p.installed === false ? 'warn' : 'ok') + '">' + (p.installed === false ? '本地离线' : '本地可用') + '</span>' : '<span class="badge warn">未配置密钥</span>')) + '<span class="badge mono">' + (p.models || []).length + ' 个模型</span></div></button>';
   }
   function modelBotsHTML() {
     if (!BOTS.length) return '<div class="empty-line">还没有机器人。</div>';
@@ -3425,7 +3466,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var on = !!state.modelBots[b.id];
       var cfg = b.config || {};
       var current = cfg.llm_model || b.model || '继承全局';
-      return '<label class="cfg-bot ' + (on ? 'on' : '') + '"><input type="checkbox" data-model-bot="' + esc(b.id) + '"' + (on ? ' checked' : '') + '>' + platBadge(b.platform) + '<span class="cb-main"><b>' + esc(b.name) + '</b><small>' + esc(b.role || '') + ' · ' + esc(current) + ' · ' + (b.bound ? '已绑定' : '未绑定') + '</small></span><span class="badge ' + (on ? 'ok' : '') + '">' + (on ? '已选' : '未选') + '</span></label>';
+      var sync = (state.pushResult || {})[b.id];
+      var matched = String(cfg.llm_model || '') === String(state.modelName || '');
+      var tone = sync ? (sync.ok ? 'ok' : 'bad') : (matched ? 'ok' : '');
+      var label = sync ? (sync.ok ? '已同步' : '同步失败') : (matched ? '已同步' : '待同步');
+      return '<label class="cfg-bot ' + (on ? 'on' : '') + '"><input type="checkbox" data-model-bot="' + esc(b.id) + '"' + (on ? ' checked' : '') + '>' + platBadge(b.platform) + '<span class="cb-main"><b>' + esc(b.name) + '</b><small>' + esc(b.role || '') + ' · ' + esc(current) + ' · ' + (b.bound ? '已绑定' : '未绑定') + '</small></span><span class="badge ' + tone + '">' + label + '</span></label>';
     }).join('');
   }
   function modelPickedBots() {
@@ -3477,7 +3522,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     return '<div class="model-workbench">' +
       '<section class="card model-pane"><div class="card-head"><h3>供应商</h3><span class="sub">' + providers.length + ' 个</span><span class="right"><button class="btn sm" data-act="model-refresh">' + icon('refresh', 'sm') + '刷新</button></span></div>' +
       '<div class="pane-body provider-list">' + providers.map(function (x) { return providerCardHTML(x, x.id === p.id); }).join('') + '</div></section>' +
-      '<section class="card model-pane"><div class="card-head"><h3>' + esc(p.name) + '</h3><span class="sub">可用模型</span><span class="right"><span class="badge ' + ((p.has_key || p.builtin) ? 'ok' : 'warn') + '">' + keyBadge + '</span></span></div>' +
+      '<section class="card model-pane"><div class="card-head"><h3 class="model-title">' + providerLogo(p) + esc(p.name) + '</h3><span class="sub">可用模型</span><span class="right"><button class="btn sm" data-act="model-key">' + icon('key', 'sm') + '配置密钥</button><button class="btn sm" data-act="model-fetch">' + icon('refresh', 'sm') + '获取模型</button><span class="badge ' + ((p.has_key || p.builtin) ? 'ok' : 'warn') + '">' + keyBadge + '</span></span></div>' +
       '<div class="pane-body">' +
       '<div class="model-chips fill">' + (models.length ? models.map(function (m) { return modelChipHTML(p.id, m, state.modelName); }).join('') : '<span class="faint" style="font-size:10px">这个供应商没有可用模型，可手填或刷新。</span>') + '</div>' +
       '<div class="row"><input class="input mono" id="modelCustom" value="' + esc(state.modelName) + '" placeholder="也可手填模型名" style="flex:1"><button class="btn sm" data-act="model-custom">使用手填</button></div>' +
@@ -3512,7 +3557,29 @@ var LEGAL_VERSION = '2026-11-24-v1';
       liveRefresh({ heavy: true, toast: false });
     }).catch(function (e) { showToast('保存失败：' + e.message, true); });
   }
+  function loadBotGroups(botId) {
+    var box = document.getElementById('botGroupsBox');
+    if (box) box.innerHTML = '<span class="faint">正在查询已收到消息的群…</span>';
+    apiCall('/api/bots/' + encodeURIComponent(botId) + '/groups/discovered').then(function (d) {
+      var items = (d && d.items) || [];
+      if (!items.length) { if (box) box.innerHTML = '<div class="faint" style="font-size:11px">还没有收到过群消息；先在群里 @ 一次机器人。</div>'; return; }
+      if (!box) return;
+      box.innerHTML = '<div style="max-height:320px;overflow:auto;padding-right:4px">' + items.map(function (g) {
+        var badge = '';
+        var gav = '<img src="https://p.qlogo.cn/gh/' + encodeURIComponent(g.group_id) + '/' + encodeURIComponent(g.group_id) + '/100" alt="" style="width:32px;height:32px;border-radius:7px;object-fit:cover;flex:0 0 auto">';
+        var btn = g.authorized && g.enabled
+          ? '<button class="btn sm danger" data-act="revoke-group" data-bot="' + esc(botId) + '" data-group="' + esc(g.group_id) + '">关闭</button>'
+          : '<button class="btn sm primary" data-act="authorize-group" data-bot="' + esc(botId) + '" data-group="' + esc(g.group_id) + '" data-name="' + esc(g.name) + '">授权</button>';
+        return '<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line);gap:8px">' + gav + '<span style="flex:1"><b>' + esc(g.name) + '</b> <span class="mono faint">' + esc(g.group_id) + '</span></span>' + badge + btn + '</div>';
+      }).join('') + '</div>';
+    }).catch(function (e) { if (box) box.innerHTML = '<span class="faint">查询失败：' + esc(e.message) + '</span>'; });
+  }
+  function modelSupportsWeb(model) {
+    return ['doubao-seed-character-251128','doubao-seed-2-1-pro-260915','doubao-seed-2-0-mini-260428','doubao-seed-2-0-lite-260428','deepseek-v4-flash-ga-260731'].indexOf(String(model || '')) >= 0;
+  }
   function botConfigHTML(bot) {
+    var bcfg = bot.config || {};
+    setTimeout(function () { loadBotGroups(bot.id); }, 0);
     var M = liveMeta() || {};
     var cfg = (liveMeta() || {}).config || {};
     var opts = (cfg.model_options || []).slice();
@@ -3520,10 +3587,23 @@ var LEGAL_VERSION = '2026-11-24-v1';
     return '<div class="page">' + pageHead('L3 · 配置层', '机器人配置', esc(bot.name) + ' 的独立配置。保存只改这一台；批量改走「配置中心」。', '<button class="btn sm primary" data-act="save-bot-config" data-id="' + bot.id + '">' + icon('check', 'sm') + '保存本机器人配置</button><button class="btn sm" data-act="reset-bot-config" data-id="' + bot.id + '">恢复继承全局</button>') +
       '<div class="stats-strip"><div class="stat-cell"><span>配置来源</span><b style="font-size:14px">独立配置</b><small>覆盖全局默认</small></div><div class="stat-cell"><span>平台</span><b style="font-size:14px">' + esc(bot.platform) + '</b><small>' + esc(bot.account) + '</small></div><div class="stat-cell"><span>模型</span><b style="font-size:13px">' + esc(bot.model) + '</b><small>本机器人</small></div><div class="stat-cell"><span>记忆</span><b style="font-size:13px">' + (bot.memory || 0) + ' 条</b><small>memory-eternal</small></div></div>' +
       '<div class="split"><div class="stack"><section class="card"><div class="card-head"><h3>模型</h3><span class="sub">人设统一在全局</span></div><div class="card-body">' +
-      '<label class="cfg-field"><span>模型</span><input class="input" id="bcfgModel" list="bcfgModelList" value="' + esc(bot.model) + '"><datalist id="bcfgModelList">' + opts.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist></label>' +
-      '<div class="cfg-note">人设不再按机器人配置，统一在「配置中心 → 人设」选择，所有机器人共用。</div></div></section>' +
+      '<label class="cfg-field"><span>模型（全局下发，只读）</span><select class="input" id="bcfgModel" disabled>' + ['doubao-seed-character-251128','deepseek-v4-flash-ga-260731','doubao-seed-2-1-pro-260915','doubao-seed-2-0-mini-260428'].map(function (m) { return '<option value="' + esc(m) + '"' + (m === bot.model ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="cfg-field"><span>人设（实际生效）</span><textarea class="input" id="bcfgPersona" rows="6" style="width:100%">' + esc(bot.persona || '') + '</textarea></label>' +
+      '<label class="cfg-field"><span>最大回复字数</span><input class="input" id="bcfgMaxChars" type="number" min="20" max="10000" value="' + esc(String(bcfg.reply_max_chars || 10000)) + '"></label>' +
+      '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgPretty"' + (bcfg.pretty_reply === false ? '' : ' checked') + '> 精美排版（长回复保留换行/分段，少量表情）</label>' +
+      '<label class="cfg-field"><span>上下文条数（最近消息）</span><input class="input" id="bcfgHistory" type="number" min="2" max="100" value="' + esc(String(bcfg.history_limit || 8)) + '"></label>' +
+      '<div class="cfg-note">这里是机器人实际使用的人设，保存后下一轮回复立即生效。</div></div></section>' +
+      '<section class="card" style="margin-top:12px"><div class="card-head"><h3>私聊授权</h3><span class="sub">控制谁能私聊机器人</span></div><div class="card-body">' +
+      '<label class="cfg-field"><span>私聊权限</span><select class="input" id="bcfgPrivateMode"><option value="all"' + (bcfg.private_mode === 'whitelist' ? '' : ' selected') + '>所有人</option><option value="whitelist"' + (bcfg.private_mode === 'whitelist' ? ' selected' : '') + '>仅名单</option></select></label>' +
+      '<label class="cfg-field"><span>名单 QQ（逗号分隔）</span><input class="input mono" id="bcfgPrivateUins" value="' + esc((Array.isArray(bcfg.private_uins) ? bcfg.private_uins.join(',') : String(bcfg.private_uins || ''))) + '"></label>' +
+      '<div class="row" style="justify-content:flex-end"><button class="btn sm primary" data-act="save-private-auth" data-id="' + bot.id + '">保存私聊授权</button></div></div></section>' +
+      '<section class="card" style="margin-top:12px"><div class="card-head"><h3>主动说话触发</h3><span class="sub">群聊与私聊分开</span></div><div class="card-body">' +
+      '<div class="row"><label class="cfg-field" style="flex:1"><span>群聊主动触发</span><select class="input" id="bcfgProactiveGroup"><option value="off">关闭</option><option value="question" selected>仅有人提问</option><option value="ambient">自然接话</option></select></label>' +
+      '<label class="cfg-field" style="flex:1"><span>私聊主动触发</span><select class="input" id="bcfgProactivePrivate"><option value="off">关闭</option><option value="question" selected>仅有人提问</option><option value="ambient">自然接话</option></select></label></div>' +
+      '<div class="row" style="justify-content:flex-end"><button class="btn sm primary" data-act="save-proactive-triggers" data-id="' + bot.id + '">保存触发策略</button></div></div></section>' +
+      '<section class="card" style="margin-top:12px"><div class="card-head"><h3>群授权</h3><span class="sub">只列出实际收到过消息的群</span><span class="right"><button class="btn sm primary" data-act="refresh-bot-groups" data-id="' + bot.id + '">刷新群授权</button></span></div><div class="card-body"><div id="botGroupsBox" class="faint">读取中…</div></div></section>' +
       '<section class="card"><div class="card-head"><h3>能力开关</h3><span class="sub">单机器人</span></div><div class="card-body">' +
-      '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgWebSearch"' + (bot.webSearch ? ' checked' : '') + '> 联网搜索 <span class="badge ok">可用</span></label>' +
+      '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgWebSearch"' + (bot.webSearch ? ' checked' : '') + (modelSupportsWeb(bot.model) ? '' : ' disabled') + '> 联网搜索 <span class="badge ' + (modelSupportsWeb(bot.model) ? 'ok' : 'warn') + '">' + (modelSupportsWeb(bot.model) ? '该模型支持' : '该模型不支持联网') + '</span></label>' +
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgProactive"' + (bot.proactiveEnabled ? ' checked' : '') + '> 主动回复 <span class="badge ok">可用</span></label>' +
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgMentionReply"' + (bot.mentionReply ? ' checked' : '') + '> @ 回复 <span class="badge ok">可用</span></label>' +
       '<div class="cfg-note">联网 / 主动 / @ 回复已接入；未接入的能力不再显示。</div></div></section>' +
@@ -3534,18 +3614,21 @@ var LEGAL_VERSION = '2026-11-24-v1';
   }
   function saveBotConfig(id) {
     var model = String((($('#bcfgModel') || {}).value) || '').trim();
+    var persona = String((($('#bcfgPersona') || {}).value) || '').trim();
     var ep = String((($('#bcfgEndpoint') || {}).value) || '').trim();
     var tk = String((($('#bcfgToken') || {}).value) || '').trim();
     var strategy = String((($('#bcfgStrategy') || {}).value) || 'mention').trim();
     var mem = !!($('#bcfgMemory') && $('#bcfgMemory').checked);
     var days = Number((($('#bcfgMemoryDays') || {}).value) || 7) || 7;
     var flags = {
-      web_search: !!($('#bcfgWebSearch') && $('#bcfgWebSearch').checked),
       proactive_enabled: !!($('#bcfgProactive') && $('#bcfgProactive').checked),
       mention_reply_enabled: !!($('#bcfgMentionReply') && $('#bcfgMentionReply').checked),
     };
     if (!model) { showToast('模型不能为空', true); return; }
-    var patch = { llm_model: model, inherit_global: false, memory_enabled: mem, memory_keep_days: days };
+    var maxChars = Number((($('#bcfgMaxChars') || {}).value) || 10000) || 10000;
+    var historyLimit = Number((($('#bcfgHistory') || {}).value) || 8) || 8;
+    var patch = { llm_model: model, persona: persona, reply_max_chars: Math.max(20, Math.min(10000, maxChars)), history_limit: Math.max(2, Math.min(100, historyLimit)), pretty_reply: !!($('#bcfgPretty') && $('#bcfgPretty').checked), inherit_global: false, memory_enabled: mem, memory_keep_days: days };
+    if (modelSupportsWeb(model)) patch.web_search = !!($('#bcfgWebSearch') && $('#bcfgWebSearch').checked);
     Object.keys(flags).forEach(function (k) { patch[k] = flags[k]; });
     patch.strategy_proactive = strategy;
     patch.strategy_passive = 'mention';
@@ -3598,7 +3681,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
   function loadQuickQq(botId) {
     var box = $('#quickQqList');
     if (!box) return;
-    apiCall('/api/qq/accounts').then(function (d) {
+    var apiBase = (window.__CCP_API_BASE__ || 'http://127.0.0.1:18787');
+    fetch(apiBase + '/api/qq/accounts', { headers: { accept: 'application/json' }, cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
       var items = ((d && d.items) || []).filter(function (x) { return x && (x.connected || x.logged_in); });
       if (!items.length) {
         box.innerHTML = '<span class="warn">没有发现在线 QQ。先启动协议端登录，再点刷新。</span>';
@@ -3607,8 +3691,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
       box.innerHTML = items.map(function (a) {
         return '<button type="button" class="btn sm" data-act="quick-bind-qq" data-bot="' + esc(botId) + '" data-uin="' + esc(a.uin) + '" data-name="' + esc(a.nickname || ('QQ ' + a.uin)) + '" style="margin:0 8px 8px 0;border-color:rgba(61,219,164,.45);background:rgba(61,219,164,.08)">' + esc(a.nickname || ('QQ ' + a.uin)) + ' · ' + esc(a.uin) + ' <span class="badge ok">绑定</span></button>';
       }).join('');
-    }).catch(function () {
-      box.innerHTML = '<span class="warn">读取在线 QQ 失败；检查协议端是否启动。</span>';
+    }).catch(function (e) {
+      box.innerHTML = '<span class="warn">读取在线 QQ 失败：' + esc(e && e.message ? e.message : '接口异常') + '</span>';
     });
   }
   function quickBindQq(botId, uin, name) {
@@ -3621,7 +3705,19 @@ var LEGAL_VERSION = '2026-11-24-v1';
       cfg.nickname = name || '';
       return apiCall('/api/bots/' + encodeURIComponent(botId), 'PATCH', { config: cfg });
     }).then(function () {
+      var target = BOTS.filter(function (x) { return x.id === botId; })[0];
+      if (target) {
+        target.bound = true;
+        target.account = String(uin);
+        target.selfId = String(uin);
+        target.status = 'online';
+        target.duty = '';
+        target.window = '';
+      }
+      state.lastBot = botId;
+      try { localStorage.setItem('chatbot.v14.lastBot', botId); } catch (e) {}
       showToast('✅ 绑定成功：' + name + '（' + uin + '）');
+      renderApp();
       liveRefresh({ heavy: true, toast: false });
     }).catch(function (e) { showToast('绑定失败：' + e.message, true); });
   }
@@ -3646,27 +3742,66 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var pid = (document.getElementById('qqProtocol') || {}).value || 'snowcat';
     apiCall('/api/protocols').then(function (d) {
       var s = ((d && d.items) || []).filter(function (x) { return x.id === pid; })[0] || {};
-      if (!info) return;
-      var ver = s.qq_version ? ('QQ ' + s.qq_version) : (s.name || '协议');
-      info.innerHTML = ver + ' · ' + (s.running ? '协议已启动' : '协议未启动') + (s.compatible === false ? ' · <span class="badge bad">不兼容</span>' : '');
+      if (info) info.innerHTML = (s.qq_version ? ('QQ ' + s.qq_version + ' · ') : '') + (s.running ? '协议已启动' : '协议未启动') + (s.compatible === false ? ' · <span class="badge bad">不兼容</span>' : '');
       var tk = document.getElementById('qqWebuiToken');
       if (tk) tk.textContent = s.webui_token ? ('WebUI 密码：' + s.webui_token) : '';
-    }).catch(function () { if (info) info.textContent = '协议状态读取失败'; });
-    box.innerHTML = '<span class="faint">正在读取在线 QQ…</span>';
-    apiCall('/api/qq/accounts').then(function (d) {
+    }).catch(function () {});
+    var apiBase = (window.__CCP_API_BASE__ || 'http://127.0.0.1:18787');
+    fetch(apiBase + '/api/qq/accounts', { headers: { accept: 'application/json' }, cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
       var items = (d && d.items) || [];
       if (!items.length) {
-        box.innerHTML = '<div class="drawer-card">没有在线 QQ。<br><span class="faint">先启动 SnowCat，登录 QQ 后刷新。</span><br><br><button class="btn sm primary" data-act="protocol-start">启动 SnowCat</button> <button class="btn sm" data-act="qq-create-refresh">刷新</button></div>';
+        box.innerHTML = '<div class="faint" style="font-size:11px">没有在线 QQ，先启动协议并登录后点刷新。</div>';
         return;
       }
-      box.innerHTML = items.map(function (x) {
-        return '<button type="button" class="drawer-card" style="width:100%;text-align:left;margin-bottom:8px" data-act="qq-create-bind" data-uin="' + esc(String(x.uin || x.user_id || '')) + '" data-name="' + esc(String(x.nickname || x.name || 'QQ 机器人')) + '"><div class="row"><b>' + esc(String(x.nickname || x.name || 'QQ')) + '</b><span class="spacer"></span><span class="badge ok">在线</span></div><div class="faint mono" style="font-size:10px;margin-top:4px">' + esc(String(x.uin || x.user_id || '')) + '</div></button>';
-      }).join('');
-    }).catch(function (e) { box.innerHTML = '<div class="drawer-card">读取失败：' + esc(e.message) + '</div>'; });
+      box.innerHTML = '<select class="input" id="qqOnlineSelect" onchange="qqOnlineChanged()" style="width:100%">' + items.map(function (x) {
+        var uin = String(x.uin || x.user_id || '');
+        var nm = String(x.nickname || x.name || ('QQ ' + uin));
+        return '<option value="' + esc(uin) + '" data-name="' + esc(nm) + '">' + esc(nm) + ' · ' + esc(uin) + '（在线）</option>';
+      }).join('') + '</select>';
+      var nameInput = document.getElementById('qqNewName');
+      if (nameInput && !nameInput.value) nameInput.value = String(items[0].nickname || items[0].name || 'QQ 机器人');
+      apiCall('/api/fleet/bots').then(function (fd) {
+        var byUin = {};
+        ((fd && fd.items) || []).forEach(function (b) {
+          var c = b.config || {};
+          var u = String(c.uin || c.self_id || '');
+          if (u) byUin[u] = b.name || b.id;
+        });
+        var sel = document.getElementById('qqOnlineSelect');
+        if (!sel) return;
+        Array.prototype.forEach.call(sel.options, function (opt) {
+          var owner = byUin[opt.value] || '';
+          if (owner) {
+            opt.setAttribute('data-bound', owner);
+            opt.textContent = opt.textContent + '（已绑定 ' + owner + '）';
+          }
+        });
+        qqOnlineChanged();
+      }).catch(function () {});
+    }).catch(function (e) { box.innerHTML = '<div class="faint" style="font-size:11px">读取在线 QQ 失败：' + esc(e && e.message || '接口异常') + '</div>'; });
+  }
+
+  function qqOnlineChanged() {
+    var sel = document.getElementById('qqOnlineSelect');
+    var warn = document.getElementById('qqBindWarn');
+    var go = document.getElementById('qqCreateGo');
+    if (!sel || !warn) return;
+    var opt = sel.options[sel.selectedIndex];
+    var owner = opt ? (opt.getAttribute('data-bound') || '') : '';
+    if (owner) {
+      warn.innerHTML = '<b>该 QQ 已被「' + esc(owner) + '」占用。</b>一个 QQ 只能绑定一个机器人；请到机器人列表打开它，或换另一个 QQ。';
+      if (go) { go.disabled = true; go.textContent = '该 QQ 已绑定'; }
+    } else {
+      warn.innerHTML = '这个 QQ 尚未绑定机器人，可以创建。';
+      if (go) { go.disabled = false; go.textContent = '立即创建机器人'; }
+    }
   }
   function deleteBot(botId, name) {
     if (!botId) return;
     if (!confirm('删除机器人「' + (name || botId) + '」？\n\n会同时移除绑定、会话关联和协议配置；这个操作不可撤销。')) return;
+    var delBtn = document.querySelector('[data-act="delete-bot"][data-id="' + botId + '"]');
+    if (delBtn) { delBtn.disabled = true; delBtn.textContent = '删除中…'; }
+    showToast('正在删除机器人…');
     apiCall('/api/bots/' + encodeURIComponent(botId), 'DELETE').then(function () {
       showToast('已删除：' + (name || botId));
       if (currentBot(state.route) && currentBot(state.route).id === botId) {
@@ -3675,6 +3810,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
         liveRefresh({ heavy: true, toast: false });
       }
     }).catch(function (e) {
+      if (delBtn) { delBtn.disabled = false; delBtn.textContent = '删除'; }
       showToast('删除失败：' + e.message, true);
     });
   }
@@ -3711,14 +3847,38 @@ var LEGAL_VERSION = '2026-11-24-v1';
       liveRefresh({ heavy: true, toast: false });
     }).catch(function (e) { showToast('解绑失败：' + e.message, true); });
   }
+  function loadInstanceToken(instanceId) {
+    apiCall('/api/instances').then(function (d) {
+      var it = ((d && d.items) || []).filter(function (x) { return x.id === instanceId; })[0] || {};
+      var el = document.getElementById('bindInstanceToken');
+      if (el) el.textContent = it.webui_token || '未配置';
+      var url = document.getElementById('bindWebuiUrl');
+      if (url && it.webui_port) { url.textContent = 'http://127.0.0.1:' + it.webui_port + '/webui/'; url.href = url.textContent; }
+      var ob = document.getElementById('bindOnebotUrl');
+      if (ob && it.onebot_port) ob.textContent = 'http://127.0.0.1:' + it.onebot_port;
+      var obs = document.getElementById('bindOnebotState');
+      if (obs) {
+        if (it.running) obs.innerHTML = '<span class="badge ok">在线</span>';
+        else if (it.webui) obs.innerHTML = '<span class="badge warn">WebUI 已开，OneBot 未监听</span>';
+        else obs.innerHTML = '<span class="badge">未启动</span>';
+      }
+      var btn = document.getElementById('bindProtoBtn');
+      if (btn) {
+        var up = !!(it.running || it.webui);
+        btn.textContent = up ? '停止协议' : '启动协议';
+        btn.className = 'btn sm ' + (up ? 'danger' : 'primary');
+        btn.setAttribute('data-running', up ? '1' : '0');
+      }
+    }).catch(function () {});
+  }
   function bindingsHTML(bot) {
   var official = bot.transport === 'official';
   var bound = bot.bound !== false;
   var isOnebot = bot.transport === 'onebot';
   var clientScoped = location.port === '18787' || location.protocol === 'tauri:' || !location.port;
-  if (isOnebot) setTimeout(function () { loadQuickQq(bot.id); }, 0);
-  var account = bot.account || '—';
-  var head = pageHead('L3 · 配置层', '绑定', official ? 'QQ 官方机器人扫码绑定' : (isOnebot ? '选择在线 QQ，一键绑定' : '渠道账号'), '<button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>');
+  setTimeout(function () { loadInstanceToken(bot.instanceId || 'snowcat-a'); }, 0);
+    var account = bot.account || '—';
+  var head = pageHead('L3 · 配置层', '绑定', official ? 'QQ 官方机器人扫码绑定' : (isOnebot ? '当前账号与协议实例' : '渠道账号'), '<button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>');
   var current;
   if (official) {
     current = '<section class="card" style="max-width:720px"><div class="card-head"><h3>' + esc(bot.name) + '</h3><span class="right"><span class="badge ' + (bound ? 'ok' : 'warn') + '">' + (bound ? '已绑定' : '未绑定') + '</span></span></div><div class="card-body"><div class="kv"><dt>QQ 官方</dt><dd>' + esc(account) + '</dd><dt>连接</dt><dd>' + (bound ? '<span class="badge ok">已登录</span>' : '<span class="badge warn">未登录</span>') + '</dd></div>' +
@@ -3732,8 +3892,10 @@ var LEGAL_VERSION = '2026-11-24-v1';
       current = '';
     } else {
       current = '<section class="card" style="max-width:820px"><div class="card-head"><h3>当前 QQ</h3><span class="right"><span class="badge ' + (bound ? 'ok' : 'warn') + '">' + (bound ? '已绑定' : '未绑定') + '</span></span></div><div class="card-body"><div class="kv"><dt>账号</dt><dd class="mono">' + esc(account) + '</dd><dt>状态</dt><dd>' + (bound ? '<span class="badge ok">已在线</span>' : '<span class="badge warn">待选择</span>') + '</dd></div>' +
-        '<div class="row" style="margin-top:12px">' + (bound ? '<button class="btn sm" data-act="unbind-bot" data-id="' + bot.id + '" data-kind="onebot">解绑</button>' : '') + '</div></div></section>' +
-        '<section class="card" style="max-width:820px;margin-top:12px"><div class="card-head"><h3>在线 QQ</h3><span class="sub">点一下直接绑定</span></div><div class="card-body"><div id="quickQqList" class="faint">正在读取在线 QQ…</div></div></section>';
+        '<div class="cfg-note">协议实例：' + esc(bot.instanceId || 'snowcat-a') + ' · 启停/WebUI 在机器人绑定这里管理。</div>' +
+        '<div class="kv"><dt>WebUI 地址</dt><dd><a id="bindWebuiUrl" class="mono" href="http://127.0.0.1:6099/webui/" target="_blank">读取中…</a></dd><dt>WebUI 密码</dt><dd id="bindInstanceToken" class="mono">读取中…</dd><dt>OneBot 地址</dt><dd class="mono" id="bindOnebotUrl">读取中…</dd><dt>OneBot 状态</dt><dd id="bindOnebotState">读取中…</dd></div>' +
+        '<div class="row" style="margin-top:12px"><button class="btn sm" id="bindProtoBtn" data-act="instance-toggle" data-id="' + esc(bot.instanceId || 'snowcat-a') + '">读取协议状态…</button><button class="btn sm" id="bindOpenBtn" data-act="instance-open" data-id="' + esc(bot.instanceId || 'snowcat-a') + '">打开 WebUI</button></div>' +
+        '<div class="row" style="margin-top:8px"><button class="btn sm primary" id="bindSyncBtn" data-act="sync-instance-account" data-id="' + bot.id + '" data-instance="' + esc(bot.instanceId || 'snowcat-a') + '">检测并绑定当前 QQ</button>' + (bound ? '<button class="btn sm danger" data-act="unbind-bot" data-id="' + bot.id + '" data-kind="onebot">解绑</button>' : '') + '</div></div></section>';
     }
   } else {
     current = '<section class="card" style="max-width:720px"><div class="card-head"><h3>' + esc(bot.name) + '</h3><span class="right"><span class="badge ' + (bound ? 'ok' : 'warn') + '">' + (bound ? '已绑定' : '未绑定') + '</span></span></div><div class="card-body"><div class="kv"><dt>平台</dt><dd>' + platBadge(bot.platform) + '</dd><dt>账号</dt><dd class="mono">' + esc(account) + '</dd></div><div class="row" style="margin-top:12px"><button class="btn sm" data-act="nav" data-href="/channels?p=' + encodeURIComponent(bot.platform === '飞书' ? 'feishu' : bot.platform) + '">去渠道接入重配</button></div></div></section>';
@@ -3785,7 +3947,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var st = chStateOf(c);
       var iconHtml = '<span class="plat-ico ' + esc(c.brand) + '">' + brandSVG(c.brand) + '</span>';
       return '<button type="button" class="drawer-card" style="width:100%;text-align:left;margin-bottom:8px" data-act="channel-open" data-v="' + esc(c.key) + '">' +
-        '<div class="row"><span style="display:inline-flex;align-items:center;gap:8px">' + iconHtml + '<span><b>' + esc(c.label) + '</b><div class="faint" style="font-size:10px">' + esc(c.sub) + '</div></span></span><span class="spacer"></span><span class="badge ' + (st.tone || '') + '">' + esc(st.label) + '</span></div>' +
+        '<div class="row"><span style="display:inline-flex;align-items:center;gap:8px">' + iconHtml + '<span><b>' + esc(c.label) + '</b><div class="faint" style="font-size:10px">' + esc(c.sub) + '</div></span></span><span class="spacer"></span><span class="badge ' + (st.tone || '') + '">' + (c.mode === 'qq' ? ('已接入 ' + BOTS.filter(function (b) { return b.transport === 'onebot'; }).length + ' 个') : esc(st.label)) + '</span></div>' +
         '</button>';
     }).join('');
     content = '<div class="drawer-sec"><div class="faint" style="font-size:10.5px;margin-bottom:8px">当前只开放 QQ 个人号接入；其他平台能力保留，暂不放入口。</div>' +
@@ -3895,18 +4057,17 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<div class="drawer-sec"><h3>确认</h3><label class="checkline"><input type="checkbox" id="relAck"> 我已了解影响面</label><label class="checkline"><input type="checkbox" id="relForce"' + (kind === 'rollback' ? ' checked' : '') + '> 窗口外强制（force_window）</label><div style="margin-top:6px"><div class="faint" style="font-size:10px;margin-bottom:3px">输入 <span class="mono" id="relWord">' + esc(word) + '</span></div><input class="input confirm-input mono" id="releaseConfirm" data-tag="' + esc(tag) + '" data-kind="' + kind + '" placeholder="输入确认词" autocomplete="off"></div></div>';
     foot = '<button class="btn" data-act="close-modal">取消</button><button class="btn danger" id="releaseGo" data-act="do-confirm" data-kind="' + kind + '" disabled>' + icon(kind === 'release' ? 'play' : 'history', 'sm') + (kind === 'release' ? '确认发版' : '确认回滚') + '</button>';
     } else if (kind === 'qq-create') {
-      title = '接入 QQ 个人号'; sub = '选在线 QQ，点一下直接创建机器人。'; iconName = 'qq';
+      title = '新建 QQ 机器人'; sub = '自动复制一套协议实例、分配新端口，再创建机器人。'; iconName = 'qq';
       body = '<div class="drawer-sec">' +
-        '<label><span class="faint" style="font-size:10px">协议</span><select class="input" id="qqProtocol" onchange="protocolChanged()" style="width:100%;margin-top:4px"><option value="snowcat">SnowCat（QQ 9.9.37）</option><option value="external">外部 OneBot（NapCat / Lagrange）</option></select></label>' +
-        '<div class="row" style="gap:8px;margin-top:8px"><label style="flex:1"><span class="faint" style="font-size:10px">地址</span><input class="input mono" id="qqProtoAddr" value="127.0.0.1" style="width:100%;margin-top:4px"></label><label style="width:110px"><span class="faint" style="font-size:10px">端口</span><input class="input mono" id="qqProtoPort" value="3010" style="width:100%;margin-top:4px"></label></div>' +
-        '<label><span class="faint" style="font-size:10px">Token</span><input class="input" id="qqProtoToken" value="chatbot-local" style="width:100%;margin-top:4px"></label>' +
-        '<div id="qqProtocolInfo" class="faint" style="margin:8px 0">正在检测协议…</div>' +
-        '<div class="row"><button class="btn sm primary" data-act="protocol-start">启动协议</button><button class="btn sm" data-act="open-webui">打开 WebUI</button><button class="btn sm" data-act="qq-create-refresh">刷新</button><button class="btn sm danger" data-act="protocol-stop">停止协议</button></div>' +
-        '<div id="qqWebuiToken" class="mono" style="font-size:15px;font-weight:700;word-break:break-all;color:var(--text)"></div>' +
-        '<div id="qqCreateList" class="faint" style="margin-top:10px">正在读取在线 QQ…</div></div>';
-      foot = '<button class="btn" data-act="close-modal">取消</button>';
-      setTimeout(loadQqCreateList, 60);
-    } else if (kind === 'channel-create') {
+        '<label><span class="faint" style="font-size:10px">机器人名称</span><input class="input" id="qqNewName" placeholder="例如：小猫" style="width:100%;margin-top:4px"></label>' +
+        '<label><span class="faint" style="font-size:10px">协议</span><select class="input" id="qqProtocol" style="width:100%;margin-top:4px"><option value="snowcat">SnowCat（自动复制实例）</option></select></label>' +
+        '<label><span class="faint" style="font-size:10px">角色</span><select class="input" id="qqRole" style="width:100%;margin-top:4px"><option value="cyber-girlfriend">赛博女友</option></select></label>' +
+        '<div class="cfg-note" style="margin-top:10px">创建时会复制 SnowCat 模板并自动分配下一组 WebUI/OneBot 端口；完成后到机器人「绑定」里登录该 QQ。</div>' +
+        '<div id="qqCreateState" class="faint" style="font-size:11px;margin-top:8px"></div>' +
+        '<div id="qqCreateBar" style="display:none;height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px"><i style="display:block;width:35%;height:100%;background:var(--accent);animation:lsmove 1.1s ease-in-out infinite"></i></div>' +
+        '</div>';
+      foot = '<button class="btn" data-act="close-modal">取消</button><button class="btn primary" id="qqCreateGo" data-act="qq-create-submit">开始创建</button>';
+        } else if (kind === 'channel-create') {
       var ckey = state.route.q.get('did') || 'telegram';
       var ccard = chCard(ckey) || CH_CARDS[0];
       title = ccard.label; sub = '填写接入信息，创建后直接上线；不需要再新建机器人。'; iconName = 'link';
@@ -4064,7 +4225,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var hasDrawer = !!r.q.get('drawer');
     return '<div class="shell">' + titlebarHTML(r, bot) +
       '<div class="body' + (hasDrawer ? ' push' : '') + '">' + railHTML(r, bot) +
-      '<div class="workspace ' + (r.bot ? 'has-scope' : 'no-scope') + '">' + crumbHTML(r, bot, conv) + (r.bot ? botScopeHTML(bot, r) : '') + '<main id="main" tabindex="-1">' + pageHTML(r, bot, conv) + '</main></div></div>' +
+      '<div class="workspace ' + (r.bot ? 'has-scope' : 'no-scope') + '">' + (r.name === 'memory' ? '' : crumbHTML(r, bot, conv)) + (r.bot ? botScopeHTML(bot, r) : '') + '<main id="main" tabindex="-1">' + pageHTML(r, bot, conv) + '</main></div></div>' +
       (hasDrawer ? '<div class="scrim" data-act="close-drawer" aria-hidden="true"></div>' + drawerHTML(r, bot, conv) : '') +
       (state.palette ? paletteHTML() : '') + modalHTML() +
       '<div class="toast" id="toast" role="status" aria-live="polite"></div></div>';
@@ -4985,12 +5146,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     if (act === 'delete-bot') { deleteBot(el.getAttribute('data-id') || '', el.getAttribute('data-name') || ''); return; }
     if (act === 'open-webui') {
-      var url = 'http://127.0.0.1:6099/webui/';
-      try {
-        var tauri = window.__TAURI_INTERNALS__ || window.__TAURI__;
-        if (tauri && tauri.invoke) tauri.invoke('open_external', { url: url }).catch(function () { window.open(url, '_blank'); });
-        else window.open(url, '_blank');
-      } catch (e) { window.open(url, '_blank'); }
+      var pid0 = (document.getElementById('qqProtocol') || {}).value || 'snowcat';
+      apiCall('/api/protocols/' + encodeURIComponent(pid0) + '/open-webui', 'POST', {}).then(function (r) {
+        if (r && r.webui_token && document.getElementById('qqWebuiToken')) document.getElementById('qqWebuiToken').textContent = 'WebUI 密码：' + r.webui_token;
+        showToast('已请求打开 WebUI');
+      }).catch(function (e) { showToast('打开失败：' + e.message, true); window.open('http://127.0.0.1:6099/webui/', '_blank'); });
       return;
     }
     if (act === 'protocol-start') {
@@ -5002,11 +5162,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
         showToast(s && s.running ? '协议已启动' : '正在启动');
         setTimeout(function () {
           if (pid === 'snowcat') {
-            try {
-              var tauri = window.__TAURI_INTERNALS__ || window.__TAURI__;
-              if (tauri && tauri.invoke) tauri.invoke('open_external', { url: 'http://127.0.0.1:6099/webui/' });
-              else window.open('http://127.0.0.1:6099/webui/', '_blank');
-            } catch (e) {}
+            apiCall('/api/protocols/' + encodeURIComponent(pid) + '/open-webui', 'POST', {}).catch(function () {});
           }
           loadQqCreateList();
         }, 2500);
@@ -5019,7 +5175,42 @@ var LEGAL_VERSION = '2026-11-24-v1';
       apiCall('/api/protocols/' + encodeURIComponent(pid2) + '/stop', 'POST', {}).then(function () { showToast('协议已停止'); loadQqCreateList(); }).catch(function (e) { showToast('停止失败：' + e.message, true); });
       return;
     }
-    if (act === 'qq-create-refresh') { loadQqCreateList(); return; }
+    if (act === 'qq-create-refresh') {
+      apiCall('/api/protocols/snowcat/ensure-onebot', 'POST', {}).then(function (r) {
+        if (r && r.ok) showToast('已自动补 3010 配置');
+        else if (r && r.reason) showToast('自动配置：' + r.reason);
+      }).catch(function () {}).then(function () { loadQqCreateList(); });
+      return;
+    }
+    if (act === 'qq-create-submit') {
+      var qn = String((document.getElementById('qqNewName') || {}).value || '').trim();
+      if (!qn) { showToast('先填机器人名称', true); return; }
+      var roleId = (document.getElementById('qqRole') || {}).value || 'cyber-girlfriend';
+      var goBtn = document.getElementById('qqCreateGo');
+      var bar = document.getElementById('qqCreateBar');
+      var st = document.getElementById('qqCreateState');
+      if (goBtn) { goBtn.disabled = true; goBtn.textContent = '正在复制实例…'; }
+      if (bar) bar.style.display = 'block';
+      if (st) st.textContent = '1/2 正在复制 SnowCat 模板并分配新端口…';
+      apiCall('/api/instances/clone', 'POST', { source: 'snowcat-a', name: qn }).then(function (inst) {
+        if (st) st.textContent = '2/2 实例已就绪（' + inst.webui_port + '/' + inst.onebot_port + '），正在创建机器人…';
+        var baseUrl = 'http://127.0.0.1:' + inst.onebot_port;
+        return apiCall('/api/bots', 'POST', {
+          platform: 'qq', name: qn, title: 'QQ 个人号', transport: 'onebot',
+          endpoint: baseUrl, mode: 'dream',
+          config: { nickname: qn, protocol_id: inst.id, instance_id: inst.id, role_id: roleId, onebot_url: baseUrl, onebot_token: 'chatbot-local', auto: true, driver_kind: inst.id }
+        });
+      }).then(function (created) {
+        closeModal(); showToast('已创建：' + qn + '，请到绑定里登录'); liveRefresh({ heavy: true, toast: false });
+        setTimeout(function () { if (created && created.id) go('/bot/' + created.id + '/bindings'); else go('/bots'); }, 120);
+      }).catch(function (e) {
+        if (goBtn) { goBtn.disabled = false; goBtn.textContent = '开始创建'; }
+        if (bar) bar.style.display = 'none';
+        if (st) st.textContent = '创建失败';
+        showToast('创建失败：' + e.message, true);
+      });
+      return;
+    }
     if (act === 'qq-create-bind') {
       var qu = el.getAttribute('data-uin') || '';
       var qn = el.getAttribute('data-name') || ('QQ ' + qu);
@@ -5074,6 +5265,140 @@ var LEGAL_VERSION = '2026-11-24-v1';
         if (tk) cfg.onebot_token = tk;
         return apiCall('/api/bots/' + encodeURIComponent(bid), 'PATCH', { endpoint: ep, config: cfg });
       }).then(function () { showToast('地址/Token 已保存'); liveRefresh({ heavy: true, toast: false }); }).catch(function (e) { showToast('保存失败：' + e.message, true); });
+      return;
+    }
+    if (act === 'save-private-auth') {
+      var pbid = el.getAttribute('data-id') || '';
+      var mode = ($('#bcfgPrivateMode') || {}).value || 'all';
+      var raw = String((($('#bcfgPrivateUins') || {}).value) || '');
+      var uins = raw.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+      el.disabled = true; el.textContent = '保存中…';
+      apiCall('/api/fleet/bots/' + encodeURIComponent(pbid), 'GET').then(function (b) {
+        var cfg = Object.assign({}, (b && b.config) || {}, { private_mode: mode, private_uins: uins });
+        return apiCall('/api/bots/' + encodeURIComponent(pbid), 'PATCH', { config: cfg });
+      }).then(function () {
+        el.disabled = false; el.textContent = '保存私聊授权';
+        showToast('私聊授权已保存'); liveRefresh({ heavy: true, toast: false });
+      }).catch(function (e) { el.disabled = false; el.textContent = '保存私聊授权'; showToast('保存失败：' + e.message, true); });
+      return;
+    }
+    if (act === 'save-proactive-triggers') {
+      var tbid = el.getAttribute('data-id') || '';
+      var gt = ($('#bcfgProactiveGroup') || {}).value || 'off';
+      var pt = ($('#bcfgProactivePrivate') || {}).value || 'off';
+      el.disabled = true; el.textContent = '保存中…';
+      apiCall('/api/fleet/bots/' + encodeURIComponent(tbid), 'GET').then(function (b) {
+        var cfg = Object.assign({}, (b && b.config) || {}, { proactive_group_trigger: gt, proactive_private_trigger: pt });
+        return apiCall('/api/bots/' + encodeURIComponent(tbid), 'PATCH', { config: cfg });
+      }).then(function () { el.disabled = false; el.textContent = '保存触发策略'; showToast('主动触发策略已保存'); })
+        .catch(function (e) { el.disabled = false; el.textContent = '保存触发策略'; showToast('保存失败：' + e.message, true); });
+      return;
+    }
+    if (act === 'refresh-bot-groups') {
+
+
+      var gbid = el.getAttribute('data-id') || '';
+      loadBotGroups(gbid);
+      return;
+    }
+    if (act === 'authorize-group') {
+      var gbid2 = el.getAttribute('data-bot') || '';
+      var gid2 = el.getAttribute('data-group') || '';
+      var gname = el.getAttribute('data-name') || '';
+      el.disabled = true; el.textContent = '授权中…';
+      apiCall('/api/groups/' + encodeURIComponent(gid2), 'PUT', { bot_id: gbid2, name: gname, enabled: true, proactive_enabled: true }).then(function () {
+        showToast('已授权：' + gname);
+        loadBotGroups(gbid2);
+      }).catch(function (e) { el.disabled = false; el.textContent = '授权'; showToast('授权失败：' + e.message, true); });
+      return;
+    }
+    if (act === 'revoke-group') {
+      var gbid3 = el.getAttribute('data-bot') || '';
+      var gid3 = el.getAttribute('data-group') || '';
+      el.disabled = true; el.textContent = '关闭中…';
+      apiCall('/api/groups/' + encodeURIComponent(gid3), 'PUT', { bot_id: gbid3, enabled: false, proactive_enabled: false }).then(function () {
+        showToast('已关闭该群回复'); loadBotGroups(gbid3);
+      }).catch(function (e) { el.disabled = false; el.textContent = '关闭'; showToast('操作失败：' + e.message, true); });
+      return;
+    }
+    if (act === 'sync-instance-account') {
+      var bid = el.getAttribute('data-id') || '';
+      var iid = el.getAttribute('data-instance') || 'snowcat-a';
+      var syncBtn = document.getElementById('bindSyncBtn');
+      var restore = function (text) {
+        if (!syncBtn) return;
+        syncBtn.disabled = false;
+        syncBtn.textContent = text || '检测并绑定当前 QQ';
+      };
+      if (syncBtn) { syncBtn.disabled = true; syncBtn.textContent = '检查中…'; }
+      apiCall('/api/instances/' + encodeURIComponent(iid) + '/ensure-onebot', 'POST', {}).catch(function () {}).then(function () {
+        return apiCall('/api/instances/' + encodeURIComponent(iid) + '/accounts');
+      }).then(function (d) {
+        var acc = ((d && d.items) || [])[0];
+        if (!acc || !acc.uin) {
+          if (syncBtn) syncBtn.textContent = '未登录，先打开 WebUI';
+          showToast('该实例还没登录 QQ，请先打开 WebUI 登录', true);
+          setTimeout(function () { restore(); }, 2200);
+          return null;
+        }
+        if (syncBtn) syncBtn.textContent = '绑定中…';
+        return apiCall('/api/fleet/bots/' + encodeURIComponent(bid), 'GET').then(function (b) {
+          var cfg = Object.assign({}, (b && b.config) || {}, { uin: String(acc.uin), self_id: String(acc.uin), nickname: acc.nickname || (b && b.name) || '' });
+          return apiCall('/api/bots/' + encodeURIComponent(bid), 'PATCH', { name: acc.nickname || (b && b.name) || '', config: cfg });
+        }).then(function () {
+          if (syncBtn) syncBtn.textContent = '已绑定';
+          var localBot = botById(bid);
+          if (localBot) { localBot.bound = true; localBot.account = acc.uin; localBot.selfId = String(acc.uin); if (acc.nickname) { localBot.name = acc.nickname; localBot.init = String(acc.nickname).slice(-1); } }
+          renderApp();
+          showToast('已绑定：' + (acc.nickname || acc.uin));
+          liveRefresh({ heavy: true, toast: false });
+          setTimeout(function () { restore('重新检测'); }, 1800);
+        });
+      }).catch(function (e) {
+        if (syncBtn) syncBtn.textContent = '检测失败';
+        showToast('绑定失败：' + e.message, true);
+        setTimeout(function () { restore(); }, 2200);
+      });
+      return;
+    }
+    if (act === 'instance-toggle' || act === 'instance-start' || act === 'instance-stop' || act === 'instance-open') {
+      var iid2 = el.getAttribute('data-id') || 'snowcat-a';
+      var running = el.getAttribute('data-running') === '1';
+      var isOpen = act === 'instance-open';
+      var suffix = isOpen ? '/open-webui' : (act === 'instance-start' ? '/start' : (act === 'instance-stop' ? '/stop' : (running ? '/stop' : '/start')));
+      var oldText = el.textContent;
+      el.disabled = true;
+      el.textContent = isOpen ? '打开中…' : (suffix === '/stop' ? '停止中…' : '启动中…');
+      apiCall('/api/instances/' + encodeURIComponent(iid2) + suffix, 'POST', {}).then(function (r) {
+        if (isOpen && r && r.webui_token) showToast('WebUI 密码：' + r.webui_token);
+        else showToast(isOpen ? '已打开 WebUI' : (suffix === '/stop' ? '已停止协议' : '已启动协议'));
+        if (isOpen || suffix === '/stop') {
+          setTimeout(function () {
+            el.disabled = false;
+            el.textContent = isOpen ? '打开 WebUI' : '启动协议';
+            loadInstanceToken(iid2);
+          }, 900);
+        } else {
+          var tries = 0;
+          var poll = setInterval(function () {
+            tries += 1;
+            loadInstanceToken(iid2);
+            var b = document.getElementById('bindProtoBtn');
+            if (b && b.getAttribute('data-running') === '1') {
+              clearInterval(poll);
+              b.disabled = false;
+            } else if (tries >= 30) {
+              clearInterval(poll);
+              if (b) { b.disabled = false; b.textContent = '启动超时，查看日志'; }
+              showToast('启动超时：6101/实例 WebUI 未就绪', true);
+            }
+          }, 1000);
+        }
+        liveRefresh({ heavy: true, toast: false });
+      }).catch(function (e) {
+        el.disabled = false; el.textContent = oldText;
+        showToast('操作失败：' + e.message, true);
+      });
       return;
     }
     if (act === 'quick-bind-qq') {
@@ -5153,6 +5478,31 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var mv = mi ? String(mi.value || '').trim() : '';
       if (!mv) { showToast('先填模型名', true); return; }
       state.modelName = mv; renderApp(); return;
+    }
+    if (act === 'model-key') {
+      var pid = state.modelProvider;
+      var prov = providerById(pid);
+      if (!prov) return;
+      openAiKeyEditor(pid);
+      return;
+    }
+    if (act === 'model-fetch') {
+      var pid = state.modelProvider;
+      if (!pid) { showToast('先选供应商', true); return; }
+      showToast('正在向供应商获取模型…');
+      apiCall('/api/ai/providers/' + encodeURIComponent(pid) + '/models').then(function (d) {
+        var items = (d && d.items) || [];
+        var prov = providerById(pid);
+        if (prov && items.length) {
+          prov.models = items;
+          state.modelName = prov.configured_model && items.indexOf(prov.configured_model) >= 0 ? prov.configured_model : items[0];
+          showToast('已获取 ' + items.length + ' 个模型');
+        } else {
+          showToast('供应商没有返回模型' + (d && d.reason ? '：' + d.reason : ''), true);
+        }
+        renderApp();
+      }).catch(function (e) { showToast('获取失败：' + e.message, true); });
+      return;
     }
     if (act === 'model-refresh') { state.aiProviders = null; state.aiLoading = false; state.localModels = null; renderApp(); loadAiProviders(true); loadLocalModels(true); return; }
     if (act === 'model-all') {
@@ -5324,12 +5674,18 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
     return ('0' + h).slice(-2) + ':' + ('0' + m).slice(-2);
   }
+  function apiUrl(path) {
+    if (!path) return path;
+    if (/^https?:/i.test(path)) return path;
+    return (window.__CCP_API_BASE__ || '') + path;
+  }
   function apiCall(path, method, body) {
-    return fetch(path, {
-      method: method || 'GET',
-      headers: { 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body)
-    }).then(function (r) {
+    var opts = { method: method || 'GET' };
+    if (body !== undefined) {
+      opts.headers = { 'content-type': 'application/json' };
+      opts.body = JSON.stringify(body);
+    }
+    return fetch(apiUrl(path), opts).then(function (r) {
       return r.text().then(function (txt) {
         var j = {};
         try { j = txt ? JSON.parse(txt) : {}; } catch (e) { j = {}; }
@@ -5606,7 +5962,7 @@ var legalGateEl = null, legalBound = false, legalBooted = false;
     if (legalBooted) return;
     legalBooted = true;
     applyLive();
-    document.title = 'Chatbot 指挥台 · v1.7.58 UI';
+    document.title = 'Chatbot 指挥台 · v1.8.66 UI';
     if (!location.hash || location.hash === '#') {
       try { history.replaceState(null, '', '#/overview'); } catch (e) { location.hash = '#/overview'; }
     }
@@ -5616,6 +5972,7 @@ var legalGateEl = null, legalBound = false, legalBooted = false;
       if (document.hidden) return;
       if ($('.modal-wrap') || state.palette) return;
       if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) return;
+      if (/#\/settings|\/settings\b|\/config\b/.test(location.hash)) return;
       liveRefresh(true);
     }, 15000);
   }

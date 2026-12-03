@@ -614,6 +614,11 @@ async def fleet_bot_chats(request: Request, bot_id: str) -> dict:
     items = []
     seen = set()
     allowed_groups = {str(g) for g in (cfg.get("groups") or [])}
+    try:
+        policies = await ctx.groups.list(bot_id=bot_id) if ctx.groups is not None else []
+        allowed_groups |= {str(p.get("group_id")) for p in policies if p.get("enabled")}
+    except Exception:
+        pass
     for row in rows:
         sid = row["session_id"] or ""
         if sid.startswith("qq:group:") and allowed_groups:
@@ -788,11 +793,30 @@ async def create_bot(request: Request, body: CreateBotIn) -> dict:
 
 
 @router.delete("/bots/{bot_id}")
-async def delete_bot(request: Request, bot_id: str) -> dict:
+async def delete_bot(request: Request, bot_id: str, delete_instance: bool = False) -> dict:
     ctx = get_ctx(request)
     bot = await ctx.bots.get(bot_id)
     if bot is None:
         raise HTTPException(status_code=404, detail="bot_not_found")
+    if delete_instance:
+        cfg = bot.get("config") or {}
+        iid = str(cfg.get("instance_id") or "")
+        if not iid:
+            raise HTTPException(status_code=400, detail={"code": "instance_not_linked"})
+        if iid == "snowcat-a":
+            raise HTTPException(status_code=400, detail={"code": "protected_template_instance"})
+        others = [
+            b for b in await ctx.bots.list()
+            if str((b.get("config") or {}).get("instance_id") or "") == iid and b.get("id") != bot_id
+        ]
+        if others:
+            raise HTTPException(status_code=409, detail={"code": "instance_in_use", "bots": [b.get("name") for b in others]})
+        if ctx.instances is not None:
+            try:
+                ctx.instances.stop(iid)
+            except Exception:
+                pass
+            ctx.instances.remove(iid, delete_root=True)
     if bot.get("transport") == "official" and ctx.official is not None:
         # 先停掉这个 AppID 的独立 WS/客户端，再删记录。
         await ctx.official.remove_bot(bot_id)
@@ -1278,12 +1302,61 @@ AI_PROVIDERS = [
         "key_url": "",
     },
     {
+        "id": "ark",
+        "name": "火山方舟（豆包 + DeepSeek）",
+        "group": "国内",
+        "base": "https://ark.cn-beijing.volces.com/api/v3",
+        "model": "deepseek-v4-flash-ga-260731",
+        "models": [
+            "deepseek-v4-flash-ga-260731",
+            "deepseek-v4-pro-ga-260813",
+            "doubao-seed-character-251128",
+            "doubao-seed-2-1-pro-260915",
+            "doubao-seed-2-0-mini-260428",
+            "doubao-seed-2-0-lite-260428",
+        ],
+        "key_url": "https://console.volcengine.com/ark",
+    },
+    {
+        "id": "mengbot",
+        "name": "MengBot 聚合",
+        "group": "聚合",
+        "base": "https://apikey.mengbot.vip/v1",
+        "model": "mengbot-deepseek-flash",
+        "models": ["mengbot-deepseek-flash", "mengbot-deepseek-pro", "mengbot-hunyuan", "mengbot-hunyuan-flash"],
+        "key_url": "https://apikey.mengbot.vip",
+    },
+    {
+        "id": "ark-deepseek",
+        "name": "DeepSeek（火山方舟）",
+        "group": "国内",
+        "base": "https://ark.cn-beijing.volces.com/api/v3",
+        "model": "deepseek-v4-flash-ga-260731",
+        "models": ["deepseek-v4-flash-ga-260731", "deepseek-v4-pro-ga-260813"],
+        "key_url": "https://console.volcengine.com/ark",
+    },
+    {
+        "id": "ark-doubao",
+        "name": "豆包（火山方舟）",
+        "group": "国内",
+        "base": "https://ark.cn-beijing.volces.com/api/v3",
+        "model": "doubao-seed-character-251128",
+        "models": ["doubao-seed-character-251128", "doubao-seed-2-1-pro-260915", "doubao-seed-2-0-mini-260428", "doubao-seed-2-0-lite-260428"],
+        "key_url": "https://console.volcengine.com/ark",
+    },
+    {
         "id": "custom",
-        "name": "自定义",
+        "name": "自定义 / 火山方舟",
         "group": "其他",
         "base": "",
-        "model": "",
-        "models": [],
+        "model": "doubao-seed-character-251128",
+        "models": [
+            "doubao-seed-character-251128",
+            "doubao-seed-2-1-pro-260915",
+            "doubao-seed-2-0-mini-260428",
+            "doubao-seed-2-0-lite-260428",
+            "deepseek-v4-flash-ga-260731",
+        ],
         "key_url": "",
     },
 ]
@@ -1298,12 +1371,33 @@ def _mask_key(key: str) -> str:
     return key[:4] + "****" + key[-4:]
 
 
+def _mengbot_local_key() -> str:
+    """从本机 MengBot 配置读取聚合 Key，仅用于本地请求，不回显。"""
+    try:
+        from pathlib import Path as _Path
+        import json as _json
+
+        cfg = _Path.home() / ".mengbot" / "config.json"
+        data = _json.loads(cfg.read_text(encoding="utf-8", errors="ignore"))
+        for value in (data.get("instances") or data.get("providers") or {}).values():
+            conf = (value or {}).get("config") or {}
+            if "apikey.mengbot.vip" in str(conf.get("url") or ""):
+                return str(conf.get("key") or "")
+    except Exception:
+        pass
+    return ""
+
+
 def _effective_provider_key(settings, provider_id: str) -> str:
     """与 /ai/config 一致的密钥判断：provider_keys、当前 llm_key、env 文件。"""
     keys = getattr(settings, "provider_keys", {}) or {}
     key = str(keys.get(provider_id) or "")
     if key:
         return key
+    if provider_id in {"ark-deepseek", "ark-doubao", "ark"}:
+        return str(getattr(settings, "llm_key", "") or "")
+    if provider_id == "mengbot":
+        return _mengbot_local_key()
     if str(getattr(settings, "llm_provider", "") or "") != provider_id:
         return ""
     key = str(getattr(settings, "llm_key", "") or "")
@@ -1321,6 +1415,41 @@ def _effective_provider_key(settings, provider_id: str) -> str:
         )
     except Exception:
         return ""
+
+
+@router.get("/ai/providers/{provider_id}/models")
+async def ai_provider_models(request: Request, provider_id: str) -> dict:
+    """实时拉取供应商 /models，避免只依赖硬编码列表。"""
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    preset = next((p for p in AI_PROVIDERS if p.get("id") == provider_id), None)
+    if preset is None:
+        raise HTTPException(status_code=404, detail={"code": "provider_not_found"})
+    base = str(preset.get("base") or ctx.settings.llm_base or "").rstrip("/")
+    key = _effective_provider_key(ctx.settings, provider_id)
+    if not base:
+        return {"items": [], "reason": "base_missing"}
+    if not key and provider_id != "ollama":
+        return {"items": [], "reason": "key_missing"}
+    import httpx
+
+    try:
+        r = httpx.get(base + "/models", headers={"Authorization": "Bearer " + key}, timeout=15)
+        if r.status_code >= 400:
+            return {"items": [], "reason": "http_" + str(r.status_code), "detail": r.text[:200]}
+        data = r.json()
+        rows = data.get("data") if isinstance(data, dict) else data
+        items = []
+        for row in rows or []:
+            if isinstance(row, dict):
+                mid = row.get("id") or row.get("name")
+            else:
+                mid = str(row)
+            if mid:
+                items.append(str(mid))
+        return {"items": sorted(set(items)), "reason": "ok"}
+    except Exception as exc:
+        return {"items": [], "reason": type(exc).__name__, "detail": str(exc)[:200]}
 
 
 @router.get("/ai/providers")
@@ -1402,7 +1531,7 @@ async def ai_config_get(request: Request) -> dict:
 async def ai_config_put(request: Request, body: dict) -> dict:
     ctx = get_ctx(request)
     allowed = {
-        "ai_enabled", "llm_provider", "llm_base", "llm_model", "llm_key",
+        "ai_enabled", "web_search", "llm_provider", "llm_base", "llm_model", "llm_key",
         "ai_cooldown", "ai_require_mention", "ai_max_tokens",
         "ai_proactive_enabled", "ai_proactive_interval", "ai_proactive_sessions", "ai_proactive_prompt",
         "qr_mode", "official_qr_url",
@@ -1439,6 +1568,121 @@ async def ai_proactive_test(request: Request, body: dict) -> dict:
     return {"ok": True, "text": text, "session_id": session_id, "ack": ack}
 
 
+@router.get("/instances")
+async def instances_list(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.instances is None:
+        return {"items": []}
+    return {"items": ctx.instances.list()}
+
+
+@router.get("/instances/{instance_id}/accounts")
+async def instance_accounts(request: Request, instance_id: str) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.instances is None:
+        raise HTTPException(status_code=503, detail={"code": "instances_unavailable"})
+    item = ctx.instances.get(instance_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail={"code": "instance_not_found"})
+    import httpx
+
+    url = f"http://127.0.0.1:{int(item.get('onebot_port') or 0)}/get_login_info"
+    try:
+        r = httpx.post(url, json={}, headers={"Authorization": "Bearer chatbot-local"}, timeout=5)
+        data = (r.json() or {}).get("data") or {}
+        if data.get("user_id"):
+            return {"items": [{"uin": str(data["user_id"]), "nickname": str(data.get("nickname") or ""), "online": True}]}
+    except Exception:
+        pass
+    return {"items": []}
+
+
+@router.post("/instances/clone")
+async def instance_clone(request: Request, body: dict) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.instances is None:
+        raise HTTPException(status_code=503, detail={"code": "instances_unavailable"})
+    import asyncio
+
+    source = str((body or {}).get("source") or "snowcat-a")
+    name = str((body or {}).get("name") or "")
+    try:
+        return await asyncio.to_thread(ctx.instances.clone_new, source, name)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail={"code": "instance_not_found"}) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail={"code": "clone_failed", "message": str(exc)[:300]}) from exc
+
+
+@router.post("/instances/{instance_id}")
+async def instance_upsert(request: Request, instance_id: str, body: dict) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.instances is None:
+        raise HTTPException(status_code=503, detail={"code": "instances_unavailable"})
+    try:
+        return ctx.instances.upsert(instance_id, body or {})
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"code": str(exc)}) from exc
+
+
+@router.post("/instances/{instance_id}/open-webui")
+async def instance_open_webui(request: Request, instance_id: str) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.instances is None:
+        raise HTTPException(status_code=503, detail={"code": "instances_unavailable"})
+    item = ctx.instances.get(instance_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail={"code": "instance_not_found"})
+    url = f"http://127.0.0.1:{int(item.get('webui_port') or 0)}/webui/"
+    try:
+        import webbrowser
+        ok = webbrowser.open_new_tab(url)
+    except Exception:
+        ok = False
+    return {"ok": bool(ok), "url": url, "webui_token": item.get("webui_token", "")}
+
+
+@router.post("/instances/{instance_id}/ensure-onebot")
+async def instance_ensure_onebot(request: Request, instance_id: str) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.instances is None:
+        raise HTTPException(status_code=503, detail={"code": "instances_unavailable"})
+    try:
+        return ctx.instances.ensure_onebot(instance_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail={"code": "instance_not_found"}) from exc
+
+
+@router.post("/instances/{instance_id}/start")
+async def instance_start(request: Request, instance_id: str) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.instances is None:
+        raise HTTPException(status_code=503, detail={"code": "instances_unavailable"})
+    try:
+        return ctx.instances.start(instance_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail={"code": "instance_not_found"}) from exc
+
+
+@router.post("/instances/{instance_id}/stop")
+async def instance_stop(request: Request, instance_id: str) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.instances is None:
+        raise HTTPException(status_code=503, detail={"code": "instances_unavailable"})
+    try:
+        return ctx.instances.stop(instance_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail={"code": "instance_not_found"}) from exc
+
+
 @router.get("/protocols")
 async def protocols_list(request: Request) -> dict:
     _require_loopback(request)
@@ -1458,6 +1702,34 @@ async def protocol_status(request: Request, protocol_id: str) -> dict:
         return ctx.snowcat.status_for(protocol_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail={"code": "protocol_not_found"}) from exc
+
+
+@router.post("/protocols/snowcat/ensure-onebot")
+async def snowcat_ensure_onebot(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.snowcat is None:
+        raise HTTPException(status_code=503, detail={"code": "manager_unavailable"})
+    return ctx.snowcat.ensure_onebot(3010)
+
+
+@router.post("/protocols/{protocol_id}/open-webui")
+async def protocol_open_webui(request: Request, protocol_id: str) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.snowcat is None:
+        raise HTTPException(status_code=503, detail={"code": "manager_unavailable"})
+    try:
+        status = ctx.snowcat.status_for(protocol_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail={"code": "protocol_not_found"}) from exc
+    url = "http://127.0.0.1:6099/webui/"
+    try:
+        import webbrowser
+        ok = webbrowser.open_new_tab(url)
+    except Exception:
+        ok = False
+    return {"ok": bool(ok), "url": url, "webui_token": status.get("webui_token", "")}
 
 
 @router.post("/protocols/{protocol_id}/start")
@@ -1617,6 +1889,47 @@ async def set_bot_model(request: Request, bot_id: str, body: dict) -> dict:
         cfg.pop("llm_model", None)
     updated = await ctx.bots.update(bot_id, {"config": cfg})
     return {"ok": True, "bot": updated, "model": model or None}
+
+
+@router.post("/fleet/bots/{bot_id}/model/verify")
+async def verify_bot_model(request: Request, bot_id: str) -> dict:
+    """用该机器人真实 provider/base/key 发一条最小请求，验证下发是否真的生效。"""
+    import httpx
+
+    ctx = get_ctx(request)
+    bot = await ctx.bots.get(bot_id)
+    if bot is None:
+        raise HTTPException(status_code=404, detail="bot_not_found")
+    if ctx.ai is None:
+        return {"ok": False, "error": "ai_not_configured"}
+    try:
+        base, model, key = ctx.ai._llm_cfg_for(bot)
+    except Exception as exc:
+        return {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:200]}
+    if not key:
+        return {"ok": False, "error": "key_missing", "model": model, "base": base}
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            r = await client.post(
+                base.rstrip("/") + "/chat/completions",
+                headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+                json={"model": model, "messages": [{"role": "user", "content": "回复 OK"}], "max_tokens": 256},
+            )
+        if r.status_code >= 400:
+            return {"ok": False, "error": "http_" + str(r.status_code), "model": model, "base": base, "detail": r.text[:200]}
+        data = r.json()
+        content = ""
+        finish = ""
+        try:
+            choice = (data.get("choices") or [{}])[0]
+            content = str((choice.get("message") or {}).get("content") or "")
+            finish = str(choice.get("finish_reason") or "")
+        except Exception:
+            pass
+        # 200 即代表 base/key/model 已连通；推理模型在 token 很小时可能只返回 reasoning。
+        return {"ok": True, "model": model, "base": base, "reply": content[:80], "empty": not bool(content.strip()), "finish_reason": finish}
+    except Exception as exc:
+        return {"ok": False, "error": type(exc).__name__, "model": model, "base": base, "detail": str(exc)[:200]}
 
 
 @router.post("/fleet/bots/{bot_id}/account")
@@ -1826,6 +2139,9 @@ async def get_config(request: Request) -> dict:
     return {
         "provider": s.provider,
         "onebot_url": s.onebot_url,
+        "web_search": bool(getattr(s, "web_search", False)),
+        "group_reply_mode": str(getattr(s, "group_reply_mode", "each") or "each"),
+        "group_leader_bot_id": str(getattr(s, "group_leader_bot_id", "") or ""),
         "ai": {
             "enabled": s.ai_enabled,
             "base": s.llm_base,
@@ -1842,7 +2158,7 @@ async def get_config(request: Request) -> dict:
 @router.put("/config")
 async def put_config(request: Request, body: dict) -> dict:
     ctx = get_ctx(request)
-    allowed = {"ai_enabled", "llm_model", "llm_base", "ai_cooldown", "ai_require_mention", "ai_max_tokens"}
+    allowed = {"ai_enabled", "web_search", "group_reply_mode", "group_leader_bot_id", "llm_model", "llm_base", "ai_cooldown", "ai_require_mention", "ai_max_tokens"}
     values = {k: v for k, v in (body or {}).items() if k in allowed}
     if not values:
         raise HTTPException(status_code=400, detail="no_valid_fields")
@@ -1861,13 +2177,16 @@ async def set_duty(request: Request, bot_id: str, body: dict) -> dict:
 
 
 @router.get("/chat/messages")
-async def chat_messages(request: Request, session_id: str, limit: int = 80) -> dict:
+async def chat_messages(request: Request, session_id: str, limit: int = 80, bot_id: str = "") -> dict:
     ctx = get_ctx(request)
-    rows = await ctx.db.query(
-        "SELECT role, sender, content, ts FROM messages WHERE session_id = ?"
-        " ORDER BY ts DESC LIMIT ?",
-        [session_id, max(1, min(limit, 300))],
-    )
+    sql = "SELECT role, sender, content, ts FROM messages WHERE session_id = ?"
+    params: list = [session_id]
+    if bot_id:
+        sql += " AND bot_id = ?"
+        params.append(bot_id)
+    sql += " ORDER BY ts DESC LIMIT ?"
+    params.append(max(1, min(limit, 300)))
+    rows = await ctx.db.query(sql, params)
     rows.reverse()
     return {"items": rows, "total": len(rows)}
 
@@ -2177,6 +2496,60 @@ async def personas_list(request: Request) -> dict:
         "enabled": bool(ctx.persona_memory.enabled),
         "items": [_persona_public(item) for item in items],
     }
+
+
+@router.post("/personas/generate")
+async def personas_generate(request: Request, body: dict) -> dict:
+    """用当前模型生成一版人设正文；只返回文本，不直接入库。"""
+    import httpx
+
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.ai is None:
+        raise HTTPException(status_code=503, detail="ai_not_configured")
+    prompt = str((body or {}).get("prompt") or "").strip()
+    if not prompt:
+        raise HTTPException(status_code=400, detail="prompt_required")
+    provider = str((body or {}).get("provider") or "").strip()
+    picked_model = str((body or {}).get("model") or "").strip()
+    fake_bot = {"config": {}} if not (provider or picked_model) else {"config": {"llm_provider": provider, "llm_model": picked_model}}
+    try:
+        base, model, key = ctx.ai._llm_cfg_for(fake_bot)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail={"code": "model_config_invalid", "message": str(exc)[:200]}) from exc
+    if not key:
+        raise HTTPException(status_code=400, detail="model_key_missing")
+    system = (
+        "你是资深角色人设设计师。根据用户要求写一份可直接用于 QQ 聊天机器人的人设。"
+        "输出纯中文正文，不要 Markdown 标题，不要解释。包含：身份、性格、说话方式、"
+        "回答节奏、场景、硬规则、禁忌。控制在 600-1000 字，口吻具体，避免空话。"
+    )
+    try:
+        async with httpx.AsyncClient(timeout=90.0) as client:
+            r = await client.post(
+                base.rstrip("/") + "/chat/completions",
+                headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+                json={
+                    "model": model,
+                    "messages": [
+                        {"role": "system", "content": system},
+                        {"role": "user", "content": prompt},
+                    ],
+                    "max_tokens": 1600,
+                    "temperature": 0.8,
+                },
+            )
+        if r.status_code >= 400:
+            raise HTTPException(status_code=502, detail={"code": "model_http_" + str(r.status_code), "message": r.text[:300]})
+        data = r.json()
+        text = str(((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+        if not text:
+            raise HTTPException(status_code=502, detail="model_empty_reply")
+        return {"ok": True, "persona": text, "model": model}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail={"code": type(exc).__name__, "message": str(exc)[:300]}) from exc
 
 
 @router.put("/personas")
@@ -2833,6 +3206,48 @@ async def ops_tests_run(request: Request, body: dict) -> JSONResponse:
 
 
 # ---------------------------------------------------------------- R1 groups
+@router.get("/bots/{bot_id}/groups/discovered")
+async def bot_discovered_groups(request: Request, bot_id: str) -> dict:
+    """只返回该机器人实际收到过消息的群。"""
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    rows = await ctx.db.query(
+        "SELECT session_id, meta, MAX(ts) AS last_ts FROM messages "
+        "WHERE bot_id = ? AND session_id LIKE 'qq:group:%' GROUP BY session_id ORDER BY last_ts DESC",
+        [bot_id],
+    )
+    existing = {r["group_id"]: r for r in await ctx.groups.list(bot_id=bot_id)} if ctx.groups is not None else {}
+    bot = await ctx.bots.get(bot_id)
+    bot_cfg = (bot or {}).get("config") or {}
+    allowed = {str(x) for x in (bot_cfg.get("discovered_groups") or []) if str(x)}
+    items = []
+    for row in rows:
+        sid = str(row.get("session_id") or "")
+        gid = sid.rsplit(":", 1)[-1]
+        if not gid:
+            continue
+        if allowed and gid not in allowed:
+            continue
+        name = ""
+        try:
+            meta = row.get("meta") or {}
+            if isinstance(meta, str):
+                import json as _json
+                meta = _json.loads(meta)
+            name = str(((meta or {}).get("chat") or {}).get("name") or "")
+        except Exception:
+            pass
+        pol = existing.get(gid) or {}
+        items.append({
+            "group_id": gid,
+            "name": name if name and not name.isdigit() else ("群 " + gid),
+            "authorized": bool(pol),
+            "enabled": bool(pol.get("enabled")),
+            "last_ts": row.get("last_ts"),
+        })
+    return {"items": items}
+
+
 @router.get("/groups")
 async def list_groups(
     request: Request,
@@ -3112,6 +3527,68 @@ async def put_official_entry(request: Request, body: dict) -> dict:
 
 
 # ------------------------------------------------------- R1 memory-eternal
+@router.get("/deps")
+async def deps_list(request: Request) -> dict:
+    _require_loopback(request)
+    from ..services.deps import manager_for
+
+    ctx = get_ctx(request)
+    mgr = manager_for(ctx.settings.data_dir)
+    return {"items": mgr.list()}
+
+
+@router.get("/deps/{key}")
+async def deps_status(request: Request, key: str) -> dict:
+    _require_loopback(request)
+    from ..services.deps import manager_for
+
+    ctx = get_ctx(request)
+    try:
+        return manager_for(ctx.settings.data_dir).status(key)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="dependency_not_found") from exc
+
+
+@router.post("/deps/{key}/download")
+async def deps_download(request: Request, key: str) -> dict:
+    _require_loopback(request)
+    from ..services.deps import manager_for
+
+    ctx = get_ctx(request)
+    try:
+        return await manager_for(ctx.settings.data_dir).start(key)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="dependency_not_found") from exc
+
+
+@router.get("/memory/eternal/settings")
+async def eternal_settings(request: Request) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    em = ctx.eternal_memory
+    health = await em.health() if em is not None else {"ok": False}
+    return {
+        "ok": bool(health.get("ok")),
+        "enabled": bool(getattr(em, "enabled", False)),
+        "url": str(getattr(ctx.settings, "memory_eternal_url", "")),
+        "db_name": str(getattr(ctx.settings, "memory_eternal_db", "")),
+        "vault": str(getattr(ctx.settings, "memory_eternal_vault", "")),
+        "health": health,
+    }
+
+
+@router.put("/memory/eternal/settings")
+async def eternal_settings_put(request: Request, body: dict) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    enabled = bool((body or {}).get("enabled"))
+    ctx.settings.memory_eternal_enabled = enabled
+    if ctx.eternal_memory is not None:
+        ctx.eternal_memory.enabled = enabled
+    ctx.settings.save_runtime_overrides({"memory_eternal_enabled": enabled})
+    return await eternal_settings(request)
+
+
 @router.get("/memory/eternal/health")
 async def eternal_health(request: Request) -> dict:
     _require_loopback(request)

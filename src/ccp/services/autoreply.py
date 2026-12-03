@@ -51,9 +51,12 @@ from .websurf import (
     read_url_content,
     research,
 )
-from .strategies import RateLimiter, StrategyStore, decide, is_question
+from .strategies import CQ_MEDIA_RE, RateLimiter, StrategyStore, decide, is_question
 
 logger = logging.getLogger(__name__)
+
+_GROUP_REPLY_LOCK: dict[str, float] = {}
+_BOT_MSG_TIMES: dict[str, list[float]] = {}
 
 
 def _error_decision(exc: CostControlError) -> CostDecision:
@@ -532,11 +535,25 @@ class AutoReply:
         self._recommend = recommend
         self._recruit = recruit
 
+    async def _recall_later(self, adapter, bot: dict, receipts: list[dict], delay: float) -> None:
+        try:
+            await asyncio.sleep(max(1.0, float(delay)))
+            for item in receipts:
+                message_id = str((item or {}).get("message_id") or "").strip()
+                if not message_id:
+                    continue
+                try:
+                    await adapter.invoke("message.recall", bot, {"message_id": message_id}, command_id=None)
+                except Exception:
+                    logger.debug("delayed recall failed", exc_info=True)
+        except asyncio.CancelledError:
+            raise
+
     @staticmethod
-    def _finalize_reply(text: str, *, max_chars: int | None = None, profile: dict | None = None) -> str:
+    def _finalize_reply(text: str, *, max_chars: int | None = None, profile: dict | None = None, pretty: bool = False) -> str:
         if isinstance(profile, dict) and profile.get("humanize_enabled") is False:
             return str(text or "")
-        return finalize_reply(text, max_chars=max_chars)
+        return finalize_reply(text, max_chars=max_chars, pretty=pretty)
 
     def _llm_cfg(self) -> tuple[str, str, str]:
         s = self._settings
@@ -570,16 +587,51 @@ class AutoReply:
             return
         chat = payload.get("chat") or {}
         text = str(payload.get("text") or "").strip()
-        if not text:
+        if not text and not bool(payload.get("at_me")):
             return
+        if not text:
+            text = "（对方@了你，但没有写正文，请结合上下文自然回应）"
         is_group = chat.get("type") == "group"
         if payload.get("user", {}).get("id") == str((payload.get("self_id") or "")):
             return
+        if is_group:
+            if text.startswith("[CQ:") and CQ_MEDIA_RE.match(text):
+                return
+            if bool(payload.get("is_bot")):
+                return
 
         session_id = event.get("session_id") or ""
         bot = await self._bots.get(event.get("bot_id"))
         if bot is None or bot.get("work_state") == "paused":
             return
+
+        if not is_group:
+            cfg_p = bot.get("config") or {}
+            if str(cfg_p.get("private_mode") or "all") == "whitelist":
+                sender = str((payload.get("user") or {}).get("id") or "")
+                allow = {str(x) for x in (cfg_p.get("private_uins") or []) if str(x).strip()}
+                if sender not in allow:
+                    return
+        try:
+            uid = str((payload.get("user") or {}).get("id") or "")
+            known = set()
+            for other in await self._bots.list():
+                c = other.get("config") or {}
+                for key in ("uin", "self_id"):
+                    if c.get(key):
+                        known.add(str(c[key]))
+            if uid and uid in known:
+                if not is_group:
+                    return
+                gkey = str(chat.get("id") or "")
+                now = time.time()
+                times = [x for x in _BOT_MSG_TIMES.get(gkey, []) if now - x < 300]
+                if len(times) >= 5:
+                    return
+                times.append(now)
+                _BOT_MSG_TIMES[gkey] = times
+        except Exception:
+            pass
 
         # 群聊里直接叫名字（不带 @）也视为点名，避免用户必须每次 @。
         if is_group and not bool(payload.get("at_me")):
@@ -593,10 +645,32 @@ class AutoReply:
         if is_group:
             group_policy = await self._group_policy_for(bot, session_id, is_group=True)
             if group_policy is None:
-                return
+                # 机器人配置里已发现的群，首次收到消息时自动授权，避免群聊被静默丢弃。
+                cfg0 = bot.get("config") or {}
+                known = {str(x) for x in (cfg0.get("discovered_groups") or [])}
+                if group_id and group_id in known and self._groups is not None:
+                    try:
+                        await self._groups.upsert(
+                            group_id,
+                            {
+                                "bot_id": str(bot.get("id") or ""),
+                                "name": str((cfg0.get("group_names") or {}).get(group_id) or ""),
+                                "enabled": True,
+                                "proactive_enabled": True,
+                                "hourly_cap": 20,
+                                "daily_cap": 200,
+                            },
+                            actor="system",
+                        )
+                        group_policy = await self._group_policy_for(bot, session_id, is_group=True)
+                    except Exception:
+                        logger.exception("auto authorize group failed: %s", group_id)
+                if group_policy is None:
+                    return
         cfg = resolve_config(bot, group_policy)
         if not cfg.get("ai_enabled", True):
             return
+        hist_limit = max(2, min(100, int(cfg.get("history_limit") or self._settings.ai_history)))
         # 单 bot 能力开关：@回复关闭时，群内被 @ 也不回；私聊不受此开关影响。
         if is_group and bool(payload.get("at_me")) and not bool(
             cfg.get("mention_reply_enabled", True)
@@ -635,6 +709,18 @@ class AutoReply:
         )
         if not allowed:
             return
+        if strategy_id in {"faq", "ambient", "companion", "unlimited"} and cfg.get("proactive_enabled") is False:
+            return
+        s = self._settings
+        if is_group and str(getattr(s, "group_reply_mode", "each") or "each") == "leader":
+            leader = str(getattr(s, "group_leader_bot_id", "") or "")
+            if leader and str(bot.get("id") or "") != leader:
+                return
+        if is_group and not bool(payload.get("at_me")):
+            now = time.time()
+            if now - float(_GROUP_REPLY_LOCK.get(group_id, 0) or 0) < 15:
+                return
+            _GROUP_REPLY_LOCK[group_id] = now
         proactive_ids = {"faq", "ambient", "companion"}
         if (
             is_group
@@ -670,7 +756,7 @@ class AutoReply:
             started_memory = time.monotonic()
             try:
                 core_text = await self._eternal.core_prompt(host=bot["id"])
-                hits = await self._eternal.recall(text, host=bot["id"])
+                hits = await self._eternal.recall(text, host=bot["id"], scene="group" if is_group else "private")
                 block = self._eternal.format_context(hits)
                 if core_text:
                     block = core_text + ("\n\n" + block if block else "")
@@ -721,7 +807,7 @@ class AutoReply:
         history = await self._db.query(
             "SELECT role, sender, content, platform_msg_id, meta FROM messages WHERE session_id = ?"
             " ORDER BY ts DESC LIMIT ?",
-            [session_id, self._settings.ai_history],
+            [session_id, hist_limit],
         )
         history.reverse()
         if self._memory_enabled():
@@ -741,8 +827,8 @@ class AutoReply:
         try:
             done, _pending = await asyncio.wait({chat_task}, timeout=WEB_NOTICE_SECONDS)
             if not done and web_expected and passive:
-                await self._send_notice(bot, session_id, WEB_NOTICE_TEXT)
-                notice_sent = True
+                # 不发机器占位语；等最终结果。
+                pass
             remaining = max(0.1, WEB_DEADLINE_SECONDS - (time.monotonic() - started))
             reply, tokens_in, tokens_out = await asyncio.wait_for(chat_task, timeout=remaining)
         except asyncio.TimeoutError:
@@ -814,10 +900,12 @@ class AutoReply:
         reply_policy = cfg.get("reply_policy") if isinstance(cfg.get("reply_policy"), dict) else {}
         configured_max = reply_policy.get("max_chars")
         if not isinstance(configured_max, int) or configured_max <= 0:
+            configured_max = cfg.get("reply_max_chars")
+        if not isinstance(configured_max, int) or configured_max <= 0:
             configured_max = persona_profile.get("length_max") if isinstance(persona_profile, dict) else None
         if not isinstance(configured_max, int) or configured_max <= 0:
-            configured_max = None
-        reply = self._finalize_reply(reply, max_chars=configured_max, profile=persona_profile)
+            configured_max = 10000
+        reply = self._finalize_reply(reply, max_chars=configured_max, profile=persona_profile, pretty=bool(cfg.get("pretty_reply", True)))
         knowledge = bool(memory_meta.get("knowledge")) or classify_memory(text) == "knowledge"
         if self._recommend is not None:
             reply, recommended = await self._recommend.maybe_append(
@@ -865,6 +953,18 @@ class AutoReply:
         except Exception:
             logger.exception("ai reply send failed")
             return
+
+        if is_group and not bool(payload.get("at_me")) and bool(cfg.get("recall_no_mention")):
+            receipts = ack.get("receipts") if isinstance(ack, dict) else None
+            if receipts:
+                try:
+                    task = asyncio.create_task(
+                        self._recall_later(adapter, bot, receipts, float(cfg.get("recall_delay_seconds") or 30))
+                    )
+                    self._memory_tasks.add(task)
+                    task.add_done_callback(self._memory_tasks.discard)
+                except Exception:
+                    logger.debug("schedule recall failed", exc_info=True)
 
         if (
             is_group
@@ -932,6 +1032,11 @@ class AutoReply:
                 session_id=session_id,
                 group_id=group_id,
                 person_id=person_id,
+                bot_uin=str((bot.get("config") or {}).get("uin") or (bot.get("config") or {}).get("self_id") or ""),
+                bot_name=str(bot.get("name") or ""),
+                nickname=nickname,
+                is_group=is_group,
+                platform=str(bot.get("platform") or "qq"),
             )
         elif self._memory_enabled() and person_id:
             # 只把当前用户这条消息交给抽取器：小梦的回复、历史里其他人的话
@@ -961,11 +1066,29 @@ class AutoReply:
         if len(value) < 8 or value.startswith(("/", "!")):
             return
         try:
+            extra_tags = []
+            extra_tags.append("platform:" + str(kwargs.get("platform") or "qq"))
+            extra_tags.append("bot:" + str(host))
+            if kwargs.get("bot_uin"):
+                extra_tags.append("agent:qq:" + str(kwargs["bot_uin"]))
+            if kwargs.get("person_id"):
+                extra_tags.append("person:qq:" + str(kwargs["person_id"]))
+            if kwargs.get("session_id"):
+                extra_tags.append("session:" + str(kwargs["session_id"]))
+            extra_tags.append("scope:" + ("group" if kwargs.get("is_group") else "private"))
+            extra_tags.append("visibility:" + ("public" if kwargs.get("is_group") else "private"))
+            if kwargs.get("person_id"):
+                extra_tags.append("reply_to:" + str(kwargs["person_id"]))
+            if kwargs.get("group_id"):
+                extra_tags.append("group:" + str(kwargs["group_id"]))
+            if kwargs.get("nickname"):
+                extra_tags.append("from:" + str(kwargs["nickname"])[:40])
             result = await self._eternal.write(
                 host=host,
                 text=value,
                 memtype=classify_memory(value),
                 source="chatbot:auto",
+                extra_tags=extra_tags,
             )
             await self._ingest.emit(
                 [
@@ -1048,9 +1171,71 @@ class AutoReply:
             # 抽取是旁路，任何失败只记日志，不影响回复链路。
             logger.warning("memory extract task failed", exc_info=True)
 
+    async def _chat_ark_web(self, base: str, key: str, model: str, system: str, messages: list[dict]) -> tuple[str, int, int]:
+        """火山方舟 Responses API + web_search，返回最终文本和 token。"""
+        import httpx
+
+        lines = []
+        for m in messages:
+            role = "用户" if m.get("role") == "user" else ("助手" if m.get("role") == "assistant" else "系统")
+            lines.append(role + "：" + str(m.get("content") or ""))
+        payload = {
+            "model": model,
+            "instructions": system,
+            "input": "\n".join(lines),
+            "tools": [{"type": "web_search"}],
+            "max_output_tokens": self._settings.ai_max_tokens,
+        }
+        async with httpx.AsyncClient(timeout=httpx.Timeout(90.0, connect=10.0)) as client:
+            r = await client.post(
+                base.rstrip("/") + "/responses",
+                headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+                json=payload,
+            )
+            r.raise_for_status()
+            data = r.json()
+        texts = []
+        for item in data.get("output") or []:
+            if item.get("type") == "message":
+                for c in item.get("content") or []:
+                    if c.get("type") in ("output_text", "text"):
+                        texts.append(str(c.get("text") or ""))
+        usage = data.get("usage") or {}
+        return (
+            "".join(texts).strip(),
+            int(usage.get("input_tokens") or usage.get("prompt_tokens") or 0),
+            int(usage.get("output_tokens") or usage.get("completion_tokens") or 0),
+        )
+
+    @staticmethod
+    def _mengbot_key() -> str:
+        try:
+            import json
+            from pathlib import Path
+
+            cfg = Path.home() / ".mengbot" / "config.json"
+            data = json.loads(cfg.read_text(encoding="utf-8", errors="ignore"))
+            for value in (data.get("instances") or {}).values():
+                conf = (value or {}).get("config") or {}
+                if "apikey.mengbot.vip" in str(conf.get("url") or ""):
+                    return str(conf.get("key") or "")
+        except Exception:
+            pass
+        return ""
+
     def _llm_cfg_for(self, bot: dict | None) -> tuple[str, str, str]:
         cfg = (bot or {}).get("config") or {}
         prov = str(cfg.get("llm_provider") or self._settings.llm_provider or "")
+        _ALIAS = {
+            "deepseek": "deepseek-v4-flash-ga-260731",
+            "deepseek-chat": "deepseek-v4-flash-ga-260731",
+            "deepseek-flash": "deepseek-v4-flash-ga-260731",
+            "deepseek-v4-flash": "deepseek-v4-flash-ga-260731",
+        }
+        def _norm(m: str) -> str:
+            key = str(m or "").strip()
+            return _ALIAS.get(key, key)
+        cfg = {**cfg, "llm_model": _norm(str(cfg.get("llm_model") or cfg.get("model") or ""))}
         if not prov or prov == self._settings.llm_provider:
             base, model, key = self._llm_cfg()
             model = str(cfg.get("llm_model") or cfg.get("model") or model)
@@ -1067,6 +1252,8 @@ class AutoReply:
         key = keys.get(prov) or self._settings.llm_key or _read_env_key(
             self._settings.llm_key_file, self._settings.llm_key_name
         )
+        if prov == "mengbot":
+            key = self._mengbot_key() or key
         return base, self._model_for_bot(bot, model), key
 
     def _model_for_bot(self, bot: dict | None, model: str) -> str:
@@ -1448,6 +1635,7 @@ class AutoReply:
         base, model, key = self._llm_cfg_for(bot)
         await self._emit_cost_events()
         base = base.rstrip("/")
+        hist_limit = max(2, min(100, int((bot.get("config") or {}).get("history_limit") or self._settings.ai_history)))
         persona = bot.get("persona") or "你是 QQ 群里的助手。"
         persona = persona_with_identity(persona, str(bot.get("role_name") or ""))
         use_web = self._web_enabled(bot)
@@ -1476,7 +1664,7 @@ class AutoReply:
             "不要用 Markdown 标题、不要列举编号，不要自我介绍。"
             "不要说「作为AI」「我是一个AI助手」「以下是」「首先…其次…最后」"
             "「希望对你有帮助」「有什么可以帮您」这类机器味的话。"
-            "默认不超过 40 字；必须给步骤时不超过 80 字。"
+            "默认简洁；需要完整说明时可以展开，不要为了凑长度注水。长回答用短段落和换行，少用 Markdown 标题；可少量加贴合语境的表情，但不要每句都加。"
             + "\n你由后台配置的 " + model + " 模型驱动；如果被问到模型，"
             "直接回答 " + model + "，不要声称是其他厂商的模型。"
         )
@@ -1647,7 +1835,7 @@ class AutoReply:
                 clean_history.append(row)
             history = clean_history
         messages = [{"role": "system", "content": system}]
-        for row in history[-self._settings.ai_history :]:
+        for row in history[-hist_limit:]:
             role = "assistant" if row.get("role") == "assistant" else "user"
             content = str(row.get("content") or "").strip()
             if content:
@@ -1658,6 +1846,14 @@ class AutoReply:
         except CostControlError:
             await self._emit_cost_events()
             raise
+
+        # 火山方舟的联网工具必须走 Responses API；Chat Completions 不认 {type:web_search}。
+        if web_expected and not direct_ok and "volces.com" in base:
+            try:
+                return await self._chat_ark_web(base, key, model, system, messages)
+            except Exception:
+                logger.exception("ark web responses failed; fallback to local surf")
+                # 失败后继续走原有本地抓取/搜索兜底，不把 400 抛给用户。
 
         payload: dict = {
             "model": model,

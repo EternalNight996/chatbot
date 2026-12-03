@@ -61,7 +61,7 @@
           if (chats !== null) raw[cu] = chats;
           var sessions = (((chats || {}).items) || []).filter(function (s) { return s.session_id && s.count > 0; });
           return Promise.all(sessions.map(function (s) {
-            var mu = '/api/chat/messages?session_id=' + encodeURIComponent(s.session_id) + '&limit=60';
+            var mu = '/api/chat/messages?session_id=' + encodeURIComponent(s.session_id) + '&bot_id=' + encodeURIComponent(b.id) + '&limit=60';
             return fetchJson(mu).then(function (m) { if (m !== null) raw[mu] = m; });
           }));
         });
@@ -127,7 +127,7 @@
       var sessions = chats.filter(function (s) { return s.session_id; }).map(function (s) {
         var sid = s.session_id;
         var msgs = [];
-        if (s.count > 0) msgs = arr(q('/api/chat/messages?session_id=' + encodeURIComponent(sid) + '&limit=60'), 'items');
+        if (s.count > 0) msgs = arr(q('/api/chat/messages?session_id=' + encodeURIComponent(sid) + '&bot_id=' + encodeURIComponent(b.id) + '&limit=60'), 'items');
         var last = msgs.length ? msgs[msgs.length - 1] : null;
         messageMap[b.id + ':' + sid] = msgs.map(function (m) {
           return {
@@ -167,7 +167,7 @@
         });
       });
       sessionMap[b.id] = sessions;
-      var isOfficial = b.transport === 'official' || b.mode === 'official';
+      var isOfficial = b.transport === 'official';
       return {
         id: b.id,
         name: displayName,
@@ -177,8 +177,8 @@
         color: b.avatar_color || '#4b8dff',
         platform: platformLabel,
         account: (b.transport === 'channel' || isOfficial) ? (cfg.app_id ? ('AppID ' + cfg.app_id) : '未绑定') : (cfg.uin || cfg.self_id ? mask(cfg.uin || cfg.self_id) : '未绑定'),
-        duty: roleName,
-        window: roleWindow,
+        duty: '',
+        window: '',
         remain: countdown(roles.next_at),
         groups: gs.length,
         sessions: sessions.length,
@@ -190,11 +190,13 @@
         hasSecret: !!cfg.has_secret,
         health: (b.status === 'online' || b.work_state === 'working') ? 100 : 0,
         latency: gw.ready ? '在线' : null,
+        instanceId: (cfg.instance_id || (cfg.protocol_id === 'snowcat-b' ? 'snowcat-b' : 'snowcat-a')),
         model: cfg.llm_model || 'deepseek-chat',
+        persona: b.persona || '',
         mode: b.mode || '',
         transport: b.transport || '',
         endpoint: cfg.onebot_url || b.endpoint || '',
-        webSearch: cfg.web_search !== false,
+        webSearch: cfg.web_search === true,
         proactiveEnabled: cfg.proactive_enabled !== false,
         mentionReply: cfg.mention_reply_enabled !== false,
         visionEnabled: !!cfg.vision_enabled,

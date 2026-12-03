@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chatbot v1.6.0 管理台 · 群授权 / 单 bot 配置 / 机器人人设</title>
+<style>
+:root{--bg:#090d12;--surface:#111923;--surface-2:#16212d;--surface-3:#1b2836;--line:#22303f;--text:#e9eff7;--muted:#a9b8c9;--faint:#7f92a8;--accent:#6aa7ff;--ok:#3ddba4;--warn:#f3b64d;--bad:#ff7d72;--purple:#b89cff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:13px/1.5 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+a{color:var(--accent);text-decoration:none}
+button,input,select,textarea{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:6px 9px}
+button{cursor:pointer}
+button:hover{border-color:#3b5068}
+button.primary{background:rgba(106,167,255,.16);border-color:rgba(106,167,255,.45)}
+button.danger{color:var(--bad);border-color:rgba(255,125,114,.35)}
+button.sm{padding:3px 8px;font-size:12px}
+button:disabled{opacity:.45;cursor:not-allowed}
+header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0d131b,#090d12);position:sticky;top:0;z-index:20}
+header h1{font-size:16px;margin:0;letter-spacing:.2px}
+header .sub{color:var(--faint);font-size:11px}
+.spacer{flex:1}
+.badge,.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--muted);white-space:nowrap}
+.pill.on{color:var(--ok);border-color:rgba(61,219,164,.35);background:rgba(61,219,164,.08)}
+.pill.off{color:var(--bad);border-color:rgba(255,125,114,.35);background:rgba(255,125,114,.08)}
+.pill.warn{color:var(--warn);border-color:rgba(243,182,77,.35);background:rgba(243,182,77,.08)}
+.pill.purple{color:var(--purple);border-color:rgba(184,156,255,.35);background:rgba(184,156,255,.08)}
+#demoBadge{display:none}
+#demoBadge.show{display:inline-flex;color:var(--warn);border-color:rgba(243,182,77,.4);background:rgba(243,182,77,.07)}
+.tabs{display:flex;gap:6px;padding:10px 22px 0;border-bottom:1px solid var(--line);background:#0b1119;position:sticky;top:57px;z-index:19}
+.tabs button{background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;padding:9px 14px;color:var(--faint)}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+main{padding:16px 22px 40px;max-width:1440px;margin:0 auto}
+.tab[hidden]{display:none}
+.page-head{display:flex;align-items:flex-end;gap:12px;margin:2px 0 12px}
+.page-head h2{font-size:18px;margin:0}
+.page-head p{margin:2px 0 0;color:var(--faint);font-size:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+.card-head{display:flex;align-items:center;gap:9px;padding:10px 13px;border-bottom:1px solid var(--line)}
+.card-head h3{font-size:13px;margin:0}
+.card-body{padding:13px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.toolbar label{color:var(--faint);font-size:12px;display:flex;gap:5px;align-items:center}
+.toolbar input,.toolbar select{min-width:120px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--faint);font-weight:500;font-size:11px;white-space:nowrap}
+td{font-size:12px}
+td.mono,.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:11px;color:var(--muted)}
+tr.flash td{background:rgba(243,182,77,.13);box-shadow:inset 3px 0 0 var(--warn)}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{font-size:10px;padding:1px 5px;border:1px solid var(--line);border-radius:4px;color:var(--muted);background:var(--surface-2)}
+.empty{padding:30px;text-align:center;color:var(--faint)}
+.hint{color:var(--faint);font-size:11px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.layer{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--surface-2)}
+.layer .lbl{font-size:11px;color:var(--faint);display:flex;align-items:center;gap:6px}
+.layer pre,.json{white-space:pre-wrap;word-break:break-word;font:11px/1.55 Consolas,monospace;color:var(--muted);margin:7px 0 0;max-height:170px;overflow:auto}
+.layer.bot{border-color:rgba(106,167,255,.45);box-shadow:inset 0 0 0 1px rgba(106,167,255,.12)}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:5px 10px;font-size:12px}
+.kv dt{color:var(--faint)}
+.kv dd{margin:0;word-break:break-word}
+.banner{padding:9px 11px;border-radius:7px;font-size:12px;margin-bottom:10px;display:none}
+.banner.show{display:block}
+.banner.bad{background:rgba(255,125,114,.08);border:1px solid rgba(255,125,114,.35);color:#ffb2ab}
+.banner.info{background:rgba(106,167,255,.08);border:1px solid rgba(106,167,255,.3);color:#b8d4ff}
+.btnrow{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.modal-wrap{position:fixed;inset:0;background:rgba(3,7,12,.62);display:flex;align-items:center;justify-content:center;z-index:50;padding:18px}
+.modal{width:min(780px,96vw);max-height:92vh;overflow:auto;background:var(--surface);border:1px solid #31465d;border-radius:12px;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.modal.narrow{width:min(560px,94vw)}
+.modal-head{display:flex;align-items:center;gap:9px;padding:12px 15px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.modal-head h3{font-size:14px;margin:0}
+.modal-body{padding:14px 15px}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;padding:11px 15px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--surface)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px}
+.form .full{grid-column:1/-1}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--faint)}
+.form input,.form select,.form textarea{width:100%}
+.form input:disabled,.form select:disabled{background:#0d151f;color:#6f8298}
+.checks{display:flex;gap:10px;flex-wrap:wrap;padding-top:2px}
+.checks label{flex-direction:row;align-items:center;gap:5px;display:flex;color:var(--muted);font-size:12px}
+.checks input{width:auto}
+.drawer-wrap{position:fixed;inset:0;background:rgba(3,7,12,.45);display:flex;justify-content:flex-end;z-index:60}
+.drawer{width:min(560px,94vw);height:100%;overflow:auto;background:var(--surface);border-left:1px solid #31465d;padding:0 0 20px}
+.drawer-head{display:flex;gap:9px;align-items:center;padding:13px 15px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.timeline{padding:4px 15px}
+.tl{display:grid;grid-template-columns:14px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid #1a2634}
+.tl .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:5px;box-shadow:0 0 0 3px rgba(106,167,255,.12)}
+.tl .dot.ok{background:var(--ok);box-shadow:0 0 0 3px rgba(61,219,164,.12)}
+.tl .dot.bad{background:var(--bad);box-shadow:0 0 0 3px rgba(255,125,114,.12)}
+.tl b{font-size:12px}
+.tl .meta{color:var(--faint);font-size:11px}
+.tl .reason{color:var(--muted);font-size:11px;margin-top:2px}
+.toast{position:fixed;right:20px;bottom:20px;padding:10px 13px;border-radius:8px;background:#16212d;border:1px solid var(--line);display:none;max-width:420px;z-index:80;font-size:12px}
+.toast.bad{border-color:rgba(255,125,114,.45);color:#ffb2ab}
+.footnote{margin-top:14px;color:var(--faint);font-size:11px;line-height:1.7;border-top:1px solid var(--line);padding-top:9px}
+.footnote code{color:var(--muted);font-family:Consolas,monospace;font-size:10.5px}
+.switch{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.switch input{width:auto}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:var(--surface-2);padding:5px 9px;font-size:11px;color:var(--faint)}
+.seg button.on{background:rgba(106,167,255,.18);color:var(--text)}
+.preview-row{display:grid;grid-template-columns:170px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid #1a2634;font-size:12px}
+.preview-row .u{color:var(--faint)}
+.preview-row .a{color:var(--text)}
+.preview-matrix{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:8px}
+.preview-matrix .pm{display:grid;grid-template-columns:90px 1fr 70px;gap:8px;padding:7px 9px;border-bottom:1px solid #1a2634;font-size:11px}
+.preview-matrix .pm:last-child{border-bottom:0}
+.preview-matrix .ok{color:var(--ok)}
+.fieldset{border:0;padding:0;margin:0}
+.fieldset:disabled{opacity:.62}
+.notice{padding:8px 10px;border-radius:7px;background:rgba(243,182,77,.08);border:1px solid rgba(243,182,77,.3);color:#f5cf8c;font-size:11px;margin-bottom:8px}
+@media(max-width:1000px){.grid4{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Chatbot v1.6.0 管理台</h1><div class="sub">A-01 群授权 · A-02 单 bot 配置 · A-03 机器人人设 · <span class="mono">当前 host 只读</span></div></div>
+  <div class="spacer"></div>
+  <span class="badge" id="hostBadge">host: 8f3c2a1e…（部署实例）</span>
+  <span class="badge" id="demoBadge">演示数据（?demo=1）</span>
+  <a class="badge" href="/">← 返回控制面</a>
+</header>
+<nav class="tabs">
+  <button class="on" data-tab="groups">群授权 <span class="hint">U-01–U-04</span></button>
+  <button data-tab="config">机器人配置 <span class="hint">U-05–U-06</span></button>
+  <button data-tab="persona">机器人人设 <span class="hint">U-07–U-08</span></button>
+</nav>
+<main>
+  <section class="tab" id="tab-groups">
+    <div class="page-head"><div><h2>群授权</h2><p>按 (群号, 机器人) 唯一授权；重复新增 409、群号/机器人编辑锁定、换绑二次确认、审批全链可追溯。</p></div><div class="spacer"></div><button class="primary" data-act="add-group">+ 新增授权</button></div>
+    <div class="banner bad" id="groupBanner"></div>
+    <div class="card"><div class="card-body">
+      <div class="toolbar">
+        <label>状态 <select id="fStatus"><option value="">全部</option><option value="pending">待审批</option><option value="active">已生效</option><option value="suspended">已暂停</option><option value="expired">已过期</option><option value="revoked">已撤销</option><option value="rejected">已拒绝</option></select></label>
+        <label>机器人 <select id="fBot"><option value="">全部</option></select></label>
+        <label>搜索 <input id="fSearch" placeholder="群号 / 群名 / 群主"></label>
+        <span class="spacer"></span><span class="hint" id="groupCount"></span>
+      </div>
+      <div id="groupTable"></div>
+    </div></div>
+  </section>
+
+  <section class="tab" id="tab-config" hidden>
+    <div class="page-head"><div><h2>机器人配置</h2><p>只改单 bot 的覆盖层；effective 按 default &lt; global &lt; bot &lt; group 合成，写入必须带 base_revision。</p></div><div class="spacer"></div>
+      <label class="hint">机器人 <select id="cfgBot"></select></label>
+      <button class="primary" data-act="edit-config">编辑配置</button>
+    </div>
+    <div class="banner info" id="cfgBanner"></div>
+    <div class="grid2">
+      <div class="card"><div class="card-head"><h3>Effective 配置</h3><span class="spacer"></span><span class="badge" id="cfgRev">revision —</span><span class="badge" id="cfgSource">来源：bot</span></div><div class="card-body"><pre class="json" id="cfgEffective"></pre></div></div>
+      <div class="card"><div class="card-head"><h3>四层来源</h3><span class="spacer"></span><span class="hint">default &lt; global &lt; bot &lt; group</span></div><div class="card-body"><div class="grid4" id="cfgLayers"></div></div></div>
+    </div>
+    <div class="card"><div class="card-head"><h3>版本 / 回滚</h3><span class="spacer"></span><button class="sm" data-act="toggle-versions">版本历史</button><button class="sm" data-act="show-diff">查看 diff</button><button class="sm danger" data-act="open-rollback">回滚</button><button class="sm" data-act="simulate-409">用旧 revision 提交（409）</button></div>
+      <div class="card-body">
+        <div id="cfgVersions" hidden></div>
+        <div id="cfgDiff" hidden style="margin-top:10px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-persona" hidden>
+    <div class="page-head"><div><h2>机器人人设</h2><p>写入 <code>bots.persona</code>（唯一线上生效源）；<code>personas</code> 是班次模板。关闭拟人后回原始策略，配置保留。</p></div><div class="spacer"></div>
+      <label class="hint">机器人 <select id="personaBot"></select></label>
+      <span class="badge" id="personaSource">来源：—</span>
+    </div>
+    <div class="banner bad" id="personaBanner"></div>
+    <div class="grid2">
+      <div class="card"><div class="card-head"><h3>人设参数</h3><span class="spacer"></span><button class="sm" data-act="copy-template">从班次模板复制</button><span class="badge" id="humanizeBadge">拟人已开启</span></div><div class="card-body">
+        <div class="notice" id="rawNotice" hidden>原始策略：拟人已关闭，清洗/拆条/延迟全部跳过；以下配置保留但只读。</div>
+        <fieldset class="fieldset" id="personaFields">
+          <div class="form">
+            <label>显示名<input id="pName"></label>
+            <label>语气强度（1–5）<input id="pToneStrength" type="number" min="1" max="5"></label>
+            <label>语气标签<input id="pTone" placeholder="温和, 干练"></label>
+            <label>回复长度上限（字）<input id="pLengthMax" type="number" min="1" max="200"></label>
+            <label>拆条单段上限<input id="pStepMax" type="number" min="1" max="400"></label>
+            <label>兜底话术<input id="pFallback"></label>
+            <label class="full">本 bot 追加禁语（逗号分隔，词/正则）<input id="pForbidden" placeholder="作为AI助手, 很高兴为您服务"></label>
+          </div>
+          <div style="margin-top:10px"><div class="hint" style="margin-bottom:4px">自曝策略（三档，任何一档都不得否认 AI）</div><div class="seg" id="pSelfDisclosure">
+            <button data-self="proactive">proactive 主动说明</button><button data-self="on_ask">on_ask 被问即承认</button><button data-self="minimal">minimal 被问必须承认</button>
+          </div></div>
+          <div class="form" style="margin-top:10px">
+            <label>最小延迟 ms<input id="pDelayMin" type="number" min="0" max="10000"></label>
+            <label>最大延迟 ms<input id="pDelayMax" type="number" min="0" max="10000"></label>
+            <label class="checks" style="grid-column:1/-1"><span><input type="checkbox" id="pDelayByLength"> 按回复字数比例延迟</span></label>
+          </div>
+        </fieldset>
+        <label class="switch" style="margin-top:9px"><input type="checkbox" id="pHumanize"> 启用拟人（关闭=原始策略）</label>
+        <div class="btnrow" style="margin-top:11px"><button class="primary" data-act="publish-persona">发布到当前机器人</button><span class="hint" id="personaRev"></span></div>
+      </div></div>
+      <div class="card"><div class="card-head"><h3>预览 · 三条固定用例</h3><span class="spacer"></span><span class="badge purple">被问“你是机器人吗”必须承认</span></div><div class="card-body">
+        <div id="previewBox"></div>
+        <div class="hint" style="margin-top:8px">预览按当前「自曝策略」生成；下方三档矩阵始终展示，用于验收三档都不否认 AI。</div>
+      </div></div>
+    </div>
+    <div class="card"><div class="card-head"><h3>发布历史</h3><span class="spacer"></span><span class="hint" id="personaHistCount"></span></div><div class="card-body"><div id="personaHistory"></div></div></div>
+  </section>
+
+  <div class="footnote" id="dataSourceNote">
+    <b>数据源</b>：默认真实 API；仅 <code>?demo=1</code> 使用演示数据并在页头标“演示数据”。A-06 本轮只做文档/嵌入壳，0.55.5 接入属 v1.7.0。
+  </div>
+</main>
+<div id="overlay"></div>
+<div class="toast" id="toast"></div>
+<script src="/static/v160-admin.js"></script>
+</body>
+</html>

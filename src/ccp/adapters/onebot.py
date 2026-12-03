@@ -527,6 +527,16 @@ class OneBotAdapter(Adapter):
                 receipts.append({"chat": f"private:{user_id}", "message_id": _message_id(data)})
             return {"ok": True, "sent": sent, "chats": chats, "receipts": receipts, "text": text[:80]}
 
+        if action == "message.recall":
+            message_id = args.get("message_id")
+            if not message_id:
+                return {"ok": False, "error": "message_id_missing"}
+            try:
+                data = await self._post("delete_msg", {"message_id": int(message_id)}, base=base, token=token)
+            except (TypeError, ValueError):
+                data = await self._post("delete_msg", {"message_id": message_id}, base=base, token=token)
+            return {"ok": True, "result": data}
+
         if action in {"bot.enable", "bot.disable"}:
             enabled = action == "bot.enable"
             await self._bots.set_work(bot["id"], enabled, source="command")

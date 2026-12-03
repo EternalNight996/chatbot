@@ -135,6 +135,7 @@ class EternalMemory:
         memtype: str = "",
         source: str = "chatbot",
         core: bool = False,
+        extra_tags: list[str] | None = None,
     ) -> dict:
         if not self.enabled or not str(text or "").strip():
             return {"ok": False, "error": "disabled_or_empty"}
@@ -178,16 +179,23 @@ class EternalMemory:
         payload = {
             "kind": "core" if core else KNOWLEDGE,
             "title": card_title,
-            "tags": [HOST_TAG + str(host), TYPE_TAG + meta_type],
+            "tags": [HOST_TAG + str(host), TYPE_TAG + meta_type] + [str(x) for x in (extra_tags or []) if str(x).strip()],
             "body": body[:8000],
             "source": source,
             "reason": "chatbot R1 memory write",
+            "dedup": True,
         }
         try:
             resp = await self._http().post(self.base_url + "/api/write", json=payload)
             resp.raise_for_status()
             data = resp.json()
+            if data.get("ok") is False:
+                return {"ok": False, "error": str(data.get("error") or "write_rejected"), "reason": data.get("reason", "")}
             path = str(data.get("path") or "")
+            existing = data.get("existing") or {}
+            if not path and isinstance(existing, dict):
+                path = str(existing.get("path") or "")
+            deduped = bool(data.get("deduped") or (not path and existing))
             if path:
                 approve = await self._http().post(
                     self.base_url + "/api/audit/approve",
@@ -201,30 +209,37 @@ class EternalMemory:
                 "path": path,
                 "memtype": meta_type,
                 "core": core,
+                "deduped": deduped,
                 "reason_code": decision["reason_code"],
             }
         except Exception as exc:
             logger.warning("memory-eternal write failed: %s", type(exc).__name__)
             return {"ok": False, "error": type(exc).__name__}
 
-    async def recall(self, query: str, *, host: str, limit: int = 6) -> list[dict]:
+    async def recall(self, query: str, *, host: str, limit: int = 6, scene: str = "") -> list[dict]:
         if not self.enabled or not str(query or "").strip():
             return []
         try:
             resp = await self._http().get(
-                self.base_url + "/api/search", params={"q": str(query)[:200], "limit": 40}
+                self.base_url + "/api/search",
+                params={**{"q": str(query)[:200], "bot": str(host), "limit": max(1, int(limit)), "policy": "hard"}, **({"scene": scene} if scene else {})},
             )
             resp.raise_for_status()
-            hits = resp.json().get("hits") or []
+            data = resp.json()
+            hits = data.get("hits") or data.get("cards") or []
+            server_filtered = bool(data.get("bot") or data.get("filtered") or data.get("serverFiltered"))
         except Exception as exc:
             logger.debug("memory-eternal recall failed: %s", type(exc).__name__)
             return []
         out: list[dict] = []
         for card in hits:
             meta = card_meta(card)
-            if meta["core"] and meta["host"] != str(host):
+            # 兼容旧服务：它还不认 bot 参数时，客户端必须兜底过滤，避免跨机器人串记忆。
+            if not server_filtered and meta["memtype"] == DAILY and meta["host"] != str(host):
                 continue
-            if meta["memtype"] == DAILY and meta["host"] != str(host):
+            if not server_filtered and meta["core"] and meta["host"] != str(host):
+                continue
+            if not server_filtered and not meta["host"]:
                 continue
             score = float(card.get("score") or 0)
             if meta["core"]:
@@ -237,11 +252,28 @@ class EternalMemory:
                     "score": score,
                     "memtype": meta["memtype"],
                     "core": meta["core"],
-                    "host": meta["host"],
+                    "host": meta["host"] or str(host),
+                    "tags": card.get("tags") or [],
                 }
             )
         out.sort(key=lambda item: item["score"], reverse=True)
         return out[: max(1, int(limit))]
+
+    async def retag(self, *, dry_run: bool = True, host: str = "") -> dict:
+        """调用服务端批量回填来源标签；dry_run=True 只预览。"""
+        if not self.enabled:
+            return {"ok": False, "error": "disabled"}
+        try:
+            resp = await self._http().post(
+                self.base_url + "/api/cards/retag",
+                json={"dryRun": bool(dry_run), "host": str(host or "")},
+                timeout=120.0,
+            )
+            resp.raise_for_status()
+            return resp.json()
+        except Exception as exc:
+            logger.warning("memory-eternal retag failed: %s", type(exc).__name__)
+            return {"ok": False, "error": type(exc).__name__}
 
     async def cards(
         self, *, host: str = "", memtype: str = "", limit: int = 200

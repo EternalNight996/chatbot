@@ -10,7 +10,7 @@ use std::net::TcpStream;
 use std::process::{Child, Command, Stdio};
 use std::path::PathBuf;
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, RunEvent};
@@ -32,7 +32,7 @@ fn quiet(cmd: &mut Command) -> &mut Command {
 const AUTOSTART_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 const AUTOSTART_NAME: &str = "Chatbot";
 const DEFAULT_URL: &str = "http://127.0.0.1:18787";
-const MEMORY_PORT: u16 = 18794;
+const MEMORY_PORT: u16 = 18795;
 const MEMORY_DB_FILE: &str = "chatbot-memory.db";
 
 struct Sidecars {
@@ -127,8 +127,14 @@ fn start_memory_eternal(app: &AppHandle) -> Option<Child> {
         .path()
         .app_local_data_dir()
         .ok()?
-        .join("memory-eternal");
+        .join("memory-eternal-chatbot");
     fs::create_dir_all(&vault).ok()?;
+    let memory_home = app
+        .path()
+        .app_local_data_dir()
+        .ok()?
+        .join("memory-home");
+    fs::create_dir_all(&memory_home).ok()?;
     let logs = vault.join("logs");
     fs::create_dir_all(&logs).ok()?;
     let stdout = fs::OpenOptions::new()
@@ -143,9 +149,10 @@ fn start_memory_eternal(app: &AppHandle) -> Option<Child> {
         .ok();
     let mut cmd = Command::new(&node);
     cmd.arg(&entry)
-        .args(["--port", "18794", "--vault"])
+        .args(["--port", "18795", "--vault"])
         .arg(&vault)
         .env("MEMORY_DB_FILE", MEMORY_DB_FILE)
+        .env("DSH_HOME", &memory_home)
         .current_dir(&root);
     if let Some(file) = stdout {
         cmd.stdout(Stdio::from(file));
@@ -199,7 +206,7 @@ fn start_control_plane(app: &AppHandle, port: u16) -> Option<Child> {
         .path()
         .app_local_data_dir()
         .ok()?
-        .join("memory-eternal");
+        .join("memory-eternal-chatbot");
     fs::create_dir_all(&data).ok()?;
     fs::create_dir_all(&mem_vault).ok()?;
     let logs = data.join("logs");
@@ -372,11 +379,16 @@ fn probe_and_navigate(app: AppHandle, target: String, port: u16) {
                         if let Some(window) = app.get_webview_window("main") {
                             let local_ui = std::env::var("CCP_DESKTOP_LOCAL_UI")
                                 .map(|v| v != "0")
-                                .unwrap_or(true);
+                                .unwrap_or(false);
                             if local_ui {
                                 let _ = window.eval("window.location.replace('app/index.html')");
-                            } else if let Ok(url) = tauri::Url::parse(&target) {
-                                let _ = window.navigate(url);
+                            } else {
+                                let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+                                let sep = if target.contains('?') { '&' } else { '?' };
+                                let fresh = format!("{}{}v={}", target, sep, stamp);
+                                if let Ok(url) = tauri::Url::parse(&fresh) {
+                                    let _ = window.navigate(url);
+                                }
                             }
                         }
                         break;

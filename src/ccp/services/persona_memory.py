@@ -27,7 +27,7 @@ from .personas_v112 import FINAL_PERSONAS
 logger = logging.getLogger(__name__)
 
 ROLE_XIAOMENG = "xiaomeng"
-SHIFT_ROLE_IDS: tuple[str, ...] = ("xiaomeng", "xiaofen")
+SHIFT_ROLE_IDS: tuple[str, ...] = ("xiaomeng", "wenrou")
 MAX_CONTEXT_CHARS = 800
 HOURLY_PER_GROUP = 40
 DAILY_PER_GROUP = 300
@@ -39,7 +39,8 @@ MAX_FACT_ROWS = 40
 _ROLE_NAMES = {
     "xiaozao": "小早",
     "xiaolv": "小绿",
-    "xiaomeng": "小梦",
+    "xiaomeng": "赛博女友",
+    "wenrou": "温柔豆包",
     "xiaofen": "小粉",
 }
 
@@ -440,18 +441,25 @@ class PersonaMemory:
         rows = await self._db.query(
             "SELECT role_id, name, persona, updated_at, nickname, group_card, notify,"
             " shift_start, shift_end, shift_label FROM personas"
-            " WHERE role_id IN ('xiaomeng','xiaofen')"
+            " WHERE role_id IN ('xiaomeng','wenrou')"
             " ORDER BY role_id"
         )
         seen = {str(row.get("role_id")) for row in rows}
+        canonical = {"xiaomeng": "赛博女友", "wenrou": "温柔豆包"}
+        legacy = {"小梦", "小粉", "小梦 · 日班", "小粉 · 夜班"}
+        def _persona_name(row):
+            name = str(row.get("name") or "")
+            if str(row.get("role_id")) in canonical and name in legacy:
+                return canonical[str(row.get("role_id"))]
+            return name
         items = [
             {
                 "role_id": row["role_id"],
-                "name": row["name"],
+                "name": _persona_name(row),
                 "persona": row["persona"],
                 "updated_at": row["updated_at"],
-                "nickname": row.get("nickname") or "",
-                "group_card": row.get("group_card") or "",
+                "nickname": canonical.get(str(row["role_id"]), row.get("nickname") or "") if str(row.get("nickname") or "") in legacy else (row.get("nickname") or ""),
+                "group_card": canonical.get(str(row["role_id"]), row.get("group_card") or "") if str(row.get("group_card") or "") in legacy else (row.get("group_card") or ""),
                 "notify": bool(row.get("notify", 1)),
                 "shift_start": row.get("shift_start") or "",
                 "shift_end": row.get("shift_end") or "",
