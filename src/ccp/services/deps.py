@@ -23,12 +23,22 @@ CATALOG: dict[str, dict[str, Any]] = {
         "install_dir": "memory-eternal",
     },
     "snowcat": {
-        "name": "SnowCat + QQ 运行时",
+        "name": "SnowCat 模板（不含 QQ）",
         "size_mb": 1207,
-        "filename": "SnowCat.Portable.zip",
+        "filename": "SnowCat.Shell.zip",
         "url_env": "CHATBOT_SNOWCAT_URL",
-        "default_url": "https://github.com/EternalNight996/chatbot/releases/download/deps-v1/SnowCat.Portable.zip",
+        "default_url": "https://github.com/EternalNight996/chatbot/releases/download/deps-v1/SnowCat.Shell.zip",
         "kind": "zip",
+        "install_dir": "snowcat",
+        "size_mb": 30,
+    },
+    "qq": {
+        "name": "QQ 运行时（versions）",
+        "size_mb": 1178,
+        "filename": "QQ.Runtime.zip",
+        "url_env": "CHATBOT_QQ_URL",
+        "default_url": "https://github.com/EternalNight996/chatbot/releases/download/deps-v1/QQ.Runtime.zip",
+        "kind": "zip-overlay",
         "install_dir": "snowcat",
     },
     "webview2": {
@@ -138,7 +148,7 @@ class DependencyManager:
         dest = self.install / item["install_dir"]
         if key == "webview2":
             return
-        if dest.exists():
+        if item["kind"] != "zip-overlay" and dest.exists():
             shutil.rmtree(dest, ignore_errors=True)
         dest.mkdir(parents=True, exist_ok=True)
         if item["kind"] == "tgz":
