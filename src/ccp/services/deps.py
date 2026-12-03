@@ -27,7 +27,7 @@ CATALOG: dict[str, dict[str, Any]] = {
         "size_mb": 1207,
         "filename": "SnowCat.Portable.zip",
         "url_env": "CHATBOT_SNOWCAT_URL",
-        "default_url": "",
+        "default_url": "https://github.com/EternalNight996/chatbot/releases/download/deps-v1/SnowCat.Portable.zip",
         "kind": "zip",
         "install_dir": "snowcat",
     },
