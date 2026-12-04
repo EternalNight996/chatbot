@@ -56,6 +56,7 @@ from .strategies import CQ_MEDIA_RE, RateLimiter, StrategyStore, decide, is_ques
 logger = logging.getLogger(__name__)
 
 _GROUP_REPLY_LOCK: dict[str, float] = {}
+_BURST_STATE: dict[str, dict] = {}
 _BOT_MSG_TIMES: dict[str, list[float]] = {}
 
 
@@ -709,8 +710,27 @@ class AutoReply:
         )
         if not allowed:
             return
-        if strategy_id in {"faq", "ambient", "companion", "unlimited"} and cfg.get("proactive_enabled") is False:
+        if strategy_id in {"faq", "ambient", "companion", "unlimited", "burst"} and cfg.get("proactive_enabled") is False:
             return
+        # 连回两条后冷却：仅对未 @ / 未喊昵称的群消息生效。
+        if is_group and str(cfg.get("strategy_proactive") or "") == "burst":
+            burst_key = str(bot.get("id") or "") + ":" + str(group_id or "")
+            now_burst = time.time()
+            if bool(payload.get("at_me")):
+                _BURST_STATE.pop(burst_key, None)
+            else:
+                try:
+                    cooldown = max(5, min(3600, int(cfg.get("burst_cooldown_seconds") or 60)))
+                except (TypeError, ValueError):
+                    cooldown = 60
+                st = _BURST_STATE.setdefault(burst_key, {"count": 0, "cooldown_until": 0.0})
+                if now_burst < float(st.get("cooldown_until") or 0):
+                    return
+                if int(st.get("count") or 0) >= 2:
+                    st["cooldown_until"] = now_burst + cooldown
+                    st["count"] = 0
+                    return
+                st["count"] = int(st.get("count") or 0) + 1
         s = self._settings
         if is_group and str(getattr(s, "group_reply_mode", "each") or "each") == "leader":
             leader = str(getattr(s, "group_leader_bot_id", "") or "")

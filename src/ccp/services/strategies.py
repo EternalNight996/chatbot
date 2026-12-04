@@ -48,6 +48,12 @@ PRESETS = [
         "active_hours": "8-23", "trigger": "ambient",
     },
     {
+        "id": "burst", "name": "连回两条后冷却", "kind": "proactive",
+        "desc": "非 @ / 非喊昵称时最多连回两条，随后进入冷却，冷却内不再接话。",
+        "cooldown_s": 0, "prob": 1.0, "hourly_cap": 60, "daily_cap": 500,
+        "active_hours": "", "trigger": "any",
+    },
+    {
         "id": "unlimited", "name": "无限制陪聊（土豪）", "kind": "proactive",
         "desc": "只要判断是提问就接，不限额、不冷却",
         "cooldown_s": 0, "prob": 1.0, "hourly_cap": 0, "daily_cap": 0,
@@ -422,6 +428,14 @@ def decide(*, bot: dict, event: dict, text: str, is_group: bool, at_me: bool,
             tracker.note_reply(session_id, uid, now)
         return True, proactive["id"]
 
+    if proactive["id"] == "burst":
+        if mentions and not at_me:
+            return False, proactive["id"]
+        key = "burst:" + session_id
+        if not limiter.allow(key, cap_hourly or 60, cap_daily or 500, 1, now=now):
+            return False, proactive["id"]
+        limiter.mark(key, now=now)
+        return True, proactive["id"]
     if proactive["id"] == "faq":
         if not is_question(text):
             return False, proactive["id"]

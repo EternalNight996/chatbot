@@ -134,7 +134,7 @@ class InstanceRegistry:
 
 
 
-    def clone_new(self, source_id: str = "snowcat-a", name: str = "") -> dict:
+    def clone_new(self, source_id: str = "snowcat-a", name: str = "", source_root: str = "") -> dict:
         """复制一套 SnowCat 便携目录，分配新 WebUI/OneBot 端口并注册。
 
         这是重操作（约 1.2GB），由接口层放到线程里执行。
@@ -142,7 +142,11 @@ class InstanceRegistry:
         import shutil
         import subprocess
 
-        source = self.get(source_id)
+        source = None
+        if source_root:
+            source = {"root": str(source_root)}
+        else:
+            source = self.get(source_id)
         if source is None:
             raise KeyError(source_id)
         items = self._read()
@@ -152,10 +156,11 @@ class InstanceRegistry:
         webui = next(p for p in range(6100, 6200) if p not in used_web and not _port_open(p))
         onebot = next(p for p in range(3200, 3400) if p not in used_ob and not _port_open(p))
         brain = next(p for p in range(2200, 2400) if p not in used_brain and not _port_open(p))
+        used_ids = {str(x.get("id") or "") for x in items}
         idx = 1
         while True:
             dest = Path(source["root"]).with_name(f"SnowCat.Portable-{idx}")
-            if not dest.exists():
+            if not dest.exists() and f"snowcat-{idx}" not in used_ids:
                 break
             idx += 1
         shutil.copytree(

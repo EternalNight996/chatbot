@@ -116,13 +116,21 @@ fn start_memory_eternal(app: &AppHandle) -> Option<Child> {
         sidecar_log("memory: port already open; skip");
         return None;
     }
-    let root = find_resource(app, "memory-eternal")?;
+    let mut candidates: Vec<std::path::PathBuf> = Vec::new();
+    if let Some(resource) = find_resource(app, "memory-eternal") {
+        candidates.push(resource);
+    }
+    if let Ok(local) = app.path().app_local_data_dir() {
+        candidates.push(local.join("deps").join("memory-eternal"));
+        candidates.push(local.join("deps").join("memory-eternal").join("package"));
+        candidates.push(local.join("control-plane").join("deps").join("memory-eternal"));
+        candidates.push(local.join("control-plane").join("deps").join("memory-eternal").join("package"));
+    }
+    let root = candidates.into_iter().find(|root| {
+        root.join("node.exe").is_file() && root.join("lib").join("web.js").is_file()
+    })?;
     let node = root.join("node.exe");
     let entry = root.join("lib").join("web.js");
-    if !node.is_file() || !entry.is_file() {
-        sidecar_log(&format!("memory: missing node/entry root={:?}", root));
-        return None;
-    }
     let vault = app
         .path()
         .app_local_data_dir()

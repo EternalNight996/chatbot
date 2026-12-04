@@ -64,6 +64,18 @@ from .mcp_server import build_mcp
 from .routes import router
 from .ws import events_ws
 
+def _memory_setup_html() -> str:
+    return """<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>记忆库部署</title>
+<style>body{margin:0;background:#0e1116;color:#e8edf5;font:14px/1.6 system-ui,Segoe UI,sans-serif;padding:28px}.card{max-width:760px;border:1px solid #263041;border-radius:14px;padding:22px;background:#141a23}h1{font-size:20px;margin:0 0 6px}.faint{color:#8b98ab;font-size:12px}.bar{height:10px;background:#202838;border-radius:99px;overflow:hidden;margin:16px 0}.bar i{display:block;height:100%;width:0;background:#5aa9ff;transition:width .2s}.row{display:flex;gap:10px;margin-top:16px}.btn{background:#2a3446;color:#e8edf5;border:1px solid #35435a;border-radius:8px;padding:8px 14px;cursor:pointer}.btn.primary{background:#2563eb;border-color:#3b82f6}.btn:disabled{opacity:.45;cursor:not-allowed}#detail{font-size:12px;color:#9fb0c7;margin-top:10px;white-space:pre-wrap}.ok{color:#39d98a}</style></head><body><div class="card"><h1>记忆库未就绪</h1><div class="faint">memory-eternal 没有启动或未安装。可在这里下载独立运行包（含 node.exe），下载完成后重启 Chatbot 即可。</div><div class="bar"><i id="bar"></i></div><div id="detail">准备下载…</div><div class="row"><button class="btn primary" id="start">开始下载</button><button class="btn" id="cancel">取消</button><button class="btn" id="retry">刷新状态</button></div><div class="faint" style="margin-top:16px">缓存目录：%LOCALAPPDATA%\\com.eternal.chatbot\\control-plane\\deps-cache<br>也可手动放入 memory-eternal-standalone.zip</div></div>
+<script>
+var timer=null;function el(id){return document.getElementById(id)};function set(t){el('detail').textContent=t}
+function poll(){fetch('/api/deps/memory',{cache:'no-store'}).then(r=>r.json()).then(function(d){var j=d.job||{};var p=Number(j.percent||0);el('bar').style.width=p+'%';set((j.state==='downloading'?'下载中 '+(j.received/1048576).toFixed(1)+' MB · '+p+'%':j.state==='installing'?'解压中…':j.state==='ready'||d.installed?'已下载，重启 Chatbot 后生效':j.state==='cancelled'?'已取消':j.error||'准备下载'));if(j.state==='downloading'||j.state==='installing'){timer=setTimeout(poll,1000)}else{el('start').disabled=false}}).catch(function(e){set('读取失败：'+e.message)})}
+el('start').onclick=function(){el('start').disabled=true;fetch('/api/deps/memory/download?force=1',{method:'POST'}).then(function(){set('开始下载…');poll()}).catch(function(e){el('start').disabled=false;set('下载失败：'+e.message)})};
+el('cancel').onclick=function(){fetch('/api/deps/memory/cancel',{method:'POST'}).then(function(){set('已取消')})};
+el('retry').onclick=function(){poll()};poll();
+</script></body></html>"""
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -628,11 +640,38 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 target += "?" + request.url.query
             body = await request.body()
             headers = {k: v for k, v in request.headers.items() if k.lower() not in {"host", "content-length", "connection", "accept-encoding"}}
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                resp = await client.request(request.method, target, content=body, headers=headers)
+            try:
+                async with httpx.AsyncClient(timeout=30.0) as client:
+                    resp = await client.request(request.method, target, content=body, headers=headers)
+            except Exception:
+                if path in {"", "/"} and "text/html" in request.headers.get("accept", ""):
+                    return HTMLResponse(_memory_setup_html(), status_code=200)
+                raise HTTPException(status_code=503, detail="memory_unreachable")
+            if resp.status_code >= 500 and path in {"", "/"} and "text/html" in request.headers.get("accept", ""):
+                return HTMLResponse(_memory_setup_html(), status_code=200)
             blocked = {"content-encoding", "transfer-encoding", "connection", "content-length"}
             out = {k: v for k, v in resp.headers.items() if k.lower() not in blocked}
-            return Response(content=resp.content, status_code=resp.status_code, headers=out, media_type=resp.headers.get("content-type"))
+            content = resp.content
+            ctype = str(resp.headers.get("content-type") or "")
+            if path in {"", "/"} and "text/html" in ctype:
+                try:
+                    html = content.decode("utf-8", "replace")
+                    force_dark = (
+                        "<style id=\"ccp-force-dark\">:root{color-scheme:dark!important}"
+                        ".mx-root{--mx-bg:#14171c!important;--mx-panel:#1b1f26!important;--mx-panel-2:#20252e!important;"
+                        "--mx-line:#2b323c!important;--mx-line-soft:#242a33!important;--mx-text:#e8ebf0!important;"
+                        "--mx-dim:#98a1ad!important;--mx-faint:#6f7885!important;--mx-accent:#ff7a45!important;"
+                        "--mx-accent-soft:rgba(255,122,69,.14)!important;background:#14171c!important;color:#e8ebf0!important}"
+                        "</style>"
+                    )
+                    if "</head>" in html:
+                        html = html.replace("</head>", force_dark + "</head>", 1)
+                    else:
+                        html = force_dark + html
+                    content = html.encode("utf-8")
+                except Exception:
+                    pass
+            return Response(content=content, status_code=resp.status_code, headers=out, media_type=ctype or None)
 
         @app.get("/", include_in_schema=False)
         async def index() -> HTMLResponse:
@@ -654,10 +693,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         @app.get("/memory-eternal", include_in_schema=False)
         async def memory_eternal_page() -> RedirectResponse:
             # 直接用原版 memory-eternal UI，不维护/不改写上游页面。
-            return RedirectResponse(
-                url=str(settings.memory_eternal_url or "http://127.0.0.1:18792").rstrip("/") + "/",
-                status_code=302,
-            )
+            return RedirectResponse(url="/memory-eternal/", status_code=302)
 
         @app.get("/groups", include_in_schema=False)
         async def groups_page() -> FileResponse:

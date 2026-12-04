@@ -1,4 +1,6 @@
 from __future__ import annotations
+from pathlib import Path
+import os
 
 import asyncio
 import hashlib
@@ -1228,6 +1230,8 @@ async def official_qr(request: Request, app_id: str = "") -> Response:
     return _Response(content=png, media_type="image/png", headers={"cache-control": "no-store"})
 
 
+_PROVIDER_MODEL_CACHE: dict[str, tuple[float, list[str]]] = {}
+
 AI_PROVIDERS = [
     {
         "id": "deepseek",
@@ -1377,6 +1381,9 @@ def _mengbot_local_key() -> str:
         from pathlib import Path as _Path
         import json as _json
 
+        token = str(os.environ.get("MB_ACCOUNT_TOKEN") or "").strip()
+        if token:
+            return token
         cfg = _Path.home() / ".mengbot" / "config.json"
         data = _json.loads(cfg.read_text(encoding="utf-8", errors="ignore"))
         for value in (data.get("instances") or data.get("providers") or {}).values():
@@ -1429,12 +1436,16 @@ async def ai_provider_models(request: Request, provider_id: str) -> dict:
     key = _effective_provider_key(ctx.settings, provider_id)
     if not base:
         return {"items": [], "reason": "base_missing"}
-    if not key and provider_id != "ollama":
+    if not key and provider_id not in {"ollama", "mengbot"}:
         return {"items": [], "reason": "key_missing"}
     import httpx
 
     try:
-        r = httpx.get(base + "/models", headers={"Authorization": "Bearer " + key}, timeout=15)
+        headers = {"Authorization": "Bearer " + key} if key else {}
+        r = httpx.get(base + "/models", headers=headers, timeout=15)
+        if r.status_code >= 400 and provider_id == "mengbot":
+            # 聚合站目录是公开的；本地旧 key 失效时退回匿名目录，至少能选模型。
+            r = httpx.get(base + "/models", timeout=15)
         if r.status_code >= 400:
             return {"items": [], "reason": "http_" + str(r.status_code), "detail": r.text[:200]}
         data = r.json()
@@ -1466,11 +1477,29 @@ async def ai_providers(request: Request) -> dict:
         item["key_hint"] = _mask_key(key)
         item["active"] = p["id"] == settings.llm_provider
         models = list(p.get("models") or [])
+        if p["id"] == "mengbot":
+            cached_at, cached_models = _PROVIDER_MODEL_CACHE.get("mengbot", (0.0, []))
+            if cached_models and time.time() - cached_at < 60:
+                models = list(cached_models)
+            else:
+                try:
+                    import httpx as _httpx
+
+                    _r = _httpx.get(str(p.get("base")).rstrip("/") + "/models", timeout=8)
+                    if _r.status_code < 400:
+                        _rows = _r.json().get("data") or []
+                        _items = [str(x.get("id")) for x in _rows if isinstance(x, dict) and x.get("id")]
+                        if _items:
+                            models = sorted(set(_items))
+                            _PROVIDER_MODEL_CACHE["mengbot"] = (time.time(), models)
+                except Exception:
+                    pass
         if item["active"] and settings.llm_model and settings.llm_model not in models:
             models.insert(0, settings.llm_model)
         item["models"] = models
         item["configured_model"] = settings.llm_model if item["active"] else ""
         items.append(item)
+    items.sort(key=lambda x: 0 if x.get("id") == "mengbot" else 1)
     # 当前配置的自定义 provider 不在预设表里时也要能显示/选中。
     if settings.llm_provider and not any(p["id"] == settings.llm_provider for p in AI_PROVIDERS):
         key = _effective_provider_key(settings, settings.llm_provider)
@@ -1930,6 +1959,37 @@ async def verify_bot_model(request: Request, bot_id: str) -> dict:
         return {"ok": True, "model": model, "base": base, "reply": content[:80], "empty": not bool(content.strip()), "finish_reason": finish}
     except Exception as exc:
         return {"ok": False, "error": type(exc).__name__, "model": model, "base": base, "detail": str(exc)[:200]}
+
+
+@router.post("/bots/{bot_id}/deploy-instance")
+async def deploy_bot_instance(request: Request, bot_id: str) -> dict:
+    """从已下载的 deps/snowcat 模板为机器人创建实例（绑定后手动部署）。"""
+    import asyncio
+    import json as _json
+
+    ctx = get_ctx(request)
+    bot = await ctx.bots.get(bot_id)
+    if bot is None:
+        raise HTTPException(status_code=404, detail="bot_not_found")
+    root = Path(str(getattr(ctx.settings, "data_dir", ""))) / "deps" / "snowcat"
+    if not root.is_dir():
+        raise HTTPException(status_code=400, detail={"code": "snowcat_missing", "path": str(root)})
+    try:
+        inst = await asyncio.to_thread(ctx.instances.clone_new, "snowcat-a", str(bot.get("name") or ""), str(root))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail={"code": "deploy_failed", "message": str(exc)[:300]}) from exc
+    cfg = dict(bot.get("config") or {})
+    cfg["instance_id"] = inst["id"]
+    cfg["protocol_id"] = inst["id"]
+    cfg["driver_kind"] = inst["id"]
+    cfg["onebot_url"] = "http://127.0.0.1:" + str(inst.get("onebot_port") or "")
+    cfg.pop("deploy_pending", None)
+    await ctx.bots.update(bot_id, {"config": cfg, "endpoint": cfg["onebot_url"]})
+    try:
+        await asyncio.to_thread(ctx.instances.start, inst["id"])
+    except Exception:
+        pass
+    return {"ok": True, "instance": inst, "bot_id": bot_id}
 
 
 @router.post("/fleet/bots/{bot_id}/account")
@@ -3549,14 +3609,26 @@ async def deps_status(request: Request, key: str) -> dict:
         raise HTTPException(status_code=404, detail="dependency_not_found") from exc
 
 
-@router.post("/deps/{key}/download")
-async def deps_download(request: Request, key: str) -> dict:
+@router.post("/deps/{key}/cancel")
+async def deps_cancel(request: Request, key: str) -> dict:
     _require_loopback(request)
     from ..services.deps import manager_for
 
     ctx = get_ctx(request)
     try:
-        return await manager_for(ctx.settings.data_dir).start(key)
+        return manager_for(ctx.settings.data_dir).cancel(key)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="dependency_not_found") from exc
+
+
+@router.post("/deps/{key}/download")
+async def deps_download(request: Request, key: str, force: bool = False) -> dict:
+    _require_loopback(request)
+    from ..services.deps import manager_for
+
+    ctx = get_ctx(request)
+    try:
+        return await manager_for(ctx.settings.data_dir).start(key, force=force)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="dependency_not_found") from exc
 
