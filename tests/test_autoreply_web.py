@@ -833,7 +833,7 @@ async def test_chat_url_search_drops_unrelated_results_and_reports_failure(
     assert reply.last_web["sources"] == []
 
 
-async def test_handle_sends_3s_notice_then_final_reply(tmp_path, monkeypatch):
+async def test_handle_waits_then_sends_final_reply_without_placeholder(tmp_path, monkeypatch):
     reply, _ingest, adapter = _make(tmp_path)
     monkeypatch.setattr(autoreply, "WEB_NOTICE_SECONDS", 0.1)
     monkeypatch.setattr(autoreply, "WEB_DEADLINE_SECONDS", 1.5)
@@ -847,10 +847,8 @@ async def test_handle_sends_3s_notice_then_final_reply(tmp_path, monkeypatch):
     started = time.monotonic()
     await reply.handle(_event("https://example.com/x"))
     elapsed = time.monotonic() - started
-    assert [args["text"] for _action, args in adapter.calls] == [
-        autoreply.WEB_NOTICE_TEXT,
-        "最终答案",
-    ]
+    # 产品已明确不发机器占位语；慢请求直接等最终结果。
+    assert [args["text"] for _action, args in adapter.calls] == ["最终答案"]
     assert elapsed < 1.0
 
 
@@ -869,8 +867,7 @@ async def test_handle_15s_deadline_cancels_and_sends_fallback(tmp_path, monkeypa
     await reply.handle(_event("https://example.com/slow"))
     elapsed = time.monotonic() - started
     texts = [args["text"] for _action, args in adapter.calls]
-    assert texts[0] == autoreply.WEB_NOTICE_TEXT
-    assert texts[-1] == autoreply.WEB_TIMEOUT_TEXT
+    assert texts == [autoreply.WEB_TIMEOUT_TEXT]
     assert elapsed < 1.0
     assert "web.timeout" in ingest.kinds()
 
@@ -902,7 +899,7 @@ async def test_proactive_prompt_states_web_capability_and_tools(tmp_path, monkey
     await reply._chat(
         {"id": "bot-1", "platform": "qq", "config": {"web_search": True}, "persona": "你是小梦"},
         [],
-        "说一句。",
+        "帮我搜索一下今天的新闻。",
         proactive=True,
     )
     system = captured[0]["messages"][0]["content"]

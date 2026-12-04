@@ -3156,6 +3156,23 @@ var LEGAL_VERSION = '2026-11-24-v1';
   function depsSectionHTML() {
     return '<div class="setting-sep"></div><div class="setting-row" style="align-items:flex-start"><div class="sr-main"><b>组件与依赖</b><span>首次使用按需下载；缓存可重复使用，也可手动放入缓存目录。</span></div><button class="btn sm" data-act="deps-refresh">刷新状态</button></div><div id="depsBox" class="deps-box"><div class="faint" style="font-size:11px;padding:8px 0">读取中…</div></div>';
   }
+  function depHasCache(x) {
+    return Number((x && x.cached_parts) || 0) > 0 || Number((x && x.partial_bytes) || 0) > 0;
+  }
+  function depCacheShort(x) {
+    var count = Number((x && x.part_count) || 0), cached = Number((x && x.cached_parts) || 0);
+    if (count > 0 && cached > 0) return '已缓存 ' + cached + ' 片';
+    if (Number((x && x.partial_bytes) || 0) > 0) return '已缓存 ' + (Number(x.partial_bytes) / 1048576).toFixed(1) + ' MB';
+    return '';
+  }
+  function depCacheText(x) {
+    if (!x) return '';
+    var count = Number(x.part_count || 0), cached = Number(x.cached_parts || 0);
+    var mb = (Number(x.partial_bytes || 0) / 1048576).toFixed(1);
+    if (count > 0 && cached > 0) return '已缓存 ' + cached + '/' + count + ' 片 · ' + mb + ' MB，继续下载不会重复下载';
+    if (Number(x.partial_bytes || 0) > 0) return '已缓存 ' + mb + ' MB，继续下载不会重复下载';
+    return '';
+  }
   function loadDeps() {
     var box = document.getElementById('depsBox');
     if (!box) return;
@@ -3164,9 +3181,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
       box.innerHTML = items.map(function (x) {
         var job = x.job || {};
         var pct = Number(job.percent || 0);
+        var running = job.state === 'downloading' || job.state === 'installing';
         var downloaded = !!x.installed || !!x.cached || job.state === 'ready';
-        var state = job.state === 'downloading' ? ('下载中 ' + pct + '%') : job.state === 'installing' ? '安装中…' : downloaded ? '已下载' : '未下载';
-        return '<div class="dep-row' + (downloaded ? ' dep-ok' : '') + '"><div class="dep-main"><b>' + esc(x.name) + '</b><small>' + esc(x.size_mb + ' MB') + ' · <span class="' + (downloaded ? 'dep-ok-text' : '') + '">' + esc(state) + '</span></small><div class="dep-bar"><i style="width:' + Math.max(0, Math.min(100, pct)) + '%"></i></div></div><button class="btn sm" data-act="deps-download" data-v="' + esc(x.key) + '"' + (downloaded || (job.state === 'downloading' || job.state === 'installing') ? ' disabled' : '') + '>' + (downloaded ? '已下载' : '下载') + '</button></div>';
+        var hint = downloaded ? '' : depCacheShort(x);
+        var state = running ? (job.state === 'installing' ? '安装中…' : ('下载中 ' + pct + '%')) : downloaded ? '已下载' : (hint || '未下载');
+        var label = downloaded ? '已下载' : (running ? '查看进度' : (hint ? '继续下载' : '下载'));
+        return '<div class="dep-row' + (downloaded ? ' dep-ok' : '') + '"><div class="dep-main"><b>' + esc(x.name) + '</b><small>' + esc(x.size_mb + ' MB') + ' · <span class="' + (downloaded ? 'dep-ok-text' : '') + '">' + esc(state) + '</span></small><div class="dep-bar"><i style="width:' + Math.max(0, Math.min(100, pct)) + '%"></i></div></div><button class="btn sm" data-act="deps-download" data-v="' + esc(x.key) + '"' + (downloaded ? ' disabled' : '') + '>' + label + '</button></div>';
       }).join('') || '<div class="faint">没有依赖项。</div>';
     }).catch(function (e) { box.innerHTML = '<div class="faint">读取失败：' + esc(e.message) + '</div>'; });
   }
@@ -3180,30 +3200,94 @@ var LEGAL_VERSION = '2026-11-24-v1';
     b.classList.toggle('primary', mode !== 'running');
   }
 
-  function pollDep(key) {
+  function depToggleFor(x) {
+    var job = (x && x.job) || {};
+    if (job.state === 'downloading' || job.state === 'installing') return ['running', '取消下载'];
+    if (job.state === 'ready' || (x && (x.installed || x.cached))) return ['idle', '已下载'];
+    if (depHasCache(x)) return ['idle', '继续下载'];
+    return ['idle', '开始下载'];
+  }
+  function depDetailText(x, job) {
+    job = job || {};
+    function mb(n) { return (Number(n || 0) / 1048576).toFixed(1); }
+    if (job.state === 'downloading') {
+      var base = Number(job.total || 0) ? ('已接收 ' + mb(job.received) + ' MB / 共 ' + mb(job.total) + ' MB') : ('已接收 ' + mb(job.received) + ' MB');
+      var count = Number((x && x.part_count) || 0), cached = Number((x && x.cached_parts) || 0);
+      if (count > 0) base += ' · ' + cached + '/' + count + ' 片完整';
+      return base;
+    }
+    if (job.state === 'installing') return (job.parts && job.parts.length) ? '正在合并分片并解压安装…' : '正在解压/安装…';
+    if (job.state === 'ready') return '已下载';
+    if (job.state === 'cancelled') return '已取消，已下载分片已保留，可继续下载';
+    if (job.state === 'error') return job.error || '下载失败';
+    return depCacheText(x) || '准备下载…';
+  }
+  function renderDepParts(job) {
+    var partsEl = document.getElementById('depParts');
+    if (!partsEl) return;
+    if (!job || !job.parts || !job.parts.length) { partsEl.innerHTML = ''; return; }
+    var running = job.state === 'downloading' || job.state === 'installing';
+    partsEl.innerHTML = job.parts.map(function (p) {
+      var text;
+      if (p.state === 'done') text = '完成';
+      else if (p.state === 'cached') text = '已缓存';
+      else if (p.state === 'downloading') text = '下载中 ' + (p.percent || 0) + '%';
+      else if (p.state === 'error') text = running ? '失败，将重试' : '失败';
+      else text = '等待';
+      return '<div style="display:flex;align-items:center;gap:8px;margin:5px 0"><span style="width:34px;font-size:10px;color:var(--text-3)">' + p.index + '/' + job.parts.length + '</span><div class="dep-bar" style="flex:1"><i style="width:' + (p.percent || 0) + '%"></i></div><span style="width:80px;text-align:right;font-size:10px;color:var(--text-3)">' + esc(text) + '</span></div>';
+    }).join('');
+  }
+  var depPollSeq = 0;
+  function refreshDepProgress(key) {
+    if (!key) return;
     apiCall('/api/deps/' + encodeURIComponent(key)).then(function (x) {
-      var job = x && x.job || {};
-      var row = document.querySelector('[data-act="deps-download"][data-v="' + key + '"]');
+      var job = (x && x.job) || {};
+      var pct = Number(job.percent || 0);
       var pctEl = document.getElementById('depProgressPct');
       var barEl = document.getElementById('depProgressBar');
       var detailEl = document.getElementById('depProgressDetail');
-      if (pctEl) pctEl.textContent = (job.percent || 0) + '%';
-      if (barEl) barEl.style.width = Math.max(0, Math.min(100, Number(job.percent || 0))) + '%';
-      if (detailEl) detailEl.textContent = job.state === 'downloading' ? ('已接收 ' + (Number(job.received || 0) / 1048576).toFixed(1) + ' MB') : (job.state === 'installing' ? '正在解压/安装…' : (job.state === 'ready' ? '已下载' : (job.error || '准备下载…')));
-      var partsEl = document.getElementById('depParts');
-      if (partsEl && job.parts && job.parts.length) {
-        partsEl.innerHTML = job.parts.map(function (p) {
-          var state = p.state === 'downloading' ? ('下载中 ' + (p.percent || 0) + '%') : p.state === 'done' ? '完成' : p.state === 'error' ? '失败' : '等待';
-          return '<div style="display:flex;align-items:center;gap:8px;margin:5px 0"><span style="width:34px;font-size:10px;color:var(--text-3)">' + p.index + '/' + job.parts.length + '</span><div class="dep-bar" style="flex:1"><i style="width:' + (p.percent || 0) + '%"></i></div><span style="width:64px;text-align:right;font-size:10px;color:var(--text-3)">' + esc(state) + '</span></div>';
-        }).join('');
-      }
-      if (job.state === 'ready' || job.state === 'error' || job.state === 'cancelled') {
+      var hintEl = document.getElementById('depCacheHint');
+      if (pctEl) pctEl.textContent = pct + '%';
+      if (barEl) barEl.style.width = Math.max(0, Math.min(100, pct)) + '%';
+      if (detailEl) detailEl.textContent = depDetailText(x, job);
+      if (hintEl) hintEl.textContent = (job.state === 'downloading' || job.state === 'installing') ? '' : depCacheText(x);
+      renderDepParts(job);
+      var tg = depToggleFor(x);
+      setDepToggle(tg[0], tg[1]);
+      // 重新拉状态（打开弹窗/取消/开始）时开启新一轮轮询，旧轮询在下次回调时自动退出。
+      if (job.state === 'downloading' || job.state === 'installing') pollDep(key);
+    }).catch(function () {
+      var detailEl = document.getElementById('depProgressDetail');
+      if (detailEl) detailEl.textContent = '读取状态失败，可直接点按钮开始下载。';
+    });
+  }
+
+  function pollDep(key, fails, seq) {
+    fails = fails || 0;
+    if (seq === undefined) { seq = ++depPollSeq; }
+    apiCall('/api/deps/' + encodeURIComponent(key)).then(function (x) {
+      if (seq !== depPollSeq) return;
+      var job = (x && x.job) || {};
+      var row = document.querySelector('[data-act="deps-download"][data-v="' + key + '"]');
+      var pct = Number(job.percent || 0);
+      var pctEl = document.getElementById('depProgressPct');
+      var barEl = document.getElementById('depProgressBar');
+      var detailEl = document.getElementById('depProgressDetail');
+      var hintEl = document.getElementById('depCacheHint');
+      if (pctEl) pctEl.textContent = pct + '%';
+      if (barEl) barEl.style.width = Math.max(0, Math.min(100, pct)) + '%';
+      if (detailEl) detailEl.textContent = depDetailText(x, job);
+      if (hintEl) hintEl.textContent = (job.state === 'downloading' || job.state === 'installing') ? '' : depCacheText(x);
+      renderDepParts(job);
+      var terminal = !job.state || job.state === 'ready' || job.state === 'error' || job.state === 'cancelled';
+      if (terminal) {
         if (row) row.disabled = false;
         loadDeps();
         loadBindDeps();
+        var tg = depToggleFor(x);
+        setDepToggle(tg[0], tg[1]);
+        var res = document.getElementById('depResult');
         if (job.state === 'ready') {
-          setDepToggle('idle', '已下载');
-          var res = document.getElementById('depResult');
           if (res && key === 'snowcat') {
             res.innerHTML = '<div class="drawer-card" style="line-height:1.8">SnowCat 模板已安装<br><span class="mono" style="font-size:10px">' + esc(x.install_dir || '') + '</span><br><span class="faint">下一步：下载 QQ 运行时，安装对应的 QQ 版本。</span><div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="deps-download" data-v="qq">继续下载 QQ 运行时</button><button class="btn sm" data-act="dep-tutorial">手动教程</button></div></div>';
           } else if (res && key === 'qq') {
@@ -3212,13 +3296,29 @@ var LEGAL_VERSION = '2026-11-24-v1';
             res.innerHTML = '<div class="drawer-card" style="line-height:1.8">memory-eternal 已下载<br><span class="faint">重启 Chatbot 后生效。</span></div>';
           }
           showToast('依赖已下载：' + (x.name || key));
+        } else if (job.state === 'cancelled') {
+          showToast('已取消下载，已下载分片会保留');
+        } else if (job.state === 'error') {
+          if (res) {
+            var kept = Number(x.cached_parts || 0), parts = Number(x.part_count || 0);
+            res.innerHTML = '<div class="drawer-card" style="line-height:1.8">下载中断：' + esc(job.error || '未知错误') + '<br><span class="faint">' + (kept > 0 ? ('已保留 ' + kept + '/' + parts + ' 片，再点「继续下载」不会重复下载。') : '可直接重试。') + '</span></div>';
+          }
+          showToast('下载失败：' + (job.error || '未知错误'), true);
         }
-        else if (job.state === 'cancelled') { setDepToggle('idle', '开始下载'); showToast('已取消下载'); }
-        else showToast('下载失败：' + (job.error || '未知错误'), true);
         return;
       }
-      setTimeout(function () { pollDep(key); }, 1000);
-    }).catch(function () { setTimeout(function () { pollDep(key); }, 1500); });
+      setDepToggle('running', '取消下载');
+      setTimeout(function () { pollDep(key, 0, seq); }, 1000);
+    }).catch(function () {
+      if (seq !== depPollSeq) return;
+      if (fails >= 2) {
+        setDepToggle('idle', '重试');
+        var detailEl = document.getElementById('depProgressDetail');
+        if (detailEl) detailEl.textContent = '读取进度失败，请重试。';
+        return;
+      }
+      setTimeout(function () { pollDep(key, fails + 1, seq); }, 1500);
+    });
   }
   function runtimeConfigHTML() {
     var cfg = (liveMeta() || {}).config || {};
@@ -4081,6 +4181,16 @@ var LEGAL_VERSION = '2026-11-24-v1';
         el.disabled = done;
         el.textContent = done ? (row[2] + ' 已下载') : cached ? (row[2] + ' 已缓存，点击安装') : ('下载 ' + row[2]);
       });
+      // 同步更新“等待部署”提示，避免依赖已就绪但页面仍提示去下载。
+      var dst = document.getElementById('deployState');
+      if (dst && dst.dataset.busy !== '1') {
+        var scDone = !!(map.snowcat && map.snowcat.installed);
+        var qqDone = !!(map.qq && map.qq.installed);
+        if (scDone && qqDone) dst.textContent = '依赖已就绪：点「部署到本机器人」创建协议实例。';
+        else if (scDone) dst.textContent = 'SnowCat 已下载；还需下载 QQ 运行时（继续下载会复用已缓存分片）。';
+        else if (qqDone) dst.textContent = 'QQ 运行时已下载；还需下载 SnowCat。';
+        else dst.textContent = '等待部署：先下载 SnowCat，再下载 QQ 运行时。';
+      }
     }).catch(function () {});
   }
 
@@ -4318,7 +4428,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var depNames = { memory: 'memory-eternal 记忆库', snowcat: 'SnowCat 模板', qq: 'QQ 运行时', webview2: 'WebView2' };
       title = '下载依赖'; sub = depNames[depKey] || depKey;
       iconName = 'download';
-      body = '<div class="drawer-sec"><div class="row"><span class="mono" id="depProgressPct">0%</span></div><div class="dep-bar" style="height:7px;margin-top:10px"><i id="depProgressBar" style="width:0"></i></div><div class="faint" id="depProgressDetail" style="margin-top:8px;font-size:11px">准备下载…</div><div id="depResult" style="margin-top:10px"></div><div id="depParts" style="margin-top:12px"></div></div>';
+      body = '<div class="drawer-sec"><div class="row"><span class="mono" id="depProgressPct">0%</span></div><div class="dep-bar" style="height:7px;margin-top:10px"><i id="depProgressBar" style="width:0"></i></div><div class="faint" id="depProgressDetail" style="margin-top:8px;font-size:11px">准备下载…</div><div class="faint" id="depCacheHint" style="margin-top:4px;font-size:11px"></div><div id="depResult" style="margin-top:10px"></div><div id="depParts" style="margin-top:12px"></div></div>';
       foot = '<button class="btn primary" id="depToggle" data-act="dep-toggle" data-v="' + esc(depKey) + '" data-mode="idle">开始下载</button><button class="btn" data-act="close-modal">关闭</button>';
     } else if (kind === 'dep-tutorial') {
       title = '手动下载与配置'; sub = '网络受限或自动下载失败时，按下面步骤放文件。';
@@ -5412,13 +5522,26 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'deploy-instance') {
       var dbid = el.getAttribute('data-id') || '';
       var dst = document.getElementById('deployState');
-      if (dst) dst.textContent = '正在复制 SnowCat 模板并创建实例…';
+      if (dst) { dst.dataset.busy = '1'; dst.textContent = '正在复制 SnowCat 模板并创建实例…'; }
       el.disabled = true;
       apiCall('/api/bots/' + encodeURIComponent(dbid) + '/deploy-instance', 'POST', {}).then(function (r) {
-        if (dst) dst.textContent = '部署完成，正在启动：' + ((r.instance && r.instance.onebot_port) || '');
+        var inst = (r && r.instance) || {};
+        // 立即更新本地 bot：不等 liveRefresh，避免导航后仍渲染旧的 deploy_pending 页面。
+        var local = botById(dbid);
+        if (local) {
+          local.config = local.config || {};
+          delete local.config.deploy_pending;
+          if (inst.id) {
+            local.config.instance_id = inst.id;
+            local.config.protocol_id = inst.id;
+            local.instanceId = inst.id;
+          }
+          if (inst.onebot_port) local.endpoint = 'http://127.0.0.1:' + inst.onebot_port;
+        }
+        if (dst) dst.textContent = '部署完成，正在启动：' + (inst.onebot_port || '');
         showToast('协议实例已部署');
-        setTimeout(function () { liveRefresh({ heavy: true, toast: false }); go('/bot/' + dbid + '/bindings'); }, 1200);
-      }).catch(function (e) { el.disabled = false; if (dst) dst.textContent = '部署失败：' + e.message; showToast('部署失败：' + e.message, true); });
+        setTimeout(function () { liveRefresh({ heavy: true, toast: false }); go('/bot/' + dbid + '/bindings'); }, 300);
+      }).catch(function (e) { el.disabled = false; if (dst) { delete dst.dataset.busy; dst.textContent = '部署失败：' + e.message; } showToast('部署失败：' + e.message, true); });
       return;
     }
     if (act === 'delete-bot') { deleteBot(el.getAttribute('data-id') || '', el.getAttribute('data-name') || ''); return; }
@@ -5657,10 +5780,10 @@ var LEGAL_VERSION = '2026-11-24-v1';
             if (b && b.getAttribute('data-running') === '1') {
               clearInterval(poll);
               b.disabled = false;
-            } else if (tries >= 30) {
+            } else if (tries >= 90) {
               clearInterval(poll);
               if (b) { b.disabled = false; b.textContent = '启动超时，查看日志'; }
-              showToast('启动超时：6101/实例 WebUI 未就绪', true);
+              showToast('启动超时：实例 WebUI 未就绪，查看 start-snowcat.log', true);
             }
           }, 1000);
         }
@@ -5736,10 +5859,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'deps-download') {
       var dk = el.dataset.v || '';
       openModal('dep-progress', dk, el);
-      setTimeout(function () {
-        var detail = document.getElementById('depProgressDetail');
-        if (detail) detail.textContent = '准备下载，点击「开始下载」';
-      }, 0);
+      // 打开弹窗立即拉一次状态：有分片缓存就直接显示「继续下载」，不等用户点。
+      setTimeout(function () { refreshDepProgress(dk); }, 0);
       return;
     }
     if (act === 'dep-toggle') {
@@ -5747,19 +5868,21 @@ var LEGAL_VERSION = '2026-11-24-v1';
       if (el.dataset.mode === 'running') {
         el.disabled = true;
         apiCall('/api/deps/' + encodeURIComponent(dk2) + '/cancel', 'POST', {}).then(function () {
-          var detail = document.getElementById('depProgressDetail');
-          if (detail) detail.textContent = '已取消';
-          setDepToggle('idle', '开始下载');
-          showToast('已取消下载');
+          showToast('已取消下载，已下载的分片会保留');
+          refreshDepProgress(dk2);
         }).catch(function (e) { el.disabled = false; showToast('取消失败：' + e.message, true); });
         return;
       }
       setDepToggle('running', '取消下载');
       apiCall('/api/deps/' + encodeURIComponent(dk2) + '/download', 'POST', {}).then(function (job) {
-        if (job && job.error) { setDepToggle('idle', '开始下载'); showToast('无法下载：' + job.error, true); return; }
+        if (job && job.state === 'error') {
+          showToast('无法下载：' + (job.error || '未知错误'), true);
+          refreshDepProgress(dk2);
+          return;
+        }
         showToast('开始下载 ' + dk2);
         pollDep(dk2);
-      }).catch(function (e) { setDepToggle('idle', '开始下载'); showToast('下载失败：' + e.message, true); });
+      }).catch(function (e) { showToast('下载失败：' + e.message, true); refreshDepProgress(dk2); });
       return;
     }
     if (act === 'save-config') { saveRuntimeConfig(); return; }
@@ -6098,7 +6221,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
   function liveRefresh(opts) {
     if (opts === true) opts = { toast: false };
     if (!opts) opts = { toast: true, heavy: true };
-    if (window.__liveBusy) return;
+    if (window.__liveBusy) { window.__liveQueued = opts || { toast: false }; return; }
     window.__liveBusy = true;
     var job = window.__liveBuildAsync
       ? window.__liveBuildAsync({ heavy: !!opts.heavy })
@@ -6118,7 +6241,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
       }
     }).catch(function () {
       if (opts.toast) showToast('控制面没有响应，保留上一份快照', true);
-    }).then(function () { window.__liveBusy = false; });
+    }).then(function () {
+      window.__liveBusy = false;
+      var queued = window.__liveQueued;
+      window.__liveQueued = null;
+      if (queued) liveRefresh(queued);
+    });
   }
   window.__v14ApplyLive = function () { applyLive(); renderApp(); };
   window.__liveRefresh = liveRefresh;

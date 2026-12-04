@@ -221,6 +221,7 @@
     out.sessions = sessionMap;
     out.messages = messageMap;
     out.whitelist = groups;
+    out.instances = Object.keys(instById).map(function (k) { return instById[k]; });
 
     out.activity = events.slice().reverse().map(function (e) {
       var p = e.payload || {};
@@ -355,7 +356,17 @@
     out.fp = [
       out.meta.roleId,
       out.meta.version,
-      out.bots.map(function (b) { return b.status + ':' + b.sessions + ':' + b.memory; }).join(','),
+      out.bots.map(function (b) {
+        return [
+          b.id, b.status, b.bound ? 1 : 0, b.instanceId || '',
+          b.account || '', (b.config && b.config.deploy_pending) ? 1 : 0,
+          b.config && b.config.onebot_url ? 1 : 0,
+          b.sessions, b.memory
+        ].join(':');
+      }).join(','),
+      (out.instances || []).map(function (x) {
+        return [x.id, x.status, x.running ? 1 : 0, x.webui ? 1 : 0, x.webui_port, x.onebot_port].join(':');
+      }).join(','),
       (out.activity[0] || {}).type + ':' + (out.activity[0] || {}).time,
       out.shifts.map(function (s) { return s.state; }).join(','),
       Object.keys(out.messages || {}).map(function (k) {

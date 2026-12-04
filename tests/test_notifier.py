@@ -80,15 +80,47 @@ async def test_alert_writes_jsonl_and_desktop(tmp_path):
 
 
 async def test_suppression_window(tmp_path):
+    # 没有事件级 repeat_seconds 的事件仍走全局 suppress_seconds=600 窗口。
+    notifier, path = make(tmp_path)
+
+    assert await notifier.alert("watchdog_restart", "第一次", now=1000) is True
+    assert await notifier.alert("watchdog_restart", "窗口内", now=1100) is False
+    assert len(records(path)) == 1
+
+    assert await notifier.alert("watchdog_restart", "窗口外", now=1600) is True
+    assert len(records(path)) == 2
+    assert records(path)[-1]["message"] == "窗口外"
+
+
+async def test_login_invalid_repeat_seconds_defaults_to_one_hour(tmp_path):
+    # 真实掉线：10 分钟后仍被抑制，满 1 小时才允许再提醒一次。
     notifier, path = make(tmp_path)
 
     assert await notifier.alert("login_invalid", "第一次", now=1000) is True
-    assert await notifier.alert("login_invalid", "窗口内", now=1100) is False
+    assert await notifier.alert("login_invalid", "10 分钟后", now=1600) is False
     assert len(records(path)) == 1
 
-    assert await notifier.alert("login_invalid", "窗口外", now=1600) is True
+    assert await notifier.alert("login_invalid", "59 分钟", now=4540) is False
+    assert await notifier.alert("login_invalid", "1 小时后", now=4600) is True
+    assert [r["message"] for r in records(path)] == ["第一次", "1 小时后"]
+
+
+async def test_event_repeat_seconds_overrides_suppress(tmp_path):
+    notifier, path = make(
+        tmp_path,
+        events={
+            "login_invalid": {
+                "severity": "P0",
+                "title": "登录失效",
+                "repeat_seconds": 120,
+            }
+        },
+    )
+
+    assert await notifier.alert("login_invalid", "第一次", now=1000) is True
+    assert await notifier.alert("login_invalid", "窗口内", now=1119) is False
+    assert await notifier.alert("login_invalid", "窗口外", now=1120) is True
     assert len(records(path)) == 2
-    assert records(path)[-1]["message"] == "窗口外"
 
 
 async def test_recovery_is_sent_once(tmp_path):
@@ -168,6 +200,40 @@ async def test_login_failures_need_threshold(tmp_path):
 
     await notifier.observe_login(True)
     assert [r["kind"] for r in records(path)] == ["alert", "recovered"]
+
+
+async def test_reset_login_without_active_writes_nothing(tmp_path):
+    notifier, path = make(tmp_path)
+
+    await notifier.observe_login(False)
+    await notifier.observe_login(False)
+    assert await notifier.reset_login("QQ 未绑定，忽略登录态告警") is False
+    assert records(path) == []
+    assert notifier._login_failures == 0
+
+    # 计数已清零：重新累计到阈值之前不会再告警。
+    await notifier.observe_login(False)
+    await notifier.observe_login(False)
+    assert records(path) == []
+    await notifier.observe_login(False)
+    assert [r["kind"] for r in records(path)] == ["alert"]
+
+
+async def test_reset_login_recovers_active_alert_once(tmp_path):
+    desktop: list[tuple[str, str]] = []
+    notifier, path = make(tmp_path, desktop=lambda title, body: desktop.append((title, body)))
+
+    for _ in range(3):
+        await notifier.observe_login(False)
+    assert [r["kind"] for r in records(path)] == ["alert"]
+
+    assert await notifier.reset_login("QQ 未绑定，忽略登录态告警") is True
+    assert await notifier.reset_login("QQ 未绑定，忽略登录态告警") is False
+
+    rows = records(path)
+    assert [r["kind"] for r in rows] == ["alert", "recovered"]
+    assert rows[-1]["message"] == "QQ 未绑定，忽略登录态告警"
+    assert len(desktop) == 2  # 告警 + 恢复各一次桌面提醒
 
 
 async def test_desktop_failure_does_not_break_file_write(tmp_path):

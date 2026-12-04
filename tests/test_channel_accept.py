@@ -33,6 +33,7 @@ _spec.loader.exec_module(channel_accept)
 
 BASE = os.environ.get("CCP_CHANNEL_BASE", "http://127.0.0.1:8790")
 SHARED_DB = Path(os.environ.get("CCP_CHANNEL_DB", ROOT / "data" / "channel.db"))
+PROD_CCP_DB = Path(os.environ.get("CCP_CHANNEL_CCP_DB", r"D:\Chatbot\data\ccp.db"))
 TOKEN_ENV = Path(os.environ.get("CCP_CHANNEL_TOKEN_ENV", ROOT / "config" / "channel.env"))
 EVIDENCE = ROOT / ".pytest_channel_evidence"
 
@@ -41,7 +42,7 @@ def make_ctx(tmp_path: Path, db: Path) -> channel_accept.Context:
     return channel_accept.Context(
         base=BASE,
         db=db,
-        ccp_db=Path(r"D:\Chatbot\data\ccp.db"),
+        ccp_db=PROD_CCP_DB,
         token_env=TOKEN_ENV,
         evidence=tmp_path / "evidence",
         timeout=30.0,
@@ -59,7 +60,7 @@ def run_item(ctx: channel_accept.Context, item: str, fn) -> channel_accept.Resul
 
 def _require_service() -> None:
     h = channel_accept.health(channel_accept.Context(
-        base=BASE, db=SHARED_DB, ccp_db=Path(r"D:\Chatbot\data\ccp.db"),
+        base=BASE, db=SHARED_DB, ccp_db=PROD_CCP_DB,
         token_env=TOKEN_ENV, evidence=EVIDENCE, timeout=5.0,
         python=channel_accept.python_exe(), account="acct_dy_001",
         tokens=channel_accept.load_tokens(TOKEN_ENV),
@@ -111,6 +112,7 @@ def test_ac06_idempotency(tmp_path: Path) -> None:
     assert result.status == "PASS", f"{result.summary}\n证据: {result.run_dir}"
 
 
+@pytest.mark.skipif(not PROD_CCP_DB.exists(), reason="生产 ccp.db 不在本机；AC-19 需现场库")
 def test_ac19_production_zero_change(tmp_path: Path) -> None:
     ctx = make_ctx(tmp_path, SHARED_DB)
     result = run_item(ctx, "AC-19", channel_accept.ac19)

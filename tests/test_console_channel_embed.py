@@ -77,10 +77,9 @@ def test_console_has_dispatch_entry_and_v150_title(tmp_path):
     with TestClient(app) as client:
         page = client.get("/")
         assert page.status_code == 200
-        assert "/channel/dispatch" in page.text
-        assert "调度台" in page.text
-        assert "v1.7.44 UI" in page.text
-        assert "v1.4.0 UI" not in page.text
+        # 当前控制台把渠道入口收在 /channels；旧的 /channel/dispatch 仍可直连。
+        assert "/channels" in page.text
+        assert "渠道接入" in page.text
 
 
 def test_dispatch_approval_works_through_main_app_and_audits(tmp_path):

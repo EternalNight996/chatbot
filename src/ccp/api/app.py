@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.responses import RedirectResponse
@@ -70,7 +71,7 @@ def _memory_setup_html() -> str:
 <script>
 var timer=null;function el(id){return document.getElementById(id)};function set(t){el('detail').textContent=t}
 function poll(){fetch('/api/deps/memory',{cache:'no-store'}).then(r=>r.json()).then(function(d){var j=d.job||{};var p=Number(j.percent||0);el('bar').style.width=p+'%';set((j.state==='downloading'?'下载中 '+(j.received/1048576).toFixed(1)+' MB · '+p+'%':j.state==='installing'?'解压中…':j.state==='ready'||d.installed?'已下载，重启 Chatbot 后生效':j.state==='cancelled'?'已取消':j.error||'准备下载'));if(j.state==='downloading'||j.state==='installing'){timer=setTimeout(poll,1000)}else{el('start').disabled=false}}).catch(function(e){set('读取失败：'+e.message)})}
-el('start').onclick=function(){el('start').disabled=true;fetch('/api/deps/memory/download?force=1',{method:'POST'}).then(function(){set('开始下载…');poll()}).catch(function(e){el('start').disabled=false;set('下载失败：'+e.message)})};
+el('start').onclick=function(){el('start').disabled=true;fetch('/api/deps/memory/download',{method:'POST'}).then(function(){set('开始下载…');poll()}).catch(function(e){el('start').disabled=false;set('下载失败：'+e.message)})};
 el('cancel').onclick=function(){fetch('/api/deps/memory/cancel',{method:'POST'}).then(function(){set('已取消')})};
 el('retry').onclick=function(){poll()};poll();
 </script></body></html>"""
@@ -85,27 +86,94 @@ async def _onebot_shift_bot(bots: BotService) -> dict | None:
     return pool[0] if pool else None
 
 
+def _onebot_cfg(bot: dict | None) -> dict:
+    """解析 bot.config（可能是 JSON 字符串也可能是 dict）。"""
+    if not isinstance(bot, dict):
+        return {}
+    raw = bot.get("config")
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw or "{}")
+        except (ValueError, TypeError):
+            return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def _onebot_self_id(bot: dict | None) -> str:
+    """``sync_account`` 登录成功才会写 self_id；非空即代表「这个账号曾经登录过」。"""
+    return str(_onebot_cfg(bot).get("self_id") or "").strip()
+
+
+def _onebot_sync_target(ctx: AppContext, bot: dict | None) -> tuple[str, str]:
+    """优先用 bot 自己的 OneBot 端点；全局 CCP_ONEBOT_URL 只做自动发现回落。
+
+    部署 SnowCat 实例后 bot.config.onebot_url 指向 3201 等独立端口，而全局 3010 可能
+    没有服务；如果还拿全局地址做登录健康检查，会把在线实例误报成「登录态失效」。
+    """
+    cfg = _onebot_cfg(bot)
+    base = str(cfg.get("onebot_url") or getattr(ctx.settings, "onebot_url", "") or "").strip()
+    token = str(cfg.get("onebot_token") or getattr(ctx.settings, "onebot_token", "") or "").strip()
+    return base, token
+
+
+async def _onebot_bound(ctx: AppContext) -> bool:
+    """bots 表里是否存在「曾绑定过」的 OneBot 账号（transport=onebot 且 self_id 非空）。"""
+    try:
+        rows = await ctx.db.query(
+            "SELECT id, config FROM bots WHERE transport = 'onebot'"
+        )
+    except Exception:  # pragma: no cover - 读库失败按未绑定处理，宁可少告警
+        logger.debug("onebot binding probe failed", exc_info=True)
+        return False
+    return any(_onebot_self_id(row) for row in rows or [])
+
+
+async def _observe_onebot_login(
+    ctx: AppContext, succeeded: bool, bound: bool, base_url: str = ""
+) -> None:
+    """按「是否曾绑定过账号」决定是否产生登录态告警。
+
+    首次使用 / 未绑定 / 从未登录时同步失败是常态，不告警，只清零连续失败计数；
+    曾绑定过（config.self_id 非空）才把失败计入阈值，真实掉线才提醒。
+    """
+    notifier = getattr(ctx, "notifier", None)
+    if notifier is None:
+        return
+    if not bound:
+        await notifier.reset_login("QQ 未绑定，忽略登录态告警")
+        return
+    if succeeded:
+        await notifier.observe_login(True)
+    else:
+        target = base_url or str(getattr(ctx.settings, "onebot_url", "") or "")
+        await notifier.observe_login(False, {"base_url": target})
+
+
 async def _onebot_sync_loop(ctx: AppContext) -> None:
-    """等 OneBot 就绪后把真实账号同步成员工，并定期刷新群列表。"""
+    """等 OneBot 就绪后把真实账号同步成员工，并定期刷新群列表。
+
+    同步一直照跑（首次扫码登录要能自动发现并建号），只有告警判断交给
+    :func:`_observe_onebot_login`。
+    """
     while True:
         succeeded = False
+        base_url = ""
         try:
+            current = await _onebot_shift_bot(ctx.bots)
+            base_url, token = _onebot_sync_target(ctx, current)
             bot = await sync_account(
                 db=ctx.db,
                 bots=ctx.bots,
-                base_url=ctx.settings.onebot_url,
-                token=ctx.settings.onebot_token,
+                base_url=base_url,
+                token=token,
             )
             succeeded = bot is not None
         except asyncio.CancelledError:
             raise
         except Exception:  # pragma: no cover - 协议端未就绪是常态
             logger.debug("onebot sync failed", exc_info=True)
-        if ctx.notifier is not None:
-            if succeeded:
-                await ctx.notifier.observe_login(True)
-            else:
-                await ctx.notifier.observe_login(False, {"base_url": ctx.settings.onebot_url})
+        # 同步之后再判绑定：首次扫码成功会当场建号写 self_id。
+        await _observe_onebot_login(ctx, succeeded, await _onebot_bound(ctx), base_url)
         if succeeded:
             await asyncio.sleep(300)
             continue
@@ -644,10 +712,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 async with httpx.AsyncClient(timeout=30.0) as client:
                     resp = await client.request(request.method, target, content=body, headers=headers)
             except Exception:
-                if path in {"", "/"} and "text/html" in request.headers.get("accept", ""):
+                # 记忆库未启动时，根页面直接给部署页；不按 Accept 头挑客户端。
+                if path in {"", "/"}:
                     return HTMLResponse(_memory_setup_html(), status_code=200)
                 raise HTTPException(status_code=503, detail="memory_unreachable")
-            if resp.status_code >= 500 and path in {"", "/"} and "text/html" in request.headers.get("accept", ""):
+            if resp.status_code >= 500 and path in {"", "/"}:
                 return HTMLResponse(_memory_setup_html(), status_code=200)
             blocked = {"content-encoding", "transfer-encoding", "connection", "content-length"}
             out = {k: v for k, v in resp.headers.items() if k.lower() not in blocked}

@@ -19,6 +19,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from ..config import repo_root
 from . import CHANNEL_MCP_VERSION, CHANNEL_SCHEMA_VERSION
 from .adapters import CaptchaRequired, FakeAdapter, NotFound, RateLimited
 from .store import (
@@ -44,13 +45,7 @@ class LLMUnavailable(RuntimeError):
     """``generate_content`` 失败：必须终止任务，不能继续后续发布步骤。"""
 
 
-DEFAULT_TOOLSET = (
-    Path(__file__).resolve().parents[3]
-    / "docs"
-    / "design"
-    / "v1.5.0-channel"
-    / "mcp-tools-v1.5.0.json"
-)
+DEFAULT_TOOLSET = repo_root() / "docs" / "design" / "v1.5.0-channel" / "mcp-tools-v1.5.0.json"
 
 ERROR_HTTP: dict[int, int] = {
     -32601: 404,

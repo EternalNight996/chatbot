@@ -23,6 +23,7 @@ $args = @(
   '--collect-data', 'ccp',
   '--add-data', "$schema;schema",
   '--add-data', "$config;config",
+  '--add-data', ((Join-Path $app 'docs\design\v1.5.0-channel') + ';docs\design\v1.5.0-channel'),
   '--distpath', (Join-Path $desktop 'dist'),
   '--workpath', (Join-Path $desktop 'build'),
   '--specpath', $desktop,

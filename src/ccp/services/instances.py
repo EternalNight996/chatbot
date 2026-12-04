@@ -6,9 +6,11 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 
@@ -18,6 +20,27 @@ def _port_open(port: int, host: str = "127.0.0.1", timeout: float = 0.5) -> bool
             return True
     except OSError:
         return False
+
+
+def _shell_dir(root: str | Path) -> Path | None:
+    """SnowCat 模板根目录下的 ``*.Shell`` 目录（版本号会变，不能写死）。"""
+    base = Path(str(root or ""))
+    try:
+        candidates = [p for p in base.iterdir() if p.is_dir() and p.name.endswith(".Shell")]
+    except OSError:
+        return None
+    return sorted(candidates, key=lambda p: p.name)[-1] if candidates else None
+
+
+def _script_shell_dir(text: str) -> Path | None:
+    """从模板 start-snowcat.ps1 的 ``$Shell`` 默认值读出打包机上的原始根目录。"""
+    match = re.search(r'\[string\]\$Shell\s*=\s*"([^"]*)"', text)
+    if not match:
+        return None
+    try:
+        return Path(match.group(1))
+    except (OSError, ValueError):
+        return None
 
 
 class InstanceRegistry:
@@ -172,32 +195,30 @@ class InstanceRegistry:
             ),
         )
         # QQ 运行时占 1.1GB 且基本只读；新实例用目录联接共享，避免每个 QQ 复制一份。
-        src_versions = Path(source["root"]) / "SnowCat.9.9.37-54395.Shell" / "versions"
-        dst_versions = dest / "SnowCat.9.9.37-54395.Shell" / "versions"
-        if src_versions.exists() and not dst_versions.exists():
-            subprocess.run(
-                ["cmd", "/c", "mklink", "/J", str(dst_versions), str(src_versions)],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
-        webui_json = dest / "SnowCat.9.9.37-54395.Shell" / "config" / "webui.json"
+        # 模板目录名带版本号，不能写死 SnowCat.9.9.37-54395.Shell。
+        src_shell = _shell_dir(source["root"])
+        dst_shell = _shell_dir(dest)
+        if src_shell is not None and dst_shell is not None:
+            src_versions = src_shell / "versions"
+            dst_versions = dst_shell / "versions"
+            if src_versions.exists() and not dst_versions.exists():
+                subprocess.run(
+                    ["cmd", "/c", "mklink", "/J", str(dst_versions), str(src_versions)],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+            webui_json = dst_shell / "config" / "webui.json"
+        else:
+            webui_json = dest / "config" / "webui.json"
         try:
             data = json.loads(webui_json.read_text(encoding="utf-8", errors="ignore"))
         except OSError:
             data = {}
         data["port"] = webui
+        webui_json.parent.mkdir(parents=True, exist_ok=True)
         webui_json.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-        script = dest / "start-snowcat.ps1"
-        if script.exists():
-            text = script.read_text(encoding="utf-8", errors="ignore")
-            text = text.replace(str(source["root"]), str(dest)).replace("127.0.0.1:6099", f"127.0.0.1:{webui}")
-            # 每个实例必须独立 QQ profile，否则多个 QQ.exe 抢同一 user-data-dir。
-            if "--user-data-dir" not in text:
-                text = text.replace(
-                    '-ArgumentList @("--enable-logging")',
-                    f'-ArgumentList @("--enable-logging", "--user-data-dir={dest / "qq-data"}")',
-                )
-            script.write_text(text, encoding="utf-8")
+        self._ensure_napcat_workdir({"root": str(dest), "webui_port": webui, "webui_token": data.get("token") or ""})
+        self._rewrite_start_script(str(dest), webui, str(source["root"]))
         instance_id = f"snowcat-{idx}"
         return self.upsert(instance_id, {
             "name": name or f"SnowCat {idx}",
@@ -209,6 +230,102 @@ class InstanceRegistry:
             "webui_token": data.get("token") or "",
             "enabled": True,
         })
+    def _ensure_napcat_workdir(self, item: dict) -> str:
+        """确保每个实例有独立 NapCat 工作目录与完整 webui.json。
+
+        NapCat 在这个 QQ 版本下并没有从 Shell/config 读取端口（实测一直落回默认 6099），
+        必须通过 NAPCAT_WORKDIR 指定实例私有目录，并放入完整的 webui.json，
+        WebUI 才会使用注册表里分配的端口/Token，多实例也不会互相抢 6099。
+        """
+        root = Path(str(item.get("root") or ""))
+        work = root / "napcat-work"
+        config_dir = work / "config"
+        config_dir.mkdir(parents=True, exist_ok=True)
+        target = config_dir / "webui.json"
+        shell = _shell_dir(root)
+        data: dict = {}
+        if shell is not None:
+            source = shell / "config" / "webui.json"
+            try:
+                loaded = json.loads(source.read_text(encoding="utf-8", errors="ignore"))
+                if isinstance(loaded, dict):
+                    data = loaded
+            except (OSError, ValueError):
+                data = {}
+        try:
+            existing = json.loads(target.read_text(encoding="utf-8", errors="ignore"))
+            if isinstance(existing, dict):
+                data.update(existing)
+        except (OSError, ValueError):
+            pass
+        port = int(item.get("webui_port") or 0)
+        if port:
+            data["port"] = port
+        token = str(item.get("webui_token") or "")
+        if token:
+            data["token"] = token
+        data.setdefault("host", "127.0.0.1")
+        target.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        return str(work)
+
+    def _rewrite_start_script(self, root: str, webui_port: int, source_root: str = "") -> None:
+        """把模板 start-snowcat.ps1 里的打包机绝对路径改写成当前实例目录。
+
+        模板是从 D:\\SnowCat.Portable 打包的，$Shell/$Build 写死在脚本里；旧克隆只替换
+        “传入的 source root”，两者不同导致实例一启动就 throw，前端只能看到 30s 超时。
+        这里以脚本自身的 $Shell 默认值推断原根目录，幂等改写，已部署的旧实例点启动时也会被修复。
+        """
+        script = Path(str(root)) / "start-snowcat.ps1"
+        if not script.is_file():
+            return
+        text = script.read_text(encoding="utf-8", errors="ignore")
+        dest = Path(str(root))
+        old_shell = _script_shell_dir(text)
+        old_roots: list[str] = []
+        if old_shell is not None and str(old_shell.parent) != str(dest):
+            old_roots.append(str(old_shell.parent))
+        if source_root and str(Path(source_root)) != str(dest):
+            old_roots.append(str(source_root))
+        for old_root in sorted({x for x in old_roots if x}, key=len, reverse=True):
+            text = text.replace(old_root, str(dest))
+            text = text.replace(old_root.replace("\\", "/"), str(dest).replace("\\", "/"))
+        text = re.sub(
+            r'(?m)^(\s*\$Build\s*=\s*)"[^"]*"',
+            lambda m: m.group(1) + '"' + str(dest / "tools" / "build") + '"',
+            text,
+        )
+        if webui_port:
+            text = re.sub(
+                r"127\.0\.0\.1:\d+/webui/",
+                lambda m: "127.0.0.1:%d/webui/" % int(webui_port),
+                text,
+            )
+        # 每个实例独立 NapCat 工作目录；NapCat 只认 NAPCAT_WORKDIR 下的 config/webui.json。
+        workdir = dest / "napcat-work"
+        env_line = '$env:NAPCAT_WORKDIR = "%s"' % workdir
+        if re.search(r"(?m)^\s*\$env:NAPCAT_WORKDIR\s*=", text):
+            text = re.sub(r"(?m)^\s*\$env:NAPCAT_WORKDIR\s*=.*$", lambda m: env_line, text)
+        else:
+            text = re.sub(
+                r'(?m)^(\s*\$Build\s*=\s*"[^"]*"\s*)$',
+                lambda m: m.group(1) + "\n" + env_line,
+                text,
+                count=1,
+            )
+        # 每个实例必须独立 QQ profile，否则多个 QQ.exe 抢同一 user-data-dir。
+        # 用单个带引号的参数字符串，避免 Start-Process 数组拼接时在 “=” 后插空格导致 QQ 忽略参数。
+        start_line = (
+            'Start-Process -FilePath (Join-Path $Shell "QQ.exe") '
+            "-ArgumentList '--enable-logging --user-data-dir=\"%s\"' -WorkingDirectory $Shell"
+            % (dest / "qq-data")
+        )
+        text = re.sub(
+            r'(?m)^\s*Start-Process\s+-FilePath\s+\(Join-Path\s+\$Shell\s+"QQ\.exe"\).*$',
+            lambda m: start_line,
+            text,
+        )
+        script.write_text(text, encoding="utf-8")
+
     def ensure_onebot(self, instance_id: str) -> dict:
         """用该实例自己的 WebUI 端口/Token 自动补 OneBot HTTP + webhook。"""
         import hashlib
@@ -298,21 +415,59 @@ class InstanceRegistry:
         self._write([x for x in items if x.get("id") != instance_id])
         return {"ok": True, "removed": instance_id, "root_deleted": bool(delete_root)}
 
+    @staticmethod
+    def _kill_instance_qq(shell: Path | None) -> None:
+        """结束该实例目录下的 QQ 进程并等待 DLL 锁释放。"""
+        if sys.platform != "win32" or shell is None:
+            return
+        quoted = str(shell).replace("'", "''")
+        script = (
+            "$s='" + quoted + "'; "
+            "for($i=0;$i -lt 30;$i++){ "
+            "  $p=@(Get-Process QQ -ErrorAction SilentlyContinue | Where-Object { $_.Path -like ($s + '\\*') }); "
+            "  if(-not $p){ exit 0 }; $p | Stop-Process -Force; Start-Sleep -Milliseconds 300 }"
+        )
+        try:
+            subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=15,
+            )
+        except Exception:
+            pass
+
     def start(self, instance_id: str) -> dict:
         item = self.get(instance_id)
         if item is None:
             raise KeyError(instance_id)
-        if item["running"]:
+        if item["running"] or item.get("webui"):
             return {"ok": True, "state": "running", **item}
         script = Path(item["root"]) / "start-snowcat.ps1"
         if not script.exists():
             return {"ok": False, "state": "missing", "reason": "start_script_missing", **item}
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
-        subprocess.Popen(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)],
-            cwd=str(item["root"]), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            creationflags=flags,
-        )
+        # 先清掉残留 QQ，避免 winmm.dll 被锁导致脚本 Copy-Item 失败/跳过启动。
+        self._kill_instance_qq(_shell_dir(item["root"]))
+        # 兼容已部署的旧实例：启动前先修复模板残留的打包机绝对路径，并准备私有 NapCat 工作目录。
+        self._ensure_napcat_workdir(item)
+        self._rewrite_start_script(str(item["root"]), int(item.get("webui_port") or 0))
+        log_path = Path(str(item["root"])) / "start-snowcat.log"
+        try:
+            log = log_path.open("ab")
+        except OSError:
+            log = subprocess.DEVNULL
+        try:
+            subprocess.Popen(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)],
+                cwd=str(item["root"]), stdout=log, stderr=log,
+                creationflags=flags,
+            )
+        finally:
+            if log is not subprocess.DEVNULL:
+                try:
+                    log.close()
+                except OSError:
+                    pass
         return {"ok": True, "state": "starting", **item}
 
     def stop(self, instance_id: str) -> dict:
@@ -320,17 +475,5 @@ class InstanceRegistry:
         if item is None:
             raise KeyError(instance_id)
         root = Path(item["root"])
-        shell = root / f"SnowCat.9.9.37-54395.Shell"
-        if sys.platform == "win32" and shell.exists():
-            script = (
-                "$s='" + str(shell).replace("'", "''") + "'; "
-                "Get-Process QQ -ErrorAction SilentlyContinue | "
-                "Where-Object { $_.Path -like ($s + '\\*') } | "
-                "Stop-Process -Force -ErrorAction SilentlyContinue"
-            )
-            subprocess.run(
-                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
+        self._kill_instance_qq(_shell_dir(root))
         return {"ok": True, "state": "stopped", **item}

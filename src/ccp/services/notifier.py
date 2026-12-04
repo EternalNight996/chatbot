@@ -6,7 +6,8 @@
 * 始终追加 ``<data_dir>/logs/alerts.jsonl``，一行一个 JSON；
 * 桌面通知在 Windows 上用系统 Toast，失败不影响落盘；
 * QQ 私聊默认关闭，只有 ``CCP_ALERT_QQ=true`` 且告警级别命中白名单才发送；
-* 同一 key 在 ``suppress_seconds`` 内只发一次，恢复时补一条 ``recovered``。
+* 同一 key 在抑制窗口内只发一次，恢复时补一条 ``recovered``；窗口默认取全局
+  ``suppress_seconds``，事件可用 ``repeat_seconds`` 单独放宽（如登录态默认 1 小时）。
 
 阈值与级别外置在 ``config/alert_rules.json``，缺失时使用内置默认值。
 """
@@ -39,7 +40,12 @@ DEFAULT_RULES: dict[str, Any] = {
         "health_loop_failed": {"severity": "P1", "title": "健康采样循环失败"},
         "watchdog_restart": {"severity": "P0", "title": "内置驱动被看门狗重启"},
         "inbound_timeout": {"severity": "P0", "title": "OneBot 入站处理超时"},
-        "login_invalid": {"severity": "P0", "title": "QQ 登录态失效"},
+        # 真实掉线时 10 分钟内不重复刷屏，1 小时提醒一次即可。
+        "login_invalid": {
+            "severity": "P0",
+            "title": "QQ 登录态失效",
+            "repeat_seconds": 3600,
+        },
         "send_failure_rate": {"severity": "P0", "title": "消息发送失败率超阈值"},
         "silent_bot": {"severity": "P1", "title": "机器人静默：有 @ 无回复"},
     },
@@ -143,6 +149,15 @@ class Notifier:
         """读取 ``config/alert_rules.json`` 里的阈值（供各告警源复用）。"""
         return (self._rules.get("thresholds") or {}).get(name, default)
 
+    def _repeat_seconds(self, cfg: dict | None) -> float:
+        """事件级 ``repeat_seconds`` 优先，缺省回落到全局 ``suppress_seconds``。"""
+        raw = (cfg or {}).get("repeat_seconds")
+        try:
+            value = float(raw) if raw is not None else self._suppress_seconds
+        except (TypeError, ValueError):
+            value = self._suppress_seconds
+        return max(0.0, value)
+
     def _qq_enabled(self) -> bool:
         qq = self._rules.get("qq") or {}
         return _env_bool("CCP_ALERT_QQ", bool(qq.get("enabled", False)))
@@ -171,9 +186,10 @@ class Notifier:
             key = str(key or cfg.get("key") or event)
             stamp = self._clock() if now is None else float(now)
             title = str(cfg.get("title") or event)
+            window = self._repeat_seconds(cfg)
             async with self._lock:
                 last = self._last_sent.get(key)
-                if last is not None and stamp - last < self._suppress_seconds:
+                if last is not None and stamp - last < window:
                     logger.debug("alert suppressed: %s (%ss)", key, stamp - last)
                     return False
                 self._last_sent[key] = stamp
@@ -253,6 +269,23 @@ class Notifier:
                 "OneBot 登录态同步连续失败 %d 次" % self._login_failures,
                 detail={"consecutive_failures": self._login_failures, **(detail or {})},
             )
+
+    async def reset_login(
+        self,
+        message: str = "QQ 未绑定，忽略登录态告警",
+        *,
+        now: float | None = None,
+    ) -> bool:
+        """清零登录连续失败计数；仅当 ``login_invalid`` 仍 active 时补一条 recovered。
+
+        用于「账号从未绑定/已被解绑」的场景：这类失败不是掉线，不该产生新告警，
+        但要把历史遗留的 active 告警收口，避免一直悬着。
+        """
+        self._login_failures = 0
+        key = str(self._event_cfg("login_invalid").get("key") or "login_invalid")
+        if key not in self._active:
+            return False
+        return await self.recover("login_invalid", message, key=key, now=now)
 
     async def record_send(self, ok: bool, *, now: float | None = None) -> None:
         """记录一次实际发送结果，滑动窗口失败率超阈值时告警。"""
