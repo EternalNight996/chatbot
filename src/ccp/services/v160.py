@@ -32,6 +32,8 @@ CONFIG_KEYS = {
     "reply_policy": dict,
     "recommend_enabled": bool,
     "rate_limits": dict,
+    "memory_enabled": bool,
+    "memory_keep_days": int,
 }
 PROFILE_DEFAULTS: dict[str, Any] = {
     "display_name": "值班助手",
@@ -692,6 +694,9 @@ class BotConfigService:
                     raise V160Error("invalid_config_value", key=key)
             elif expected is dict:
                 if not isinstance(value, dict):
+                    raise V160Error("invalid_config_value", key=key)
+            elif expected is int:
+                if not isinstance(value, int) or value < 0:
                     raise V160Error("invalid_config_value", key=key)
             if key == "rate_limits":
                 for name in value:
