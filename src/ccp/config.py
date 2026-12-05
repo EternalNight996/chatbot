@@ -110,6 +110,12 @@ class Settings:
     memory_eternal_agent: str = "chatbot"
     memory_eternal_token: str = ""
     memory_eternal_space: str = "chatbot"
+    tts_provider: str = "edge"
+    tts_voice: str = "zh-CN-XiaoxiaoNeural"
+    tts_base: str = ""
+    tts_model: str = "tts-1"
+    tts_key: str = ""
+    tts_rate: str = "+0%"
     llm_base: str = "https://api.teamorouter.cn/v1"
     llm_model: str = "deepseek-v4-flash"
     llm_key: str = ""
@@ -218,6 +224,12 @@ class Settings:
             memory_eternal_agent=os.environ.get("CCP_MEMORY_ETERNAL_AGENT", "chatbot").strip(),
             memory_eternal_token=os.environ.get("CCP_MEMORY_ETERNAL_TOKEN", "").strip(),
             memory_eternal_space=os.environ.get("CCP_MEMORY_ETERNAL_SPACE", "chatbot").strip(),
+            tts_provider=os.environ.get("CCP_TTS_PROVIDER", "edge").strip() or "edge",
+            tts_voice=os.environ.get("CCP_TTS_VOICE", "zh-CN-XiaoxiaoNeural").strip() or "zh-CN-XiaoxiaoNeural",
+            tts_base=os.environ.get("CCP_TTS_BASE", "").strip(),
+            tts_model=os.environ.get("CCP_TTS_MODEL", "tts-1").strip() or "tts-1",
+            tts_key=os.environ.get("CCP_TTS_KEY", "").strip(),
+            tts_rate=os.environ.get("CCP_TTS_RATE", "+0%").strip() or "+0%",
             llm_base=os.environ.get("CCP_LLM_BASE", "https://api.teamorouter.cn/v1").strip(),
             llm_model=os.environ.get("CCP_LLM_MODEL", "deepseek-v4-flash").strip(),
             llm_key=os.environ.get("CCP_LLM_KEY", "").strip(),

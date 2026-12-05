@@ -2196,6 +2196,14 @@ async def get_config(request: Request) -> dict:
         "web_search": bool(getattr(s, "web_search", False)),
         "group_reply_mode": str(getattr(s, "group_reply_mode", "each") or "each"),
         "group_leader_bot_id": str(getattr(s, "group_leader_bot_id", "") or ""),
+        "tts": {
+            "provider": str(getattr(s, "tts_provider", "edge") or "edge"),
+            "voice": str(getattr(s, "tts_voice", "") or ""),
+            "base": str(getattr(s, "tts_base", "") or ""),
+            "model": str(getattr(s, "tts_model", "") or ""),
+            "rate": str(getattr(s, "tts_rate", "+0%") or "+0%"),
+            "has_key": bool(getattr(s, "tts_key", "") or ""),
+        },
         "ai": {
             "enabled": s.ai_enabled,
             "base": s.llm_base,
@@ -2212,7 +2220,7 @@ async def get_config(request: Request) -> dict:
 @router.put("/config")
 async def put_config(request: Request, body: dict) -> dict:
     ctx = get_ctx(request)
-    allowed = {"ai_enabled", "web_search", "group_reply_mode", "group_leader_bot_id", "llm_model", "llm_base", "ai_cooldown", "ai_require_mention", "ai_max_tokens"}
+    allowed = {"ai_enabled", "web_search", "group_reply_mode", "group_leader_bot_id", "llm_model", "llm_base", "ai_cooldown", "ai_require_mention", "ai_max_tokens", "tts_provider", "tts_voice", "tts_base", "tts_model", "tts_key", "tts_rate"}
     values = {k: v for k, v in (body or {}).items() if k in allowed}
     if not values:
         raise HTTPException(status_code=400, detail="no_valid_fields")

@@ -3381,7 +3381,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
       if (!rows.length) return '';
       return '<div style="margin:16px 0 4px"><b style="font-size:13px">' + esc(g.label) + '</b><div class="faint" style="font-size:10px;margin-top:2px">' + esc(g.desc || '') + '</div></div>' + rows.map(function (f) { return cfgFieldHTML(f, cfg); }).join('');
     }).join('');
-    var modelRow = '<div class="setting-row"><div class="sr-main"><b>模型</b><span>在「配置中心 → 模型」按供应商和会话配置。</span></div><button class="btn sm" data-href="/settings?set=config&cat=model" data-act="nav">去配置模型</button></div>' +
+    var tts = cfg.tts || {};
+    var modelRow = '<div class="setting-row"><div class="sr-main"><b>语音模型</b><span>文字转语音统一走全局；机器人配置只保留开启开关。</span></div></div>' +
+      '<div class="row" style="gap:8px;margin:8px 0"><select class="input" data-cfg="tts_provider" style="max-width:140px"><option value="edge"' + ((tts.provider || 'edge') === 'edge' ? ' selected' : '') + '>Edge TTS</option><option value="cloud"' + (tts.provider === 'cloud' ? ' selected' : '') + '>云端 TTS</option></select><input class="input" data-cfg="tts_voice" placeholder="zh-CN-XiaoxiaoNeural" value="' + esc(String(tts.voice || 'zh-CN-XiaoxiaoNeural')) + '" style="flex:1"><input class="input" data-cfg="tts_rate" placeholder="+0%" value="' + esc(String(tts.rate || '+0%')) + '" style="max-width:90px"></div>' +
+      '<div class="row" style="gap:8px;margin:8px 0"><input class="input" data-cfg="tts_base" placeholder="云端 Base，如 https://api.openai.com/v1" value="' + esc(String(tts.base || '')) + '" style="flex:1"><input class="input" data-cfg="tts_model" placeholder="tts-1" value="' + esc(String(tts.model || 'tts-1')) + '" style="max-width:120px"></div>' +
+      '<input class="input" data-cfg="tts_key" type="password" placeholder="云端 TTS Key（留空表示不修改）" style="width:100%;margin-bottom:8px">' +
+      '<div class="setting-row"><div class="sr-main"><b>模型</b><span>在「配置中心 → 模型」按供应商和会话配置。</span></div><button class="btn sm" data-href="/settings?set=config&cat=model" data-act="nav">去配置模型</button></div>' +
       '<div class="setting-row"><div class="sr-main"><b>启用联网搜索</b><span>全局开关；仅需要实时信息时带 web_search，表情包/主动说话不联网。</span></div><label class="checkline"><input type="checkbox" data-cfg="web_search"' + (cfg.web_search ? ' checked' : '') + '> 启用</label></div>' +
       '<div class="setting-row"><div class="sr-main"><b>记忆库 memory-eternal</b><span id="memorySettingsText">读取中…</span></div><a class="btn sm" href="#/memory" data-href="/memory" data-act="nav">打开</a><label class="checkline"><input type="checkbox" id="memoryEnabled" data-act="memory-toggle"> 启用</label></div>' +
       '<div class="setting-row"><div class="sr-main"><b>QQ 空间授权</b><span>已列入未来待办，当前不启用；等确认授权与隐私边界后再开放。</span></div><span class="badge">planned</span></div>' +
@@ -3396,6 +3401,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var body = {}, bad = null;
     $$('[data-cfg]').forEach(function (el) {
       var k = el.getAttribute('data-cfg');
+      if (k === 'tts_key' && !String(el.value || '').trim()) return;
       if (el.type === 'checkbox') body[k] = el.checked;
       else if (el.type === 'number') { var n = Number(el.value); if (isNaN(n)) { bad = k; return; } body[k] = n; }
       else body[k] = el.value;
@@ -3928,10 +3934,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<div class="row" style="gap:8px"><button class="btn sm" data-act="native-face-refresh" data-id="' + esc(bot.id) + '">刷新收藏表情</button><button class="btn sm" data-act="native-sticker-library" data-id="' + esc(bot.id) + '">表情库 / GIF</button><span class="faint" style="font-size:10px">收藏、经典、捕获的 GIF</span></div>' +
       '<div id="bcfgStickerList" style="margin-top:8px"></div>' +
       '<label class="checkline" style="margin-top:8px"><input type="checkbox" id="bcfgVoice"' + (bcfg.voice_enabled ? ' checked' : '') + '> 语音回复（文字转 QQ 语音）</label>' +
-      '<div class="row" style="gap:8px"><select class="input" id="bcfgTtsProvider" style="max-width:130px"><option value="edge"' + ((bcfg.tts_provider || 'edge') === 'edge' ? ' selected' : '') + '>Edge TTS</option><option value="cloud"' + (bcfg.tts_provider === 'cloud' ? ' selected' : '') + '>云端 TTS</option></select><input class="input" id="bcfgTtsVoice" placeholder="zh-CN-XiaoxiaoNeural" value="' + esc(String(bcfg.tts_voice || 'zh-CN-XiaoxiaoNeural')) + '" style="flex:1"></div>' +
-      '<div class="row" style="gap:8px"><input class="input" id="bcfgTtsBase" placeholder="云端 Base，如 https://api.openai.com/v1" value="' + esc(String(bcfg.tts_base || '')) + '" style="flex:1"><input class="input" id="bcfgTtsModel" placeholder="tts-1" value="' + esc(String(bcfg.tts_model || 'tts-1')) + '" style="max-width:110px"></div>' +
-      '<input class="input" id="bcfgTtsKey" type="password" placeholder="云端 TTS Key（Edge 不用填）" value="' + esc(String(bcfg.tts_key || '')) + '" style="width:100%;margin-top:6px">' +
-      '<div class="cfg-note">触发：想听你声音 / 发条语音 / 念给我听。Edge 免费联网；云端走 OpenAI 兼容 /audio/speech。</div></div></section>' +
+      '<div class="cfg-note">语音模型由全局配置下发：' + esc(String((cfg.tts || {}).provider || 'edge')) + ' · ' + esc(String((cfg.tts || {}).voice || 'zh-CN-XiaoxiaoNeural')) + '。本机器人只保留开启开关。</div>' +
+      '<div class="cfg-note">触发：想听你声音 / 发条语音 / 念给我听。</div></div></section>' +
       '<section class="card"><div class="card-head"><h3>聊天策略</h3><span class="sub">群聊 / 私聊</span></div><div class="card-body">' +
       '<label class="cfg-field"><span>群聊未 @ 消息</span><select class="input" id="bcfgNoMention"><option value="never"' + ((bcfg.strategy_proactive || 'mention') === 'mention' ? ' selected' : '') + '>不回：只处理 @ 和私聊</option><option value="smart"' + (bcfg.strategy_proactive === 'companion' ? ' selected' : '') + '>判断：值得接才回（推荐）</option><option value="always"' + (bcfg.strategy_proactive === 'open' ? ' selected' : '') + '>都回：群里每条都接</option><option value="burst"' + (bcfg.strategy_proactive === 'burst' ? ' selected' : '') + '>连回两条后冷却：非 @ / 昵称不再接</option></select></label>' +
       '<label class="cfg-field" style="margin-top:6px"><span>连回冷却</span><input class="input" id="bcfgBurstSec" type="number" min="5" max="3600" value="' + esc(String(bcfg.burst_cooldown_seconds || 60)) + '"> 秒</label>' +
@@ -3978,11 +3982,6 @@ var LEGAL_VERSION = '2026-11-24-v1';
     put('memory_enabled', mem);
     put('memory_keep_days', days);
     put('voice_enabled', !!($('#bcfgVoice') && $('#bcfgVoice').checked));
-    put('tts_provider', String((($('#bcfgTtsProvider') || {}).value) || 'edge'));
-    put('tts_voice', String((($('#bcfgTtsVoice') || {}).value) || 'zh-CN-XiaoxiaoNeural').trim());
-    put('tts_base', String((($('#bcfgTtsBase') || {}).value) || '').trim());
-    put('tts_model', String((($('#bcfgTtsModel') || {}).value) || 'tts-1').trim());
-    put('tts_key', String((($('#bcfgTtsKey') || {}).value) || '').trim());
     if (modelSupportsWeb(model)) put('web_search', !!($('#bcfgWebSearch') && $('#bcfgWebSearch').checked));
     Object.keys(flags).forEach(function (k) { put(k, flags[k]); });
     put('strategy_proactive', strategy);

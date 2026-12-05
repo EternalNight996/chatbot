@@ -42,9 +42,9 @@ class VoiceService:
             return {"ok": False, "error": "empty"}
         if len(value) > 300:
             value = value[:298].rstrip() + "…"
-        cfg = self._cfg(bot)
-        provider = str(cfg.get("tts_provider") or getattr(self.settings, "tts_provider", "edge") or "edge").lower()
-        voice = str(cfg.get("tts_voice") or getattr(self.settings, "tts_voice", "zh-CN-XiaoxiaoNeural") or "zh-CN-XiaoxiaoNeural")
+        # 语音模型统一由全局配置下发；机器人配置只保留 voice_enabled。
+        provider = str(getattr(self.settings, "tts_provider", "edge") or "edge").lower()
+        voice = str(getattr(self.settings, "tts_voice", "zh-CN-XiaoxiaoNeural") or "zh-CN-XiaoxiaoNeural")
         self.data_dir.mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256((provider + "|" + voice + "|" + value).encode("utf-8")).hexdigest()[:20]
         base = self.data_dir / ("voice-" + digest)
@@ -67,14 +67,14 @@ class VoiceService:
     async def _edge_speech(self, text: str, voice: str, cfg: dict, target: Path) -> None:
         import edge_tts
 
-        rate = str(cfg.get("tts_rate") or "+0%")
+        rate = str(getattr(self.settings, "tts_rate", "+0%") or "+0%")
         communicate = edge_tts.Communicate(text, voice, rate=rate)
         await communicate.save(str(target))
 
     async def _cloud_speech(self, text: str, voice: str, cfg: dict, target: Path) -> None:
-        base = str(cfg.get("tts_base") or getattr(self.settings, "tts_base", "") or "").rstrip("/")
-        key = str(cfg.get("tts_key") or getattr(self.settings, "tts_key", "") or "")
-        model = str(cfg.get("tts_model") or getattr(self.settings, "tts_model", "") or "tts-1")
+        base = str(getattr(self.settings, "tts_base", "") or "").rstrip("/")
+        key = str(getattr(self.settings, "tts_key", "") or "")
+        model = str(getattr(self.settings, "tts_model", "") or "tts-1")
         if not base or not key:
             raise RuntimeError("tts_cloud_not_configured")
         async with httpx.AsyncClient(timeout=45.0) as client:
