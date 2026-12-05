@@ -43,7 +43,7 @@ from ..ids import new_id, now_ms
 from .humanize import build_segments, finalize_reply, is_step_answer, split_reply
 from ..config_layers import resolve_config
 from .eternal_memory import classify as classify_memory
-from .native_faces import emoji_intent
+from .native_faces import emoji_intent, imitate_intent
 from .websurf import (
     URL_RE,
     build_web_context,
@@ -767,7 +767,7 @@ class AutoReply:
         bot = await self._bots.get(event.get("bot_id"))
         if bot is None or bot.get("work_state") == "paused":
             return
-        if self._native_faces is not None and is_group:
+        if self._native_faces is not None:
             try:
                 await self._native_faces.capture(bot, payload)
             except Exception:
@@ -874,6 +874,55 @@ class AutoReply:
                 return
             chat_prompt = str(settings_row.get("prompt") or "")
 
+        if (
+            self._native_faces is not None
+            and bool(cfg.get("emoji_enabled"))
+            and (not is_group or bool(payload.get("at_me")))
+            and imitate_intent(text)
+        ):
+            media = await self._native_faces.pick_image(bot["id"])
+            segment = self._native_faces.segment(media) if media else None
+            if segment is not None:
+                adapter = self._adapter_getter()
+                if adapter is not None:
+                    try:
+                        await adapter.invoke(
+                            "message.send",
+                            bot,
+                            {"text": "", "session_id": session_id, "segments": [segment]},
+                            command_id=None,
+                        )
+                    except Exception:
+                        logger.info("imitate image send failed", exc_info=True)
+                    return
+        if (
+            self._native_faces is not None
+            and bool(cfg.get("emoji_enabled"))
+            and (not is_group or bool(payload.get("at_me")))
+            and emoji_intent(text)
+        ):
+            picked = await self._native_faces.pick(bot["id"], prefer="face")
+            native_segment = self._native_faces.segment(picked) if picked else None
+            if native_segment is not None:
+                adapter = self._adapter_getter()
+                if adapter is not None:
+                    try:
+                        await adapter.invoke(
+                            "message.send",
+                            bot,
+                            {
+                                "text": "给你",
+                                "session_id": session_id,
+                                "segments": [
+                                    {"type": "text", "data": {"text": "给你"}},
+                                    native_segment,
+                                ],
+                            },
+                            command_id=None,
+                        )
+                    except Exception:
+                        logger.info("explicit native face send failed", exc_info=True)
+                    return
         allowed, strategy_id = decide(
             bot=bot,
             event=event,

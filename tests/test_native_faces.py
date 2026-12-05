@@ -81,3 +81,25 @@ async def test_pick_seeds_builtin_faces(tmp_path):
         assert service.segment(picked)["type"] == "face"
     finally:
         await writer.stop()
+
+
+
+def test_imitate_intent_and_media_segment():
+    from ccp.services.native_faces import imitate_intent
+
+    assert imitate_intent("你不是说会模仿吗")
+    assert imitate_intent("学一下这个表情")
+    assert not imitate_intent("Rust 生命周期")
+
+
+async def test_pick_image_segment(tmp_path):
+    service, db, writer = await _service(tmp_path)
+    try:
+        await writer.sql(
+            "INSERT INTO native_media (bot_id,account_id,sha256,file_path,summary,source,last_seen)"
+            " VALUES ('b1','10001','abc','C:/tmp/x.png','动画表情','message',123)",
+        )
+        item = await service.pick_image("b1")
+        assert item and service.segment(item) == {"type": "image", "data": {"file": "C:/tmp/x.png"}}
+    finally:
+        await writer.stop()

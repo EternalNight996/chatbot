@@ -344,7 +344,7 @@ async def lifespan(app: FastAPI):
     # QQ 空间能力已列入未来待办，默认不启动；CCP_QZONE_ENABLED=1 才启用。
     qzone_auth = QzoneAuthService(settings) if getattr(settings, "qzone_enabled", False) else None
     qzone_provider = QzoneProvider(qzone_auth) if qzone_auth is not None else None
-    native_faces = NativeFaceStore(db, writer)
+    native_faces = NativeFaceStore(db, writer, settings.data_dir)
     recommendation = RecommendationService(settings.data_dir, db, writer)
     recruit = RecruitService(settings.data_dir)
     onboarding = OnboardingService()

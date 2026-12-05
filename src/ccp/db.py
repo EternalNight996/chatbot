@@ -63,6 +63,9 @@ class Database:
             native_faces = self.schema_dir / "native_faces_v1.sql"
             if native_faces.exists():
                 conn.executescript(native_faces.read_text(encoding="utf-8"))
+            native_media = self.schema_dir / "native_media_v1.sql"
+            if native_media.exists():
+                conn.executescript(native_media.read_text(encoding="utf-8"))
             # v1.5.1 班次模型 v2：索引在 SQL，数据回填在 Python。
             shift_v2 = self.schema_dir / "shift_v2.sql"
             if shift_v2.exists():

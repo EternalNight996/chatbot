@@ -4,13 +4,17 @@
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import logging
 import random
 import re
 import time
+from pathlib import Path
 from typing import Any
+
+import httpx
 
 logger = logging.getLogger(__name__)
 
@@ -34,8 +38,15 @@ _EMOJI_INTENT_RE = re.compile(
 )
 
 
+_IMITATE_RE = re.compile(r"模仿|学一下|学我|发回来|复读|这个表情")
+
+
 def emoji_intent(text: str) -> bool:
     return bool(_EMOJI_INTENT_RE.search(str(text or "").strip()))
+
+
+def imitate_intent(text: str) -> bool:
+    return bool(_IMITATE_RE.search(str(text or "").strip()))
 
 
 def _cq_fields(raw: str) -> dict[str, str]:
@@ -46,9 +57,10 @@ def _cq_fields(raw: str) -> dict[str, str]:
 
 
 class NativeFaceStore:
-    def __init__(self, db, writer) -> None:
+    def __init__(self, db, writer, data_dir: str | Path = "") -> None:
         self._db = db
         self._writer = writer
+        self.data_dir = Path(data_dir) if str(data_dir or "").strip() else Path(".")
 
     @staticmethod
     def _account_id(bot: dict, payload: dict | None = None) -> str:
@@ -104,6 +116,37 @@ class NativeFaceStore:
             ],
         )
 
+    async def _store_image(self, bot_id: str, account_id: str, url: str, summary: str, source: str) -> bool:
+        media_dir = self.data_dir / "native_media"
+        try:
+            media_dir.mkdir(parents=True, exist_ok=True)
+            async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+                response = await client.get(url)
+            response.raise_for_status()
+            content = response.content
+            if not content or len(content) > 5 * 1024 * 1024:
+                return False
+            digest = hashlib.sha256(content).hexdigest()
+            suffix = ".gif" if content[:6] in {b"GIF87a", b"GIF89a"} else ".png"
+            path = media_dir / (digest + suffix)
+            if not path.exists():
+                path.write_bytes(content)
+            await self._writer.sql(
+                """
+                INSERT INTO native_media
+                  (bot_id, account_id, sha256, file_path, summary, source, last_seen)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(bot_id, account_id, sha256) DO UPDATE SET
+                  file_path = excluded.file_path, summary = excluded.summary,
+                  source = excluded.source, last_seen = excluded.last_seen
+                """,
+                [bot_id, account_id, digest, str(path), summary[:80], source, int(time.time() * 1000)],
+            )
+            return True
+        except Exception:
+            logger.debug("native media download failed", exc_info=True)
+            return False
+
     async def capture(self, bot: dict, payload: dict) -> int:
         """从入站 CQ 文本里保存 face/mface，供之后复用。"""
         text = str((payload or {}).get("text") or "")
@@ -138,6 +181,13 @@ class NativeFaceStore:
                     raw=fields,
                 )
                 count += 1
+            elif kind == "image":
+                url = fields.get("url") or ""
+                if url and await self._store_image(
+                    bot_id, account_id, url,
+                    fields.get("summary") or "", "message",
+                ):
+                    count += 1
         return count
 
     async def list(self, bot_id: str, *, kind: str = "", limit: int = 200) -> list[dict]:
@@ -176,6 +226,17 @@ class NativeFaceStore:
                 raw={"face_id": face_id, "summary": summary},
             )
 
+    async def pick_image(self, bot_id: str) -> dict | None:
+        row = await self._db.query_one(
+            "SELECT * FROM native_media WHERE bot_id = ? ORDER BY last_seen DESC LIMIT 1",
+            [str(bot_id)],
+        )
+        if not row:
+            return None
+        item = dict(row)
+        item["kind"] = "image"
+        return item
+
     async def pick(self, bot_id: str, *, prefer: str = "face") -> dict | None:
         await self.ensure_defaults(bot_id)
         rows = await self.list(bot_id, limit=200)
@@ -190,6 +251,8 @@ class NativeFaceStore:
         if not isinstance(face, dict):
             return None
         kind = str(face.get("kind") or "")
+        if kind == "image" and str(face.get("file_path") or ""):
+            return {"type": "image", "data": {"file": str(face["file_path"])}}
         if kind == "face" and str(face.get("face_id") or ""):
             return {"type": "face", "data": {"id": str(face["face_id"])}}
         if kind in {"mface", "favorite"} and str(face.get("emoji_id") or ""):
