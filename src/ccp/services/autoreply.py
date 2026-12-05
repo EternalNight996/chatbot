@@ -901,7 +901,8 @@ class AutoReply:
             and (not is_group or bool(payload.get("at_me")))
             and emoji_intent(text)
         ):
-            picked = await self._native_faces.pick(bot["id"], prefer="face")
+            prefer = "favorite" if "表情包" in text else "face"
+            picked = await self._native_faces.pick(bot["id"], prefer=prefer)
             native_segment = self._native_faces.segment(picked) if picked else None
             if native_segment is not None:
                 adapter = self._adapter_getter()
@@ -921,7 +922,19 @@ class AutoReply:
                             command_id=None,
                         )
                     except Exception:
-                        logger.info("explicit native face send failed", exc_info=True)
+                        logger.info("explicit native face send failed; retry classic face", exc_info=True)
+                        fallback = await self._native_faces.pick(bot["id"], prefer="face")
+                        fallback_segment = self._native_faces.segment(fallback) if fallback else None
+                        if fallback_segment is not None:
+                            try:
+                                await adapter.invoke(
+                                    "message.send",
+                                    bot,
+                                    {"text": "", "session_id": session_id, "segments": [fallback_segment]},
+                                    command_id=None,
+                                )
+                            except Exception:
+                                logger.info("native face fallback failed", exc_info=True)
                     return
         allowed, strategy_id = decide(
             bot=bot,
@@ -1182,7 +1195,8 @@ class AutoReply:
             and emoji_intent(text)
         ):
             try:
-                picked = await self._native_faces.pick(bot["id"], prefer="face")
+                prefer = "favorite" if "表情包" in text else "face"
+                picked = await self._native_faces.pick(bot["id"], prefer=prefer)
                 native_segment = self._native_faces.segment(picked) if picked else None
             except Exception:
                 logger.debug("native face pick failed", exc_info=True)
