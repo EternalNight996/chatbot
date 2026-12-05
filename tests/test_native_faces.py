@@ -105,3 +105,22 @@ async def test_pick_image_segment(tmp_path):
         assert item and service.segment(item) == {"type": "image", "data": {"file": "C:/tmp/x.png"}}
     finally:
         await writer.stop()
+
+
+
+async def test_pick_image_prefers_same_session(tmp_path):
+    service, _db, writer = await _service(tmp_path)
+    try:
+        for sha, sid, uid, path in (
+            ("a", "qq:private:1", "1", "C:/tmp/a.gif"),
+            ("b", "qq:private:2", "2", "C:/tmp/b.gif"),
+        ):
+            await writer.sql(
+                "INSERT INTO native_media (bot_id,account_id,session_id,user_id,sha256,file_path,summary,source,last_seen)"
+                " VALUES ('b1','10001',?,?,?,?,'','message',?)",
+                [sid, uid, sha, path, 123],
+            )
+        item = await service.pick_image("b1", session_id="qq:private:2", user_id="2")
+        assert item and item["file_path"] == "C:/tmp/b.gif"
+    finally:
+        await writer.stop()

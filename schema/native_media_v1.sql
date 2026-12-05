@@ -3,6 +3,8 @@ CREATE TABLE IF NOT EXISTS native_media (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   bot_id TEXT NOT NULL,
   account_id TEXT NOT NULL DEFAULT '',
+  session_id TEXT NOT NULL DEFAULT '',
+  user_id TEXT NOT NULL DEFAULT '',
   sha256 TEXT NOT NULL,
   file_path TEXT NOT NULL,
   summary TEXT NOT NULL DEFAULT '',

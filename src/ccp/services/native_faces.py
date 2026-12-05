@@ -117,7 +117,17 @@ class NativeFaceStore:
             ],
         )
 
-    async def _store_image(self, bot_id: str, account_id: str, url: str, summary: str, source: str) -> bool:
+    async def _store_image(
+        self,
+        bot_id: str,
+        account_id: str,
+        url: str,
+        summary: str,
+        source: str,
+        *,
+        session_id: str = "",
+        user_id: str = "",
+    ) -> bool:
         media_dir = self.data_dir / "native_media"
         try:
             media_dir.mkdir(parents=True, exist_ok=True)
@@ -135,20 +145,31 @@ class NativeFaceStore:
             await self._writer.sql(
                 """
                 INSERT INTO native_media
-                  (bot_id, account_id, sha256, file_path, summary, source, last_seen)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                  (bot_id, account_id, sha256, file_path, summary, source, last_seen, session_id, user_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(bot_id, account_id, sha256) DO UPDATE SET
                   file_path = excluded.file_path, summary = excluded.summary,
-                  source = excluded.source, last_seen = excluded.last_seen
+                  source = excluded.source, last_seen = excluded.last_seen,
+                  session_id = excluded.session_id, user_id = excluded.user_id
                 """,
-                [bot_id, account_id, digest, str(path), summary[:80], source, int(time.time() * 1000)],
+                [
+                    bot_id, account_id, digest, str(path), summary[:80], source,
+                    int(time.time() * 1000), str(session_id or ""), str(user_id or ""),
+                ],
             )
             return True
         except Exception:
             logger.debug("native media download failed", exc_info=True)
             return False
 
-    async def capture(self, bot: dict, payload: dict) -> int:
+    async def capture(
+        self,
+        bot: dict,
+        payload: dict,
+        *,
+        session_id: str = "",
+        user_id: str = "",
+    ) -> int:
         """从入站 CQ 文本里保存 face/mface，供之后复用。"""
         text = str((payload or {}).get("text") or "")
         if "[CQ:" not in text:
@@ -187,6 +208,7 @@ class NativeFaceStore:
                 if url and await self._store_image(
                     bot_id, account_id, url,
                     fields.get("summary") or "", "message",
+                    session_id=session_id, user_id=user_id,
                 ):
                     count += 1
         return count
@@ -227,13 +249,20 @@ class NativeFaceStore:
                 raw={"face_id": face_id, "summary": summary},
             )
 
-    async def pick_image(self, bot_id: str) -> dict | None:
-        row = await self._db.query_one(
-            "SELECT * FROM native_media WHERE bot_id = ? ORDER BY last_seen DESC LIMIT 1",
+    async def pick_image(self, bot_id: str, *, session_id: str = "", user_id: str = "") -> dict | None:
+        rows = await self._db.query(
+            "SELECT * FROM native_media WHERE bot_id = ? ORDER BY last_seen DESC LIMIT 80",
             [str(bot_id)],
         )
-        if not row:
+        if not rows:
             return None
+        # 只模仿“这个用户在这个会话里”最近发的那张，避免拿别人的图。
+        exact = [
+            row for row in rows
+            if (user_id and str(row.get("user_id") or "") == str(user_id))
+            or (session_id and str(row.get("session_id") or "") == str(session_id))
+        ]
+        row = (exact or rows)[0]
         item = dict(row)
         item["kind"] = "image"
         return item

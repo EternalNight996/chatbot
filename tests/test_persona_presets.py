@@ -20,7 +20,7 @@ def test_presets_are_human_and_have_examples():
 
 
 def test_get_and_list_presets():
-    assert get_preset("linmeng")["name"] == "林梦"
+    assert get_preset("musk")["name"] == "马斯克"
     assert get_preset("missing") is None
     items = list_presets()
     assert all("prompt" in item and "chars" in item for item in items)

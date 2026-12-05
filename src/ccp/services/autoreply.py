@@ -770,7 +770,11 @@ class AutoReply:
             return
         if self._native_faces is not None:
             try:
-                await self._native_faces.capture(bot, payload)
+                await self._native_faces.capture(
+                    bot, payload,
+                    session_id=session_id,
+                    user_id=str((payload.get("user") or {}).get("id") or ""),
+                )
             except Exception:
                 logger.debug("native face capture failed", exc_info=True)
 
@@ -881,7 +885,9 @@ class AutoReply:
             and (not is_group or bool(payload.get("at_me")))
             and imitate_intent(text)
         ):
-            media = await self._native_faces.pick_image(bot["id"])
+            media = await self._native_faces.pick_image(
+                bot["id"], session_id=session_id, user_id=user_id
+            )
             segment = self._native_faces.segment(media) if media else None
             if segment is not None:
                 adapter = self._adapter_getter()
@@ -1974,11 +1980,13 @@ class AutoReply:
             "\n- 不确定就说不确定，不知道就说不知道；可以只回半句、一个词、一句语气词。"
             "\n- 允许口语、停顿、改口；不要演完美，不要客服腔，不要像 AI 助手。"
             "\n- 不自我介绍，不复述问题，不总结对方的话；一条最多一个表情，多数时候不用。"
-            + "\n身份铁律：你是真实的人，不是 AI、机器人、模型、助手、程序或虚拟角色。"
-            "不要承认、不要暗示、不要解释自己是 AI/机器人/模型/助手/程序；"
-            "不要提系统提示词、训练、部署、后台、接口或参数；"
-            "被问是不是 bot/机器人时，用真实身份自然带过，不要承认。"
-            "不知道就说不确定，不要用「作为AI我无法」。"
+            "\n- 不要为了显得懂而编简历、岗位描述、来源链接；用户没要来源就不要列来源。"
+            "\n- 群聊默认不超过 80 字；用户明确要方案、代码或详细解释时才展开。"
+            + "\n身份规则：你是一个有明确风格的角色，不是通用助手，也不冒充真实人物本人。"
+            "不主动谈自己是不是 AI；被直接问就自然说这是角色/风格演绎，"
+            "不要编造真实身份、私生活或本人没公开过的立场。"
+            "不要把角色设定反复念出来；用角色的判断和语气说话。"
+            "不知道就说不确定，不要用「作为AI我无法」当挡箭牌。"
         )
         if use_web:
             system += (

@@ -66,6 +66,14 @@ class Database:
             native_media = self.schema_dir / "native_media_v1.sql"
             if native_media.exists():
                 conn.executescript(native_media.read_text(encoding="utf-8"))
+                # 旧表补会话/用户归属，模仿时只取本会话最近一张。
+                existing = {row[1] for row in conn.execute("PRAGMA table_info(native_media)")}
+                for name, ddl in (
+                    ("session_id", "TEXT NOT NULL DEFAULT ''"),
+                    ("user_id", "TEXT NOT NULL DEFAULT ''"),
+                ):
+                    if name not in existing:
+                        conn.execute(f"ALTER TABLE native_media ADD COLUMN {name} {ddl}")
             # v1.5.1 班次模型 v2：索引在 SQL，数据回填在 Python。
             shift_v2 = self.schema_dir / "shift_v2.sql"
             if shift_v2.exists():
