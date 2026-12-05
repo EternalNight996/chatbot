@@ -50,7 +50,7 @@
 
 ### memory-eternal 长期记忆
 
-- 内置 memory-eternal **0.58.2** 独立运行包，不依赖全局 Node。
+- 一键安装 memory-eternal **0.58.2** 独立运行包，不依赖全局 Node。
 - 本地 SQLite / Markdown vault；自动沉淀 + 人工审核。
 - 记忆库页面、卡片检索、核心记忆与待审卡。
 - 升级时识别旧版本，避免“装过就算最新”的假 ready。
