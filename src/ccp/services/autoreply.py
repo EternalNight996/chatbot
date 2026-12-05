@@ -43,7 +43,7 @@ from ..ids import new_id, now_ms
 from .humanize import build_segments, finalize_reply, is_step_answer, split_reply
 from ..config_layers import resolve_config
 from .eternal_memory import classify as classify_memory
-from .native_faces import emoji_intent, imitate_intent
+from .native_faces import STICKER_TRIGGER_RULES, emoji_intent, imitate_intent
 from .websurf import (
     URL_RE,
     build_web_context,
@@ -755,7 +755,12 @@ class AutoReply:
             # paused/off_shift 期间入站只落库留痕，绝不能补回复或调 LLM。
             return
         chat = payload.get("chat") or {}
-        text = str(payload.get("text") or "").strip()
+        raw_text = str(payload.get("text") or "")
+        if "<img" in raw_text:
+            # QQ 客户端偶尔把本地表情图塞成 <img src="file://...">，
+            # 不能把整段 HTML 当正文丢给模型。
+            raw_text = re.sub(r"<img[^>]*>", "[图片]", raw_text, flags=re.I)
+        text = raw_text.strip()
         if not text and not bool(payload.get("at_me")):
             return
         if not text:
@@ -1085,6 +1090,25 @@ class AutoReply:
                     memory_meta = dict(local_meta)
             except Exception:
                 logger.warning("memory context build failed", exc_info=True)
+        # @ 到别人时，不要等用户再 @ 一次才知道是谁；直接从人物库取资料。
+        if self._persona_memory is not None:
+            own = {str(payload.get("self_id") or "")}
+            own.update(str((bot.get("config") or {}).get(k) or "") for k in ("uin", "self_id"))
+            mentioned_ids = [
+                str(x) for x in (payload.get("mentions") or [])
+                if str(x) and str(x) not in own
+            ]
+            current_user = str((payload.get("user") or {}).get("id") or "")
+            mentioned_ids = [x for x in mentioned_ids if x != current_user]
+            if mentioned_ids:
+                try:
+                    mention_block = await self._persona_memory.mentioned_context(role_id, mentioned_ids)
+                    if mention_block:
+                        chat_prompt = (chat_prompt + "\n\n" + mention_block).strip()
+                        if memory_meta:
+                            memory_meta["mentioned"] = len(mentioned_ids)
+                except Exception:
+                    logger.debug("mentioned context failed", exc_info=True)
         memory_ms = int((time.monotonic() - started_memory) * 1000)
         self._last_reply_at[session_id] = now_ms()
         try:
@@ -2029,10 +2053,7 @@ class AutoReply:
                 "遇到需要实时信息时就去查，不要说自己不能联网。"
             )
         if bool((bot.get("config") or {}).get("emoji_enabled")):
-            system += (
-                "\n用户要表情/表情包时，正常回一句就行，不要说“不能发”“发不了”；"
-                "后台会在这个回复后附一条 QQ 原生表情。"
-            )
+            system += "\n" + STICKER_TRIGGER_RULES
         if proactive and use_web:
             system += (
                 "\n你现在是主动发言；只有涉及实时信息时才先调用 deepseek_web_search，"

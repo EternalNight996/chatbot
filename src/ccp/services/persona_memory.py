@@ -620,6 +620,39 @@ class PersonaMemory:
         return {"role_id": role_id, "name": label, "persona": text, "updated_at": now}
 
     # ------------------------------------------------------------------ read
+    async def mentioned_context(self, role_id: str, person_ids: list[str]) -> str:
+        """把消息里 @ 到的人翻译成可读的“已知群友”上下文。"""
+        role_id = str(role_id or ROLE_XIAOMENG)
+        lines: list[str] = []
+        seen: set[str] = set()
+        for raw in person_ids:
+            person_id = str(raw or "").strip()
+            if not person_id or person_id in seen:
+                continue
+            seen.add(person_id)
+            profile = await self._db.query_one(
+                "SELECT * FROM person_profiles WHERE role_id = ? AND person_id = ?",
+                [role_id, person_id],
+            ) or {}
+            facts = await self._db.query(
+                "SELECT fact FROM person_facts WHERE role_id = ? AND person_id = ?"
+                " ORDER BY confidence DESC, updated_at DESC LIMIT 4",
+                [role_id, person_id],
+            )
+            nickname = str(profile.get("nickname") or "").strip()
+            card = str(profile.get("card") or "").strip()
+            name = nickname or card or ("QQ " + person_id)
+            detail = "，".join(str(row.get("fact") or "").strip() for row in facts if row.get("fact"))
+            line = "- " + name + "（QQ " + person_id + "）"
+            if card and card != nickname:
+                line += "，群名片：" + card
+            if detail:
+                line += "；已知：" + detail[:180]
+            lines.append(line)
+        if not lines:
+            return ""
+        return "【被 @ 的群友】\n" + "\n".join(lines)
+
     async def prepare(
         self,
         *,
