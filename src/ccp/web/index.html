@@ -1533,7 +1533,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     paletteIndex: 0, drawerTab: 'detail', sessionQuery: '', sessionFilter: 'all', botFilter: 'all', factQuery: '',
     factKind: 'all', logLevel: 'all', ann: true, draft: {}, extra: {}, lastRenderKey: '', scroll: {}, focusDrawer: false, focusMain: false,
     lastBot: safeGet('chatbot.v14.lastBot') || 'zhou',
-    voiceVendor: '', voiceModel: '', voiceCache: {}, voiceLoading: false,
+    voiceVendor: '', voiceModel: '', voiceCache: {}, voiceLoading: false, voiceBots: {},
     setPage: 'appearance', cfgCat: 'persona', cfgBots: {}, cfgPersona: '', cfgModel: '', cfgEndpoint: '', cfgShift: '', cfgMemory: true, cfgMemoryDays: 30,
     aiProviders: null, aiLoading: false, modelProvider: '', modelName: '', modelBots: {}, localModels: null, localLoading: false,
     billDays: 30, bill: null, billLoading: false,
@@ -3738,7 +3738,14 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<div class="row" style="gap:8px;margin-top:10px"><input class="input" id="cfgTtsBase" placeholder="云端 Base" value="' + esc(String(tts.base || '')) + '" style="flex:1"><input class="input" id="cfgTtsKey" type="password" placeholder="云端 TTS Key（留空不修改）" style="flex:1"></div>' +
       '<div class="row" style="gap:8px;margin-top:8px"><input class="input" id="cfgTtsRate" placeholder="+0%" value="' + esc(String(tts.rate || '+0%')) + '" style="max-width:90px"><span class="faint" style="font-size:10px">模型从厂商接口获取，不再手填。</span></div>' +
       '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" data-act="save-voice-config">' + icon('check', 'sm') + '保存语音模型</button></div>' +
-      '</div></section></div>';
+      '</div></section>' +
+      '<section class="card model-pane"><div class="card-head"><h3>下发对象</h3><span class="sub">' + Object.keys(state.voiceBots || {}).length + ' / ' + BOTS.length + ' 已选</span><span class="right"><button class="btn sm" data-act="voice-all" data-v="1">全选</button><button class="btn sm" data-act="voice-all" data-v="0">清空</button></span></div>' +
+      '<div class="pane-body"><div class="ms-list">' + (BOTS.length ? BOTS.map(function (b) {
+        var on = !!state.voiceBots[b.id];
+        return '<label class="cfg-bot ' + (on ? 'on' : '') + '"><input type="checkbox" data-voice-bot="' + esc(b.id) + '"' + (on ? ' checked' : '') + '>' + platBadge(b.platform) + '<span class="cb-main"><b>' + esc(b.name) + '</b><small>' + esc(b.role || '') + '</small></span><span class="badge ' + (on ? 'ok' : '') + '">' + (on ? '已选' : '未选') + '</span></label>';
+      }).join('') : '<div class="empty-line">还没有机器人。</div>') + '</div></div>' +
+      '<div class="pane-foot">勾选后点下方下发，为这些机器人开启语音回复。</div></section></div>' +
+      '<div class="push-bar"><div class="pb-main"><b>下发到 ' + Object.keys(state.voiceBots || {}).length + ' 台机器人</b><small>开启语音回复；语音模型使用上方全局配置</small></div><button class="btn primary" data-act="voice-push">' + icon('push', 'sm') + '下发</button></div>';
   }
   function configCenterBodyHTML() {
     var tabs = cfgTabsHTML();
@@ -6108,6 +6115,26 @@ var LEGAL_VERSION = '2026-11-24-v1';
       renderApp();
       return;
     }
+    if (act === 'voice-bot') {
+      var vbid = el.getAttribute('data-voice-bot') || '';
+      if (el.checked) state.voiceBots[vbid] = true; else delete state.voiceBots[vbid];
+      renderApp();
+      return;
+    }
+    if (act === 'voice-all') {
+      var von = el.dataset.v !== '0';
+      BOTS.forEach(function (b) { if (von) state.voiceBots[b.id] = true; else delete state.voiceBots[b.id]; });
+      renderApp();
+      return;
+    }
+    if (act === 'voice-push') {
+      var vids = Object.keys(state.voiceBots || {});
+      if (!vids.length) { showToast('先在右侧勾选机器人', true); return; }
+      var vjobs = vids.map(function (id) { return patchBotConfig(id, { voice_enabled: true }); });
+      Promise.all(vjobs).then(function () { showToast('已为 ' + vids.length + ' 台机器人开启语音回复'); })
+        .catch(function (e) { showToast('下发失败：' + e.message, true); });
+      return;
+    }
     if (act === 'voice-fetch' || act === 'voice-refresh') {
       var vv = state.voiceVendor || 'edge';
       state.voiceCache[vv] = null; state.voiceLoading = false;
@@ -6277,6 +6304,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (e.target && e.target.getAttribute && e.target.getAttribute('data-model-bot')) {
       var mbid = e.target.getAttribute('data-model-bot');
       if (e.target.checked) state.modelBots[mbid] = true; else delete state.modelBots[mbid];
+      renderApp(); return;
+    }
+    if (e.target && e.target.getAttribute && e.target.getAttribute('data-voice-bot')) {
+      var vbid2 = e.target.getAttribute('data-voice-bot');
+      if (e.target.checked) state.voiceBots[vbid2] = true; else delete state.voiceBots[vbid2];
       renderApp(); return;
     }
     if (e.target && e.target.getAttribute && e.target.getAttribute('data-cfg-bot')) {
