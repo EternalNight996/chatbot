@@ -43,6 +43,7 @@
     ];
     var heavyUrls = [
       '/api/personas',
+      '/api/personas/presets',
       '/api/ops/releases',
       '/api/ops/backups',
       '/api/ops/deployments',
@@ -86,6 +87,16 @@
     var driver = q('/api/driver/status') || {};
     var roles = q('/api/roles/state') || {};
     var personas = q('/api/personas') || { items: [] };
+    var presetRes = q('/api/personas/presets') || { items: [] };
+    var personaItems = arr(personas, 'items').slice();
+    (arr(presetRes, 'items') || []).forEach(function (p) {
+      if (!personaItems.some(function (x) { return x.role_id === p.id; })) {
+        personaItems.push({
+          role_id: p.id, name: p.name, persona: p.prompt,
+          updated_at: 0, builtin_match: false, preset: true
+        });
+      }
+    });
     var releases = q('/api/ops/releases') || { tags: [] };
     var backups = arr(q('/api/ops/backups'), 'items');
     var deploys = arr(q('/api/ops/deployments'), 'items');
@@ -277,14 +288,14 @@
       return { time: hhmm(s.ts), text: (s.name || '') + ' 接班（' + (s.trigger === 'schedule' ? '定时' : s.trigger || '手动') + '）', by: s.notice_ok === true ? '旧版公告' : '上线招呼' };
     });
 
-    out.personas = (arr(personas, 'items') || []).map(function (p) {
+    out.personas = personaItems.map(function (p) {
       return {
         id: p.role_id, name: p.name,
         state: p.role_id === roles.role_id ? 'active' : 'history',
         chars: Number(p.chars) || String(p.persona || '').length,
-        at: p.updated_at ? mdh(p.updated_at) : '内置',
-        by: p.builtin_match ? '内置' : '自定义',
-        note: p.builtin_match ? '内置人设' : '自定义人设',
+        at: p.updated_at ? mdh(p.updated_at) : (p.preset ? '预设' : '内置'),
+        by: p.preset ? '预设' : (p.builtin_match ? '内置' : '自定义'),
+        note: p.preset ? '角色预设' : (p.builtin_match ? '内置人设' : '自定义人设'),
         text: p.persona || '',
         roleId: p.role_id,
         revision: p.persona_revision || 0
