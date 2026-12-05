@@ -1969,6 +1969,25 @@ async def set_bot_model(request: Request, bot_id: str, body: dict) -> dict:
     return {"ok": True, "bot": updated, "model": model or None}
 
 
+@router.post("/fleet/bots/{bot_id}/voice")
+async def set_bot_voice(request: Request, bot_id: str, body: dict) -> dict:
+    """开启/关闭单个机器人的语音回复；语音模型本身走全局配置。"""
+    import json as _json
+
+    ctx = get_ctx(request)
+    bot = await ctx.bots.get(bot_id)
+    if bot is None:
+        raise HTTPException(status_code=404, detail="bot_not_found")
+    row = await ctx.db.query_one("SELECT config FROM bots WHERE id = ?", [bot_id])
+    try:
+        cfg = _json.loads((row or {}).get("config") or "{}")
+    except Exception:
+        cfg = {}
+    cfg["voice_enabled"] = bool((body or {}).get("enabled", True))
+    updated = await ctx.bots.update(bot_id, {"config": cfg})
+    return {"ok": True, "bot": updated, "voice_enabled": cfg["voice_enabled"]}
+
+
 @router.post("/fleet/bots/{bot_id}/model/verify")
 async def verify_bot_model(request: Request, bot_id: str) -> dict:
     """用该机器人真实 provider/base/key 发一条最小请求，验证下发是否真的生效。"""
