@@ -1683,13 +1683,13 @@ async def instance_ensure_onebot(request: Request, instance_id: str) -> dict:
 
 
 @router.post("/instances/{instance_id}/start")
-async def instance_start(request: Request, instance_id: str) -> dict:
+async def instance_start(request: Request, instance_id: str, force: bool = False) -> dict:
     _require_loopback(request)
     ctx = get_ctx(request)
     if ctx.instances is None:
         raise HTTPException(status_code=503, detail={"code": "instances_unavailable"})
     try:
-        return ctx.instances.start(instance_id)
+        return ctx.instances.start(instance_id, force=force)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail={"code": "instance_not_found"}) from exc
 

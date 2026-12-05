@@ -22,6 +22,35 @@ def _port_open(port: int, host: str = "127.0.0.1", timeout: float = 0.5) -> bool
         return False
 
 
+def _wait_port_closed(port: int, timeout: float = 10.0) -> bool:
+    deadline = time.monotonic() + max(0.5, float(timeout))
+    while time.monotonic() < deadline:
+        if not _port_open(int(port)):
+            return True
+        time.sleep(0.25)
+    return not _port_open(int(port))
+
+
+def _port_owner(port: int) -> str:
+    """冲突时给出 PID/进程名，便于判断是不是本实例。"""
+    if sys.platform != "win32":
+        return ""
+    try:
+        command = (
+            "$c=Get-NetTCPConnection -LocalPort " + str(int(port)) + " -State Listen -ErrorAction SilentlyContinue | "
+            "Select-Object -First 1 -ExpandProperty OwningProcess; "
+            "if($c){ $p=Get-Process -Id $c -ErrorAction SilentlyContinue; if($p){ '" + str(int(port)) + " pid=' + $c + ' ' + $p.ProcessName } }"
+        )
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", command],
+            capture_output=True, text=True, timeout=6,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        return result.stdout.strip()
+    except Exception:
+        return ""
+
+
 def _shell_dir(root: str | Path) -> Path | None:
     """SnowCat 模板根目录下的 ``*.Shell`` 目录（版本号会变，不能写死）。"""
     base = Path(str(root or ""))
@@ -436,18 +465,40 @@ class InstanceRegistry:
         except Exception:
             pass
 
-    def start(self, instance_id: str) -> dict:
+    def start(self, instance_id: str, *, force: bool = False) -> dict:
         item = self.get(instance_id)
         if item is None:
             raise KeyError(instance_id)
-        if item["running"] or item.get("webui"):
+        if force:
+            self._kill_instance_qq(_shell_dir(item["root"]))
+            if int(item.get("webui_port") or 0):
+                _wait_port_closed(int(item.get("webui_port") or 0), 10.0)
+            item = self.get(instance_id) or item
+        webui = int(item.get("webui_port") or 0)
+        shell = _shell_dir(item["root"])
+        if item["running"] and item.get("webui"):
             return {"ok": True, "state": "running", **item}
+        # WebUI 端口还在、OneBot 没起来：80% 是上一次实例的 QQ/utility 进程占着 6100。
+        # 只杀本实例目录下的 QQ 进程；杀完仍占用则明确报冲突，不碰别的程序。
+        if item.get("webui") and not item["running"]:
+            self._kill_instance_qq(shell)
+            if webui and not _wait_port_closed(webui, 10.0):
+                owner = _port_owner(webui)
+                return {
+                    "ok": False,
+                    "state": "port_busy",
+                    "reason": "webui_port_still_open",
+                    "webui_port": webui,
+                    "owner": owner,
+                    **item,
+                }
+            item = self.get(instance_id) or item
         script = Path(item["root"]) / "start-snowcat.ps1"
         if not script.exists():
             return {"ok": False, "state": "missing", "reason": "start_script_missing", **item}
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
         # 先清掉残留 QQ，避免 winmm.dll 被锁导致脚本 Copy-Item 失败/跳过启动。
-        self._kill_instance_qq(_shell_dir(item["root"]))
+        self._kill_instance_qq(shell)
         # 兼容已部署的旧实例：启动前先修复模板残留的打包机绝对路径，并准备私有 NapCat 工作目录。
         self._ensure_napcat_workdir(item)
         self._rewrite_start_script(str(item["root"]), int(item.get("webui_port") or 0))
