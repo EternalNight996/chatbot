@@ -566,6 +566,7 @@ class AutoReply:
         self._profile_tasks: set[asyncio.Task] = set()
         self._profile_enrich_at: dict[str, float] = {}
         self._native_last: dict[str, str] = {}
+        self._native_inventory_at: dict[str, float] = {}
 
     def _silence_key(self, bot_id: str, session_id: str, user_id: str) -> str:
         # 按「bot + 用户」全局静默；用户说闭嘴后换群也不追着回。
@@ -943,6 +944,7 @@ class AutoReply:
                          "segments": [{"type": "text", "data": {"text": line}}]},
                         command_id=None,
                     )
+                    self._native_inventory_at[session_id] = time.monotonic()
                 except Exception:
                     logger.info("inventory reply failed", exc_info=True)
             return
@@ -950,7 +952,13 @@ class AutoReply:
             self._native_faces is not None
             and bool(cfg.get("emoji_enabled"))
             and (not is_group or bool(payload.get("at_me")))
-            and show_favorite_intent(text)
+            and (
+                show_favorite_intent(text)
+                or (
+                    time.monotonic() - self._native_inventory_at.get(session_id, 0) < 300
+                    and re.search(r"发|看|收藏|来|要", text)
+                )
+            )
         ):
             picked = await self._native_faces.pick(bot["id"], prefer="favorite")
             seg = self._native_faces.segment(picked) if picked else None
@@ -967,6 +975,7 @@ class AutoReply:
                         str((payload.get("user") or {}).get("id") or ""),
                         str(picked.get("kind") or ""), str(picked.get("id") or ""), text,
                     )
+                    self._native_inventory_at.pop(session_id, None)
                 except Exception:
                     logger.info("show favorite failed", exc_info=True)
             return

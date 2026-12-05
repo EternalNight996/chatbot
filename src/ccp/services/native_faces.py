@@ -75,7 +75,10 @@ def imitate_intent(text: str) -> bool:
 
 
 _INVENTORY_RE = re.compile(r"收藏了什么|收藏的什么|有什么收藏|库存|表情库|有多少表情|几个表情|什么表情包")
-_SHOW_FAVORITE_RE = re.compile(r"发收藏|看看收藏|发来看看|发几个|展示一下|看看表情库")
+_SHOW_FAVORITE_RE = re.compile(
+    r"发收藏|看看收藏|发来看看|发几个|展示一下|看看表情库|"
+    r"发给我看看|发我看看|给我看看|发一下|发出来|发给我|看看"
+)
 
 
 def inventory_intent(text: str) -> bool:
