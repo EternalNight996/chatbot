@@ -6265,7 +6265,13 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'save-voice-key') {
       var vkey = String((($('#cfgTtsVolcKey') || {}).value) || '').trim();
       if (!vkey) { showToast('先填豆包语音 API Key', true); return; }
-      apiCall('/api/config', 'PUT', { tts_volc_key: vkey }).then(function () { showToast('豆包语音 Key 已保存'); liveRefresh({ heavy: true, toast: false }); }).catch(function (e) { showToast('保存失败：' + e.message, true); });
+      apiCall('/api/config', 'PUT', { tts_volc_key: vkey }).then(function () {
+        var m = liveMeta();
+        if (m && m.config && m.config.tts) m.config.tts.volc_key = true;
+        renderApp();
+        showToast('豆包语音 Key 已保存');
+        liveRefresh({ heavy: true, toast: false });
+      }).catch(function (e) { showToast('保存失败：' + e.message, true); });
       return;
     }
     if (act === 'voice-fetch' || act === 'voice-refresh') {
