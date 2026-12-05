@@ -1457,6 +1457,61 @@ async def ai_provider_models(request: Request, provider_id: str) -> dict:
         return {"items": [], "reason": type(exc).__name__, "detail": str(exc)[:200]}
 
 
+@router.get("/tts/models")
+async def tts_models(request: Request, vendor: str = "") -> dict:
+    """语音模型目录：厂商优先实时拉取，失败回退常用模型。"""
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    v = (vendor or "").strip().lower()
+    if v == "edge":
+        return {"items": [
+            "zh-CN-XiaoxiaoNeural", "zh-CN-YunxiNeural", "zh-CN-YunjianNeural",
+            "zh-CN-XiaoyiNeural", "zh-CN-YunyangNeural", "zh-TW-HsiaoChenNeural",
+            "en-US-AriaNeural", "en-US-GuyNeural",
+        ], "reason": "ok", "source": "edge"}
+    if v == "mengbot":
+        base = "https://api.mengbot.ai/v1"
+        try:
+            import httpx
+            r = httpx.get(base + "/models", timeout=12)
+            rows = (r.json().get("data") if isinstance(r.json(), dict) else r.json()) or []
+            items = [str(x.get("id") if isinstance(x, dict) else x) for x in rows]
+            items = [x for x in items if x and any(k in x.lower() for k in ("tts", "audio", "speech", "voice"))]
+            if items:
+                return {"items": sorted(set(items)), "reason": "ok", "source": "mengbot"}
+        except Exception:
+            pass
+        return {"items": ["mengbot-tts"], "reason": "fallback", "source": "mengbot"}
+    if v == "volcengine":
+        base = str(getattr(ctx.settings, "llm_base", "") or "https://ark.cn-beijing.volces.com/api/v3").rstrip("/")
+        key = str(getattr(ctx.settings, "llm_key", "") or "")
+        try:
+            import httpx
+            r = httpx.get(base + "/models", headers={"Authorization": "Bearer " + key} if key else {}, timeout=12)
+            rows = (r.json().get("data") if isinstance(r.json(), dict) else r.json()) or []
+            items = [str(x.get("id") if isinstance(x, dict) else x) for x in rows]
+            items = [x for x in items if x and any(k in x.lower() for k in ("tts", "audio", "speech", "voice"))]
+            if items:
+                return {"items": sorted(set(items)), "reason": "ok", "source": "volcengine"}
+        except Exception:
+            pass
+        return {"items": ["doubao-tts", "volcengine-tts"], "reason": "fallback", "source": "volcengine"}
+    # custom / cloud: fetch the configured OpenAI-compatible /models
+    base = str(getattr(ctx.settings, "tts_base", "") or "").rstrip("/")
+    key = str(getattr(ctx.settings, "tts_key", "") or "")
+    if base:
+        try:
+            import httpx
+            r = httpx.get(base + "/models", headers={"Authorization": "Bearer " + key} if key else {}, timeout=12)
+            rows = (r.json().get("data") if isinstance(r.json(), dict) else r.json()) or []
+            items = [str(x.get("id") if isinstance(x, dict) else x) for x in rows]
+            if items:
+                return {"items": sorted(set(items)), "reason": "ok", "source": "custom"}
+        except Exception:
+            pass
+    return {"items": [], "reason": "not_configured", "source": v or "custom"}
+
+
 @router.get("/ai/providers")
 async def ai_providers(request: Request) -> dict:
     ctx = get_ctx(request)

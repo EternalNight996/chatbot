@@ -1533,6 +1533,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     paletteIndex: 0, drawerTab: 'detail', sessionQuery: '', sessionFilter: 'all', botFilter: 'all', factQuery: '',
     factKind: 'all', logLevel: 'all', ann: true, draft: {}, extra: {}, lastRenderKey: '', scroll: {}, focusDrawer: false, focusMain: false,
     lastBot: safeGet('chatbot.v14.lastBot') || 'zhou',
+    voiceVendor: '', voiceModel: '', voiceCache: {}, voiceLoading: false,
     setPage: 'appearance', cfgCat: 'persona', cfgBots: {}, cfgPersona: '', cfgModel: '', cfgEndpoint: '', cfgShift: '', cfgMemory: true, cfgMemoryDays: 30,
     aiProviders: null, aiLoading: false, modelProvider: '', modelName: '', modelBots: {}, localModels: null, localLoading: false,
     billDays: 30, bill: null, billLoading: false,
@@ -3683,30 +3684,60 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }).join('');
   }
   var VOICE_VENDORS = [
-    { id: 'edge', name: 'Edge TTS', desc: '微软 · 免费联网', icon: 'microsoft', provider: 'edge', base: '', model: '' },
-    { id: 'volcengine', name: '火山方舟', desc: '豆包语音 · 云端', icon: 'volcengine', provider: 'cloud', base: 'https://ark.cn-beijing.volces.com/api/v3', model: 'doubao-tts' },
-    { id: 'openai', name: 'OpenAI', desc: 'TTS · 云端', icon: 'openai', provider: 'cloud', base: 'https://api.openai.com/v1', model: 'tts-1' },
-    { id: 'custom', name: '自定义', desc: 'OpenAI 兼容接口', icon: 'gear', provider: 'cloud', base: '', model: 'tts-1' }
+    { id: 'mengbot', name: 'Mengbot 聚合', desc: '聚合语音 · 在线', icon: 'mengbot', provider: 'cloud' },
+    { id: 'edge', name: 'Edge TTS', desc: '微软 · 免费联网', icon: 'microsoft', provider: 'edge' },
+    { id: 'volcengine', name: '火山方舟', desc: '豆包语音 · 云端', icon: 'volcengine', provider: 'cloud' },
+    { id: 'custom', name: '自定义', desc: 'OpenAI 兼容接口', icon: 'gear', provider: 'cloud' }
   ];
   function voiceVendorIcon(id) {
+    if (id === 'mengbot') return '<span class="prov-logo" style="background:#7c3aed">M</span>';
     var path = VOICE_ICONS[id];
     if (!path) return icon(id === 'gear' ? 'sliders' : 'star', 'sm');
     return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">' + path + '</svg>';
   }
+  function loadVoiceModels(vendor, force) {
+    if (!vendor || state.voiceLoading) return;
+    if (!force && state.voiceCache[vendor]) return;
+    state.voiceLoading = true;
+    apiCall('/api/tts/models?vendor=' + encodeURIComponent(vendor)).then(function (d) {
+      state.voiceCache[vendor] = (d && d.items) || [];
+      state.voiceLoading = false;
+      renderApp();
+    }).catch(function () {
+      state.voiceCache[vendor] = [];
+      state.voiceLoading = false;
+      renderApp();
+    });
+  }
   function voiceCenterBodyHTML() {
     var tts = ((liveMeta() || {}).config || {}).tts || {};
-    var vendor = tts.vendor || (tts.provider === 'cloud' ? 'openai' : 'edge');
+    var vendor = state.voiceVendor || tts.vendor || 'edge';
     if (!VOICE_VENDORS.some(function (v) { return v.id === vendor; })) vendor = 'edge';
-    var cards = '<div class="theme-cards" style="margin-bottom:10px">' + VOICE_VENDORS.map(function (v) {
-      return '<button class="theme-card ' + (v.id === vendor ? 'on' : '') + '" data-act="voice-vendor" data-v="' + esc(v.id) + '"><div class="prov-row">' + voiceVendorIcon(v.icon) + '<b>' + esc(v.name) + '</b></div><span class="faint" style="font-size:10px">' + esc(v.desc) + '</span></button>';
+    var vd = VOICE_VENDORS.filter(function (v) { return v.id === vendor; })[0];
+    var models = state.voiceCache[vendor];
+    if (models === undefined && !state.voiceLoading) setTimeout(function () { loadVoiceModels(vendor); }, 0);
+    var selected = state.voiceModel || (vendor === 'edge' ? tts.voice : tts.model) || '';
+    if (models && models.length && models.indexOf(selected) < 0) selected = models[0];
+    var providers = '<div class="pane-body provider-list">' + VOICE_VENDORS.map(function (v) {
+      var active = v.id === vendor;
+      var has = !!state.voiceCache[v.id];
+      return '<button type="button" class="provider-card ' + (active ? 'on' : '') + '" data-act="voice-vendor" data-v="' + esc(v.id) + '"><div class="pc-top">' + voiceVendorIcon(v.icon) + '<b>' + esc(v.name) + '</b>' + (active ? '<span class="badge ok">当前</span>' : '') + '</div><div class="pc-base">' + esc(v.desc) + '</div><div class="pc-meta"><span class="badge ' + (has ? 'ok' : '') + '">' + (has ? ((state.voiceCache[v.id] || []).length + ' 个模型') : '待获取') + '</span></div></button>';
     }).join('') + '</div>';
-    return '<section class="card"><div class="card-head"><h3>语音模型</h3><span class="sub">全局生效 · 机器人只保留开关</span></div><div class="card-body">' + cards +
-      '<input type="hidden" id="cfgTtsVendor" value="' + esc(vendor) + '">' +
-      '<div class="row" style="gap:10px"><input class="input" id="cfgTtsVoice" placeholder="zh-CN-XiaoxiaoNeural" value="' + esc(String(tts.voice || 'zh-CN-XiaoxiaoNeural')) + '" style="flex:1"><input class="input" id="cfgTtsRate" placeholder="+0%" value="' + esc(String(tts.rate || '+0%')) + '" style="max-width:90px"></div>' +
-      '<div class="row" style="gap:10px;margin-top:8px"><input class="input" id="cfgTtsBase" placeholder="云端 Base，如 https://api.openai.com/v1" value="' + esc(String(tts.base || '')) + '" style="flex:1"><input class="input" id="cfgTtsModel" placeholder="tts-1" value="' + esc(String(tts.model || 'tts-1')) + '" style="max-width:130px"></div>' +
-      '<input class="input" id="cfgTtsKey" type="password" placeholder="云端 TTS Key（留空不修改）" style="width:100%;margin-top:8px">' +
-      '<div class="cfg-note" style="margin-top:8px">Edge 免费联网；火山/OpenAI 走 OpenAI 兼容 /audio/speech。语音开关在机器人配置里单独打开。</div>' +
-      '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" data-act="save-voice-config">' + icon('check', 'sm') + '保存语音模型</button></div></div></section>';
+    var chips = models === undefined
+      ? '<div class="empty-line" style="padding:26px"><span class="spin"></span> 正在获取 ' + esc(vd.name) + ' 模型…</div>'
+      : (models.length ? '<div class="model-chips fill">' + models.map(function (m) { return '<button class="model-chip ' + (m === selected ? 'on' : '') + '" data-act="voice-model" data-v="' + esc(m) + '">' + esc(m) + '</button>'; }).join('') + '</div>' : '<div class="empty-line" style="padding:22px">没有获取到模型；先配置这个厂商的 Base / Key，再点获取模型。</div>');
+    var summary = '<div class="model-global-summary">' +
+      '<div class="mgs-main"><span class="badge">全局默认</span><b>' + esc(String(tts.model || '未设置')) + '</b><small>当前语音模型</small></div>' +
+      '<div class="mgs-pick"><span class="faint">本次选择</span><b>' + esc(vd.name + ' / ' + (selected || '未选')) + '</b></div>' +
+      '<div class="mgs-actions"><span class="badge ' + (tts.has_key ? 'ok' : 'warn') + '">' + (vd.id === 'edge' ? '免 Key' : (tts.has_key ? '密钥已配置' : '未配置密钥')) + '</span></div></div>';
+    return summary + '<div class="model-workbench">' +
+      '<section class="card model-pane"><div class="card-head"><h3>厂商</h3><span class="sub">' + VOICE_VENDORS.length + ' 个</span><span class="right"><button class="btn sm" data-act="voice-refresh">' + icon('refresh', 'sm') + '刷新</button></span></div>' + providers + '</section>' +
+      '<section class="card model-pane"><div class="card-head"><h3 class="model-title">' + voiceVendorIcon(vd.icon) + esc(vd.name) + '</h3><span class="sub">可用语音模型</span><span class="right"><button class="btn sm" data-act="voice-fetch">' + icon('refresh', 'sm') + '获取模型</button></span></div>' +
+      '<div class="pane-body">' + chips +
+      '<div class="row" style="gap:8px;margin-top:10px"><input class="input" id="cfgTtsBase" placeholder="云端 Base" value="' + esc(String(tts.base || '')) + '" style="flex:1"><input class="input" id="cfgTtsKey" type="password" placeholder="云端 TTS Key（留空不修改）" style="flex:1"></div>' +
+      '<div class="row" style="gap:8px;margin-top:8px"><input class="input" id="cfgTtsRate" placeholder="+0%" value="' + esc(String(tts.rate || '+0%')) + '" style="max-width:90px"><span class="faint" style="font-size:10px">模型从厂商接口获取，不再手填。</span></div>' +
+      '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" data-act="save-voice-config">' + icon('check', 'sm') + '保存语音模型</button></div>' +
+      '</div></section></div>';
   }
   function configCenterBodyHTML() {
     var tabs = cfgTabsHTML();
@@ -6065,25 +6096,37 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     if (act === 'save-config') { saveRuntimeConfig(); return; }
     if (act === 'voice-vendor') {
-      var vid = el.dataset.v || 'edge';
-      var vv = VOICE_VENDORS.filter(function (x) { return x.id === vid; })[0];
-      if (vv) {
-        var hidden = $('#cfgTtsVendor'); if (hidden) hidden.value = vv.id;
-        var baseEl = $('#cfgTtsBase'); if (baseEl) baseEl.value = vv.base || '';
-        var modelEl = $('#cfgTtsModel'); if (modelEl) modelEl.value = vv.model || '';
-        $$('[data-act="voice-vendor"]').forEach(function (node) { node.classList.toggle('on', node === el); });
-      }
+      state.voiceVendor = el.dataset.v || 'edge';
+      state.voiceModel = '';
+      renderApp();
+      setTimeout(function () { loadVoiceModels(state.voiceVendor); }, 0);
+      return;
+    }
+    if (act === 'voice-model') {
+      state.voiceModel = el.dataset.v || '';
+      renderApp();
+      return;
+    }
+    if (act === 'voice-fetch' || act === 'voice-refresh') {
+      var vv = state.voiceVendor || 'edge';
+      state.voiceCache[vv] = null; state.voiceLoading = false;
+      loadVoiceModels(vv, true);
       return;
     }
     if (act === 'save-voice-config') {
+      var vendor = state.voiceVendor || 'edge';
+      var model = state.voiceModel;
+      if (!model && state.voiceCache[vendor] && state.voiceCache[vendor].length) model = state.voiceCache[vendor][0];
+      if (!model) { showToast('先获取并选择语音模型', true); return; }
       var ttsBody = {
-        tts_provider: String((($('#cfgTtsVendor') || {}).value) === 'edge' ? 'edge' : 'cloud'),
-        tts_vendor: String((($('#cfgTtsVendor') || {}).value) || 'edge'),
-        tts_voice: String((($('#cfgTtsVoice') || {}).value) || 'zh-CN-XiaoxiaoNeural').trim(),
+        tts_provider: vendor === 'edge' ? 'edge' : 'cloud',
+        tts_vendor: vendor,
+        tts_model: model,
+        tts_voice: vendor === 'edge' ? model : undefined,
         tts_rate: String((($('#cfgTtsRate') || {}).value) || '+0%').trim(),
         tts_base: String((($('#cfgTtsBase') || {}).value) || '').trim(),
-        tts_model: String((($('#cfgTtsModel') || {}).value) || 'tts-1').trim(),
       };
+      if (!ttsBody.tts_voice) delete ttsBody.tts_voice;
       var ttsKey = String((($('#cfgTtsKey') || {}).value) || '').trim();
       if (ttsKey) ttsBody.tts_key = ttsKey;
       apiCall('/api/config', 'PUT', ttsBody).then(function () { showToast('语音模型已保存'); liveRefresh({ heavy: true, toast: false }); }).catch(function (e) { showToast('保存失败：' + e.message, true); });
