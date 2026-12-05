@@ -3071,7 +3071,6 @@ var LEGAL_VERSION = '2026-11-24-v1';
   function settingsHTML() {
     var pages = [
       { id: 'appearance', label: '外观', icon: 'sun' },
-      { id: 'runtime', label: '全局默认', icon: 'zap' },
       { id: 'config', label: '配置中心', icon: 'sliders' },
       { id: 'keys', label: '快捷键', icon: 'command' },
       { id: 'about', label: '关于', icon: 'info' }
@@ -3089,9 +3088,6 @@ var LEGAL_VERSION = '2026-11-24-v1';
         '<div class="setting-row"><div class="sr-main"><b>信息密度</b><span>舒适 44px 行高 / 紧凑 36px 行高</span></div><div class="filterbar" style="margin:0"><button class="chip ' + (state.density === 'comfortable' ? 'on' : '') + '" data-act="set-density" data-v="comfortable">舒适</button><button class="chip ' + (state.density === 'compact' ? 'on' : '') + '" data-act="set-density" data-v="compact">紧凑</button></div></div>' +
         '<div class="setting-row"><div class="sr-main"><b>层级标注</b><span>在面包屑与页头显示 L1/L2/L3/L4，评审时打开</span></div><button class="chip ' + (state.ann !== false ? 'on' : '') + '" data-act="ann">' + icon('layers', 'sm') + (state.ann !== false ? '已显示' : '已隐藏') + '</button></div>' +
         '</div></section>';
-    } else if (active === 'runtime') {
-      content = '<div class="banner info" style="margin-bottom:10px">' + icon('info', 'sm') + '<span>这里是全局默认值，只对新机器人或继承全局的机器人生效。按机器人覆盖请到「配置中心」多选下发。</span></div>' + runtimeConfigHTML() +
-        '<section class="card setting-section"><div class="card-head"><h3>按机器人覆盖</h3><span class="sub">多层级下发</span></div><div class="card-body"><div class="faint" style="font-size:11px;line-height:1.8">全局只保留默认值；每个机器人可以在自己的「配置」页单独改模型、人设和记忆。</div><div class="row" style="margin-top:10px"><button class="btn primary sm" data-href="/settings?set=config" data-act="nav">' + icon('sliders', 'sm') + '打开配置中心</button></div></div></section>';
     } else if (active === 'config') {
       content = configCenterBodyHTML();
     } else if (active === 'persona') {
@@ -3523,6 +3519,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
   var CFG_CATS = [
     { id: 'persona', label: '人设' },
     { id: 'model', label: '模型' },
+    { id: 'voice', label: '语音模型' },
     { id: 'memory', label: '记忆' }
   ];
   function cfgCatLabel(id) { var c = CFG_CATS.filter(function (x) { return x.id === id; })[0]; return c ? c.label : id; }
@@ -3683,9 +3680,19 @@ var LEGAL_VERSION = '2026-11-24-v1';
       return '<div class="cfg-push-row"><time>' + esc(x.time) + '</time><div class="pr-main"><b>' + esc(x.cat) + ' · ' + esc((x.bots || []).join('、')) + '</b><small>' + esc(x.label) + '</small></div><span class="badge ' + (x.fail ? 'warn' : 'ok') + '">' + (x.fail ? ('成功 ' + x.ok + ' / 失败 ' + x.fail) : ('成功 ' + x.ok)) + '</span></div>';
     }).join('');
   }
+  function voiceCenterBodyHTML() {
+    var tts = ((liveMeta() || {}).config || {}).tts || {};
+    return '<section class="card"><div class="card-head"><h3>语音模型</h3><span class="sub">全局生效 · 机器人只保留开关</span></div><div class="card-body">' +
+      '<div class="row" style="gap:10px"><select class="input" id="cfgTtsProvider" style="max-width:150px"><option value="edge"' + ((tts.provider || 'edge') === 'edge' ? ' selected' : '') + '>Edge TTS</option><option value="cloud"' + (tts.provider === 'cloud' ? ' selected' : '') + '>云端 TTS</option></select><input class="input" id="cfgTtsVoice" placeholder="zh-CN-XiaoxiaoNeural" value="' + esc(String(tts.voice || 'zh-CN-XiaoxiaoNeural')) + '" style="flex:1"><input class="input" id="cfgTtsRate" placeholder="+0%" value="' + esc(String(tts.rate || '+0%')) + '" style="max-width:90px"></div>' +
+      '<div class="row" style="gap:10px;margin-top:8px"><input class="input" id="cfgTtsBase" placeholder="云端 Base，如 https://api.openai.com/v1" value="' + esc(String(tts.base || '')) + '" style="flex:1"><input class="input" id="cfgTtsModel" placeholder="tts-1" value="' + esc(String(tts.model || 'tts-1')) + '" style="max-width:130px"></div>' +
+      '<input class="input" id="cfgTtsKey" type="password" placeholder="云端 TTS Key（留空不修改）" style="width:100%;margin-top:8px">' +
+      '<div class="cfg-note" style="margin-top:8px">Edge 免费联网；云端走 OpenAI 兼容 /audio/speech。语音开关在机器人配置里单独打开。</div>' +
+      '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" data-act="save-voice-config">' + icon('check', 'sm') + '保存语音模型</button></div></div></section>';
+  }
   function configCenterBodyHTML() {
     var tabs = cfgTabsHTML();
     if (state.cfgCat === 'model') return tabs + modelCenterBodyHTML();
+    if (state.cfgCat === 'voice') return tabs + voiceCenterBodyHTML();
     var sel = cfgSelected();
     var targets = BOTS.map(function (b) {
       var on = !!state.cfgBots[b.id];
@@ -6038,6 +6045,19 @@ var LEGAL_VERSION = '2026-11-24-v1';
       return;
     }
     if (act === 'save-config') { saveRuntimeConfig(); return; }
+    if (act === 'save-voice-config') {
+      var ttsBody = {
+        tts_provider: String((($('#cfgTtsProvider') || {}).value) || 'edge'),
+        tts_voice: String((($('#cfgTtsVoice') || {}).value) || 'zh-CN-XiaoxiaoNeural').trim(),
+        tts_rate: String((($('#cfgTtsRate') || {}).value) || '+0%').trim(),
+        tts_base: String((($('#cfgTtsBase') || {}).value) || '').trim(),
+        tts_model: String((($('#cfgTtsModel') || {}).value) || 'tts-1').trim(),
+      };
+      var ttsKey = String((($('#cfgTtsKey') || {}).value) || '').trim();
+      if (ttsKey) ttsBody.tts_key = ttsKey;
+      apiCall('/api/config', 'PUT', ttsBody).then(function () { showToast('语音模型已保存'); liveRefresh({ heavy: true, toast: false }); }).catch(function (e) { showToast('保存失败：' + e.message, true); });
+      return;
+    }
 
     if (act === 'set-page') { state.setPage = el.dataset.v; if (state.route.q.get('set')) setParam('set', el.dataset.v); else renderApp(); return; }
     if (act === 'bill-range') { state.billDays = Number(el.dataset.v) || 0; state.bill = null; renderApp(); loadBilling(true); return; }
