@@ -99,11 +99,10 @@ def test_console_contracts_and_persona_verbatim(tmp_path):
             json={"role_id": "xiaomeng", "name": "小梦", "persona": persona_text},
         )
         assert saved.status_code == 200, saved.text
-        saved_item = saved.json()["items"][0]
-        assert saved_item["chars"] == 736
-        assert saved_item["sha256_16"] == "e22fbfc3f63653cd"
-        assert saved_item["cyber_gf"] is True
-        assert saved_item["cyber_ok"] is True
+        saved_item = next(item for item in saved.json()["items"] if item["role_id"] == "xiaomeng")
+        assert saved_item["chars"] == len(persona_text)
+        assert saved_item["cyber_gf"] is False
+        assert saved_item["cyber_ok"] is None
         assert saved_item["builtin_match"] is True
 
         personas = client.get("/api/personas").json()["items"]
@@ -111,10 +110,10 @@ def test_console_contracts_and_persona_verbatim(tmp_path):
         assert {item["role_id"] for item in personas} == {"xiaomeng", "xiaofen"}
         xiaomeng = next(item for item in personas if item["role_id"] == "xiaomeng")
         assert xiaomeng["persona"] == persona_text  # 末尾换行必须保留
-        assert xiaomeng["chars"] == 736
+        assert xiaomeng["chars"] == len(persona_text)
         xiaofen = next(item for item in personas if item["role_id"] == "xiaofen")
-        assert xiaofen["cyber_gf"] is True
-        assert xiaofen["cyber_ok"] is True
+        assert xiaofen["cyber_gf"] is False
+        assert xiaofen["cyber_ok"] is None
 
         # 人设页与值班页必须使用同一套两班字段（GET /api/personas vs /api/roles/state）。
         state_by_role = {item["role_id"]: item for item in state["roles"]}

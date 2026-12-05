@@ -39,10 +39,18 @@ MAX_FACT_ROWS = 40
 _ROLE_NAMES = {
     "xiaozao": "小早",
     "xiaolv": "小绿",
-    "xiaomeng": "赛博女友",
-    "wenrou": "温柔豆包",
+    "xiaomeng": "小梦",
     "xiaofen": "小粉",
 }
+
+# 旧内置人设的特征：启动时只替换这些，绝不动用户手改过的人设。
+_LEGACY_PERSONA_MARKERS = (
+    "赛博女友",
+    "温柔豆包",
+    "住在设备里的女孩",
+    "承认自己是程序",
+    "老板弄的，平时是我在回",
+)
 
 # v1.1.2 四班最终人设：原文照录，不再从生产 bot persona 派生改写。
 DEFAULT_PERSONAS: dict[str, dict[str, str]] = {
@@ -425,17 +433,79 @@ class PersonaMemory:
         return name
 
     async def seed_from_bot_personas(self) -> dict:
-        """v1.1.2 起四班人设由代码/schema 固定，不再从生产 bot persona 派生。
+        """启动时迁移旧内置人设到真实拟人身份，并修正已失效的 wenrou 角色。
 
-        保留方法名供启动流程调用；返回 no-op，避免把 FINAL_PERSONAS 覆盖成
-        v1.1.1 的生产长人设（那是旧三班方案）。
+        只替换带旧内置标记的文本，用户手改过的人设保持不动。
         """
+        changed: list[str] = []
+        now = now_ms()
+        for role_id, default in DEFAULT_PERSONAS.items():
+            row = await self._db.query_one(
+                "SELECT name, persona FROM personas WHERE role_id = ?", [role_id]
+            )
+            legacy = row is not None and self._is_legacy_persona(
+                str(row.get("name") or ""), str(row.get("persona") or "")
+            )
+            if row is None:
+                await self._writer.sql(
+                    "INSERT INTO personas (role_id, name, persona, updated_at) VALUES (?, ?, ?, ?)",
+                    [role_id, default["name"], default["persona"], now],
+                )
+                changed.append(role_id)
+            elif legacy:
+                await self._writer.sql(
+                    "UPDATE personas SET name = ?, persona = ?, updated_at = ? WHERE role_id = ?",
+                    [default["name"], default["persona"], now, role_id],
+                )
+                changed.append(role_id)
+
+        # 每个 bot 自己保存的人设也要迁移；否则回复仍走旧「温柔豆包」。
+        bots = await self._db.query("SELECT id, name, persona, config FROM bots")
+        for bot in bots:
+            old_text = str(bot.get("persona") or "")
+            try:
+                cfg = json.loads(str(bot.get("config") or "{}"))
+            except (TypeError, ValueError):
+                cfg = {}
+            cfg = cfg if isinstance(cfg, dict) else {}
+            original_role = str(cfg.get("role_id") or "")
+            role_id = original_role or ROLE_XIAOMENG
+            if role_id not in DEFAULT_PERSONAS:
+                role_id = ROLE_XIAOMENG
+            legacy = (
+                self._is_legacy_persona(str(bot.get("name") or ""), old_text)
+                or not old_text.strip()
+                or original_role == "wenrou"
+            )
+            if not legacy:
+                continue
+            default = DEFAULT_PERSONAS[role_id]
+            cfg["role_id"] = role_id
+            await self._writer.sql(
+                "UPDATE bots SET persona = ?, config = ?, updated_at = ? WHERE id = ?",
+                [default["persona"], json.dumps(cfg, ensure_ascii=False), now, bot["id"]],
+            )
+            await self._writer.sql(
+                "UPDATE personas SET persona = ?, updated_at = ? WHERE bot_id = ?",
+                [default["persona"], now, bot["id"]],
+            )
+            changed.append("bot:" + str(bot["id"]))
+
+        await self._writer.sql(
+            "UPDATE role_switch_state SET last_role_id = ? WHERE last_role_id = ?",
+            [ROLE_XIAOMENG, "wenrou"],
+        )
         return {
             "ok": True,
-            "seeded": [],
+            "seeded": changed,
             "reason": "fixed_shift_personas_v112",
             "roles": list(SHIFT_ROLE_IDS),
         }
+
+    @staticmethod
+    def _is_legacy_persona(name: str, persona: str) -> bool:
+        haystack = str(name or "") + "\n" + str(persona or "")
+        return any(marker in haystack for marker in _LEGACY_PERSONA_MARKERS)
 
     async def list_personas(self) -> list[dict]:
         rows = await self._db.query(
@@ -445,21 +515,14 @@ class PersonaMemory:
             " ORDER BY role_id"
         )
         seen = {str(row.get("role_id")) for row in rows}
-        canonical = {"xiaomeng": "赛博女友", "xiaofen": "小粉"}
-        legacy = {"小梦", "小粉", "小梦 · 日班", "小粉 · 夜班"}
-        def _persona_name(row):
-            name = str(row.get("name") or "")
-            if str(row.get("role_id")) in canonical and name in legacy:
-                return canonical[str(row.get("role_id"))]
-            return name
         items = [
             {
                 "role_id": row["role_id"],
-                "name": _persona_name(row),
+                "name": str(row.get("name") or DEFAULT_PERSONAS.get(str(row["role_id"]), {}).get("name") or row["role_id"]),
                 "persona": row["persona"],
                 "updated_at": row["updated_at"],
-                "nickname": canonical.get(str(row["role_id"]), row.get("nickname") or "") if str(row.get("nickname") or "") in legacy else (row.get("nickname") or ""),
-                "group_card": canonical.get(str(row["role_id"]), row.get("group_card") or "") if str(row.get("group_card") or "") in legacy else (row.get("group_card") or ""),
+                "nickname": row.get("nickname") or "",
+                "group_card": row.get("group_card") or "",
                 "notify": bool(row.get("notify", 1)),
                 "shift_start": row.get("shift_start") or "",
                 "shift_end": row.get("shift_end") or "",

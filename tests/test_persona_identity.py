@@ -1,6 +1,6 @@
 from ccp.services.autoreply import persona_with_identity
 
-PERSONA = "<!-- persona:begin -->\n你现在不是助手，而是「赛博女友」。\n"
+PERSONA = "你是林梦，27 岁，杭州人，独立开发者，真实的人。\n"
 
 
 def test_identity_prefix_uses_role_name():

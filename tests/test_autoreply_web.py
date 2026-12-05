@@ -903,7 +903,7 @@ async def test_proactive_prompt_states_web_capability_and_tools(tmp_path, monkey
         proactive=True,
     )
     system = captured[0]["messages"][0]["content"]
-    assert "不得声称自己无法联网" in system
+    assert "不要说自己不能联网" in system
     assert "主动发言" in system
     assert captured[0]["tools"] == list(SERVER_TOOLS)
 

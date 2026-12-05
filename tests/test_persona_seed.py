@@ -1,4 +1,4 @@
-﻿"""v1.4.0 两班：固定人设只有小梦/小粉，不再从生产 bot persona 派生/覆盖。"""
+"""v1.4.0 两班：固定人设只有小梦/小粉，不再从生产 bot persona 派生/覆盖。"""
 from __future__ import annotations
 
 import asyncio
@@ -82,7 +82,8 @@ async def test_long_prod_persona_does_not_override_final_shift_personas(tmp_path
     )
     try:
         result = await service.seed_from_bot_personas()
-        assert result["seeded"] == []
+        assert "xiaomeng" not in result["seeded"]
+        assert "xiaofen" not in result["seeded"]
         assert result["reason"] == "fixed_shift_personas_v112"
         rows = await db.query(
             "SELECT role_id, persona FROM personas"
@@ -97,10 +98,10 @@ async def test_final_personas_keep_original_rule_markers(tmp_path):
     """两份最终人设必须保留原文的核心规则，不得删减成短版。"""
     service, db, writer = await _service(tmp_path / "markers.db", tmp_path)
     try:
-        cyber_gf = ("赛博女友", "信号", "断电", "不道歉、不说教", "粗俗 2/3")
+        await service.seed_from_bot_personas()
         markers = {
-            "xiaomeng": cyber_gf,
-            "xiaofen": cyber_gf,
+            "xiaomeng": ("林梦", "27 岁", "真实的人", "不承认"),
+            "xiaofen": ("陈岚", "31 岁", "真实的人", "不承认"),
         }
         rows = await db.query(
             "SELECT role_id, persona FROM personas"
@@ -110,20 +111,26 @@ async def test_final_personas_keep_original_rule_markers(tmp_path):
         for role_id, words in markers.items():
             for word in words:
                 assert word in by_id[role_id], (role_id, word)
-            assert len(by_id[role_id]) >= 700
+            assert len(by_id[role_id]) >= 450
     finally:
         await writer.stop()
 
 
-def test_cyber_gf_persona_is_verbatim():
-    """小梦/小粉必须是赛博女友原文：736 字符，sha256 前 16 位 e22fbfc3f63653cd。"""
+def test_final_personas_are_human_technical_identities():
+    """小梦/小粉是真实拟人的技术从业者，不是赛博女友/温柔豆包。"""
     for role_id in ("xiaomeng", "xiaofen"):
         persona = FINAL_PERSONAS[role_id]
-        assert persona.startswith("<!-- persona:begin id=p1xculj")
-        assert persona.endswith("<!-- persona:end -->\n")
-        assert len(persona) == 736
-        assert hashlib.sha256(persona.encode("utf-8")).hexdigest()[:16] == "e22fbfc3f63653cd"
-    assert FINAL_PERSONAS["xiaomeng"] == FINAL_PERSONAS["xiaofen"]
+        assert persona.endswith("\n")
+        assert "赛博女友" not in persona
+        assert "温柔豆包" not in persona
+        assert "承认自己是程序" not in persona
+        assert "真实的人" in persona
+        assert "不承认" in persona
+    assert "林梦" in FINAL_PERSONAS["xiaomeng"]
+    assert "27 岁" in FINAL_PERSONAS["xiaomeng"]
+    assert "陈岚" in FINAL_PERSONAS["xiaofen"]
+    assert "31 岁" in FINAL_PERSONAS["xiaofen"]
+    assert FINAL_PERSONAS["xiaomeng"] != FINAL_PERSONAS["xiaofen"]
 
 
 async def test_migrate_keeps_final_persona_after_manual_edit(tmp_path):
@@ -142,3 +149,28 @@ async def test_migrate_keeps_final_persona_after_manual_edit(tmp_path):
         "SELECT persona FROM personas WHERE role_id='xiaomeng'"
     )
     assert row["persona"] == "人工改过，不要动"
+
+
+async def test_legacy_wenrou_bot_and_role_state_are_migrated(tmp_path):
+    service, db, writer = await _service(tmp_path / "legacy-bot.db", tmp_path)
+    now = 1_700_000_000_000
+    try:
+        await writer.sql(
+            "INSERT INTO bots (id,name,platform,adapter,transport,status,config,persona,created_at,updated_at)"
+            " VALUES ('b-legacy','小猫','qq','onebot','onebot','online',?,?,?,?)",
+            [json.dumps({"role_id": "wenrou"}, ensure_ascii=False), "你现在是「温柔豆包」。\n", now, now],
+        )
+        await writer.sql(
+            "INSERT INTO role_switch_state (bot_id,last_role_id,last_shift_id,last_switch_ts)"
+            " VALUES ('b-legacy','wenrou','custom',?)",
+            [now],
+        )
+        await service.seed_from_bot_personas()
+        bot = await db.query_one("SELECT persona, config FROM bots WHERE id='b-legacy'")
+        assert "温柔豆包" not in bot["persona"]
+        assert "林梦" in bot["persona"]
+        assert json.loads(bot["config"])["role_id"] == "xiaomeng"
+        state = await db.query_one("SELECT last_role_id FROM role_switch_state WHERE bot_id='b-legacy'")
+        assert state["last_role_id"] == "xiaomeng"
+    finally:
+        await writer.stop()

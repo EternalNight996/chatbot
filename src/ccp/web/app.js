@@ -1490,19 +1490,16 @@ function renderPersonas() {
   const box = $('#personaList');
   if (!box) return;
   const meta = $('#personaMeta');
-  if (meta) meta.textContent = '四班 · 小梦/小粉对照 cyber-gf 原文';
+  if (meta) meta.textContent = '两班 · 小梦/小粉的真实技术人设';
   const order = SHIFT_ORDER.concat((state.personas || []).map(function (p) { return p.role_id; }).filter(function (id) { return SHIFT_ORDER.indexOf(id) === -1; }));
   const items = (state.personas || []).slice().sort(function (a, b) { return order.indexOf(a.role_id) - order.indexOf(b.role_id); });
   if (!items.length) { box.innerHTML = '<div class="empty">没有可编辑的人设</div>'; return; }
   box.innerHTML = items.map(function (p) {
-    const cyber = p.cyber_gf
-      ? (p.cyber_ok ? '<i class="pill ok">与 cyber-gf 原文一致</i>' : '<i class="pill bad">与 cyber-gf 原文不一致</i>')
-      : '<i class="pill mute">非 cyber-gf 原文</i>';
-    const builtin = p.builtin_match ? '<i class="pill ok">与代码原文一致</i>' : '<i class="pill warn">与代码原文不一致</i>';
+    const builtin = p.builtin_match ? '<i class="pill ok">与代码原文一致</i>' : '<i class="pill warn">自定义（未同步代码）</i>';
     return '<article class="persona-card" data-persona-role="' + esc(p.role_id) + '">' +
       '<header class="persona-head"><div><b>' + esc(roleName(p.role_id)) + '</b>' +
       '<span class="dim">' + esc(p.role_id) + ' · ' + esc(p.shift_label || '') + ' · ' + fmtDateTime(p.updated_at) + '</span></div>' +
-      '<div class="persona-badges">' + cyber + builtin + '</div></header>' +
+      '<div class="persona-badges">' + builtin + '</div></header>' +
       '<div class="persona-meta"><span>' + esc(p.chars) + ' 字</span><code>sha256 ' + esc(p.sha256_16) + '</code>' +
       '<span class="dim">代码原文 ' + esc(p.builtin_chars) + ' 字 · ' + esc(p.builtin_sha256_16) + '</span></div>' +
       '<textarea id="personaText-' + esc(p.role_id) + '" spellcheck="false">' + esc(p.persona) + '</textarea>' +

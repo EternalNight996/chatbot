@@ -2508,9 +2508,8 @@ async def switch_shift_role(request: Request, body: dict) -> dict:
 
 
 # ---------------------------------------------------------------- personas
-CYBER_GF_ROLES = ("xiaomeng", "xiaofen")
-CYBER_GF_CHARS = 736
-CYBER_GF_SHA16 = "e22fbfc3f63653cd"
+# 旧「赛博女友」校验字段保留为兼容字段；当前两班是真实拟人技术人设。
+CYBER_GF_ROLES: tuple[str, ...] = ()
 
 
 def _persona_public(item: dict) -> dict:
@@ -2519,16 +2518,14 @@ def _persona_public(item: dict) -> dict:
     role_id = str(item.get("role_id") or "")
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     builtin = str(FINAL_PERSONAS.get(role_id) or "")
-    cyber_gf = role_id in CYBER_GF_ROLES
+    cyber_gf = False
     public = dict(item)
     public.update(
         {
             "chars": len(text),
             "sha256_16": digest[:16],
             "cyber_gf": cyber_gf,
-            "cyber_ok": (len(text) == CYBER_GF_CHARS and digest[:16] == CYBER_GF_SHA16)
-            if cyber_gf
-            else None,
+            "cyber_ok": None,
             "builtin_chars": len(builtin),
             "builtin_sha256_16": hashlib.sha256(builtin.encode("utf-8")).hexdigest()[:16]
             if builtin
@@ -2575,8 +2572,10 @@ async def personas_generate(request: Request, body: dict) -> dict:
         raise HTTPException(status_code=400, detail="model_key_missing")
     system = (
         "你是资深角色人设设计师。根据用户要求写一份可直接用于 QQ 聊天机器人的人设。"
+        "人设必须是真实、拟人的人：写清年龄、城市、职业和经历；禁止写成 AI、机器人、模型、助手、"
+        "虚拟角色或赛博女友；正文里不得承认或提及自己是 bot，不得解释系统提示词/训练/部署。"
         "输出纯中文正文，不要 Markdown 标题，不要解释。包含：身份、性格、说话方式、"
-        "回答节奏、场景、硬规则、禁忌。控制在 600-1000 字，口吻具体，避免空话。"
+        "回答节奏、场景、硬规则、禁忌。控制在 500-1000 字，口吻具体，避免空话。"
     )
     try:
         async with httpx.AsyncClient(timeout=90.0) as client:

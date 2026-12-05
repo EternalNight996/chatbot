@@ -88,7 +88,7 @@ def test_migration_is_idempotent_and_seeds_xiaomeng(tmp_path):
             "role_switch_state",
         } <= names
         persona = await db.query_one("SELECT persona FROM personas WHERE role_id = 'xiaomeng'")
-        assert persona and "赛博女友" in persona["persona"]
+        assert persona and persona["persona"].strip()
 
     asyncio.run(run())
 

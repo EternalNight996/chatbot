@@ -284,7 +284,7 @@
         chars: Number(p.chars) || String(p.persona || '').length,
         at: p.updated_at ? mdh(p.updated_at) : '内置',
         by: p.builtin_match ? '内置' : '自定义',
-        note: p.cyber_gf ? '赛博女友' : '值班人设',
+        note: p.builtin_match ? '内置人设' : '自定义人设',
         text: p.persona || '',
         roleId: p.role_id,
         revision: p.persona_revision || 0

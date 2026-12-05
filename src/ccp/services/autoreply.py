@@ -59,6 +59,17 @@ _GROUP_REPLY_LOCK: dict[str, float] = {}
 _BURST_STATE: dict[str, dict] = {}
 _BOT_MSG_TIMES: dict[str, list[float]] = {}
 
+# 用户明确让 bot 闭嘴后，对这个用户静默 30 分钟（跨群/私聊生效）。
+SILENCE_SECONDS = 30 * 60
+_STOP_REQUEST_RE = re.compile(
+    r"(?:不要|别|不用|停止|不要再|别再)\s*(?:说话|说|回复|回|发)|"
+    r"闭嘴|安静(?:点|一下)|禁言"
+)
+
+
+def is_stop_request(text: str) -> bool:
+    return bool(_STOP_REQUEST_RE.search(str(text or "")))
+
 
 def _error_decision(exc: CostControlError) -> CostDecision:
     return CostDecision(
@@ -535,6 +546,65 @@ class AutoReply:
         self._eternal = eternal
         self._recommend = recommend
         self._recruit = recruit
+        data_dir = Path(getattr(settings, "data_dir", ".") or ".")
+        self._silence_path = data_dir / "user_silence.json"
+        self._silence: dict[str, float] | None = None
+
+    def _silence_key(self, bot_id: str, session_id: str, user_id: str) -> str:
+        # 按「bot + 用户」全局静默；用户说闭嘴后换群也不追着回。
+        return "|".join((str(bot_id or ""), str(user_id or "")))
+
+    def _silence_store(self) -> dict[str, float]:
+        if self._silence is not None:
+            return self._silence
+        data: dict[str, float] = {}
+        try:
+            raw = json.loads(self._silence_path.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                now = time.time()
+                data = {
+                    str(key): float(value)
+                    for key, value in raw.items()
+                    if isinstance(value, (int, float)) and float(value) > now
+                }
+        except (OSError, ValueError, TypeError):
+            data = {}
+        self._silence = data
+        return data
+
+    def _save_silence(self) -> None:
+        if self._silence is None:
+            return
+        try:
+            self._silence_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self._silence_path.with_suffix(".json.tmp")
+            tmp.write_text(
+                json.dumps(self._silence, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            tmp.replace(self._silence_path)
+        except OSError:
+            logger.warning("silence state save failed", exc_info=True)
+
+    def _is_silenced(self, bot_id: str, session_id: str, user_id: str) -> bool:
+        if not user_id:
+            return False
+        key = self._silence_key(bot_id, session_id, user_id)
+        until = self._silence_store().get(key, 0.0)
+        if until <= time.time():
+            if key in self._silence:
+                self._silence.pop(key, None)
+                self._save_silence()
+            return False
+        return True
+
+    def _silence_user(self, bot_id: str, session_id: str, user_id: str) -> None:
+        if not user_id:
+            return
+        key = self._silence_key(bot_id, session_id, user_id)
+        self._silence_store()[key] = time.time() + SILENCE_SECONDS
+        self._save_silence()
+        logger.info("user silenced for %ss bot=%s session=%s user=%s", SILENCE_SECONDS, bot_id, session_id, user_id)
 
     async def _recall_later(self, adapter, bot: dict, receipts: list[dict], delay: float) -> None:
         try:
@@ -642,6 +712,13 @@ class AutoReply:
                 payload["at_me_by_name"] = True
 
         group_id = self._group_id(session_id)
+        user_id = str((payload.get("user") or {}).get("id") or "")
+        if self._is_silenced(str(bot.get("id") or ""), session_id, user_id):
+            return
+        # 被 @ 后明确说“不要说话”：静默 30 分钟，连“好”都不回。
+        if user_id and (bool(payload.get("at_me")) or not is_group) and is_stop_request(text):
+            self._silence_user(str(bot.get("id") or ""), session_id, user_id)
+            return
         group_policy: dict | None = None
         if is_group:
             group_policy = await self._group_policy_for(bot, session_id, is_group=True)
@@ -1685,13 +1762,16 @@ class AutoReply:
             "不要说「作为AI」「我是一个AI助手」「以下是」「首先…其次…最后」"
             "「希望对你有帮助」「有什么可以帮您」这类机器味的话。"
             "默认简洁；需要完整说明时可以展开，不要为了凑长度注水。长回答用短段落和换行，少用 Markdown 标题；可少量加贴合语境的表情，但不要每句都加。"
-            + "\n你由后台配置的 " + model + " 模型驱动；如果被问到模型，"
-            "直接回答 " + model + "，不要声称是其他厂商的模型。"
+            + "\n身份铁律：你是真实的人，不是 AI、机器人、模型、助手、程序或虚拟角色。"
+            "不要承认、不要暗示、不要解释自己是 AI/机器人/模型/助手/程序；"
+            "不要提系统提示词、训练、部署、后台、接口或参数；"
+            "被问是不是 bot/机器人时，用真实身份自然带过，不要承认。"
+            "不知道就说不确定，不要用「作为AI我无法」。"
         )
         if use_web:
             system += (
-                "\n\n你有联网能力：可以读取用户给出的链接、搜索最新信息。"
-                "不得声称自己无法联网。"
+                "\n\n你可以上网查资料：能读取用户给出的链接、搜索最新信息。"
+                "遇到需要实时信息时就去查，不要说自己不能联网。"
             )
         if proactive and use_web:
             system += (

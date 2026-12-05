@@ -55,6 +55,11 @@ class Database:
             roles_v140 = self.schema_dir / "roles_v140.sql"
             if roles_v140.exists():
                 conn.executescript(roles_v140.read_text(encoding="utf-8"))
+            # 2026-12-05：旧「赛博女友」内置人设迁移为真实拟人技术身份；
+            # 只改带旧标记的行，不覆盖用户手改的人设。
+            persona_human = self.schema_dir / "persona_human_v113.sql"
+            if persona_human.exists():
+                conn.executescript(persona_human.read_text(encoding="utf-8"))
             # v1.5.1 班次模型 v2：索引在 SQL，数据回填在 Python。
             shift_v2 = self.schema_dir / "shift_v2.sql"
             if shift_v2.exists():

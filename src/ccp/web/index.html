@@ -1444,7 +1444,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     { id: 'mem_run_2038', time: '19:28', scope: '群·代码百世书', add: 3, merge: 1, conflict: 0, cost: '401ms' }
   ];
   var SHIFTS = [
-    { id: 'xiaomeng', name: '小梦', window: '12:00–24:00', duty: '赛博女友', persona: '小梦 v1', state: 'active', stateLabel: '值守中', left: '03:48' },
+    { id: 'xiaomeng', name: '小梦', window: '12:00–24:00', duty: '技术人设', persona: '林梦 v2', state: 'active', stateLabel: '值守中', left: '03:48' },
     { id: 'xiaofen', name: '小粉', window: '00:00–12:00', duty: '宠妻人设 / 群里点到为止', persona: '小粉 v1', state: 'next', stateLabel: '下一班', left: '24:00 接班' }
   ];
   var SHIFT_LOG = [
@@ -3588,8 +3588,6 @@ var LEGAL_VERSION = '2026-11-24-v1';
       return true;
     }).map(function (p) {
       var name = String(p.name || '');
-      if (p.id === 'xiaomeng' && (name === '小梦' || name.indexOf('小梦') === 0)) name = '赛博女友';
-      if (p.id === 'wenrou' && (name === '小粉' || name.indexOf('小粉') === 0)) name = '温柔豆包';
       return Object.assign({}, p, { name: name });
     });
   }
@@ -4398,7 +4396,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       title = '新建 QQ 机器人'; sub = '自动复制一套协议实例、分配新端口，再创建机器人。'; iconName = 'qq';
       body = '<div class="drawer-sec">' +
         '<label><span class="faint" style="font-size:10px">协议</span><select class="input" id="qqProtocol" style="width:100%;margin-top:4px"><option value="snowcat">SnowCat（自动复制实例）</option></select></label>' +
-        '<label><span class="faint" style="font-size:10px">角色</span><select class="input" id="qqRole" style="width:100%;margin-top:4px">' + (personaCards().length ? personaCards().map(function (pp) { return '<option value="' + esc(pp.id) + '">' + esc(pp.name || pp.id) + '</option>'; }).join('') : '<option value="xiaomeng">赛博女友</option>') + '</select></label>' +
+        '<label><span class="faint" style="font-size:10px">角色</span><select class="input" id="qqRole" style="width:100%;margin-top:4px">' + (personaCards().length ? personaCards().map(function (pp) { return '<option value="' + esc(pp.id) + '">' + esc(pp.name || pp.id) + '</option>'; }).join('') : '<option value="xiaomeng">小梦</option>') + '</select></label>' +
         '<div class="cfg-note" style="margin-top:10px">创建时会复制 SnowCat 模板并自动分配下一组 WebUI/OneBot 端口；完成后到机器人「绑定」里登录该 QQ。</div>' +
         '<div id="qqCreateState" class="faint" style="font-size:11px;margin-top:8px"></div>' +
         '<div id="qqCreateBar" style="display:none;height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px"><i style="display:block;width:35%;height:100%;background:var(--accent);animation:lsmove 1.1s ease-in-out infinite"></i></div>' +
@@ -4424,9 +4422,9 @@ var LEGAL_VERSION = '2026-11-24-v1';
         if (!pv.has_key) return;
         (pv.models || []).forEach(function (mm) { if (modelMeta(mm).chat) modelOpts.push({ p: pv.id, m: mm, label: pv.name + ' / ' + mm }); });
       });
-      body = '<div class="drawer-sec"><label class="cfg-field"><span>人设名称</span><input class="input" id="personaGenName" placeholder="例如：小梦 / 赛博女友 / 客服"></label>' +
+      body = '<div class="drawer-sec"><label class="cfg-field"><span>人设名称</span><input class="input" id="personaGenName" placeholder="例如：林梦 / 陈岚 / 技术负责人"></label>' +
         '<label class="cfg-field"><span>用来生成的模型</span><select class="input" id="personaGenModel">' + (modelOpts.length ? modelOpts.map(function (x) { return '<option value="' + esc(x.p + '|' + x.m) + '">' + esc(x.label) + '</option>'; }).join('') : '<option value="">没有已配置 Key 的模型</option>') + '</select></label>' +
-        '<label class="cfg-field"><span>你想要的人设</span><textarea class="input" id="personaGenPrompt" rows="5" style="width:100%" placeholder="例如：深夜电台风格的赛博女友，温柔、清醒、偶尔自嘲，不灌鸡汤"></textarea></label><div class="cfg-note">只列出已配置 Key 的厂商与模型，约 5–20 秒。</div></div>' +
+        '<label class="cfg-field"><span>你想要的人设</span><textarea class="input" id="personaGenPrompt" rows="5" style="width:100%" placeholder="例如：真实的技术负责人，31 岁，冷静、直接，不讲空话"></textarea></label><div class="cfg-note">只列出已配置 Key 的厂商与模型，约 5–20 秒。</div></div>' +
         '<div class="drawer-sec"><div class="row"><span class="faint">生成结果</span><span class="spacer"></span><span class="faint" id="personaGenState"></span></div><textarea class="input" id="personaGenResult" rows="12" style="width:100%;min-height:260px" placeholder="生成结果会出现在这里"></textarea></div>';
       foot = '<button class="btn" data-act="close-modal">取消</button><button class="btn" data-act="persona-gen-run">' + icon('star', 'sm') + '生成</button><button class="btn primary" data-act="persona-gen-use">保存为人设</button>';
     } else if (kind === 'dep-progress') {
@@ -4456,7 +4454,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       title = String(pp.name || '').replace(/·.*$/, '') || '人设';
       sub = '人设详情与正文；保存后立即用于下一轮回复。';
       iconName = 'mask';
-      body = '<div class="drawer-sec"><label class="cfg-field"><span>人设名称</span><input class="input" id="personaEditName" value="' + esc(String(pp.name || '').replace(/·.*$/, '')) + '" placeholder="例如：小梦 / 赛博女友 / 客服"></label></div>' +
+      body = '<div class="drawer-sec"><label class="cfg-field"><span>人设名称</span><input class="input" id="personaEditName" value="' + esc(String(pp.name || '').replace(/·.*$/, '')) + '" placeholder="例如：林梦 / 陈岚 / 技术负责人"></label></div>' +
         '<div class="drawer-sec"><div class="drawer-card"><div class="row" style="margin-top:6px"><span>字符</span><span class="spacer"></span><span>' + fmtNum(pp.chars) + '</span></div><div class="row" style="margin-top:6px"><span>状态</span><span class="spacer"></span><span>' + (pp.state === 'active' ? '生效中' : '备用') + '</span></div></div></div>' +
         '<div class="drawer-sec"><h3>正文（可编辑）</h3><textarea class="input" id="personaEditText" rows="12" style="width:100%;line-height:1.7">' + esc(cleanPersona(pp.text)) + '</textarea><div class="cfg-note" style="margin-top:6px">不按班次拆分；所有人设卡并列，点击即可查看或编辑。</div></div>';
       foot = '<button class="btn" data-act="close-modal">取消</button><button class="btn primary" data-act="persona-save" data-v="' + esc(pp.id) + '">' + icon('check', 'sm') + '保存人设</button>';
