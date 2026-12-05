@@ -12,6 +12,7 @@ import random
 import re
 import time
 from pathlib import Path
+from urllib.parse import unquote
 from typing import Any
 
 import httpx
@@ -182,9 +183,48 @@ class NativeFaceStore:
     ) -> int:
         """从入站 CQ 文本里保存 face/mface，供之后复用。"""
         text = str((payload or {}).get("text") or "")
+        account_id = self._account_id(bot, payload)
+        bot_id = str((bot or {}).get("id") or "")
+        # QQ 客户端有时把本地表情图包成 <img src="file:///...">，不是 CQ 码。
+        html_images = re.findall(r'<img[^>]+src=["\']([^"\']+)["\']', text, flags=re.I)
+        if html_images and "[CQ:" not in text:
+            count = 0
+            for src in html_images:
+                raw_path = unquote(src)
+                if raw_path.startswith("file:///"):
+                    raw_path = raw_path[8:]
+                elif raw_path.startswith("file://"):
+                    raw_path = raw_path[7:]
+                path = Path(raw_path)
+                if not path.exists() or not path.is_file():
+                    continue
+                try:
+                    content = path.read_bytes()
+                except OSError:
+                    continue
+                if not content or len(content) > 5 * 1024 * 1024:
+                    continue
+                digest = hashlib.sha256(content).hexdigest()
+                suffix = ".gif" if content[:6] in {b"GIF87a", b"GIF89a"} else path.suffix.lower() or ".png"
+                media_dir = self.data_dir / "native_media"
+                media_dir.mkdir(parents=True, exist_ok=True)
+                saved = media_dir / (digest + suffix)
+                if not saved.exists():
+                    saved.write_bytes(content)
+                await self._writer.sql(
+                    "INSERT INTO native_media"
+                    " (bot_id,account_id,sha256,file_path,summary,source,last_seen,session_id,user_id)"
+                    " VALUES (?,?,?,?,?,?,?,?,?)"
+                    " ON CONFLICT(bot_id,account_id,sha256) DO UPDATE SET"
+                    " file_path=excluded.file_path,summary=excluded.summary,source=excluded.source,"
+                    " last_seen=excluded.last_seen,session_id=excluded.session_id,user_id=excluded.user_id",
+                    [bot_id, account_id, digest, str(saved), "本地图片", "message",
+                     int(time.time() * 1000), str(session_id or ""), str(user_id or "")],
+                )
+                count += 1
+            return count
         if "[CQ:" not in text:
             return 0
-        account_id = self._account_id(bot, payload)
         bot_id = str((bot or {}).get("id") or "")
         count = 0
         for kind, raw in _CQ_RE.findall(text):
