@@ -1379,13 +1379,21 @@ class AutoReply:
             and emotion_intent(text)
         ):
             try:
-                hits = await self._native_faces.search(bot["id"], emotion_intent(text), limit=3)
-                if hits:
-                    picked = hits[0]
+                # 普通聊天情绪触发优先发账号收藏表情包；没有收藏再回退经典脸。
+                last_id = self._native_last.get(session_id, "")
+                picked = await self._native_faces.pick(
+                    bot["id"], prefer="favorite", exclude={last_id} if last_id else None
+                )
+                if picked:
                     native_segment = self._native_faces.segment(picked)
                 else:
-                    picked = await self._native_faces.pick(bot["id"], prefer="face")
-                    native_segment = self._native_faces.segment(picked) if picked else None
+                    hits = await self._native_faces.search(bot["id"], emotion_intent(text), limit=3)
+                    if hits:
+                        picked = hits[0]
+                        native_segment = self._native_faces.segment(picked)
+                    else:
+                        picked = await self._native_faces.pick(bot["id"], prefer="face")
+                        native_segment = self._native_faces.segment(picked) if picked else None
             except Exception:
                 logger.debug("emotion sticker fallback failed", exc_info=True)
         if (
@@ -1396,10 +1404,17 @@ class AutoReply:
             and (not is_group or bool(payload.get("at_me")))
         ):
             try:
-                hits = await self._native_faces.search(bot["id"], ai_sticker_query, limit=5)
-                if hits:
-                    picked = hits[0]
+                last_id = self._native_last.get(session_id, "")
+                picked = await self._native_faces.pick(
+                    bot["id"], prefer="favorite", exclude={last_id} if last_id else None
+                )
+                if picked:
                     native_segment = self._native_faces.segment(picked)
+                else:
+                    hits = await self._native_faces.search(bot["id"], ai_sticker_query, limit=5)
+                    if hits:
+                        picked = hits[0]
+                        native_segment = self._native_faces.segment(picked)
             except Exception:
                 logger.debug("ai sticker search failed", exc_info=True)
         parts = split_reply(reply) if is_group else [reply]
