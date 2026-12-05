@@ -1,10 +1,10 @@
-﻿# Ensure a dedicated memory-eternal web/API server is running.
+# Ensure a dedicated memory-eternal web/API server is running.
 # The Chatbot control plane talks to it over HTTP; the vault is independent of ccp.db.
 param(
-  [int]$Port = 18792,
-  [string]$Vault = 'D:\Chatbot\data\memory-eternal-chatbot',
-  [string]$DbFile = 'chatbot-memory.db',
-  [string]$Repo = 'F:\MyApp\eternal\memory-eternal'
+  [int]$Port = 7999,
+  [string]$Vault = (Join-Path $HOME '.dsh\memory-vault'),
+  [string]$DbFile = 'memory-eternal.db',
+  [string]$Repo = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,9 +22,14 @@ if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyCon
   throw "port $Port is held by a non-memory-eternal process"
 }
 
-$node = (Get-Command node -ErrorAction SilentlyContinue).Source
-if (-not $node) { $node = 'C:\Program Files\nodejs\node.exe' }
-if (-not (Test-Path $node)) { throw "node not found: $node" }
+if (-not $Repo) {
+  $base = Join-Path $env:LOCALAPPDATA 'memory-eternal\runtime'
+  $Repo = Get-ChildItem $base -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty FullName
+}
+if (-not $Repo) { throw "memory-eternal shared runtime not found; install it once under $env:LOCALAPPDATA\memory-eternal\runtime" }
+$node = Join-Path $Repo 'node.exe'
+if (-not (Test-Path $node)) { $node = (Get-Command node -ErrorAction SilentlyContinue).Source }
+if (-not $node -or -not (Test-Path $node)) { throw "node not found; shared runtime should contain node.exe" }
 $entry = Join-Path $Repo 'lib\web.js'
 if (-not (Test-Path $entry)) { throw "memory-eternal entry not found: $entry" }
 

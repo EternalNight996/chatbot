@@ -84,6 +84,18 @@ def _describe(exc: BaseException | None) -> str:
     return "%s: %s" % (type(exc).__name__, text) if text else type(exc).__name__
 
 
+def shared_memory_runtime() -> Path:
+    """memory-eternal 运行时放在用户级共享目录，安装一次供所有项目复用。"""
+    raw = os.environ.get("CHATBOT_MEMORY_RUNTIME_DIR", "").strip()
+    if raw:
+        return Path(raw).expanduser()
+    version = str(CATALOG.get("memory", {}).get("version") or "current")
+    if os.name == "nt":
+        base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+        return base / "memory-eternal" / "runtime" / version
+    return Path.home() / ".local" / "share" / "memory-eternal" / "runtime" / version
+
+
 class DependencyManager:
     def __init__(self, data_dir: str | Path) -> None:
         self.data_dir = Path(data_dir)
@@ -139,9 +151,14 @@ class DependencyManager:
             except OSError:
                 pass
 
+    def _dest(self, key: str) -> Path:
+        if key == "memory":
+            return shared_memory_runtime()
+        return self.install / self._def(key)["install_dir"]
+
     def _installed_version(self, key: str) -> str:
         item = self._def(key)
-        dest = self.install / item["install_dir"]
+        dest = self._dest(key)
         for candidate in (dest / "package.json", dest / "package" / "package.json"):
             if not candidate.is_file():
                 continue
@@ -156,7 +173,7 @@ class DependencyManager:
 
     def _installed(self, key: str) -> bool:
         item = self._def(key)
-        dest = self.install / item["install_dir"]
+        dest = self._dest(key)
         if key == "memory":
             expected = str(item.get("version") or "").strip()
             version = self._installed_version(key)
@@ -200,7 +217,7 @@ class DependencyManager:
             "installed_version": self._installed_version(key) if key == "memory" else "",
             # 至少包含已缓存分片的字节数，前端用它做“继续下载”提示。
             "cached_bytes": target_bytes + partial_bytes,
-            "install_dir": str(self.install / item["install_dir"]),
+            "install_dir": str(self._dest(key)),
             "job": self._jobs.get(key),
             "part_count": count,
             "cached_parts": cached_parts,
@@ -657,7 +674,7 @@ class DependencyManager:
 
     def _install(self, key: str, archive: Path) -> None:
         item = self._def(key)
-        dest = self.install / item["install_dir"]
+        dest = self._dest(key)
         if key == "webview2":
             return
         if item["kind"] != "zip-overlay" and dest.exists():

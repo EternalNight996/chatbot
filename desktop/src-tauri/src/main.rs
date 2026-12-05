@@ -32,8 +32,8 @@ fn quiet(cmd: &mut Command) -> &mut Command {
 const AUTOSTART_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 const AUTOSTART_NAME: &str = "Chatbot";
 const DEFAULT_URL: &str = "http://127.0.0.1:18787";
-const MEMORY_PORT: u16 = 18795;
-const MEMORY_DB_FILE: &str = "chatbot-memory.db";
+const MEMORY_PORT: u16 = 7999;
+const MEMORY_DB_FILE: &str = "memory-eternal.db";
 
 struct Sidecars {
     ccp: Option<Child>,
@@ -110,38 +110,79 @@ fn sidecar_log(message: &str) {
     }
 }
 
-/// 客户端自带 memory-eternal（原版 Node 引擎）。已有同端口服务时不抢端口。
-fn start_memory_eternal(app: &AppHandle) -> Option<Child> {
-    if port_open(MEMORY_PORT) {
-        sidecar_log("memory: port already open; skip");
-        return None;
+/// 探测端口上是否真的是 memory-eternal，而不是别的服务。
+fn memory_health(port: u16) -> bool {
+    let mut stream = match TcpStream::connect_timeout(
+        &format!("127.0.0.1:{}", port).parse().unwrap(),
+        Duration::from_millis(500),
+    ) {
+        Ok(stream) => stream,
+        Err(_) => return false,
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(1200)));
+    let request = format!(
+        "GET /api/health HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n\r\n",
+        port
+    );
+    if stream.write_all(request.as_bytes()).is_err() {
+        return false;
     }
-    let mut candidates: Vec<std::path::PathBuf> = Vec::new();
+    let mut body = String::new();
+    if stream.read_to_string(&mut body).is_err() {
+        return false;
+    }
+    body.starts_with("HTTP/1.1 200") && body.contains("version")
+}
+
+/// 用户级 memory-eternal 运行时；安装一次，所有项目共用。
+fn shared_memory_runtime(app: &AppHandle) -> Option<PathBuf> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        let base = PathBuf::from(local).join("memory-eternal").join("runtime");
+        if let Ok(entries) = fs::read_dir(&base) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                candidates.push(path.clone());
+                candidates.push(path.join("package"));
+            }
+        }
+    }
     if let Some(resource) = find_resource(app, "memory-eternal") {
         candidates.push(resource);
     }
+    // 兼容旧的 per-app 安装；新安装应落到共享目录。
     if let Ok(local) = app.path().app_local_data_dir() {
         candidates.push(local.join("deps").join("memory-eternal"));
         candidates.push(local.join("deps").join("memory-eternal").join("package"));
         candidates.push(local.join("control-plane").join("deps").join("memory-eternal"));
         candidates.push(local.join("control-plane").join("deps").join("memory-eternal").join("package"));
     }
-    let root = candidates.into_iter().find(|root| {
+    candidates.into_iter().find(|root| {
         root.join("node.exe").is_file() && root.join("lib").join("web.js").is_file()
-    })?;
+    })
+}
+
+fn shared_memory_vault() -> Option<PathBuf> {
+    std::env::var_os("USERPROFILE")
+        .map(|home| PathBuf::from(home).join(".dsh").join("memory-vault"))
+}
+
+/// 复用官方默认实例；没有才启动共享运行时。
+fn start_memory_eternal(app: &AppHandle) -> Option<Child> {
+    if port_open(MEMORY_PORT) {
+        if memory_health(MEMORY_PORT) {
+            sidecar_log("memory: official 7999 healthy; reuse");
+        } else {
+            sidecar_log("memory: 7999 occupied by non-memory service; skip start");
+        }
+        return None;
+    }
+    let root = shared_memory_runtime(app)?;
     let node = root.join("node.exe");
     let entry = root.join("lib").join("web.js");
-    let vault = app
-        .path()
-        .app_local_data_dir()
-        .ok()?
-        .join("memory-eternal-chatbot");
+    let vault = shared_memory_vault()?;
     fs::create_dir_all(&vault).ok()?;
-    let memory_home = app
-        .path()
-        .app_local_data_dir()
-        .ok()?
-        .join("memory-home");
+    let memory_home = vault.parent()?.to_path_buf();
     fs::create_dir_all(&memory_home).ok()?;
     let logs = vault.join("logs");
     fs::create_dir_all(&logs).ok()?;
@@ -157,7 +198,7 @@ fn start_memory_eternal(app: &AppHandle) -> Option<Child> {
         .ok();
     let mut cmd = Command::new(&node);
     cmd.arg(&entry)
-        .args(["--port", "18795", "--vault"])
+        .args(["--port", "7999", "--vault"])
         .arg(&vault)
         .env("MEMORY_DB_FILE", MEMORY_DB_FILE)
         .env("DSH_HOME", &memory_home)
@@ -210,11 +251,7 @@ fn start_control_plane(app: &AppHandle, port: u16) -> Option<Child> {
         .app_local_data_dir()
         .ok()?
         .join("control-plane");
-    let mem_vault = app
-        .path()
-        .app_local_data_dir()
-        .ok()?
-        .join("memory-eternal-chatbot");
+    let mem_vault = shared_memory_vault()?;
     fs::create_dir_all(&data).ok()?;
     fs::create_dir_all(&mem_vault).ok()?;
     let logs = data.join("logs");

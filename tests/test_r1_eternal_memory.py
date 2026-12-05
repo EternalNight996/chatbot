@@ -155,8 +155,8 @@ def test_settings_default_memory_port_and_db(tmp_path, monkeypatch):
     from ccp.config import Settings
 
     settings = Settings.load(data_dir=tmp_path, db_path=tmp_path / "ccp.db")
-    assert settings.memory_eternal_url == "http://127.0.0.1:8792"
-    assert settings.memory_eternal_db == "memory-eternal-r1.db"
+    assert settings.memory_eternal_url == "http://127.0.0.1:7999"
+    assert settings.memory_eternal_db == "memory-eternal.db"
 
 
 def test_classify_daily_vs_knowledge():

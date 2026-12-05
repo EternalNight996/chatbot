@@ -292,11 +292,12 @@ async def test_single_file_mode_supports_range_resume(tmp_path, monkeypatch):
     assert calls == [payload]
     assert not mgr._single_part(key).exists()
 
-def test_memory_version_mismatch_is_not_installed(tmp_path):
+def test_memory_version_mismatch_is_not_installed(tmp_path, monkeypatch):
     from ccp.services.deps import DependencyManager
 
+    monkeypatch.setenv("CHATBOT_MEMORY_RUNTIME_DIR", str(tmp_path / "shared-memory-runtime"))
     manager = DependencyManager(tmp_path)
-    dest = tmp_path / "deps" / "memory-eternal"
+    dest = manager._dest("memory")
     dest.mkdir(parents=True)
     (dest / "package.json").write_text('{"version": "0.58.0"}', encoding="utf-8")
     status = manager.status("memory")

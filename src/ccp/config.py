@@ -95,11 +95,11 @@ class Settings:
     qr_mode: str = "login"
     ai_enabled: bool = False
     memory_enabled: bool = False
-    # R1：memory-eternal 0.54 独立服务（独立端口/独立库名），不复用 ccp.db。
-    # 实际值：8792 + memory-eternal-r1.db（8791 曾被另一个隔离实例占用）。
+    # memory-eternal 是跨项目共用的独立服务：优先复用官方默认实例。
+    # 官方默认：7999 + ~/.dsh/memory-vault + memory-eternal.db。
     memory_eternal_enabled: bool = False
-    memory_eternal_url: str = "http://127.0.0.1:8792"
-    memory_eternal_db: str = "memory-eternal-r1.db"
+    memory_eternal_url: str = "http://127.0.0.1:7999"
+    memory_eternal_db: str = "memory-eternal.db"
     memory_eternal_vault: str = ""
     memory_eternal_timeout: float = 2.0
     llm_base: str = "https://api.teamorouter.cn/v1"
@@ -198,10 +198,10 @@ class Settings:
             memory_enabled=_env_bool("CCP_MEMORY", False),
             memory_eternal_enabled=_env_bool("CCP_MEMORY_ETERNAL", False),
             memory_eternal_url=os.environ.get(
-                "CCP_MEMORY_ETERNAL_URL", "http://127.0.0.1:8792"
+                "CCP_MEMORY_ETERNAL_URL", "http://127.0.0.1:7999"
             ).strip(),
             memory_eternal_db=os.environ.get(
-                "CCP_MEMORY_ETERNAL_DB", "memory-eternal-r1.db"
+                "CCP_MEMORY_ETERNAL_DB", "memory-eternal.db"
             ).strip(),
             memory_eternal_vault=os.environ.get("CCP_MEMORY_ETERNAL_VAULT", "").strip(),
             memory_eternal_timeout=_env_float("CCP_MEMORY_ETERNAL_TIMEOUT", 2.0),

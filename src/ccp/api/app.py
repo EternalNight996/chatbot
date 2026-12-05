@@ -703,7 +703,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async def memory_eternal_proxy(request: Request, path: str):
             """同源反向代理 memory-eternal 原生 UI，允许左侧栏 iframe 嵌入。"""
             import httpx
-            target = str(getattr(settings, "memory_eternal_url", "http://127.0.0.1:18795")).rstrip("/") + "/" + path
+            target = str(getattr(settings, "memory_eternal_url", "http://127.0.0.1:7999")).rstrip("/") + "/" + path
             if request.url.query:
                 target += "?" + request.url.query
             body = await request.body()
