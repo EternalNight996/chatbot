@@ -301,6 +301,18 @@ class NativeFaceStore:
         kind = str(face.get("kind") or "")
         if kind == "image" and str(face.get("file_path") or ""):
             return {"type": "image", "data": {"file": str(face["file_path"])}}
+        if kind == "favorite":
+            # 很多 SnowCat 版本不支持 send_custom_face，且收藏本地文件
+            # isExist=false 时 mface 会 -13100；用 QQ 收藏的 CDN url 发图最稳。
+            raw = face.get("raw_json") or face.get("raw") or {}
+            if isinstance(raw, str):
+                try:
+                    raw = json.loads(raw)
+                except (ValueError, TypeError):
+                    raw = {}
+            url = str(raw.get("url") or raw.get("thumbUrl") or "")
+            if url:
+                return {"type": "image", "data": {"file": url}}
         if kind == "face" and str(face.get("face_id") or ""):
             return {"type": "face", "data": {"id": str(face["face_id"])}}
         if kind in {"mface", "favorite"} and str(face.get("emoji_id") or ""):
