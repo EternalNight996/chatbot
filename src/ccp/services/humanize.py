@@ -43,6 +43,18 @@ ROBOTIC_PATTERNS: tuple[tuple[str, str], ...] = (
 
 _COMPILED = tuple((name, re.compile(pattern, re.I)) for name, pattern in ROBOTIC_PATTERNS)
 _OPENING_RE = re.compile(r"^(?:小早|小绿|小梦|小粉|阿岚|小夜|助手|机器人)\s*[:：]\s*")
+# 小说式旁白/动作：只写说出口的话，不演“眼波流转”。
+_STAGE_ACTION_RE = re.compile(
+    r"[（(][^（）()]{0,30}(?:停顿|沉默|叹气|眼波|眼神|神情|嘴角|眉头|挑眉|眨眼|垂眸|"
+    r"歪头|抬手|靠近|后退|轻笑|笑|愣|怔|咬唇|低声|轻声|语气|声音)[^（）()]{0,30}[）)]"
+)
+_STAGE_STAR_RE = re.compile(r"\*[^*\n]{1,30}\*")
+
+def _strip_stage_actions(text: str) -> str:
+    value = _STAGE_ACTION_RE.sub("", str(text or ""))
+    value = _STAGE_STAR_RE.sub("", value)
+    return value
+
 _SENTENCE_RE = re.compile(r"[^。！？!?；;\n]+[。！？!?；;]?")
 _STEP_RE = re.compile(r"(?:步骤|第一步|第二步|第1步|1[.、]|2[.、]|首先|然后|接着)")
 _FALLBACK = "这个我得看下，稍等。"
@@ -71,7 +83,7 @@ def _strip_sentence(sentence: str) -> str:
 
 
 def _clean(text: str) -> str:
-    value = str(text or "").strip()
+    value = _strip_stage_actions(str(text or "").strip())
     value = value.replace("\r\n", "\n").replace("\r", "\n")
     value = re.sub(r"```.*?```", "", value, flags=re.S)
     value = re.sub(r"[ \t]+", " ", value)
@@ -99,7 +111,7 @@ def _clean(text: str) -> str:
 
 def _clean_pretty(text: str) -> str:
     """保留换行和列表，只清机器腔/代码块，供长回复排版。"""
-    value = str(text or "").strip().replace("\r\n", "\n").replace("\r", "\n")
+    value = _strip_stage_actions(str(text or "").strip().replace("\r\n", "\n").replace("\r", "\n"))
     value = re.sub(r"```.*?```", "", value, flags=re.S)
     value = re.sub(r"[ \t]+", " ", value)
     lines = []

@@ -86,3 +86,13 @@ def test_fallback_is_natural_and_short():
     out = finalize_reply("作为AI，我是一个AI助手。")
     assert out == "这个我得看下，稍等。"
     assert len(out) <= 40
+
+
+
+def test_stage_directions_are_removed():
+    text = "妾身怎么会不知道呢？（故意停顿，眼波流转）你是我的……主人。"
+    out = finalize_reply(text, max_chars=200)
+    assert "故意停顿" not in out
+    assert "眼波流转" not in out
+    assert "妾身怎么会不知道呢" in out
+    assert "*轻笑*" not in finalize_reply("行。*轻笑*", max_chars=200)
