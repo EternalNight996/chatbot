@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/shot-main.png" width="100%" alt="Chatbot 控制台：多机器人对话、实时消息与 AI 回复" />
+  <img src="docs/assets/shot-overview.png" width="100%" alt="Chatbot 实际运行总览：机器人、实时事件、版本与渠道状态" />
 </p>
 
 <p align="center">
@@ -71,11 +71,11 @@
 ## 截图
 
 <p align="center">
-  <img src="docs/assets/shot-insights.png" width="88%" alt="Chatbot 效果看板" />
+  <img src="docs/assets/shot-settings.png" width="88%" alt="Chatbot 实际设置页：主题、强调色、信息密度与层级标注" />
 </p>
 
 <p align="center">
-  <img src="docs/assets/shot-strategy.png" width="88%" alt="Chatbot 回复策略" />
+  <img src="docs/assets/shot-memory.png" width="88%" alt="Chatbot 实际记忆库：memory-eternal 0.58.2 本地库" />
 </p>
 
 ## 快速开始
@@ -130,6 +130,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1
 
 ## 文档
 
+- [多平台聚合分发设计](docs/design/MULTIPLATFORM-DISTRIBUTION.md)
 - [渠道中台 PRD](docs/design/v1.5.0-channel/PRD-v1.5.0-channel.md)
 - [渠道 MCP 工具契约](docs/design/v1.5.0-channel/mcp-tools-v1.5.0.json)
 - [抖音接入调研](docs/design/douyin/DOUYIN-INTEGRATION-RESEARCH.md)
