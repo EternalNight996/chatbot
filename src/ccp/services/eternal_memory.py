@@ -89,6 +89,8 @@ class EternalMemory:
         vault: str = "",
         enabled: bool = True,
         timeout: float = 2.0,
+        token: str = "",
+        agent_name: str = "",
         client: httpx.AsyncClient | None = None,
     ) -> None:
         self.base_url = str(base_url or "").rstrip("/")
@@ -96,8 +98,22 @@ class EternalMemory:
         self.vault = str(vault or "")
         self.enabled = bool(enabled and self.base_url)
         self.timeout = max(0.2, float(timeout or 2.0))
+        # 宿主密钥（mek_…）：memory-eternal 只认它判断身份与空间。
+        # 没有它时写入会被 401 拒绝（错误里带登记方法），不会静默落到公共库。
+        self.token = str(token or "").strip()
+        # 宿主名：免 token 过渡期 memory-eternal 按这个头（X-Memory-Agent）认身份、归到对应空间。
+        # 有 token 时也一起发 —— 身份仍以密钥为准，这个头只作兼容/排障线索。
+        self.agent_name = str(agent_name or "").strip()
         self._client = client
         self._owns_client = client is None
+
+    def _auth(self) -> dict:
+        headers = {}
+        if self.token:
+            headers["Authorization"] = "Bearer " + self.token
+        if self.agent_name:
+            headers["X-Memory-Agent"] = self.agent_name
+        return headers
 
     def _http(self) -> httpx.AsyncClient:
         if self._client is None:
@@ -113,7 +129,7 @@ class EternalMemory:
         if not self.enabled:
             return {"ok": False, "error": "disabled"}
         try:
-            resp = await self._http().get(self.base_url + "/api/health")
+            resp = await self._http().get(self.base_url + "/api/health", headers=self._auth())
             resp.raise_for_status()
             data = resp.json()
             return {
@@ -186,7 +202,7 @@ class EternalMemory:
             "dedup": True,
         }
         try:
-            resp = await self._http().post(self.base_url + "/api/write", json=payload)
+            resp = await self._http().post(self.base_url + "/api/write", json=payload, headers=self._auth())
             resp.raise_for_status()
             data = resp.json()
             if data.get("ok") is False:
@@ -196,12 +212,8 @@ class EternalMemory:
             if not path and isinstance(existing, dict):
                 path = str(existing.get("path") or "")
             deduped = bool(data.get("deduped") or (not path and existing))
-            if path:
-                approve = await self._http().post(
-                    self.base_url + "/api/audit/approve",
-                    json={"path": path, **({"kind": "core"} if core else {})},
-                )
-                approve.raise_for_status()
+            # **不再自批**：宿主身份不能走 /api/audit/approve（服务端 AUDIT_OWNER_ONLY）。
+            # 需要“写完即可见”的空间，由业主在面板给该宿主开「私有免审」（privateAutoApprove）。
             if core:
                 self._audit_core(path, core=True)
             return {
@@ -223,6 +235,7 @@ class EternalMemory:
             resp = await self._http().get(
                 self.base_url + "/api/search",
                 params={**{"q": str(query)[:200], "bot": str(host), "limit": max(1, int(limit)), "policy": "hard"}, **({"scene": scene} if scene else {})},
+                headers=self._auth(),
             )
             resp.raise_for_status()
             data = resp.json()
@@ -268,6 +281,7 @@ class EternalMemory:
                 self.base_url + "/api/cards/retag",
                 json={"dryRun": bool(dry_run), "host": str(host or "")},
                 timeout=120.0,
+                headers=self._auth(),
             )
             resp.raise_for_status()
             return resp.json()
@@ -284,6 +298,7 @@ class EternalMemory:
             resp = await self._http().get(
                 self.base_url + "/api/cards",
                 params={"status": "approved", "limit": min(max(int(limit), 1), 500)},
+                headers=self._auth(),
             )
             resp.raise_for_status()
             cards = resp.json().get("cards") or []
@@ -361,16 +376,87 @@ class EternalMemory:
             guard = core_guard(content, siblings, extra_chars=len(content))
             if not guard["ok"]:
                 return {"ok": False, "error": "core_rejected", **guard}
+        # core=False：撤销核心记忆需要业主在面板处理（宿主不能自批/自撤）
+        if not core:
+            return {
+                "ok": False,
+                "error": "owner_required",
+                "reason_code": "C2:owner_only",
+                "reason": "撤销核心记忆需要业主在审核中心处理（宿主不能自批或自撤核心）。",
+            }
+        # 审批口径（2026-12-05 业主拍板）：宿主**不能自批**。
+        # 标核心 = 提交一张 core 待审卡（本宿主私有空间）；服务端按审核配置决定：
+        #   · 配置豁免 core（auditMode=none 或 auditExemptKinds 含 core）→ 直接生效；
+        #   · 默认 → pending，业主在审核中心批准后生效。
+        payload = {
+            "kind": "core",
+            "title": str(card.get("title") or "核心记忆"),
+            "tags": [
+                f"{HOST_TAG}{host}",
+                f"{TYPE_TAG}core",
+                f"core-request:{path}",
+            ],
+            "body": str(card.get("summary") or card.get("title") or "核心记忆（待业主补充正文）"),
+            "source": "chatbot:core-request",
+            "visibility": "private",
+            "reason": "核心记忆申请（原卡 " + str(path) + "）",
+        }
         try:
             resp = await self._http().post(
-                self.base_url + "/api/audit/approve",
-                json={"path": str(path), "kind": "core" if core else KNOWLEDGE},
+                self.base_url + "/api/write",
+                json=payload,
+                headers=self._auth(),
             )
             resp.raise_for_status()
-            self._audit_core(path, core=core)
-            return {"ok": True, "path": path, "core": bool(core)}
+            data = resp.json() if resp.content else {}
         except Exception as exc:
-            return {"ok": False, "error": type(exc).__name__}
+            return {"ok": False, "error": type(exc).__name__, **self._hint_of(exc)}
+        if isinstance(data, dict) and data.get("ok") is False:
+            return {
+                "ok": False,
+                "error": str(data.get("error") or "write_rejected"),
+                **self._hint_of(data if isinstance(data, dict) else None),
+            }
+        self._audit_core(path, core=True)
+        new_path = str((data or {}).get("path") or "")
+        status = str((data or {}).get("status") or "pending")
+        return {
+            "ok": True,
+            "path": new_path or str(path),
+            "core": True,
+            "status": status,
+            "pending": status != "approved",
+            "note": "已提交核心记忆待审卡，业主批准后生效。"
+            if status != "approved"
+            else "已生效（审核配置豁免了核心记忆）。",
+        }
+
+    @staticmethod
+    def _hint_of(payload) -> dict:
+        """把服务端「可执行错误」（code/hint/example）原样带给调用方。
+
+        为什么需要：服务端现在所有拒绝都带 hint + example（例如 NOT_REGISTERED 会告诉你
+        去哪登记、KEY_REVOKED 会告诉你重新发 key）。如果这里只留一句 "HTTP 401"，
+        用户永远不知道该做什么 —— 这正是「错误有反馈」那条规则要防的事。
+        """
+        data = payload
+        if not isinstance(data, dict):
+            resp = getattr(payload, "response", None)
+            if resp is None:
+                return {}
+            try:
+                data = resp.json()
+            except Exception:
+                return {}
+        if not isinstance(data, dict):
+            return {}
+        out = {}
+        for key in ("code", "hint", "example"):
+            if data.get(key):
+                out[key] = str(data[key])
+        if data.get("error") and "error" not in out:
+            out["error"] = str(data["error"])
+        return out
 
     def _audit_core(self, path: str, *, core: bool) -> None:
         """核心记忆变更留痕；写失败不影响主操作。"""
@@ -399,11 +485,12 @@ class EternalMemory:
             resp = await self._http().post(
                 self.base_url + "/api/delete",
                 params={"path": str(path), "permanent": "1"},
+                headers=self._auth(),
             )
             resp.raise_for_status()
             return {"ok": True, "path": path}
         except Exception as exc:
-            return {"ok": False, "error": type(exc).__name__}
+            return {"ok": False, "error": type(exc).__name__, **self._hint_of(exc)}
 
     @staticmethod
     def format_context(hits: list[dict]) -> str:

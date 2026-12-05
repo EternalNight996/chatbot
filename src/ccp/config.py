@@ -106,6 +106,8 @@ class Settings:
     memory_eternal_db: str = "memory-eternal.db"
     memory_eternal_vault: str = ""
     memory_eternal_timeout: float = 2.0
+    # 宿主名：免 token 过渡期用它归位到自己的空间（X-Memory-Agent 头）
+    memory_eternal_agent: str = "chatbot"
     llm_base: str = "https://api.teamorouter.cn/v1"
     llm_model: str = "deepseek-v4-flash"
     llm_key: str = ""
@@ -211,6 +213,7 @@ class Settings:
             ).strip(),
             memory_eternal_vault=os.environ.get("CCP_MEMORY_ETERNAL_VAULT", "").strip(),
             memory_eternal_timeout=_env_float("CCP_MEMORY_ETERNAL_TIMEOUT", 2.0),
+            memory_eternal_agent=os.environ.get("CCP_MEMORY_ETERNAL_AGENT", "chatbot").strip(),
             llm_base=os.environ.get("CCP_LLM_BASE", "https://api.teamorouter.cn/v1").strip(),
             llm_model=os.environ.get("CCP_LLM_MODEL", "deepseek-v4-flash").strip(),
             llm_key=os.environ.get("CCP_LLM_KEY", "").strip(),

@@ -3896,6 +3896,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
   function botConfigHTML(bot) {
     var bcfg = bot.config || {};
     setTimeout(function () { loadBotGroups(bot.id); }, 0);
+    setTimeout(function () { loadPersonaPresets(); }, 0);
     var M = liveMeta() || {};
     var cfg = (liveMeta() || {}).config || {};
     var opts = (cfg.model_options || []).slice();
@@ -3906,6 +3907,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<div class="split"><div class="stack"><section class="card"><div class="card-head"><h3>模型</h3><span class="sub">人设统一在全局</span></div><div class="card-body">' +
       '<label class="cfg-field"><span>模型（全局下发，只读）</span><select class="input" id="bcfgModel" disabled>' + ['doubao-seed-character-251128','deepseek-v4-flash-ga-260731','doubao-seed-2-1-pro-260915','doubao-seed-2-0-mini-260428'].map(function (m) { return '<option value="' + esc(m) + '"' + (m === bot.model ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></label>' +
       '<label class="cfg-field"><span>人设（实际生效）</span><textarea class="input" id="bcfgPersona" rows="6" style="width:100%" readonly>' + esc(bot.persona || '') + '</textarea></label>' +
+      '<label class="cfg-field"><span>预设人设（可选）</span><select class="input" id="bcfgPersonaPreset"><option value="">读取预设…</option></select></label>' +
+      '<div class="row" style="gap:8px"><button class="btn sm" data-act="apply-persona-preset" data-id="' + esc(bot.id) + '">应用预设</button><span class="faint" style="font-size:10px">应用会覆盖当前人设，保存后下一轮生效</span></div>' +
       '<label class="cfg-field"><span>最大回复字数</span><input class="input" id="bcfgMaxChars" type="number" min="20" max="10000" value="' + esc(String(bcfg.reply_max_chars || 10000)) + '"></label>' +
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgPretty"' + (bcfg.pretty_reply === false ? '' : ' checked') + '> 精美排版（长回复保留换行/分段，少量表情）</label>' +
       '<label class="cfg-field"><span>上下文条数（最近消息）</span><input class="input" id="bcfgHistory" type="number" min="2" max="100" value="' + esc(String(bcfg.history_limit || 8)) + '"></label>' +
@@ -4015,6 +4018,36 @@ var LEGAL_VERSION = '2026-11-24-v1';
     apiCall('/api/bots/' + encodeURIComponent(id) + '/persona', 'POST', { text: cleanPersona(p.text) })
       .then(function () { showToast('已应用人设：' + p.name); liveRefresh({ heavy: true, toast: false }); })
       .catch(function (e) { showToast('应用失败：' + e.message, true); });
+  }
+  var PERSONA_PRESETS = [];
+  function loadPersonaPresets() {
+    var sel = document.getElementById('bcfgPersonaPreset');
+    if (!sel) return;
+    if (PERSONA_PRESETS.length) {
+      sel.innerHTML = '<option value="">选择预设…</option>' + PERSONA_PRESETS.map(function (p) {
+        return '<option value="' + esc(p.id) + '">' + esc(p.name + ' · ' + p.tagline) + '</option>';
+      }).join('');
+      return;
+    }
+    apiCall('/api/personas/presets').then(function (r) {
+      PERSONA_PRESETS = (r && r.items) || [];
+      loadPersonaPresets();
+    }).catch(function (e) {
+      sel.innerHTML = '<option value="">读取失败：' + esc(e.message) + '</option>';
+    });
+  }
+  function applyPersonaPreset(botId) {
+    var sel = document.getElementById('bcfgPersonaPreset');
+    var pid = String((sel && sel.value) || '');
+    var p = PERSONA_PRESETS.filter(function (x) { return x.id === pid; })[0];
+    if (!p) { showToast('先选择一个预设人设', true); return; }
+    if (!confirm('应用「' + p.name + '」？会覆盖当前机器人人设。')) return;
+    apiCall('/api/personas/presets/' + encodeURIComponent(pid) + '/apply', 'POST', { bot_id: botId }).then(function () {
+      var ta = document.getElementById('bcfgPersona');
+      if (ta) ta.value = p.prompt || '';
+      showToast('已应用预设：' + p.name);
+      liveRefresh({ heavy: true, toast: false });
+    }).catch(function (e) { showToast('应用失败：' + e.message, true); });
   }
   function deleteFact(id) {
     if (!confirm('删除这条记忆？删除后不再参与回复。')) return;
@@ -5903,6 +5936,10 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'qzone-collect') { collectQzoneMoments(); return; }
     if (act === 'qzone-auth') { startQzoneAuth(); return; }
     if (act === 'qzone-revoke') { revokeQzoneAuth(); return; }
+    if (act === 'apply-persona-preset') {
+      applyPersonaPreset(el.getAttribute('data-id') || '');
+      return;
+    }
     if (act === 'native-face-refresh') {
       var nfid = el.getAttribute('data-id') || '';
       apiCall('/api/native-faces/refresh', 'POST', { bot_id: nfid }).then(function (r) {

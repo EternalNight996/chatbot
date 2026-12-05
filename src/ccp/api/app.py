@@ -65,6 +65,7 @@ from .context import AppContext
 from .channel_routes import router as channel_router
 from .qzone_routes import router as qzone_router
 from .native_face_routes import router as native_face_router
+from .persona_preset_routes import router as persona_preset_router
 from .mcp_server import build_mcp
 from .routes import router
 from .ws import events_ws
@@ -700,6 +701,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router, prefix="/api")
     app.include_router(qzone_router, prefix="/api")
     app.include_router(native_face_router, prefix="/api")
+    app.include_router(persona_preset_router, prefix="/api")
     app.include_router(channel_router)
     app.add_api_websocket_route("/ws/events", events_ws)
 
