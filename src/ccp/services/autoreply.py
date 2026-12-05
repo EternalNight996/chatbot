@@ -1148,8 +1148,29 @@ class AutoReply:
         except CostControlError as exc:
             logger.warning("cost control blocked ai reply: %s %s", exc.code, exc.message)
             return
-        except Exception:
+        except Exception as exc:
             logger.exception("ai reply failed")
+            try:
+                await self._ingest.emit(
+                    [
+                        {
+                            "ts": now_ms(),
+                            "bot_id": bot["id"],
+                            "platform": bot["platform"],
+                            "kind": "llm.call.failed",
+                            "session_id": session_id,
+                            "trace_id": new_id("tr"),
+                            "level": "error",
+                            "payload": {
+                                "error_type": type(exc).__name__,
+                                "error": str(exc)[:500],
+                                "model": str((bot.get("config") or {}).get("llm_model") or ""),
+                            },
+                        }
+                    ]
+                )
+            except Exception:
+                logger.debug("llm failure event emit failed", exc_info=True)
             if not notice_sent:
                 try:
                     await self._send_notice(
@@ -2180,11 +2201,16 @@ class AutoReply:
                 logger.exception("ark web responses failed; fallback to local surf")
                 # 失败后继续走原有本地抓取/搜索兜底，不把 400 抛给用户。
 
+        # Kimi K3.1 是推理模型，reasoning_content 也吃 max_tokens；给 300 时
+        # 常见 finish_reason=length 且 content 为空，会被误判成“模型抖动”。
+        token_budget = int(self._settings.ai_max_tokens)
+        if "kimi-k3" in str(model).lower() or "kimi-k3-1" in str(model).lower():
+            token_budget = max(token_budget, 1500)
         payload: dict = {
             "model": model,
             "messages": messages,
             "temperature": 0.8,
-            "max_tokens": self._settings.ai_max_tokens,
+            "max_tokens": token_budget,
         }
         if web_expected and not direct_ok:
             # 只在确实需要联网时下发 tools；普通私聊/群聊不带 tools，
@@ -2282,6 +2308,16 @@ class AutoReply:
         choice = (data.get("choices") or [{}])[0]
         message = choice.get("message") or {}
         reply = str(message.get("content") or "").strip()
+        if not reply and str(choice.get("finish_reason") or "") == "length" and (
+            "kimi" in str(model).lower() or "reason" in str(model).lower()
+        ):
+            logger.warning("reasoning model returned empty content; retry with larger budget")
+            retry_payload = dict(payload)
+            retry_payload["max_tokens"] = max(2500, int(payload.get("max_tokens") or 0) * 2)
+            data = await self._post_chat_gated(base, key, retry_payload, bot=bot)
+            choice = (data.get("choices") or [{}])[0]
+            message = choice.get("message") or {}
+            reply = str(message.get("content") or "").strip()
         parsed_calls = parse_server_tool_calls(message)
         calls = ([direct_call] if direct_call else []) + parsed_calls
         read_ok = bool(successful_reads(calls, urls)) if urls else False

@@ -16,8 +16,8 @@ PROVIDERS = [
         "name": "Kimi（Moonshot）",
         "group": "国内",
         "base": "https://api.moonshot.cn/v1",
-        "model": "moonshot-v1-8k",
-        "models": ["moonshot-v1-8k", "moonshot-v1-32k", "kimi-latest"],
+        "model": "kimi-k3.1-pro",
+        "models": ["kimi-k3.1-pro", "kimi-k3.1-pro-highspeed", "kimi-k3", "moonshot-v1-32k"],
         "key_url": "https://platform.moonshot.cn/console/api-keys",
     },
     {
@@ -80,7 +80,7 @@ PROVIDERS = [
         "group": "国内",
         "base": "https://ark.cn-beijing.volces.com/api/v3",
         "model": "deepseek-v4-flash-ga-260731",
-        "models": ["deepseek-v4-flash-ga-260731", "doubao-seed-character-251128", "doubao-seed-2-1-pro-260915"],
+        "models": ["deepseek-v4-flash-ga-260731", "doubao-seed-character-251128", "doubao-seed-2-1-pro-260915", "kimi-k3-1-pro-261024"],
         "key_url": "https://console.volcengine.com/ark",
     },
     {
