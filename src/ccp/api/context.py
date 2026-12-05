@@ -48,6 +48,8 @@ class AppContext:
     persona_profile: Any = None
     compliance: Any = None
     eternal_memory: Any = None
+    qzone_auth: Any = None
+    qzone_provider: Any = None
     recommendation: Any = None
     recruit: Any = None
     channels: Any = None

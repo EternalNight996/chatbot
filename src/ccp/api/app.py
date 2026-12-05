@@ -53,6 +53,7 @@ from ..services.persona_memory import PersonaMemory, scrub_sensitive
 from ..services.recommend import RecommendationService
 from ..services.recruit import RecruitService
 from ..services.eternal_memory import from_settings as eternal_from_settings
+from ..services.qzone import QzoneAuthService, QzoneProvider
 from ..services.official_onboard import OfficialOnboard
 from ..services.snowcat import SnowCatManager
 from ..services.instances import InstanceRegistry
@@ -61,6 +62,7 @@ from ..services.shift_v2 import BotShiftScheduler
 from ..writer import Writer
 from .context import AppContext
 from .channel_routes import router as channel_router
+from .qzone_routes import router as qzone_router
 from .mcp_server import build_mcp
 from .routes import router
 from .ws import events_ws
@@ -337,6 +339,8 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.exception("persona per-bot migration failed")
     eternal_memory = eternal_from_settings(settings)
+    qzone_auth = QzoneAuthService(settings)
+    qzone_provider = QzoneProvider(qzone_auth)
     recommendation = RecommendationService(settings.data_dir, db, writer)
     recruit = RecruitService(settings.data_dir)
     onboarding = OnboardingService()
@@ -515,6 +519,8 @@ async def lifespan(app: FastAPI):
         persona_profile=persona_profile,
         compliance=compliance,
         eternal_memory=eternal_memory,
+        qzone_auth=qzone_auth,
+        qzone_provider=qzone_provider,
         recommendation=recommendation,
         recruit=recruit,
         channels=channels,
@@ -627,6 +633,10 @@ async def lifespan(app: FastAPI):
             except Exception:  # pragma: no cover - channel.db 关闭失败不阻塞主应用退出
                 logger.warning("channel store close failed", exc_info=True)
         await eternal_memory.close()
+        try:
+            await qzone_auth.close()
+        except Exception:
+            logger.warning("qzone auth close failed", exc_info=True)
         await writer.stop()
         logger.info("chatbot-cp stopped")
 
@@ -681,6 +691,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return await call_next(request)
 
     app.include_router(router, prefix="/api")
+    app.include_router(qzone_router, prefix="/api")
     app.include_router(channel_router)
     app.add_api_websocket_route("/ws/events", events_ws)
 

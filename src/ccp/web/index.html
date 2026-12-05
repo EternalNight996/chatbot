@@ -3154,6 +3154,54 @@ var LEGAL_VERSION = '2026-11-24-v1';
       if (text) text.textContent = '读取失败：' + e.message;
     });
   }
+  function collectQzoneMoments() {
+    var input = document.getElementById('qzoneUserId');
+    var uid = String((input && input.value) || '').trim();
+    if (!/^[0-9]{5,12}$/.test(uid)) { showToast('先填目标 QQ 号', true); return; }
+    var bot = currentBot(state.route);
+    var roleId = (bot && bot.config && bot.config.role_id) || 'xiaomeng';
+    apiCall('/api/qzone/collect', 'POST', { user_id: uid, role_id: roleId, limit: 20 }).then(function (d) {
+      showToast('已采集 ' + (d.count || 0) + ' 条说说');
+      var el = document.getElementById('qzoneAuthText');
+      if (el) el.textContent = '已授权 · 最近采集 QQ ' + uid + ' · ' + (d.count || 0) + ' 条';
+    }).catch(function (e) { showToast('采集失败：' + e.message, true); });
+  }
+  function qzoneStatusLabel(d) {
+    if (!d) return '未知';
+    if (d.authorized) return '已授权 · QQ ' + (d.uin || '—') + (d.saved_at ? ' · ' + new Date(d.saved_at).toLocaleString() : '');
+    if (d.state === 'waiting_login') return '等待扫码登录…';
+    if (d.state === 'starting') return '正在打开登录窗口…';
+    if (d.state === 'error') return '失败：' + (d.message || '未知错误');
+    return '未授权';
+  }
+  function loadQzoneStatus() {
+    var el = document.getElementById('qzoneAuthText');
+    if (!el) return;
+    apiCall('/api/qzone/auth/status').then(function (d) {
+      el.textContent = qzoneStatusLabel(d);
+    }).catch(function (e) {
+      el.textContent = '读取失败：' + e.message;
+    });
+  }
+  function startQzoneAuth() {
+    apiCall('/api/qzone/auth/start', 'POST', {}).then(function (d) {
+      showToast(qzoneStatusLabel(d));
+      loadQzoneStatus();
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries += 1;
+        loadQzoneStatus();
+        if (tries >= 60) clearInterval(timer);
+      }, 3000);
+    }).catch(function (e) { showToast('打开授权窗口失败：' + e.message, true); });
+  }
+  function revokeQzoneAuth() {
+    if (!confirm('撤销 QQ 空间授权？本机会话会删除，已采集的说说会按 30 天规则自然过期。')) return;
+    apiCall('/api/qzone/auth/revoke', 'POST', {}).then(function (d) {
+      showToast('已撤销 QQ 空间授权');
+      loadQzoneStatus();
+    }).catch(function (e) { showToast('撤销失败：' + e.message, true); });
+  }
   function depsSectionHTML() {
     return '<div class="setting-sep"></div><div class="setting-row" style="align-items:flex-start"><div class="sr-main"><b>组件与依赖</b><span>首次使用按需下载；缓存可重复使用，也可手动放入缓存目录。</span></div><button class="btn sm" data-act="deps-refresh">刷新状态</button></div><div id="depsBox" class="deps-box"><div class="faint" style="font-size:11px;padding:8px 0">读取中…</div></div>';
   }
@@ -3336,9 +3384,10 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var modelRow = '<div class="setting-row"><div class="sr-main"><b>模型</b><span>在「配置中心 → 模型」按供应商和会话配置。</span></div><button class="btn sm" data-href="/settings?set=config&cat=model" data-act="nav">去配置模型</button></div>' +
       '<div class="setting-row"><div class="sr-main"><b>启用联网搜索</b><span>全局开关；仅需要实时信息时带 web_search，表情包/主动说话不联网。</span></div><label class="checkline"><input type="checkbox" data-cfg="web_search"' + (cfg.web_search ? ' checked' : '') + '> 启用</label></div>' +
       '<div class="setting-row"><div class="sr-main"><b>记忆库 memory-eternal</b><span id="memorySettingsText">读取中…</span></div><a class="btn sm" href="#/memory" data-href="/memory" data-act="nav">打开</a><label class="checkline"><input type="checkbox" id="memoryEnabled" data-act="memory-toggle"> 启用</label></div>' +
+      '<div class="setting-row"><div class="sr-main"><b>QQ 空间授权</b><span id="qzoneAuthText">读取中…</span></div><input class="input" id="qzoneUserId" placeholder="目标QQ号" inputmode="numeric" style="width:130px"><button class="btn sm" data-act="qzone-collect">采集说说</button><button class="btn sm" data-act="qzone-auth">扫码授权</button><button class="btn sm" data-act="qzone-revoke">撤销</button></div>' +
       '<div class="setting-row"><div class="sr-main"><b>群回复模式</b><span>多个机器人在同群时，选择都回或被 @ 的都回，或只由主机器人回。</span></div><select class="input" data-cfg="group_reply_mode" style="width:210px"><option value="each"' + ((cfg.group_reply_mode || 'each') === 'each' ? ' selected' : '') + '>每个机器人都可回</option><option value="leader"' + (cfg.group_reply_mode === 'leader' ? ' selected' : '') + '>只有主机器人回</option></select></div>' +
       '<div class="setting-row"><div class="sr-main"><b>群主机器人</b><span>“只有主机器人回”模式下生效。</span></div><select class="input" data-cfg="group_leader_bot_id" style="width:210px"><option value="">未指定</option>' + BOTS.map(function (b) { return '<option value="' + esc(b.id) + '"' + (cfg.group_leader_bot_id === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') + '</select></div>';
-    setTimeout(function () { loadDeps(); }, 0);
+    setTimeout(function () { loadDeps(); loadQzoneStatus(); }, 0);
     return '<section class="card setting-section" id="set-runtime"><div class="card-head"><h3>全局默认</h3><span class="sub">改完点保存</span></div><div class="card-body">' + modelRow + body + depsSectionHTML() +
       '<div class="row setting-savebar"><button class="btn primary" data-act="save-config">' + icon('check', 'sm') + '保存全局默认</button><span id="cfgSaved" class="faint" style="font-size:11px"></span></div>' +
       '<div class="faint" style="font-size:10px;margin-top:6px">带「重启后生效」的项保存后不会马上变，重启控制面才完全生效。</div></div></section>';
@@ -5848,6 +5897,9 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     if (act === 'official-qr-start') { startOfficialQr(); return; }
     if (act === 'official-qr-edit') { invalidateOfficialQr(); showToast('参数已解锁，旧二维码已作废，请改完重新生成'); return; }
+    if (act === 'qzone-collect') { collectQzoneMoments(); return; }
+    if (act === 'qzone-auth') { startQzoneAuth(); return; }
+    if (act === 'qzone-revoke') { revokeQzoneAuth(); return; }
     if (act === 'memory-toggle') {
       var enabled = !!el.checked;
       el.disabled = true;
