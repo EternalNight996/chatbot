@@ -91,6 +91,7 @@ class EternalMemory:
         timeout: float = 2.0,
         token: str = "",
         agent_name: str = "",
+        space: str = "chatbot",
         client: httpx.AsyncClient | None = None,
     ) -> None:
         self.base_url = str(base_url or "").rstrip("/")
@@ -104,6 +105,7 @@ class EternalMemory:
         # 宿主名：免 token 过渡期 memory-eternal 按这个头（X-Memory-Agent）认身份、归到对应空间。
         # 有 token 时也一起发 —— 身份仍以密钥为准，这个头只作兼容/排障线索。
         self.agent_name = str(agent_name or "").strip()
+        self.space = str(space or "chatbot").strip()
         self._client = client
         self._owns_client = client is None
 
@@ -138,6 +140,9 @@ class EternalMemory:
                 "db": data.get("db"),
                 "vault": data.get("vault"),
                 "cards": data.get("cards"),
+                "capabilities": list(data.get("capabilities") or []),
+                "identity": str(data.get("identity") or ""),
+                "space": str(data.get("space") or ""),
             }
         except Exception as exc:
             return {"ok": False, "error": type(exc).__name__}
@@ -197,6 +202,8 @@ class EternalMemory:
             "title": card_title,
             "tags": [HOST_TAG + str(host), TYPE_TAG + meta_type] + [str(x) for x in (extra_tags or []) if str(x).strip()],
             "body": body[:8000],
+            "space": "private",
+            "visibility": "private",
             "source": source,
             "reason": "chatbot R1 memory write",
             "dedup": True,
@@ -297,7 +304,11 @@ class EternalMemory:
         try:
             resp = await self._http().get(
                 self.base_url + "/api/cards",
-                params={"status": "approved", "limit": min(max(int(limit), 1), 500)},
+                params={
+                    "status": "approved",
+                    "limit": min(max(int(limit), 1), 500),
+                    **({"space": self.space} if host and self.space else {}),
+                },
                 headers=self._auth(),
             )
             resp.raise_for_status()
@@ -514,4 +525,7 @@ def from_settings(settings) -> EternalMemory:
         vault=getattr(settings, "memory_eternal_vault", ""),
         enabled=getattr(settings, "memory_eternal_enabled", False),
         timeout=getattr(settings, "memory_eternal_timeout", 2.0),
+        token=getattr(settings, "memory_eternal_token", ""),
+        agent_name=getattr(settings, "memory_eternal_agent", "chatbot"),
+        space=getattr(settings, "memory_eternal_space", "chatbot"),
     )
