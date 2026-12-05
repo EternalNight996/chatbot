@@ -554,6 +554,7 @@ class AutoReply:
         self._silence: dict[str, float] | None = None
         self._profile_tasks: set[asyncio.Task] = set()
         self._profile_enrich_at: dict[str, float] = {}
+        self._native_last: dict[str, str] = {}
 
     def _silence_key(self, bot_id: str, session_id: str, user_id: str) -> str:
         # 按「bot + 用户」全局静默；用户说闭嘴后换群也不追着回。
@@ -902,11 +903,28 @@ class AutoReply:
             and emoji_intent(text)
         ):
             prefer = "favorite" if "表情包" in text else "face"
-            picked = await self._native_faces.pick(bot["id"], prefer=prefer)
+            last_id = self._native_last.get(session_id, "")
+            picked = await self._native_faces.pick(
+                bot["id"], prefer=prefer, exclude={last_id} if last_id else None
+            )
             native_segment = self._native_faces.segment(picked) if picked else None
             if native_segment is not None:
                 adapter = self._adapter_getter()
                 if adapter is not None:
+                    # 收藏表情优先走 SnowLuma 的 send_custom_face，保留收藏样式；
+                    # 失败再退回 mface / 经典 face。
+                    if str(picked.get("kind") or "") == "favorite" and picked.get("emoji_id"):
+                        favorite_args = {"emoji_id": str(picked.get("emoji_id") or "")}
+                        if session_id.startswith("qq:group:"):
+                            favorite_args["group_id"] = int(session_id.rsplit(":", 1)[-1])
+                        elif session_id.startswith("qq:private:"):
+                            favorite_args["user_id"] = int(session_id.rsplit(":", 1)[-1])
+                        try:
+                            await adapter.invoke("send_custom_face", bot, favorite_args, command_id=None)
+                            self._native_last[session_id] = str(picked.get("id") or "")
+                            return
+                        except Exception:
+                            logger.info("send_custom_face failed; fallback to mface/face", exc_info=True)
                     try:
                         await adapter.invoke(
                             "message.send",
@@ -935,6 +953,7 @@ class AutoReply:
                                 )
                             except Exception:
                                 logger.info("native face fallback failed", exc_info=True)
+                    self._native_last[session_id] = str(picked.get("id") or "")
                     return
         allowed, strategy_id = decide(
             bot=bot,
@@ -1196,7 +1215,10 @@ class AutoReply:
         ):
             try:
                 prefer = "favorite" if "表情包" in text else "face"
-                picked = await self._native_faces.pick(bot["id"], prefer=prefer)
+                last_id = self._native_last.get(session_id, "")
+                picked = await self._native_faces.pick(
+                    bot["id"], prefer=prefer, exclude={last_id} if last_id else None
+                )
                 native_segment = self._native_faces.segment(picked) if picked else None
             except Exception:
                 logger.debug("native face pick failed", exc_info=True)
@@ -1231,6 +1253,7 @@ class AutoReply:
                         {"text": "", "session_id": session_id, "segments": [native_segment]},
                         command_id=None,
                     )
+                    self._native_last[session_id] = str((picked or {}).get("id") or "")
                 except Exception:
                     logger.info("native face send failed; text already sent", exc_info=True)
         except Exception:

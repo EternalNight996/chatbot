@@ -22,6 +22,8 @@ async def _service(tmp_path: Path):
 def test_emoji_intent():
     assert emoji_intent("来个表情")
     assert emoji_intent("发个表情包")
+    assert emoji_intent("别的？")
+    assert emoji_intent("换一个")
     assert not emoji_intent("这个表情包怎么用")
     assert not emoji_intent("Rust 生命周期")
 

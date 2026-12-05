@@ -34,7 +34,8 @@ DEFAULT_FACES: tuple[tuple[str, str], ...] = (
 )
 
 _EMOJI_INTENT_RE = re.compile(
-    r"(?:来|发|整)(?:个|一个|点)?\s*.{0,8}(?:表情|表情包)|^(?:表情|表情包)$"
+    r"(?:来|发|整)(?:个|一个|点)?\s*.{0,8}(?:表情|表情包)|"
+    r"^(?:表情|表情包|别的|换一个|再来一个|还有吗|其他|不是这个|不要这个)\s*[？?]?$"
 )
 
 
@@ -237,13 +238,21 @@ class NativeFaceStore:
         item["kind"] = "image"
         return item
 
-    async def pick(self, bot_id: str, *, prefer: str = "face") -> dict | None:
+    async def pick(self, bot_id: str, *, prefer: str = "face", exclude: set[str] | None = None) -> dict | None:
         await self.ensure_defaults(bot_id)
         rows = await self.list(bot_id, limit=200)
         if not rows:
             return None
-        preferred = [row for row in rows if row.get("kind") == prefer and row.get("usable")]
-        pool = preferred or [row for row in rows if row.get("usable")]
+        excluded = {str(item) for item in (exclude or set())}
+        preferred = [
+            row for row in rows
+            if row.get("kind") == prefer and row.get("usable") and str(row.get("id")) not in excluded
+        ]
+        pool = preferred or [
+            row for row in rows if row.get("usable") and str(row.get("id")) not in excluded
+        ]
+        if not pool:
+            pool = [row for row in rows if row.get("usable")]
         return random.choice(pool) if pool else None
 
     @staticmethod
