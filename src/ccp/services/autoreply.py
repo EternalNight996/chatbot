@@ -1303,6 +1303,11 @@ class AutoReply:
         finally:
             _CURRENT_SESSION.reset(token)
         latency_ms = int((time.monotonic() - started) * 1000)
+        ai_sticker_query = ""
+        sticker_marker = re.search(r"\[\[sticker[:：]\s*([^\]]{1,30})\]\]", reply or "")
+        if sticker_marker:
+            ai_sticker_query = sticker_marker.group(1).strip()
+            reply = re.sub(r"\[\[sticker[:：][^\]]*\]\]", "", reply).strip()
         if not reply:
             if notice_sent:
                 try:
@@ -1348,6 +1353,7 @@ class AutoReply:
         if adapter is None:
             return
         native_segment: dict | None = None
+        picked = None
         if (
             self._native_faces is not None
             and bool(cfg.get("emoji_enabled"))
@@ -1363,6 +1369,20 @@ class AutoReply:
                 native_segment = self._native_faces.segment(picked) if picked else None
             except Exception:
                 logger.debug("native face pick failed", exc_info=True)
+        if (
+            native_segment is None
+            and ai_sticker_query
+            and self._native_faces is not None
+            and bool(cfg.get("emoji_enabled"))
+            and (not is_group or bool(payload.get("at_me")))
+        ):
+            try:
+                hits = await self._native_faces.search(bot["id"], ai_sticker_query, limit=5)
+                if hits:
+                    picked = hits[0]
+                    native_segment = self._native_faces.segment(picked)
+            except Exception:
+                logger.debug("ai sticker search failed", exc_info=True)
         parts = split_reply(reply) if is_group else [reply]
         ack: dict = {}
         try:
