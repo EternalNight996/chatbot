@@ -28,6 +28,15 @@ def voice_intent(text: str) -> bool:
     return bool(VOICE_INTENT_RE.search(value))
 
 
+def _clean_speech_text(text: str) -> str:
+    value = str(text or "")
+    value = re.sub(r"\[CQ:[^\]]+\]", " ", value)
+    value = re.sub(r"<[^>]+>", " ", value)
+    value = re.sub(r"[*_`#>]+", " ", value)
+    value = re.sub(r"https?://\S+", " ", value)
+    return re.sub(r"\s+", " ", value).strip()
+
+
 class VoiceService:
     def __init__(self, settings, data_dir: str | Path) -> None:
         self.settings = settings
@@ -37,7 +46,7 @@ class VoiceService:
         return (bot or {}).get("config") or {}
 
     async def synthesize(self, text: str, bot: dict) -> dict:
-        value = re.sub(r"\s+", " ", str(text or "")).strip()
+        value = _clean_speech_text(text)
         if not value:
             return {"ok": False, "error": "empty"}
         if len(value) > 300:
@@ -47,6 +56,8 @@ class VoiceService:
         vendor = str(bcfg.get("voice_vendor") or getattr(self.settings, "tts_vendor", "edge") or "edge").lower()
         provider = "edge" if vendor == "edge" else "cloud"
         voice = str(bcfg.get("voice_model") or getattr(self.settings, "tts_voice", "zh-CN-XiaoxiaoNeural") or "zh-CN-XiaoxiaoNeural")
+        if provider == "edge" and re.search(r"[\u4e00-\u9fff]", value) and not voice.lower().startswith("zh"):
+            voice = "zh-CN-XiaoxiaoNeural"
         self.data_dir.mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256((provider + "|" + voice + "|" + value).encode("utf-8")).hexdigest()[:20]
         base = self.data_dir / ("voice-" + digest)
@@ -64,6 +75,24 @@ class VoiceService:
             return {"ok": True, "path": str(silk), "provider": provider, "voice": voice}
         except Exception as exc:
             logger.warning("voice synth failed provider=%s: %s", provider, type(exc).__name__, exc_info=True)
+            if provider == "edge" and voice != "zh-CN-XiaoxiaoNeural":
+                try:
+                    await self._edge_speech(value, "zh-CN-XiaoxiaoNeural", mp3)
+                    await asyncio.to_thread(self._to_pcm, mp3, pcm)
+                    await asyncio.to_thread(self._to_silk, pcm, silk)
+                    self._prune()
+                    return {"ok": True, "path": str(silk), "provider": "edge", "voice": "zh-CN-XiaoxiaoNeural", "fallback": True}
+                except Exception:
+                    logger.warning("voice fallback failed", exc_info=True)
+            if provider == "cloud":
+                try:
+                    await self._edge_speech(value, "zh-CN-XiaoxiaoNeural", mp3)
+                    await asyncio.to_thread(self._to_pcm, mp3, pcm)
+                    await asyncio.to_thread(self._to_silk, pcm, silk)
+                    self._prune()
+                    return {"ok": True, "path": str(silk), "provider": "edge", "voice": "zh-CN-XiaoxiaoNeural", "fallback": True}
+                except Exception:
+                    logger.warning("cloud->edge fallback failed", exc_info=True)
             return {"ok": False, "error": type(exc).__name__, "provider": provider}
 
     async def _edge_speech(self, text: str, voice: str, target: Path) -> None:
