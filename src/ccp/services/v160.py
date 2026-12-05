@@ -35,6 +35,8 @@ CONFIG_KEYS = {
     "tts_model": str,
     "tts_key": str,
     "tts_rate": str,
+    "tts_volc_key": str,
+    "tts_resource_id": str,
     "persona_profile": dict,
     "reply_policy": dict,
     "recommend_enabled": bool,

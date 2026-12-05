@@ -117,6 +117,8 @@ class Settings:
     tts_model: str = "tts-1"
     tts_key: str = ""
     tts_rate: str = "+0%"
+    tts_volc_key: str = ""
+    tts_resource_id: str = "seed-tts-2.0"
     llm_base: str = "https://api.teamorouter.cn/v1"
     llm_model: str = "deepseek-v4-flash"
     llm_key: str = ""
@@ -232,6 +234,8 @@ class Settings:
             tts_model=os.environ.get("CCP_TTS_MODEL", "tts-1").strip() or "tts-1",
             tts_key=os.environ.get("CCP_TTS_KEY", "").strip(),
             tts_rate=os.environ.get("CCP_TTS_RATE", "+0%").strip() or "+0%",
+            tts_volc_key=os.environ.get("CCP_TTS_VOLC_KEY", "").strip(),
+            tts_resource_id=os.environ.get("CCP_TTS_RESOURCE_ID", "seed-tts-2.0").strip() or "seed-tts-2.0",
             llm_base=os.environ.get("CCP_LLM_BASE", "https://api.teamorouter.cn/v1").strip(),
             llm_model=os.environ.get("CCP_LLM_MODEL", "deepseek-v4-flash").strip(),
             llm_key=os.environ.get("CCP_LLM_KEY", "").strip(),
@@ -318,6 +322,8 @@ class Settings:
         "tts_model",
         "tts_key",
         "tts_rate",
+        "tts_volc_key",
+        "tts_resource_id",
         "ai_proactive_enabled",
         "ai_proactive_interval",
         "ai_proactive_sessions",

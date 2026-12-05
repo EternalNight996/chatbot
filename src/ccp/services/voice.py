@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
+import json
 import logging
 import re
 import subprocess
@@ -55,7 +57,7 @@ class VoiceService:
         bcfg = self._cfg(bot)
         vendor = str(bcfg.get("voice_vendor") or getattr(self.settings, "tts_vendor", "edge") or "edge").lower()
         provider = "edge" if vendor == "edge" else "cloud"
-        voice = str(bcfg.get("voice_model") or getattr(self.settings, "tts_voice", "zh-CN-XiaoxiaoNeural") or "zh-CN-XiaoxiaoNeural")
+        voice = str((bcfg.get("voice_tone") or getattr(self.settings, "tts_voice", "")) if vendor != "edge" else bcfg.get("voice_model")) or str(getattr(self.settings, "tts_voice", "zh-CN-XiaoxiaoNeural") or "zh-CN-XiaoxiaoNeural")
         if provider == "edge" and re.search(r"[\u4e00-\u9fff]", value) and not voice.lower().startswith("zh"):
             voice = "zh-CN-XiaoxiaoNeural"
         self.data_dir.mkdir(parents=True, exist_ok=True)
@@ -65,7 +67,9 @@ class VoiceService:
         pcm = base.with_suffix(".pcm")
         silk = base.with_suffix(".silk")
         try:
-            if provider == "cloud":
+            if vendor == "volcengine":
+                await self._volcengine_speech(value, voice, mp3)
+            elif provider == "cloud":
                 await self._cloud_speech(value, voice, mp3)
             else:
                 await self._edge_speech(value, voice, mp3)
@@ -101,6 +105,45 @@ class VoiceService:
         rate = str(getattr(self.settings, "tts_rate", "+0%") or "+0%")
         communicate = edge_tts.Communicate(text, voice, rate=rate)
         await communicate.save(str(target))
+
+    async def _volcengine_speech(self, text: str, speaker: str, target: Path) -> None:
+        key = str(getattr(self.settings, "tts_volc_key", "") or "")
+        if not key:
+            raise RuntimeError("volc_tts_key_missing")
+        resource = str(getattr(self.settings, "tts_resource_id", "seed-tts-2.0") or "seed-tts-2.0")
+        headers = {
+            "Content-Type": "application/json",
+            "X-Api-Key": key,
+            "X-Api-Resource-Id": resource,
+            "X-Api-Request-Id": hashlib.sha256((text + speaker).encode("utf-8")).hexdigest(),
+        }
+        body = {
+            "user": {"uid": "chatbot"},
+            "req_params": {
+                "text": text,
+                "speaker": speaker,
+                "audio_params": {"format": "mp3", "speech_rate": 0},
+            },
+        }
+        chunks: list[bytes] = []
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            async with client.stream("POST", "https://openspeech.bytedance.com/api/v3/tts/unidirectional/sse", headers=headers, json=body) as resp:
+                resp.raise_for_status()
+                async for line in resp.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    try:
+                        data = json.loads(line[5:].strip())
+                    except ValueError:
+                        continue
+                    code = data.get("code", 0)
+                    if code not in (0, 20000000):
+                        raise RuntimeError("volc_tts_" + str(code) + ":" + str(data.get("message", ""))[:120])
+                    if data.get("data"):
+                        chunks.append(base64.b64decode(data["data"]))
+        if not chunks:
+            raise RuntimeError("volc_tts_empty_audio")
+        target.write_bytes(b"".join(chunks))
 
     async def _cloud_speech(self, text: str, voice: str, target: Path) -> None:
         base = str(getattr(self.settings, "tts_base", "") or "").rstrip("/")

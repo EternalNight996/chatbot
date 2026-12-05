@@ -1525,6 +1525,8 @@ async def tts_tones(request: Request, vendor: str = "", model: str = "") -> dict
     if (vendor or "").strip().lower() != "volcengine":
         return {"items": [], "reason": "not_applicable"}
     rows = [
+        ("zh_female_vv_uranus_bigtts", "Vivi 2.0", "豆包默认 · 女声"),
+        ("zh_female_qinqienvsheng_uranus_bigtts", "亲切女声 2.0", "豆包同款 · 女声"),
         ("zh_female_tianmeitaozi_uranus_bigtts", "甜美桃子", "女声 · 通用"),
         ("zh_female_tianmeixiaoyuan_uranus_bigtts", "甜美小源", "女声 · 通用"),
         ("zh_female_xiaohe_uranus_bigtts", "小何", "女声 · 通用"),
@@ -2312,6 +2314,8 @@ async def get_config(request: Request) -> dict:
             "base": str(getattr(s, "tts_base", "") or ""),
             "model": str(getattr(s, "tts_model", "") or ""),
             "rate": str(getattr(s, "tts_rate", "+0%") or "+0%"),
+            "volc_key": bool(getattr(s, "tts_volc_key", "") or ""),
+            "resource_id": str(getattr(s, "tts_resource_id", "seed-tts-2.0") or "seed-tts-2.0"),
             "has_key": bool(getattr(s, "tts_key", "") or ""),
         },
         "ai": {
@@ -2330,7 +2334,7 @@ async def get_config(request: Request) -> dict:
 @router.put("/config")
 async def put_config(request: Request, body: dict) -> dict:
     ctx = get_ctx(request)
-    allowed = {"ai_enabled", "web_search", "group_reply_mode", "group_leader_bot_id", "llm_model", "llm_base", "ai_cooldown", "ai_require_mention", "ai_max_tokens", "tts_provider", "tts_vendor", "tts_voice", "tts_base", "tts_model", "tts_key", "tts_rate"}
+    allowed = {"ai_enabled", "web_search", "group_reply_mode", "group_leader_bot_id", "llm_model", "llm_base", "ai_cooldown", "ai_require_mention", "ai_max_tokens", "tts_provider", "tts_vendor", "tts_voice", "tts_base", "tts_model", "tts_key", "tts_rate", "tts_volc_key", "tts_resource_id"}
     values = {k: v for k, v in (body or {}).items() if k in allowed}
     if not values:
         raise HTTPException(status_code=400, detail="no_valid_fields")

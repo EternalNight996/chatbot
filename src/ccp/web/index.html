@@ -3740,7 +3740,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (!vendor || !model) return;
     var body = { tts_provider: vendor === 'edge' ? 'edge' : 'cloud', tts_vendor: vendor, tts_model: model };
     if (vendor === 'edge') body.tts_voice = model;
-    if (vendor === 'volcengine' && state.voiceTone) body.tts_voice = state.voiceTone;
+    if (vendor === 'volcengine') {
+      if (state.voiceTone) body.tts_voice = state.voiceTone;
+      var volcKey = $('#cfgTtsVolcKey');
+      if (volcKey && String(volcKey.value || '').trim()) body.tts_volc_key = String(volcKey.value).trim();
+    }
     if (vendor === 'custom') {
       var baseEl = $('#cfgTtsBase'), keyEl = $('#cfgTtsKey');
       if (baseEl) body.tts_base = String(baseEl.value || '').trim();
@@ -3763,8 +3767,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (!state.aiProviders && !state.aiLoading) setTimeout(function () { loadAiProviders(false); }, 0);
     var keyProvider = vendor === 'volcengine' ? 'ark' : (vendor === 'mengbot' ? 'mengbot' : '');
     var aiP = keyProvider ? providerById(keyProvider) : null;
-    var hasKey = vendor === 'edge' ? true : (vendor === 'custom' ? !!tts.has_key : !!(aiP && aiP.has_key));
-    var keyHint = vendor === 'custom' ? (tts.has_key ? '已配置' : '未配置') : (aiP ? (aiP.key_hint || (aiP.has_key ? '已配置' : '未配置')) : '未配置');
+    var hasKey = vendor === 'edge' ? true : (vendor === 'custom' ? !!tts.has_key : (vendor === 'volcengine' ? !!tts.volc_key : !!(aiP && aiP.has_key)));
+    var keyHint = vendor === 'custom' ? (tts.has_key ? '已配置' : '未配置') : (vendor === 'volcengine' ? (tts.volc_key ? '已配置' : '未配置') : (aiP ? (aiP.key_hint || (aiP.has_key ? '已配置' : '未配置')) : '未配置'));
     var providers = '<div class="pane-body provider-list">' + VOICE_VENDORS.map(function (v) {
       var active = v.id === vendor;
       var has = !!state.voiceCache[v.id];
@@ -3785,7 +3789,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
         (tones === undefined ? '<div class="faint" style="font-size:10px">正在读取音色…</div>' :
           '<div class="model-chips">' + (tones || []).map(function (t) {
             return '<button class="model-chip ' + (t.id === state.voiceTone ? 'on' : '') + '" data-act="voice-tone" data-v="' + esc(t.id) + '">' + esc(t.label) + '<small>' + esc(t.desc || '') + '</small></button>';
-          }).join('') + '</div>');
+          }).join('') + '</div>') +
+        '<input class="input" id="cfgTtsVolcKey" type="password" placeholder="豆包语音 API Key（OpenSpeech，留空不修改）" style="width:100%;margin-top:8px">';
     }
     var chipBlock = '';
     var chips = models === undefined
@@ -6221,8 +6226,14 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     if (act === 'voice-key') {
       var kv = state.voiceVendor || 'edge';
+      if (kv === 'volcengine') {
+        var vk = $('#cfgTtsVolcKey');
+        if (vk) { vk.focus(); showToast('在下方填入豆包语音 API Key'); }
+        else showToast('先选择火山方舟', true);
+        return;
+      }
       if (kv === 'custom') { showToast('自定义厂商请在下方填 Base / Key', true); return; }
-      var kp = kv === 'volcengine' ? 'ark' : (kv === 'mengbot' ? 'mengbot' : '');
+      var kp = kv === 'mengbot' ? 'mengbot' : '';
       if (kp) openAiKeyEditor(kp);
       return;
     }
