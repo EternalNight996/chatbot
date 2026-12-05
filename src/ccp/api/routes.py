@@ -1518,6 +1518,26 @@ async def tts_models(request: Request, vendor: str = "") -> dict:
     return {"items": [], "reason": "not_configured", "source": v or "custom"}
 
 
+@router.get("/tts/tones")
+async def tts_tones(request: Request, vendor: str = "", model: str = "") -> dict:
+    """语音角色音色；火山方舟使用 speaker:// 里的 speaker id。"""
+    _require_loopback(request)
+    if (vendor or "").strip().lower() != "volcengine":
+        return {"items": [], "reason": "not_applicable"}
+    rows = [
+        ("zh_female_tianmeitaozi_uranus_bigtts", "甜美桃子", "女声 · 通用"),
+        ("zh_female_tianmeixiaoyuan_uranus_bigtts", "甜美小源", "女声 · 通用"),
+        ("zh_female_xiaohe_uranus_bigtts", "小何", "女声 · 通用"),
+        ("zh_female_shuangkuaisisi_uranus_bigtts", "爽快思思", "女声 · 通用"),
+        ("zh_female_linjianvhai_uranus_bigtts", "邻家女孩", "女声 · 通用"),
+        ("zh_female_popo_uranus_bigtts", "婆婆", "女声 · 故事"),
+        ("zh_male_huolixiaoge_uranus_bigtts", "活力小哥", "男声 · 通用"),
+        ("zh_male_m191_uranus_bigtts", "云舟", "男声 · 通用"),
+        ("zh_male_liufei_uranus_bigtts", "刘飞", "男声 · 通用"),
+    ]
+    return {"items": [{"id": i, "label": n, "desc": d} for i, n, d in rows], "reason": "ok", "source": "volcengine"}
+
+
 @router.get("/ai/providers")
 async def ai_providers(request: Request) -> dict:
     ctx = get_ctx(request)
@@ -1992,10 +2012,13 @@ async def set_bot_voice(request: Request, bot_id: str, body: dict) -> dict:
     cfg["voice_enabled"] = bool((body or {}).get("enabled", True))
     vendor = str((body or {}).get("vendor") or "").strip()
     model = str((body or {}).get("model") or "").strip()
+    tone = str((body or {}).get("voice") or "").strip()
     if vendor:
         cfg["voice_vendor"] = vendor
     if model:
         cfg["voice_model"] = model
+    if tone:
+        cfg["voice_tone"] = tone
     updated = await ctx.bots.update(bot_id, {"config": cfg})
     return {"ok": True, "bot": updated, "voice_enabled": cfg["voice_enabled"], "voice_vendor": cfg.get("voice_vendor", ""), "voice_model": cfg.get("voice_model", "")}
 
