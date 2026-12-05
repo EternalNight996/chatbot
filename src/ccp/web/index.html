@@ -3710,6 +3710,20 @@ var LEGAL_VERSION = '2026-11-24-v1';
       renderApp();
     });
   }
+  function persistVoiceSelection(vendor, model) {
+    if (!vendor || !model) return;
+    var body = { tts_provider: vendor === 'edge' ? 'edge' : 'cloud', tts_vendor: vendor, tts_model: model };
+    if (vendor === 'edge') body.tts_voice = model;
+    if (vendor === 'custom') {
+      var baseEl = $('#cfgTtsBase'), keyEl = $('#cfgTtsKey');
+      if (baseEl) body.tts_base = String(baseEl.value || '').trim();
+      if (keyEl && String(keyEl.value || '').trim()) body.tts_key = String(keyEl.value).trim();
+    }
+    apiCall('/api/config', 'PUT', body).then(function () {
+      showToast('已保存：' + vendor + ' / ' + model);
+      liveRefresh({ heavy: true, toast: false });
+    }).catch(function (e) { showToast('保存失败：' + e.message, true); });
+  }
   function voiceCenterBodyHTML() {
     var tts = ((liveMeta() || {}).config || {}).tts || {};
     var vendor = state.voiceVendor || tts.vendor || 'edge';
@@ -3741,7 +3755,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<section class="card model-pane"><div class="card-head"><h3 class="model-title">' + voiceVendorIcon(vd.icon) + esc(vd.name) + '</h3><span class="sub">可用语音模型</span><span class="right">' + (vd.id === 'edge' ? '' : '<button class="btn sm" data-act="voice-key">' + icon('key', 'sm') + '配置密钥</button>') + '<button class="btn sm" data-act="voice-fetch">' + icon('refresh', 'sm') + '获取模型</button></span></div>' +
       '<div class="pane-body">' + chips +
       (vd.id === 'custom' ? '<div class="row" style="gap:8px;margin-top:10px"><input class="input" id="cfgTtsBase" placeholder="云端 Base，如 https://api.openai.com/v1" value="' + esc(String(tts.base || '')) + '" style="flex:1"><input class="input" id="cfgTtsKey" type="password" placeholder="Key（留空不修改）" style="flex:1"></div>' : '') +
-      '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" data-act="save-voice-config">' + icon('check', 'sm') + '保存语音模型</button></div>' +
+      '<div class="faint" style="font-size:10px;margin-top:10px;text-align:right">选择模型后即时保存</div>' +
       '</div></section>' +
       '<section class="card model-pane"><div class="card-head"><h3>下发对象</h3><span class="sub">' + Object.keys(state.voiceBots || {}).length + ' / ' + BOTS.length + ' 已选</span><span class="right"><button class="btn sm" data-act="voice-all" data-v="1">全选</button><button class="btn sm" data-act="voice-all" data-v="0">清空</button></span></div>' +
       '<div class="pane-body"><div class="ms-list">' + (BOTS.length ? BOTS.map(function (b) {
@@ -6117,6 +6131,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'voice-model') {
       state.voiceModel = el.dataset.v || '';
       renderApp();
+      persistVoiceSelection(state.voiceVendor || 'edge', state.voiceModel);
       return;
     }
     if (act === 'voice-bot') {
