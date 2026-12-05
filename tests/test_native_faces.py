@@ -124,3 +124,34 @@ async def test_pick_image_prefers_same_session(tmp_path):
         assert item and item["file_path"] == "C:/tmp/b.gif"
     finally:
         await writer.stop()
+
+
+
+async def test_search_and_feedback_auto_favorite(tmp_path):
+    service, _db, writer = await _service(tmp_path)
+    try:
+        bot = {"id": "b1", "config": {"uin": "10001"}}
+        await service.ensure_defaults("b1")
+        hits = await service.search("b1", "无语")
+        assert hits and hits[0]["kind"] == "face"
+        gif = tmp_path / "x.gif"
+        gif.write_bytes(b"GIF89a" + b"0" * 20)
+        await writer.sql(
+            "INSERT INTO native_media (bot_id,account_id,sha256,file_path,summary,source,last_seen)"
+            " VALUES (?,?,?,?,?,?,?)",
+            ["b1", "10001", "sha", str(gif), "动图", "message", 123],
+        )
+        media = (await service.list_media("b1"))[0]
+        class Adapter:
+            def __init__(self): self.calls = []
+            async def invoke(self, action, bot, args, *, command_id=None):
+                self.calls.append((action, args))
+                return {"ok": True}
+        adapter = Adapter()
+        await service.record_sent("b1", "qq:private:1", "1", "image", str(media["id"]), "发个动图")
+        result = await service.feedback_on_text(bot, "qq:private:1", "哈哈可爱", adapter)
+        assert result["feedback"] == "positive"
+        assert result["auto_favorited"] is True
+        assert adapter.calls and adapter.calls[0][0] == "add_custom_face"
+    finally:
+        await writer.stop()

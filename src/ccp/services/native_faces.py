@@ -21,6 +21,19 @@ logger = logging.getLogger(__name__)
 
 _CQ_RE = re.compile(r"\[CQ:([a-zA-Z0-9_]+)((?:,[^\]]*)?)\]")
 _CQ_FIELD_RE = re.compile(r",([a-zA-Z0-9_]+)=([^,\]]*)")
+FACE_TAGS: dict[str, tuple[str, ...]] = {
+    "14": ("微笑", "开心", "友好"),
+    "13": ("呲牙", "开心", "笑"),
+    "179": ("捂脸", "无语", "尴尬"),
+    "178": ("斜眼笑", "看戏", "阴阳"),
+    "182": ("笑哭", "好笑", "绷不住"),
+    "180": ("奸笑", "坏笑", "得意"),
+    "21": ("可爱", "卖萌", "喜欢"),
+    "66": ("爱心", "喜欢", "爱"),
+    "63": ("玫瑰", "送花", "喜欢"),
+    "99": ("挥手", "再见", "打招呼"),
+}
+
 DEFAULT_FACES: tuple[tuple[str, str], ...] = (
     ("14", "微笑"),
     ("13", "呲牙"),
@@ -366,6 +379,131 @@ class NativeFaceStore:
                 },
             }
         return None
+
+    async def search(self, bot_id: str, query: str, *, limit: int = 5) -> list[dict]:
+        """本地关键词/情绪搜索：先收藏，再经典，再 GIF/图片。"""
+        q = str(query or "").strip().lower()
+        if not q:
+            return []
+        rows = await self.list(bot_id, limit=500)
+        media = await self.list_media(bot_id, limit=200)
+        scored: list[tuple[int, dict]] = []
+        for row in rows:
+            kind = str(row.get("kind") or "")
+            summary = str(row.get("summary") or "")
+            face_id = str(row.get("face_id") or "")
+            tags = list(FACE_TAGS.get(face_id, ())) + ([kind] if kind else [])
+            hay = (summary + " " + " ".join(tags)).lower()
+            score = 0
+            if kind == "favorite" and any(x in q for x in ("收藏", "表情包", "库存")):
+                score = 4
+            if q in hay:
+                score = max(score, 5)
+            for token in re.split(r"[\s，,。？?]+", q):
+                if token and token in hay:
+                    score = max(score, 3)
+            if score:
+                scored.append((score, row))
+        for row in media:
+            hay = (str(row.get("summary") or "") + " " + str(row.get("file_path") or "")).lower()
+            score = 0
+            if any(x in q for x in ("gif", "动图", "动图表情")) and ".gif" in hay:
+                score = 4
+            if q in hay:
+                score = max(score, 5)
+            for token in re.split(r"[\s，,。？?]+", q):
+                if token and token in hay:
+                    score = max(score, 3)
+            if score:
+                item = dict(row)
+                item["kind"] = "image"
+                scored.append((score, item))
+        scored.sort(key=lambda pair: pair[0], reverse=True)
+        out: list[dict] = []
+        seen: set[str] = set()
+        for _score, row in scored:
+            key = str(row.get("id") or "") + ":" + str(row.get("kind") or "")
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(row)
+            if len(out) >= max(1, int(limit or 5)):
+                break
+        return out
+
+    async def list_media(self, bot_id: str, *, limit: int = 100) -> list[dict]:
+        return await self._db.query(
+            "SELECT * FROM native_media WHERE bot_id = ? ORDER BY last_seen DESC LIMIT ?",
+            [str(bot_id), max(1, min(int(limit or 100), 500))],
+        )
+
+    async def delete_media(self, bot_id: str, media_id: int) -> bool:
+        row = await self._db.query_one(
+            "SELECT * FROM native_media WHERE id = ? AND bot_id = ?",
+            [int(media_id), str(bot_id)],
+        )
+        if not row:
+            return False
+        await self._writer.sql("DELETE FROM native_media WHERE id = ? AND bot_id = ?", [int(media_id), str(bot_id)])
+        path = Path(str(row.get("file_path") or ""))
+        try:
+            if path.exists() and path.is_file():
+                path.unlink()
+        except OSError:
+            logger.debug("native media file delete failed", exc_info=True)
+        return True
+
+    async def record_sent(self, bot_id: str, session_id: str, user_id: str, kind: str, ref_id: str, query: str = "") -> None:
+        await self._writer.sql(
+            "INSERT INTO sticker_feedback (bot_id,session_id,user_id,kind,ref_id,query,created_at)"
+            " VALUES (?,?,?,?,?,?,?)",
+            [str(bot_id), str(session_id), str(user_id), str(kind), str(ref_id), str(query)[:120], int(time.time() * 1000)],
+        )
+
+    async def feedback_on_text(self, bot: dict, session_id: str, text: str, adapter) -> dict:
+        """看用户对上一张表情的反应；正反馈尝试加入收藏。"""
+        content = str(text or "").strip()
+        if not content:
+            return {}
+        row = await self._db.query_one(
+            "SELECT * FROM sticker_feedback WHERE bot_id = ? AND session_id = ? AND feedback = ''"
+            " ORDER BY id DESC LIMIT 1",
+            [str(bot.get("id") or ""), str(session_id)],
+        )
+        if not row:
+            return {}
+        if int(time.time() * 1000) - int(row.get("created_at") or 0) > 10 * 60 * 1000:
+            return {}
+        positive = re.search(r"哈哈|可爱|好笑|不错|喜欢|这个好|牛逼|666|再来|谢谢|笑死", content)
+        negative = re.search(r"不好|难看|别发|不要|丑|恶心|发错", content)
+        feedback = "positive" if positive else ("negative" if negative else "")
+        if not feedback:
+            return {}
+        await self._writer.sql(
+            "UPDATE sticker_feedback SET feedback = ?, feedback_at = ? WHERE id = ?",
+            [feedback, int(time.time() * 1000), int(row["id"])],
+        )
+        result = {"feedback": feedback, "kind": row.get("kind"), "ref_id": row.get("ref_id")}
+        if feedback != "positive":
+            return result
+        if str(row.get("kind") or "") != "image":
+            return result
+        media = await self._db.query_one(
+            "SELECT * FROM native_media WHERE id = ? AND bot_id = ?",
+            [int(row.get("ref_id") or 0), str(bot.get("id") or "")],
+        )
+        if not media or adapter is None:
+            return result
+        path = str(media.get("file_path") or "")
+        if not path or not Path(path).exists():
+            return result
+        try:
+            await adapter.invoke("add_custom_face", bot, {"file": path}, command_id=None)
+            result["auto_favorited"] = True
+        except Exception:
+            logger.info("auto favorite failed", exc_info=True)
+            result["auto_favorited"] = False
+        return result
 
     async def refresh_favorites(self, bot: dict, adapter) -> dict:
         """调用 NapCat/SnowCat 的收藏表情动作，映射到 mface 字段。"""

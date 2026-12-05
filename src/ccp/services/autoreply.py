@@ -785,8 +785,11 @@ class AutoReply:
                     session_id=session_id,
                     user_id=str((payload.get("user") or {}).get("id") or ""),
                 )
+                await self._native_faces.feedback_on_text(
+                    bot, session_id, text, self._adapter_getter()
+                )
             except Exception:
-                logger.debug("native face capture failed", exc_info=True)
+                logger.debug("native face capture/feedback failed", exc_info=True)
 
         if not is_group:
             cfg_p = bot.get("config") or {}
@@ -937,6 +940,11 @@ class AutoReply:
                             favorite_args["user_id"] = int(session_id.rsplit(":", 1)[-1])
                         try:
                             await adapter.invoke("send_custom_face", bot, favorite_args, command_id=None)
+                            await self._native_faces.record_sent(
+                                bot["id"], session_id,
+                                str((payload.get("user") or {}).get("id") or ""),
+                                str(picked.get("kind") or ""), str(picked.get("id") or ""), text,
+                            )
                             self._native_last[session_id] = str(picked.get("id") or "")
                             return
                         except Exception:
@@ -954,6 +962,11 @@ class AutoReply:
                                 ],
                             },
                             command_id=None,
+                        )
+                        await self._native_faces.record_sent(
+                            bot["id"], session_id,
+                            str((payload.get("user") or {}).get("id") or ""),
+                            str(picked.get("kind") or ""), str(picked.get("id") or ""), text,
                         )
                     except Exception:
                         logger.info("explicit native face send failed; retry classic face", exc_info=True)
@@ -1317,6 +1330,13 @@ class AutoReply:
                         {"text": "", "session_id": session_id, "segments": [native_segment]},
                         command_id=None,
                     )
+                    if picked:
+                        await self._native_faces.record_sent(
+                            bot["id"], session_id,
+                            str((payload.get("user") or {}).get("id") or ""),
+                            str(picked.get("kind") or ""), str(picked.get("id") or ""),
+                            text,
+                        )
                     self._native_last[session_id] = str((picked or {}).get("id") or "")
                 except Exception:
                     logger.info("native face send failed; text already sent", exc_info=True)

@@ -66,6 +66,9 @@ class Database:
             native_media = self.schema_dir / "native_media_v1.sql"
             if native_media.exists():
                 conn.executescript(native_media.read_text(encoding="utf-8"))
+            sticker_feedback = self.schema_dir / "sticker_feedback_v1.sql"
+            if sticker_feedback.exists():
+                conn.executescript(sticker_feedback.read_text(encoding="utf-8"))
                 # 旧表补会话/用户归属，模仿时只取本会话最近一张。
                 existing = {row[1] for row in conn.execute("PRAGMA table_info(native_media)")}
                 for name, ddl in (

@@ -20,6 +20,33 @@ async def native_faces_list(request: Request, bot_id: str = "", kind: str = "", 
     }
 
 
+@router.get("/search")
+async def native_faces_search(request: Request, bot_id: str = "", q: str = "", limit: int = 5) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.native_faces is None:
+        return {"ok": False, "items": []}
+    return {"ok": True, "items": await ctx.native_faces.search(str(bot_id or ""), str(q or ""), limit=limit)}
+
+
+@router.get("/media")
+async def native_media_list(request: Request, bot_id: str = "", limit: int = 100) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.native_faces is None:
+        return {"ok": False, "items": []}
+    return {"ok": True, "items": await ctx.native_faces.list_media(str(bot_id or ""), limit=limit)}
+
+
+@router.delete("/media/{media_id}")
+async def native_media_delete(request: Request, media_id: int, bot_id: str = "") -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    if ctx.native_faces is None:
+        return {"ok": False}
+    return {"ok": await ctx.native_faces.delete_media(str(bot_id or ""), int(media_id))}
+
+
 @router.post("/refresh")
 async def native_faces_refresh(request: Request, body: dict | None = None) -> dict:
     _require_loopback(request)
