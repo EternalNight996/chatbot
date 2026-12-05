@@ -1483,19 +1483,25 @@ async def tts_models(request: Request, vendor: str = "") -> dict:
             pass
         return {"items": ["mengbot-tts"], "reason": "fallback", "source": "mengbot"}
     if v == "volcengine":
+        # 火山方舟官方语音/音频模型（文档公开 ID）；实时 /models 有新增时合并。
+        official = [
+            "doubao-seed-audio-1-5-261128",
+            "doubao-seed-tts-3.0",
+            "doubao-seed-tts-2.0",
+        ]
         base = str(getattr(ctx.settings, "llm_base", "") or "https://ark.cn-beijing.volces.com/api/v3").rstrip("/")
         key = str(getattr(ctx.settings, "llm_key", "") or "")
+        items = list(official)
         try:
             import httpx
             r = httpx.get(base + "/models", headers={"Authorization": "Bearer " + key} if key else {}, timeout=12)
             rows = (r.json().get("data") if isinstance(r.json(), dict) else r.json()) or []
-            items = [str(x.get("id") if isinstance(x, dict) else x) for x in rows]
-            items = [x for x in items if x and any(k in x.lower() for k in ("tts", "audio", "speech", "voice"))]
-            if items:
-                return {"items": sorted(set(items)), "reason": "ok", "source": "volcengine"}
+            fetched = [str(x.get("id") if isinstance(x, dict) else x) for x in rows]
+            fetched = [x for x in fetched if x and any(k in x.lower() for k in ("tts", "audio", "speech", "voice"))]
+            items += fetched
         except Exception:
             pass
-        return {"items": ["doubao-tts", "volcengine-tts"], "reason": "fallback", "source": "volcengine"}
+        return {"items": sorted(set(items)), "reason": "ok", "source": "volcengine"}
     # custom / cloud: fetch the configured OpenAI-compatible /models
     base = str(getattr(ctx.settings, "tts_base", "") or "").rstrip("/")
     key = str(getattr(ctx.settings, "tts_key", "") or "")

@@ -75,6 +75,11 @@ class VoiceService:
         base = str(getattr(self.settings, "tts_base", "") or "").rstrip("/")
         key = str(getattr(self.settings, "tts_key", "") or "")
         model = str(getattr(self.settings, "tts_model", "") or "tts-1")
+        # 已接入厂商复用语言模型的凭据；自定义才用独立 TTS Key/Base。
+        if not base and str(getattr(self.settings, "tts_vendor", "")) in {"volcengine", "mengbot"}:
+            base = str(getattr(self.settings, "llm_base", "") or "").rstrip("/")
+        if not key and str(getattr(self.settings, "tts_vendor", "")) in {"volcengine", "mengbot"}:
+            key = str(getattr(self.settings, "llm_key", "") or "")
         if not base or not key:
             raise RuntimeError("tts_cloud_not_configured")
         async with httpx.AsyncClient(timeout=45.0) as client:

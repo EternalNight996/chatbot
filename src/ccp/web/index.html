@@ -3719,6 +3719,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (models === undefined && !state.voiceLoading) setTimeout(function () { loadVoiceModels(vendor); }, 0);
     var selected = state.voiceModel || (vendor === 'edge' ? tts.voice : tts.model) || '';
     if (models && models.length && models.indexOf(selected) < 0) selected = models[0];
+    if (!state.aiProviders && !state.aiLoading) setTimeout(function () { loadAiProviders(false); }, 0);
+    var keyProvider = vendor === 'volcengine' ? 'ark' : (vendor === 'mengbot' ? 'mengbot' : '');
+    var aiP = keyProvider ? providerById(keyProvider) : null;
+    var hasKey = vendor === 'edge' ? true : (vendor === 'custom' ? !!tts.has_key : !!(aiP && aiP.has_key));
+    var keyHint = vendor === 'custom' ? (tts.has_key ? '已配置' : '未配置') : (aiP ? (aiP.key_hint || (aiP.has_key ? '已配置' : '未配置')) : '未配置');
     var providers = '<div class="pane-body provider-list">' + VOICE_VENDORS.map(function (v) {
       var active = v.id === vendor;
       var has = !!state.voiceCache[v.id];
@@ -3730,13 +3735,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var summary = '<div class="model-global-summary">' +
       '<div class="mgs-main"><span class="badge">全局默认</span><b>' + esc(String(tts.model || '未设置')) + '</b><small>当前语音模型</small></div>' +
       '<div class="mgs-pick"><span class="faint">本次选择</span><b>' + esc(vd.name + ' / ' + (selected || '未选')) + '</b></div>' +
-      '<div class="mgs-actions"><span class="badge ' + (tts.has_key ? 'ok' : 'warn') + '">' + (vd.id === 'edge' ? '免 Key' : (tts.has_key ? '密钥已配置' : '未配置密钥')) + '</span></div></div>';
+      '<div class="mgs-actions"><span class="badge ' + (hasKey ? 'ok' : 'warn') + '">' + (vd.id === 'edge' ? '免 Key' : ('密钥 ' + esc(keyHint))) + '</span></div></div>';
     return summary + '<div class="model-workbench">' +
       '<section class="card model-pane"><div class="card-head"><h3>厂商</h3><span class="sub">' + VOICE_VENDORS.length + ' 个</span><span class="right"><button class="btn sm" data-act="voice-refresh">' + icon('refresh', 'sm') + '刷新</button></span></div>' + providers + '</section>' +
-      '<section class="card model-pane"><div class="card-head"><h3 class="model-title">' + voiceVendorIcon(vd.icon) + esc(vd.name) + '</h3><span class="sub">可用语音模型</span><span class="right"><button class="btn sm" data-act="voice-fetch">' + icon('refresh', 'sm') + '获取模型</button></span></div>' +
+      '<section class="card model-pane"><div class="card-head"><h3 class="model-title">' + voiceVendorIcon(vd.icon) + esc(vd.name) + '</h3><span class="sub">可用语音模型</span><span class="right">' + (vd.id === 'edge' ? '' : '<button class="btn sm" data-act="voice-key">' + icon('key', 'sm') + '配置密钥</button>') + '<button class="btn sm" data-act="voice-fetch">' + icon('refresh', 'sm') + '获取模型</button></span></div>' +
       '<div class="pane-body">' + chips +
-      '<div class="row" style="gap:8px;margin-top:10px"><input class="input" id="cfgTtsBase" placeholder="云端 Base" value="' + esc(String(tts.base || '')) + '" style="flex:1"><input class="input" id="cfgTtsKey" type="password" placeholder="云端 TTS Key（留空不修改）" style="flex:1"></div>' +
-      '<div class="row" style="gap:8px;margin-top:8px"><input class="input" id="cfgTtsRate" placeholder="+0%" value="' + esc(String(tts.rate || '+0%')) + '" style="max-width:90px"><span class="faint" style="font-size:10px">模型从厂商接口获取，不再手填。</span></div>' +
+      (vd.id === 'custom' ? '<div class="row" style="gap:8px;margin-top:10px"><input class="input" id="cfgTtsBase" placeholder="云端 Base，如 https://api.openai.com/v1" value="' + esc(String(tts.base || '')) + '" style="flex:1"><input class="input" id="cfgTtsKey" type="password" placeholder="Key（留空不修改）" style="flex:1"></div>' : '') +
       '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" data-act="save-voice-config">' + icon('check', 'sm') + '保存语音模型</button></div>' +
       '</div></section>' +
       '<section class="card model-pane"><div class="card-head"><h3>下发对象</h3><span class="sub">' + Object.keys(state.voiceBots || {}).length + ' / ' + BOTS.length + ' 已选</span><span class="right"><button class="btn sm" data-act="voice-all" data-v="1">全选</button><button class="btn sm" data-act="voice-all" data-v="0">清空</button></span></div>' +
@@ -6134,6 +6138,13 @@ var LEGAL_VERSION = '2026-11-24-v1';
         .catch(function (e) { showToast('下发失败：' + e.message, true); });
       return;
     }
+    if (act === 'voice-key') {
+      var kv = state.voiceVendor || 'edge';
+      if (kv === 'custom') { showToast('自定义厂商请在下方填 Base / Key', true); return; }
+      var kp = kv === 'volcengine' ? 'ark' : (kv === 'mengbot' ? 'mengbot' : '');
+      if (kp) openAiKeyEditor(kp);
+      return;
+    }
     if (act === 'voice-fetch' || act === 'voice-refresh') {
       var vv = state.voiceVendor || 'edge';
       state.voiceCache[vv] = null; state.voiceLoading = false;
@@ -6150,12 +6161,13 @@ var LEGAL_VERSION = '2026-11-24-v1';
         tts_vendor: vendor,
         tts_model: model,
         tts_voice: vendor === 'edge' ? model : undefined,
-        tts_rate: String((($('#cfgTtsRate') || {}).value) || '+0%').trim(),
-        tts_base: String((($('#cfgTtsBase') || {}).value) || '').trim(),
       };
       if (!ttsBody.tts_voice) delete ttsBody.tts_voice;
-      var ttsKey = String((($('#cfgTtsKey') || {}).value) || '').trim();
-      if (ttsKey) ttsBody.tts_key = ttsKey;
+      if (vendor === 'custom') {
+        ttsBody.tts_base = String((($('#cfgTtsBase') || {}).value) || '').trim();
+        var ttsKey = String((($('#cfgTtsKey') || {}).value) || '').trim();
+        if (ttsKey) ttsBody.tts_key = ttsKey;
+      }
       apiCall('/api/config', 'PUT', ttsBody).then(function () { showToast('语音模型已保存'); liveRefresh({ heavy: true, toast: false }); }).catch(function (e) { showToast('保存失败：' + e.message, true); });
       return;
     }
