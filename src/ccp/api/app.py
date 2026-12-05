@@ -313,6 +313,9 @@ async def lifespan(app: FastAPI):
     try:
         seed_result = await persona_memory.seed_from_bot_personas()
         logger.info("persona seed: %s", seed_result)
+        pruned = await persona_memory.prune_users()
+        if pruned.get("profiles") or pruned.get("facts"):
+            logger.info("user directory pruned: %s", pruned)
     except Exception:
         logger.exception("persona seed failed")
     bots = BotService(db, writer, ingest, memory)

@@ -549,6 +549,8 @@ class AutoReply:
         data_dir = Path(getattr(settings, "data_dir", ".") or ".")
         self._silence_path = data_dir / "user_silence.json"
         self._silence: dict[str, float] | None = None
+        self._profile_tasks: set[asyncio.Task] = set()
+        self._profile_enrich_at: dict[str, float] = {}
 
     def _silence_key(self, bot_id: str, session_id: str, user_id: str) -> str:
         # 按「bot + 用户」全局静默；用户说闭嘴后换群也不追着回。
@@ -649,6 +651,93 @@ class AutoReply:
             "cooldown_seconds": self._settings.ai_cooldown,
         }
 
+    async def _remember_event_users(self, *, bot: dict, payload: dict, group_id: str, is_group: bool) -> None:
+        """记录发言人 QQ 号/昵称，以及被 @ 的其他群友；不阻塞回复。"""
+        if self._persona_memory is None:
+            return
+        user = payload.get("user") or {}
+        user_id = str(user.get("id") or "")
+        nickname = str(user.get("name") or "")
+        role_id = self._role_id(bot)
+        cfg = bot.get("config") or {}
+        days = int(cfg.get("memory_keep_days") or getattr(getattr(self, "_settings", None), "user_memory_days", 30) or 30)
+        if days < 0:
+            days = 0
+        if user_id and user_id != str(payload.get("self_id") or ""):
+            await self._persona_memory.remember_user(
+                role_id=role_id,
+                person_id=user_id,
+                nickname=nickname,
+                source="message",
+                retention_days=days,
+            )
+        mentions = [str(x) for x in (payload.get("mentions") or []) if str(x).strip()]
+        own_ids = {str(payload.get("self_id") or "")}
+        own_ids.update(str(cfg.get(k) or "") for k in ("uin", "self_id"))
+        mention_ids = [x for x in mentions if x not in own_ids and x != user_id]
+        for mid in mention_ids:
+            await self._persona_memory.remember_user(
+                role_id=role_id,
+                person_id=mid,
+                nickname="",
+                source="mention",
+                retention_days=days,
+            )
+        if is_group and group_id and mention_ids:
+            key = str(bot.get("id") or "") + ":" + str(group_id)
+            if time.time() - float(self._profile_enrich_at.get(key, 0) or 0) > 600:
+                self._profile_enrich_at[key] = time.time()
+                task = asyncio.create_task(
+                    self._enrich_group_profiles(bot, group_id, set(mention_ids)),
+                    name="ccp-profile-enrich",
+                )
+                self._profile_tasks.add(task)
+                task.add_done_callback(self._profile_tasks.discard)
+
+    async def _enrich_group_profiles(self, bot: dict, group_id: str, wanted: set[str]) -> None:
+        """闲时补全被 @ 群友的名片/基础资料；QZone 说说需要额外授权，不在这里抓。"""
+        await asyncio.sleep(8)
+        try:
+            adapter = self._adapter_getter()
+            result = await adapter.invoke(
+                "get_group_member_list", bot, {"group_id": str(group_id)}, command_id=None
+            )
+            rows = []
+            if isinstance(result, dict):
+                rows = result.get("data") or result.get("members") or result.get("items") or []
+            if not isinstance(rows, list):
+                return
+            role_id = self._role_id(bot)
+            for item in rows:
+                if not isinstance(item, dict):
+                    continue
+                user_id = str(item.get("user_id") or "")
+                if user_id not in wanted:
+                    continue
+                profile = {
+                    "nickname": str(item.get("nickname") or ""),
+                    "card": str(item.get("card") or ""),
+                    "sex": str(item.get("sex") or ""),
+                    "age": item.get("age"),
+                    "area": str(item.get("area") or ""),
+                    "group_role": str(item.get("role") or ""),
+                    "join_time": item.get("join_time"),
+                    "last_sent_time": item.get("last_sent_time"),
+                    "source": "group_member_list",
+                }
+                await self._persona_memory.remember_user(
+                    role_id=role_id,
+                    person_id=user_id,
+                    nickname=str(item.get("card") or item.get("nickname") or ""),
+                    source="profile_enrich",
+                    profile=profile,
+                    retention_days=int((bot.get("config") or {}).get("memory_keep_days") or getattr(getattr(self, "_settings", None), "user_memory_days", 30) or 30),
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.debug("profile enrichment failed", exc_info=True)
+
     async def handle(self, event: dict) -> None:
         if not self.enabled:
             return
@@ -713,6 +802,10 @@ class AutoReply:
 
         group_id = self._group_id(session_id)
         user_id = str((payload.get("user") or {}).get("id") or "")
+        try:
+            await self._remember_event_users(bot=bot, payload=payload, group_id=group_id, is_group=is_group)
+        except Exception:
+            logger.debug("remember event users failed", exc_info=True)
         if self._is_silenced(str(bot.get("id") or ""), session_id, user_id):
             return
         # 被 @ 后明确说“不要说话”：静默 30 分钟，连“好”都不回。

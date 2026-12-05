@@ -120,6 +120,12 @@ class Database:
                 "text": "TEXT",
                 "intent": "TEXT",
             },
+            "person_profiles": {
+                "profile_json": "TEXT NOT NULL DEFAULT '{}'",
+                "last_enriched_at": "INTEGER",
+                "source": "TEXT NOT NULL DEFAULT 'message'",
+                "expires_at": "INTEGER",
+            },
             "personas": {
                 "nickname": "TEXT NOT NULL DEFAULT ''",
                 "group_card": "TEXT NOT NULL DEFAULT ''",

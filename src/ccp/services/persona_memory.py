@@ -400,6 +400,7 @@ class PersonaMemory:
         self._emit = emit
         self._now = now_fn
         self._role_names: dict[str, str] = {}
+        self._last_prune = 0
 
     @property
     def enabled(self) -> bool:
@@ -700,7 +701,17 @@ class PersonaMemory:
         }
         return block, meta
 
-    async def _touch_profile(self, role_id: str, person_id: str, nickname: str, now: int) -> None:
+    async def _touch_profile(
+        self,
+        role_id: str,
+        person_id: str,
+        nickname: str,
+        now: int,
+        *,
+        count_message: bool = True,
+        source: str = "message",
+        retention_days: int | None = None,
+    ) -> None:
         clean = str(nickname or "").strip()[:40]
         if sensitive_reason(clean):
             clean = "群友"
@@ -717,16 +728,96 @@ class PersonaMemory:
         await self._writer.sql(
             """
             INSERT INTO person_profiles
-              (role_id, person_id, nickname, aliases, first_seen, last_seen, msg_count, relationship_stage, summary)
-            VALUES (?, ?, ?, ?, ?, ?, 1, 0, '')
+              (role_id, person_id, nickname, aliases, first_seen, last_seen, msg_count, relationship_stage, summary, source)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 0, '', ?)
             ON CONFLICT(role_id, person_id) DO UPDATE SET
               nickname = excluded.nickname,
               aliases = excluded.aliases,
               last_seen = excluded.last_seen,
-              msg_count = person_profiles.msg_count + 1
+              msg_count = person_profiles.msg_count + ?,
+              source = CASE WHEN excluded.source <> '' THEN excluded.source ELSE person_profiles.source END
             """,
-            [role_id, person_id, display, json.dumps(aliases, ensure_ascii=False), now, now],
+            [
+                role_id,
+                person_id,
+                display,
+                json.dumps(aliases, ensure_ascii=False),
+                now,
+                now,
+                1 if count_message else 0,
+                source,
+                1 if count_message else 0,
+            ],
         )
+        if retention_days is None:
+            # prepare() 的普通 touch 不覆盖 remember_user 写入的 TTL。
+            return
+        days = max(0, min(3650, int(retention_days)))
+        expires = now + days * 86_400_000 if days > 0 else None
+        await self._writer.sql(
+            "UPDATE person_profiles SET expires_at = ? WHERE role_id = ? AND person_id = ?",
+            [expires, role_id, person_id],
+        )
+
+    async def remember_user(
+        self,
+        *,
+        role_id: str,
+        person_id: str,
+        nickname: str = "",
+        source: str = "message",
+        profile: dict | None = None,
+        count_message: bool = False,
+        retention_days: int | None = None,
+    ) -> None:
+        """记录 QQ 号 + 昵称；@ 提及时也落一条，不要求 bot 回复。"""
+        role_id = str(role_id or ROLE_XIAOMENG)
+        person_id = str(person_id or "").strip()
+        if not person_id:
+            return
+        now = int(self._now())
+        await self._touch_profile(
+            role_id,
+            person_id,
+            nickname,
+            now,
+            count_message=count_message,
+            source=source,
+            retention_days=retention_days,
+        )
+        if isinstance(profile, dict) and profile:
+            row = await self._db.query_one(
+                "SELECT profile_json FROM person_profiles WHERE role_id = ? AND person_id = ?",
+                [role_id, person_id],
+            )
+            current = _loads((row or {}).get("profile_json"), {})
+            current = current if isinstance(current, dict) else {}
+            current.update({k: v for k, v in profile.items() if v not in (None, "")})
+            await self._writer.sql(
+                "UPDATE person_profiles SET profile_json = ?, last_enriched_at = ? WHERE role_id = ? AND person_id = ?",
+                [json.dumps(current, ensure_ascii=False), now, role_id, person_id],
+            )
+        if now - int(self._last_prune or 0) >= 3_600_000:
+            await self.prune_users()
+
+    async def prune_users(self, days: int | None = None) -> dict:
+        """按最后活跃时间清理群友档案；默认读取 user_memory_days（默认 30 天）。"""
+        if days is None:
+            days = int(getattr(self._settings, "user_memory_days", 30) or 0)
+        days = max(0, min(3650, int(days)))
+        if days <= 0:
+            self._last_prune = int(self._now())
+            return {"days": 0, "profiles": 0, "facts": 0}
+        cutoff = int(self._now()) - days * 86_400_000
+        facts = await self._writer.sql("DELETE FROM person_facts WHERE updated_at < ?", [cutoff])
+        now = int(self._now())
+        profiles = await self._writer.sql(
+            "DELETE FROM person_profiles WHERE (expires_at IS NOT NULL AND expires_at < ?)"
+            " OR (expires_at IS NULL AND last_seen < ?)",
+            [now, cutoff],
+        )
+        self._last_prune = int(self._now())
+        return {"days": days, "profiles": int(profiles or 0), "facts": int(facts or 0)}
 
     # ----------------------------------------------------------------- write
     async def extract_and_store(
@@ -1185,6 +1276,7 @@ class PersonaMemory:
             )
         for row in rows:
             row["aliases"] = _loads(row.get("aliases"), [])
+            row["profile"] = _loads(row.get("profile_json"), {})
         return rows
 
     async def list_facts(

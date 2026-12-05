@@ -95,6 +95,8 @@ class Settings:
     qr_mode: str = "login"
     ai_enabled: bool = False
     memory_enabled: bool = False
+    # 群友档案/个人事实保留天数；0 表示不自动清理。
+    user_memory_days: int = 30
     # memory-eternal 是跨项目共用的独立服务：优先复用官方默认实例。
     # 官方默认：7999 + ~/.dsh/memory-vault + memory-eternal.db。
     memory_eternal_enabled: bool = False
@@ -196,6 +198,7 @@ class Settings:
             qr_mode=os.environ.get("CCP_QR_MODE", "login").strip(),
             ai_enabled=_env_bool("CCP_AI_ENABLED", False),
             memory_enabled=_env_bool("CCP_MEMORY", False),
+            user_memory_days=max(0, min(3650, int(os.environ.get("CCP_USER_MEMORY_DAYS", "30") or 30))),
             memory_eternal_enabled=_env_bool("CCP_MEMORY_ETERNAL", False),
             memory_eternal_url=os.environ.get(
                 "CCP_MEMORY_ETERNAL_URL", "http://127.0.0.1:7999"
@@ -273,6 +276,7 @@ class Settings:
     RUNTIME_KEYS = (
         "ai_enabled",
         "memory_eternal_enabled",
+        "user_memory_days",
         "web_search",
         "group_reply_mode",
         "group_leader_bot_id",

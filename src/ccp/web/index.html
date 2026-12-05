@@ -1532,7 +1532,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     paletteIndex: 0, drawerTab: 'detail', sessionQuery: '', sessionFilter: 'all', botFilter: 'all', factQuery: '',
     factKind: 'all', logLevel: 'all', ann: true, draft: {}, extra: {}, lastRenderKey: '', scroll: {}, focusDrawer: false, focusMain: false,
     lastBot: safeGet('chatbot.v14.lastBot') || 'zhou',
-    setPage: 'appearance', cfgCat: 'persona', cfgBots: {}, cfgPersona: '', cfgModel: '', cfgEndpoint: '', cfgShift: '', cfgMemory: true, cfgMemoryDays: 7,
+    setPage: 'appearance', cfgCat: 'persona', cfgBots: {}, cfgPersona: '', cfgModel: '', cfgEndpoint: '', cfgShift: '', cfgMemory: true, cfgMemoryDays: 30,
     aiProviders: null, aiLoading: false, modelProvider: '', modelName: '', modelBots: {}, localModels: null, localLoading: false,
     billDays: 30, bill: null, billLoading: false,
     pendingPush: null,
@@ -3511,7 +3511,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     if (cat === 'memory') {
       var on = !!($('#cfgMemoryEnabled') && $('#cfgMemoryEnabled').checked);
-      var days = Number((($('#cfgMemoryDays') || {}).value) || 7) || 7;
+      var days = Number((($('#cfgMemoryDays') || {}).value) || 30) || 30;
       return { enabled: on, days: days, label: '记忆 · ' + (on ? '开启' : '关闭') + ' · 保留 ' + days + ' 天' };
     }
     return null;
@@ -3617,7 +3617,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var curS = state.cfgShift || ((SHIFTS[0] || {}).id || '');
       return head + '<label class="cfg-field"><span>班次</span><select class="input" id="cfgShiftValue">' + SHIFTS.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === curS ? ' selected' : '') + '>' + esc(s.name + ' · ' + s.window + ' · ' + s.duty) + '</option>'; }).join('') + '</select></label>' + '<div class="cfg-note">写 config.shift_role，作为该机器人下一次切班的默认角色；改班次时间仍在「班次」页。</div>';
     }
-    return head + '<label class="checkline" style="margin:2px 0 9px"><input type="checkbox" id="cfgMemoryEnabled"' + (state.cfgMemory !== false ? ' checked' : '') + '> 开启记忆抽取</label><label class="cfg-field"><span>记忆保留天数</span><input class="input" id="cfgMemoryDays" type="number" min="1" max="365" value="' + esc(String(state.cfgMemoryDays || 7)) + '"></label>' + '<div class="cfg-note">写 config.memory_enabled / memory_keep_days；删除单条记忆在「记忆」页的来源抽屉里。</div>';
+    return head + '<label class="checkline" style="margin:2px 0 9px"><input type="checkbox" id="cfgMemoryEnabled"' + (state.cfgMemory !== false ? ' checked' : '') + '> 开启记忆抽取</label><label class="cfg-field"><span>记忆保留天数</span><input class="input" id="cfgMemoryDays" type="number" min="1" max="365" value="' + esc(String(state.cfgMemoryDays || 30)) + '"></label>' + '<div class="cfg-note">写 config.memory_enabled / memory_keep_days；删除单条记忆在「记忆」页的来源抽屉里。</div>';
   }
   function cfgTabsHTML() {
     return '<div class="cfg-cat cfg-cat-top">' + CFG_CATS.map(function (c) { return '<button class="' + (state.cfgCat === c.id ? 'on' : '') + '" data-act="cfg-cat" data-v="' + c.id + '">' + esc(c.label) + '</button>'; }).join('') + '</div>';
@@ -3878,7 +3878,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<label class="checkline" style="margin-top:8px"><input type="checkbox" id="bcfgRecall"' + (bcfg.recall_no_mention ? ' checked' : '') + '> 判断接错了，自动追回</label>' +
       '<label class="cfg-field" style="margin-top:6px"><span>追回延迟</span><input class="input" id="bcfgRecallSec" type="number" min="5" max="300" value="' + esc(String(bcfg.recall_delay_seconds || 30)) + '"> 秒</label>' +
       '<div class="cfg-note">私聊：每条必回；主动私聊由全局设置控制。追回只作用于未 @ 的群消息。</div></div></section>' +
-      '<div class="stack"><section class="card"><div class="card-head"><h3>记忆</h3><span class="sub">本机器人</span></div><div class="card-body"><label class="checkline" style="margin-bottom:9px"><input type="checkbox" id="bcfgMemory"' + (bcfg.memory_enabled !== false ? ' checked' : '') + '> 开启记忆抽取</label><label class="cfg-field"><span>保留天数</span><input class="input" id="bcfgMemoryDays" type="number" min="1" max="365" value="' + esc(String(bcfg.memory_keep_days || 7)) + '"></label><div class="kv"><dt>现有条目</dt><dd>' + (bot.memory || 0) + ' 条</dd><dt>删除</dt><dd>到记忆页的来源抽屉</dd></div><a class="link" style="margin-top:8px" href="' + href('/bot/' + bot.id + '/memory') + '" data-href="/bot/' + bot.id + '/memory">打开记忆库 ' + icon('right', 'sm') + '</a></div></section></div></div></div>';
+      '<div class="stack"><section class="card"><div class="card-head"><h3>记忆</h3><span class="sub">本机器人</span></div><div class="card-body"><label class="checkline" style="margin-bottom:9px"><input type="checkbox" id="bcfgMemory"' + (bcfg.memory_enabled !== false ? ' checked' : '') + '> 开启记忆抽取</label><label class="cfg-field"><span>保留天数</span><input class="input" id="bcfgMemoryDays" type="number" min="1" max="365" value="' + esc(String(bcfg.memory_keep_days || 30)) + '"></label><div class="kv"><dt>现有条目</dt><dd>' + (bot.memory || 0) + ' 条</dd><dt>删除</dt><dd>到记忆页的来源抽屉</dd></div><a class="link" style="margin-top:8px" href="' + href('/bot/' + bot.id + '/memory') + '" data-href="/bot/' + bot.id + '/memory">打开记忆库 ' + icon('right', 'sm') + '</a></div></section></div></div></div>';
   }
   function saveBotConfig(id, quiet) {
     var model = String((($('#bcfgModel') || {}).value) || '').trim();
