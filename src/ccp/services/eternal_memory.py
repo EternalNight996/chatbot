@@ -498,7 +498,7 @@ class EternalMemory:
             return ""
         lines = []
         for hit in hits:
-            label = "核心" if hit.get("core") else ("日常" if hit.get("memtype") == DAILY else "知识")
+            label = "核心" if hit.get("core") else ("日常" if hit.get("memtype") == DAILY else "记忆")
             text = str(hit.get("summary") or hit.get("title") or "").strip()
             if text:
                 lines.append(f"- [{label}] {text[:200]}")
