@@ -43,6 +43,7 @@ from ..ids import new_id, now_ms
 from .humanize import build_segments, finalize_reply, is_step_answer, split_reply
 from ..config_layers import resolve_config
 from .eternal_memory import classify as classify_memory
+from .native_faces import emoji_intent
 from .websurf import (
     URL_RE,
     build_web_context,
@@ -524,6 +525,7 @@ class AutoReply:
         groups=None,
         group_auth=None,
         eternal=None,
+        native_faces=None,
         recommend=None,
         recruit=None,
     ) -> None:
@@ -544,6 +546,7 @@ class AutoReply:
         self._groups = groups
         self._group_auth = group_auth
         self._eternal = eternal
+        self._native_faces = native_faces
         self._recommend = recommend
         self._recruit = recruit
         data_dir = Path(getattr(settings, "data_dir", ".") or ".")
@@ -764,6 +767,11 @@ class AutoReply:
         bot = await self._bots.get(event.get("bot_id"))
         if bot is None or bot.get("work_state") == "paused":
             return
+        if self._native_faces is not None and is_group:
+            try:
+                await self._native_faces.capture(bot, payload)
+            except Exception:
+                logger.debug("native face capture failed", exc_info=True)
 
         if not is_group:
             cfg_p = bot.get("config") or {}
@@ -1117,6 +1125,18 @@ class AutoReply:
         adapter = self._adapter_getter()
         if adapter is None:
             return
+        native_segment: dict | None = None
+        if (
+            self._native_faces is not None
+            and bool(cfg.get("emoji_enabled"))
+            and (not is_group or bool(payload.get("at_me")))
+            and emoji_intent(text)
+        ):
+            try:
+                picked = await self._native_faces.pick(bot["id"], prefer="face")
+                native_segment = self._native_faces.segment(picked) if picked else None
+            except Exception:
+                logger.debug("native face pick failed", exc_info=True)
         parts = split_reply(reply) if is_group else [reply]
         ack: dict = {}
         try:
@@ -1140,6 +1160,16 @@ class AutoReply:
                 )
                 if index < len(parts) - 1:
                     await asyncio.sleep(0.8 + random.random() * 0.7)
+            if native_segment:
+                try:
+                    await adapter.invoke(
+                        "message.send",
+                        bot,
+                        {"text": "", "session_id": session_id, "segments": [native_segment]},
+                        command_id=None,
+                    )
+                except Exception:
+                    logger.info("native face send failed; text already sent", exc_info=True)
         except Exception:
             logger.exception("ai reply send failed")
             return

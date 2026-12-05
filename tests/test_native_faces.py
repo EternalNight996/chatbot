@@ -1,0 +1,70 @@
+"""QQ 原生表情目录：解析、收藏刷新、发送 segment。"""
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+
+from ccp.db import Database
+from ccp.services.native_faces import NativeFaceStore, emoji_intent
+from ccp.writer import Writer
+
+SCHEMA = Path(__file__).resolve().parents[1] / "schema"
+
+
+async def _service(tmp_path: Path):
+    db = Database(tmp_path / "native.db", SCHEMA)
+    await asyncio.to_thread(db.migrate)
+    writer = Writer(db)
+    await writer.start()
+    return NativeFaceStore(db, writer), db, writer
+
+
+def test_emoji_intent():
+    assert emoji_intent("来个表情")
+    assert emoji_intent("发个表情包")
+    assert not emoji_intent("这个表情包怎么用")
+    assert not emoji_intent("Rust 生命周期")
+
+
+async def test_capture_face_and_mface(tmp_path):
+    service, db, writer = await _service(tmp_path)
+    try:
+        bot = {"id": "b1", "config": {"uin": "10001"}}
+        payload = {
+            "self_id": "10001",
+            "text": "哈哈[CQ:face,id=14] [CQ:mface,emoji_id=e1,emoji_package_id=p1,key=k1,summary=笑]",
+        }
+        count = await service.capture(bot, payload)
+        assert count == 2
+        rows = await service.list("b1")
+        assert {row["kind"] for row in rows} == {"face", "mface"}
+        face = next(row for row in rows if row["kind"] == "face")
+        assert face["face_id"] == "14"
+        seg = service.segment(face)
+        assert seg == {"type": "face", "data": {"id": "14"}}
+        mface = next(row for row in rows if row["kind"] == "mface")
+        assert service.segment(mface)["data"]["emoji_id"] == "e1"
+    finally:
+        await writer.stop()
+
+
+async def test_refresh_favorites_maps_napcat_fields(tmp_path):
+    service, _db, writer = await _service(tmp_path)
+    try:
+        class Adapter:
+            async def invoke(self, action, bot, args, *, command_id=None):
+                assert action == "fetch_custom_face_detail"
+                return {
+                    "data": [
+                        {"md5": "e2", "epId": "p2", "resId": "k2", "desc": "无语"},
+                        {"md5": "e3", "epId": "p3", "resId": "k3", "desc": "笑"},
+                    ]
+                }
+
+        result = await service.refresh_favorites({"id": "b1", "config": {"uin": "10001"}}, Adapter())
+        assert result == {"ok": True, "saved": 2, "total": 2}
+        rows = await service.list("b1", kind="favorite")
+        assert len(rows) == 2
+        assert service.segment(rows[0])["type"] == "mface"
+    finally:
+        await writer.stop()

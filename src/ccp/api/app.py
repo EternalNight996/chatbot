@@ -54,6 +54,7 @@ from ..services.recommend import RecommendationService
 from ..services.recruit import RecruitService
 from ..services.eternal_memory import from_settings as eternal_from_settings
 from ..services.qzone import QzoneAuthService, QzoneProvider
+from ..services.native_faces import NativeFaceStore
 from ..services.official_onboard import OfficialOnboard
 from ..services.snowcat import SnowCatManager
 from ..services.instances import InstanceRegistry
@@ -63,6 +64,7 @@ from ..writer import Writer
 from .context import AppContext
 from .channel_routes import router as channel_router
 from .qzone_routes import router as qzone_router
+from .native_face_routes import router as native_face_router
 from .mcp_server import build_mcp
 from .routes import router
 from .ws import events_ws
@@ -342,6 +344,7 @@ async def lifespan(app: FastAPI):
     # QQ 空间能力已列入未来待办，默认不启动；CCP_QZONE_ENABLED=1 才启用。
     qzone_auth = QzoneAuthService(settings) if getattr(settings, "qzone_enabled", False) else None
     qzone_provider = QzoneProvider(qzone_auth) if qzone_auth is not None else None
+    native_faces = NativeFaceStore(db, writer)
     recommendation = RecommendationService(settings.data_dir, db, writer)
     recruit = RecruitService(settings.data_dir)
     onboarding = OnboardingService()
@@ -429,6 +432,7 @@ async def lifespan(app: FastAPI):
             groups=groups,
             group_auth=group_auth,
             eternal=eternal_memory,
+            native_faces=native_faces,
             recommend=recommendation,
             recruit=recruit,
         )
@@ -522,6 +526,7 @@ async def lifespan(app: FastAPI):
         eternal_memory=eternal_memory,
         qzone_auth=qzone_auth,
         qzone_provider=qzone_provider,
+        native_faces=native_faces,
         recommendation=recommendation,
         recruit=recruit,
         channels=channels,
@@ -694,6 +699,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(router, prefix="/api")
     app.include_router(qzone_router, prefix="/api")
+    app.include_router(native_face_router, prefix="/api")
     app.include_router(channel_router)
     app.add_api_websocket_route("/ws/events", events_ws)
 

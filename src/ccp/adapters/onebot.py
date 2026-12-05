@@ -560,7 +560,11 @@ class OneBotAdapter(Adapter):
             # 读回用 group_id；参数原样透传，返回协议端原始回执供逐字比对。
             return await self._post(action, args, base=base, token=token)
 
-        if action in {"get_login_info", "get_friend_list", "get_group_list", "get_group_member_list", "get_group_info", "get_stranger_info"}:
+        if action in {
+            "get_login_info", "get_friend_list", "get_group_list", "get_group_member_list",
+            "get_group_info", "get_stranger_info",
+            "fetch_custom_face_detail", "add_custom_face", "delete_custom_face", "send_custom_face",
+        }:
             return await self._post(action, args, base=base, token=token)
 
         if action == "bot.restart":

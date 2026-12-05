@@ -50,6 +50,7 @@ class AppContext:
     eternal_memory: Any = None
     qzone_auth: Any = None
     qzone_provider: Any = None
+    native_faces: Any = None
     recommendation: Any = None
     recruit: Any = None
     channels: Any = None

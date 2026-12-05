@@ -1,0 +1,214 @@
+"""QQ 原生表情目录：经典 face、mface、收藏表情。
+
+只存协议层标识，不下载或复制 QQ 自带素材。
+"""
+from __future__ import annotations
+
+import html
+import json
+import logging
+import random
+import re
+import time
+from typing import Any
+
+logger = logging.getLogger(__name__)
+
+_CQ_RE = re.compile(r"\[CQ:([a-zA-Z0-9_]+)((?:,[^\]]*)?)\]")
+_CQ_FIELD_RE = re.compile(r",([a-zA-Z0-9_]+)=([^,\]]*)")
+_EMOJI_INTENT_RE = re.compile(
+    r"(?:来|发|整)(?:个|一个|点)?\s*.{0,8}(?:表情|表情包)|^(?:表情|表情包)$"
+)
+
+
+def emoji_intent(text: str) -> bool:
+    return bool(_EMOJI_INTENT_RE.search(str(text or "").strip()))
+
+
+def _cq_fields(raw: str) -> dict[str, str]:
+    return {
+        str(k).strip(): html.unescape(str(v)).strip()
+        for k, v in _CQ_FIELD_RE.findall(raw or "")
+    }
+
+
+class NativeFaceStore:
+    def __init__(self, db, writer) -> None:
+        self._db = db
+        self._writer = writer
+
+    @staticmethod
+    def _account_id(bot: dict, payload: dict | None = None) -> str:
+        cfg = (bot or {}).get("config") or {}
+        return str(
+            cfg.get("uin")
+            or cfg.get("self_id")
+            or (payload or {}).get("self_id")
+            or ""
+        ).strip()
+
+    async def _upsert(
+        self,
+        *,
+        bot_id: str,
+        account_id: str,
+        kind: str,
+        face_id: str = "",
+        emoji_id: str = "",
+        package_id: str = "",
+        key: str = "",
+        summary: str = "",
+        source: str = "",
+        raw: dict | None = None,
+    ) -> None:
+        if not bot_id:
+            return
+        await self._writer.sql(
+            """
+            INSERT INTO native_faces
+              (bot_id, account_id, kind, face_id, emoji_id, package_id, key, summary, source, last_seen, usable, raw_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+            ON CONFLICT(bot_id, account_id, kind, face_id, emoji_id, package_id) DO UPDATE SET
+              key = excluded.key,
+              summary = excluded.summary,
+              source = excluded.source,
+              last_seen = excluded.last_seen,
+              usable = 1,
+              raw_json = excluded.raw_json
+            """,
+            [
+                str(bot_id),
+                str(account_id or ""),
+                kind,
+                str(face_id or ""),
+                str(emoji_id or ""),
+                str(package_id or ""),
+                str(key or ""),
+                str(summary or "")[:80],
+                str(source or kind),
+                int(time.time() * 1000),
+                json.dumps(raw or {}, ensure_ascii=False),
+            ],
+        )
+
+    async def capture(self, bot: dict, payload: dict) -> int:
+        """从入站 CQ 文本里保存 face/mface，供之后复用。"""
+        text = str((payload or {}).get("text") or "")
+        if "[CQ:" not in text:
+            return 0
+        account_id = self._account_id(bot, payload)
+        bot_id = str((bot or {}).get("id") or "")
+        count = 0
+        for kind, raw in _CQ_RE.findall(text):
+            fields = _cq_fields(raw)
+            if kind == "face" and fields.get("id"):
+                await self._upsert(
+                    bot_id=bot_id,
+                    account_id=account_id,
+                    kind="face",
+                    face_id=fields.get("id") or "",
+                    summary=fields.get("raw") or "",
+                    source="message",
+                    raw=fields,
+                )
+                count += 1
+            elif kind in {"mface", "image"} and fields.get("emoji_id"):
+                await self._upsert(
+                    bot_id=bot_id,
+                    account_id=account_id,
+                    kind="mface",
+                    emoji_id=fields.get("emoji_id") or "",
+                    package_id=fields.get("emoji_package_id") or fields.get("package_id") or "",
+                    key=fields.get("key") or "",
+                    summary=fields.get("summary") or "",
+                    source="message",
+                    raw=fields,
+                )
+                count += 1
+        return count
+
+    async def list(self, bot_id: str, *, kind: str = "", limit: int = 200) -> list[dict]:
+        limit = max(1, min(int(limit or 200), 500))
+        if kind:
+            rows = await self._db.query(
+                "SELECT * FROM native_faces WHERE bot_id = ? AND kind = ?"
+                " ORDER BY last_seen DESC LIMIT ?",
+                [str(bot_id), str(kind), limit],
+            )
+        else:
+            rows = await self._db.query(
+                "SELECT * FROM native_faces WHERE bot_id = ?"
+                " ORDER BY kind, last_seen DESC LIMIT ?",
+                [str(bot_id), limit],
+            )
+        return rows
+
+    async def pick(self, bot_id: str, *, prefer: str = "face") -> dict | None:
+        rows = await self.list(bot_id, limit=200)
+        if not rows:
+            return None
+        preferred = [row for row in rows if row.get("kind") == prefer and row.get("usable")]
+        pool = preferred or [row for row in rows if row.get("usable")]
+        return random.choice(pool) if pool else None
+
+    @staticmethod
+    def segment(face: dict) -> dict | None:
+        if not isinstance(face, dict):
+            return None
+        kind = str(face.get("kind") or "")
+        if kind == "face" and str(face.get("face_id") or ""):
+            return {"type": "face", "data": {"id": str(face["face_id"])}}
+        if kind in {"mface", "favorite"} and str(face.get("emoji_id") or ""):
+            return {
+                "type": "mface",
+                "data": {
+                    "emoji_id": str(face.get("emoji_id") or ""),
+                    "emoji_package_id": str(face.get("package_id") or face.get("emoji_package_id") or ""),
+                    "key": str(face.get("key") or ""),
+                    "summary": str(face.get("summary") or ""),
+                },
+            }
+        return None
+
+    async def refresh_favorites(self, bot: dict, adapter) -> dict:
+        """调用 NapCat/SnowCat 的收藏表情动作，映射到 mface 字段。"""
+        if adapter is None:
+            return {"ok": False, "error": "adapter_missing"}
+        try:
+            result = await adapter.invoke(
+                "fetch_custom_face_detail",
+                bot,
+                {"count": 200},
+                command_id=None,
+            )
+        except Exception as exc:
+            return {"ok": False, "error": type(exc).__name__, "message": str(exc)[:200]}
+        data = result.get("data") if isinstance(result, dict) else result
+        if isinstance(data, dict):
+            data = data.get("list") or data.get("faces") or data.get("items") or []
+        if not isinstance(data, list):
+            return {"ok": False, "error": "bad_response"}
+        account_id = self._account_id(bot)
+        saved = 0
+        for item in data:
+            if not isinstance(item, dict):
+                continue
+            emoji_id = str(item.get("md5") or item.get("emoji_id") or "")
+            package_id = str(item.get("epId") or item.get("emoji_package_id") or item.get("package_id") or "")
+            key = str(item.get("resId") or item.get("key") or "")
+            summary = str(item.get("desc") or item.get("summary") or "")
+            if not emoji_id:
+                continue
+            await self._upsert(
+                bot_id=str(bot.get("id") or ""),
+                account_id=account_id,
+                kind="favorite",
+                emoji_id=emoji_id,
+                package_id=package_id,
+                key=key,
+                summary=summary,
+                source="favorites",
+                raw=item,
+            )
+            saved += 1
+        return {"ok": True, "saved": saved, "total": len(data)}
