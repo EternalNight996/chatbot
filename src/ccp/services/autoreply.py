@@ -1896,6 +1896,11 @@ class AutoReply:
                 "\n\n你可以上网查资料：能读取用户给出的链接、搜索最新信息。"
                 "遇到需要实时信息时就去查，不要说自己不能联网。"
             )
+        if bool((bot.get("config") or {}).get("emoji_enabled")):
+            system += (
+                "\n用户要表情/表情包时，正常回一句就行，不要说“不能发”“发不了”；"
+                "后台会在这个回复后附一条 QQ 原生表情。"
+            )
         if proactive and use_web:
             system += (
                 "\n你现在是主动发言；只有涉及实时信息时才先调用 deepseek_web_search，"

@@ -16,6 +16,19 @@ logger = logging.getLogger(__name__)
 
 _CQ_RE = re.compile(r"\[CQ:([a-zA-Z0-9_]+)((?:,[^\]]*)?)\]")
 _CQ_FIELD_RE = re.compile(r",([a-zA-Z0-9_]+)=([^,\]]*)")
+DEFAULT_FACES: tuple[tuple[str, str], ...] = (
+    ("14", "微笑"),
+    ("13", "呲牙"),
+    ("179", "捂脸"),
+    ("178", "斜眼笑"),
+    ("182", "笑哭"),
+    ("180", "奸笑"),
+    ("21", "可爱"),
+    ("66", "爱心"),
+    ("63", "玫瑰"),
+    ("99", "挥手"),
+)
+
 _EMOJI_INTENT_RE = re.compile(
     r"(?:来|发|整)(?:个|一个|点)?\s*.{0,8}(?:表情|表情包)|^(?:表情|表情包)$"
 )
@@ -143,7 +156,28 @@ class NativeFaceStore:
             )
         return rows
 
+    async def ensure_defaults(self, bot_id: str) -> None:
+        """没有历史表情时，先放一组经典 QQ 表情，保证“来个表情”能发。"""
+        if not str(bot_id or ""):
+            return
+        existing = await self._db.query_one(
+            "SELECT id FROM native_faces WHERE bot_id = ? LIMIT 1", [str(bot_id)]
+        )
+        if existing is not None:
+            return
+        for face_id, summary in DEFAULT_FACES:
+            await self._upsert(
+                bot_id=str(bot_id),
+                account_id="",
+                kind="face",
+                face_id=face_id,
+                summary=summary,
+                source="builtin",
+                raw={"face_id": face_id, "summary": summary},
+            )
+
     async def pick(self, bot_id: str, *, prefer: str = "face") -> dict | None:
+        await self.ensure_defaults(bot_id)
         rows = await self.list(bot_id, limit=200)
         if not rows:
             return None

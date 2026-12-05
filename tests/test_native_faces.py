@@ -68,3 +68,16 @@ async def test_refresh_favorites_maps_napcat_fields(tmp_path):
         assert service.segment(rows[0])["type"] == "mface"
     finally:
         await writer.stop()
+
+
+
+async def test_pick_seeds_builtin_faces(tmp_path):
+    service, _db, writer = await _service(tmp_path)
+    try:
+        picked = await service.pick("bot-empty", prefer="face")
+        assert picked is not None
+        assert picked["kind"] == "face"
+        assert picked["source"] == "builtin"
+        assert service.segment(picked)["type"] == "face"
+    finally:
+        await writer.stop()
