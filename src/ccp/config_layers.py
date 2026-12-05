@@ -39,6 +39,12 @@ DEFAULTS: dict[str, Any] = {
     "image_gen_enabled": False,
     "emoji_enabled": False,
     "voice_enabled": False,
+    "tts_provider": "edge",
+    "tts_voice": "zh-CN-XiaoxiaoNeural",
+    "tts_base": "",
+    "tts_model": "tts-1",
+    "tts_key": "",
+    "tts_rate": "+0%",
 }
 
 # 单群可覆盖的键；其他键只能落在单机器人配置，防止群配置越权改模型/密钥。

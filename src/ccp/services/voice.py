@@ -1,0 +1,115 @@
+"""文字转 QQ 语音：Edge TTS / OpenAI 兼容 TTS + SILK 编码。"""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import logging
+import re
+import subprocess
+import time
+from pathlib import Path
+
+import httpx
+
+logger = logging.getLogger(__name__)
+
+VOICE_INTENT_RE = re.compile(
+    r"想听你(?:的)?(?:声音|说话|语音)|发(?:条|个|一)?语音|来(?:条|个)?语音|"
+    r"语音(?:说|回|发)|用语音|说给我听|念给我听|读给我听|声音(?:好听|听听)"
+)
+
+
+def voice_intent(text: str) -> bool:
+    value = str(text or "").strip()
+    if not value:
+        return False
+    if "语音识别" in value or "语音转文字" in value:
+        return False
+    return bool(VOICE_INTENT_RE.search(value))
+
+
+class VoiceService:
+    def __init__(self, settings, data_dir: str | Path) -> None:
+        self.settings = settings
+        self.data_dir = Path(data_dir) / "voice"
+
+    def _cfg(self, bot: dict) -> dict:
+        return (bot or {}).get("config") or {}
+
+    async def synthesize(self, text: str, bot: dict) -> dict:
+        value = re.sub(r"\s+", " ", str(text or "")).strip()
+        if not value:
+            return {"ok": False, "error": "empty"}
+        if len(value) > 300:
+            value = value[:298].rstrip() + "…"
+        cfg = self._cfg(bot)
+        provider = str(cfg.get("tts_provider") or getattr(self.settings, "tts_provider", "edge") or "edge").lower()
+        voice = str(cfg.get("tts_voice") or getattr(self.settings, "tts_voice", "zh-CN-XiaoxiaoNeural") or "zh-CN-XiaoxiaoNeural")
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha256((provider + "|" + voice + "|" + value).encode("utf-8")).hexdigest()[:20]
+        base = self.data_dir / ("voice-" + digest)
+        mp3 = base.with_suffix(".mp3")
+        pcm = base.with_suffix(".pcm")
+        silk = base.with_suffix(".silk")
+        try:
+            if provider == "cloud":
+                await self._cloud_speech(value, voice, cfg, mp3)
+            else:
+                await self._edge_speech(value, voice, cfg, mp3)
+            await asyncio.to_thread(self._to_pcm, mp3, pcm)
+            await asyncio.to_thread(self._to_silk, pcm, silk)
+            self._prune()
+            return {"ok": True, "path": str(silk), "provider": provider, "voice": voice}
+        except Exception as exc:
+            logger.warning("voice synth failed provider=%s: %s", provider, type(exc).__name__)
+            return {"ok": False, "error": type(exc).__name__, "provider": provider}
+
+    async def _edge_speech(self, text: str, voice: str, cfg: dict, target: Path) -> None:
+        import edge_tts
+
+        rate = str(cfg.get("tts_rate") or "+0%")
+        communicate = edge_tts.Communicate(text, voice, rate=rate)
+        await communicate.save(str(target))
+
+    async def _cloud_speech(self, text: str, voice: str, cfg: dict, target: Path) -> None:
+        base = str(cfg.get("tts_base") or getattr(self.settings, "tts_base", "") or "").rstrip("/")
+        key = str(cfg.get("tts_key") or getattr(self.settings, "tts_key", "") or "")
+        model = str(cfg.get("tts_model") or getattr(self.settings, "tts_model", "") or "tts-1")
+        if not base or not key:
+            raise RuntimeError("tts_cloud_not_configured")
+        async with httpx.AsyncClient(timeout=45.0) as client:
+            resp = await client.post(
+                base + "/audio/speech",
+                headers={"Authorization": "Bearer " + key},
+                json={"model": model, "voice": voice, "input": text, "response_format": "mp3"},
+            )
+            resp.raise_for_status()
+            if not resp.content:
+                raise RuntimeError("tts_empty_audio")
+            target.write_bytes(resp.content)
+
+    @staticmethod
+    def _to_pcm(mp3: Path, pcm: Path) -> None:
+        import imageio_ffmpeg
+
+        ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+        subprocess.run(
+            [ffmpeg, "-y", "-i", str(mp3), "-ar", "24000", "-ac", "1", "-f", "s16le", str(pcm)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+    @staticmethod
+    def _to_silk(pcm: Path, silk: Path) -> None:
+        import pilk
+
+        pilk.SilkEncoder(pcm_rate=24000, silk_rate=24000).encode(str(pcm), str(silk), tencent=True)
+
+    def _prune(self) -> None:
+        try:
+            files = sorted(self.data_dir.glob("voice-*"), key=lambda p: p.stat().st_mtime, reverse=True)
+            for path in files[80:]:
+                path.unlink(missing_ok=True)
+        except Exception:
+            logger.debug("voice prune failed", exc_info=True)

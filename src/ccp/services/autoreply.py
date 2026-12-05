@@ -43,6 +43,7 @@ from ..ids import new_id, now_ms
 from .humanize import build_segments, finalize_reply, is_step_answer, split_reply
 from ..config_layers import resolve_config
 from .eternal_memory import classify as classify_memory
+from .voice import voice_intent
 from .native_faces import (
     STICKER_TRIGGER_RULES,
     emoji_intent,
@@ -538,6 +539,7 @@ class AutoReply:
         group_auth=None,
         eternal=None,
         native_faces=None,
+        voice=None,
         recommend=None,
         recruit=None,
     ) -> None:
@@ -559,6 +561,7 @@ class AutoReply:
         self._group_auth = group_auth
         self._eternal = eternal
         self._native_faces = native_faces
+        self._voice = voice
         self._recommend = recommend
         self._recruit = recruit
         data_dir = Path(getattr(settings, "data_dir", ".") or ".")
@@ -1353,9 +1356,22 @@ class AutoReply:
         adapter = self._adapter_getter()
         if adapter is None:
             return
+        voice_segment = None
+        if (
+            self._voice is not None
+            and bool(cfg.get("voice_enabled"))
+            and (not is_group or bool(payload.get("at_me")))
+            and voice_intent(text)
+        ):
+            try:
+                synth = await self._voice.synthesize(reply, bot)
+                if synth.get("ok") and synth.get("path"):
+                    voice_segment = {"type": "record", "data": {"file": str(synth["path"])}}
+            except Exception:
+                logger.info("voice synth failed; fallback text", exc_info=True)
         native_segment: dict | None = None
         picked = None
-        if (
+        if voice_segment is None and (
             self._native_faces is not None
             and bool(cfg.get("emoji_enabled"))
             and (not is_group or bool(payload.get("at_me")))
@@ -1417,7 +1433,7 @@ class AutoReply:
                         native_segment = self._native_faces.segment(picked)
             except Exception:
                 logger.debug("ai sticker search failed", exc_info=True)
-        parts = split_reply(reply) if is_group else [reply]
+        parts = [] if voice_segment is not None else (split_reply(reply) if is_group else [reply])
         ack: dict = {}
         try:
             for index, part in enumerate(parts):
@@ -1440,6 +1456,23 @@ class AutoReply:
                 )
                 if index < len(parts) - 1:
                     await asyncio.sleep(0.8 + random.random() * 0.7)
+            if voice_segment is not None:
+                try:
+                    await adapter.invoke(
+                        "message.send",
+                        bot,
+                        {"text": "", "session_id": session_id, "segments": [voice_segment]},
+                        command_id=None,
+                    )
+                except Exception:
+                    logger.info("voice send failed; fallback text", exc_info=True)
+                    if reply:
+                        await adapter.invoke(
+                            "message.send", bot,
+                            {"text": reply, "session_id": session_id,
+                             "segments": build_segments(reply)},
+                            command_id=None,
+                        )
             if native_segment:
                 try:
                     await adapter.invoke(

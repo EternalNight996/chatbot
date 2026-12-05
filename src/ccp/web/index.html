@@ -3927,7 +3927,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgEmoji"' + (bcfg.emoji_enabled ? ' checked' : '') + '> QQ 原生表情 <span class="badge warn">默认关</span></label>' +
       '<div class="row" style="gap:8px"><button class="btn sm" data-act="native-face-refresh" data-id="' + esc(bot.id) + '">刷新收藏表情</button><button class="btn sm" data-act="native-sticker-library" data-id="' + esc(bot.id) + '">表情库 / GIF</button><span class="faint" style="font-size:10px">收藏、经典、捕获的 GIF</span></div>' +
       '<div id="bcfgStickerList" style="margin-top:8px"></div>' +
-      '<div class="cfg-note">联网 / 主动 / @ 回复已接入；原生表情需要显式开启，只在“来个表情”等触发时发送。</div></div></section>' +
+      '<label class="checkline" style="margin-top:8px"><input type="checkbox" id="bcfgVoice"' + (bcfg.voice_enabled ? ' checked' : '') + '> 语音回复（文字转 QQ 语音）</label>' +
+      '<div class="row" style="gap:8px"><select class="input" id="bcfgTtsProvider" style="max-width:130px"><option value="edge"' + ((bcfg.tts_provider || 'edge') === 'edge' ? ' selected' : '') + '>Edge TTS</option><option value="cloud"' + (bcfg.tts_provider === 'cloud' ? ' selected' : '') + '>云端 TTS</option></select><input class="input" id="bcfgTtsVoice" placeholder="zh-CN-XiaoxiaoNeural" value="' + esc(String(bcfg.tts_voice || 'zh-CN-XiaoxiaoNeural')) + '" style="flex:1"></div>' +
+      '<div class="row" style="gap:8px"><input class="input" id="bcfgTtsBase" placeholder="云端 Base，如 https://api.openai.com/v1" value="' + esc(String(bcfg.tts_base || '')) + '" style="flex:1"><input class="input" id="bcfgTtsModel" placeholder="tts-1" value="' + esc(String(bcfg.tts_model || 'tts-1')) + '" style="max-width:110px"></div>' +
+      '<input class="input" id="bcfgTtsKey" type="password" placeholder="云端 TTS Key（Edge 不用填）" value="' + esc(String(bcfg.tts_key || '')) + '" style="width:100%;margin-top:6px">' +
+      '<div class="cfg-note">触发：想听你声音 / 发条语音 / 念给我听。Edge 免费联网；云端走 OpenAI 兼容 /audio/speech。</div></div></section>' +
       '<section class="card"><div class="card-head"><h3>聊天策略</h3><span class="sub">群聊 / 私聊</span></div><div class="card-body">' +
       '<label class="cfg-field"><span>群聊未 @ 消息</span><select class="input" id="bcfgNoMention"><option value="never"' + ((bcfg.strategy_proactive || 'mention') === 'mention' ? ' selected' : '') + '>不回：只处理 @ 和私聊</option><option value="smart"' + (bcfg.strategy_proactive === 'companion' ? ' selected' : '') + '>判断：值得接才回（推荐）</option><option value="always"' + (bcfg.strategy_proactive === 'open' ? ' selected' : '') + '>都回：群里每条都接</option><option value="burst"' + (bcfg.strategy_proactive === 'burst' ? ' selected' : '') + '>连回两条后冷却：非 @ / 昵称不再接</option></select></label>' +
       '<label class="cfg-field" style="margin-top:6px"><span>连回冷却</span><input class="input" id="bcfgBurstSec" type="number" min="5" max="3600" value="' + esc(String(bcfg.burst_cooldown_seconds || 60)) + '"> 秒</label>' +
@@ -3953,6 +3957,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       proactive_enabled: !!($('#bcfgProactive') && $('#bcfgProactive').checked),
       mention_reply_enabled: !!($('#bcfgMentionReply') && $('#bcfgMentionReply').checked),
       emoji_enabled: !!($('#bcfgEmoji') && $('#bcfgEmoji').checked),
+      voice_enabled: !!($('#bcfgVoice') && $('#bcfgVoice').checked),
     };
     if (!model) { showToast('模型不能为空', true); return; }
     var maxChars = Number((($('#bcfgMaxChars') || {}).value) || 10000) || 10000;
@@ -3972,6 +3977,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
     put('pretty_reply', !!($('#bcfgPretty') && $('#bcfgPretty').checked));
     put('memory_enabled', mem);
     put('memory_keep_days', days);
+    put('voice_enabled', !!($('#bcfgVoice') && $('#bcfgVoice').checked));
+    put('tts_provider', String((($('#bcfgTtsProvider') || {}).value) || 'edge'));
+    put('tts_voice', String((($('#bcfgTtsVoice') || {}).value) || 'zh-CN-XiaoxiaoNeural').trim());
+    put('tts_base', String((($('#bcfgTtsBase') || {}).value) || '').trim());
+    put('tts_model', String((($('#bcfgTtsModel') || {}).value) || 'tts-1').trim());
+    put('tts_key', String((($('#bcfgTtsKey') || {}).value) || '').trim());
     if (modelSupportsWeb(model)) put('web_search', !!($('#bcfgWebSearch') && $('#bcfgWebSearch').checked));
     Object.keys(flags).forEach(function (k) { put(k, flags[k]); });
     put('strategy_proactive', strategy);

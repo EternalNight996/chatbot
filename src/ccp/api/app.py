@@ -55,6 +55,7 @@ from ..services.recruit import RecruitService
 from ..services.eternal_memory import from_settings as eternal_from_settings
 from ..services.qzone import QzoneAuthService, QzoneProvider
 from ..services.native_faces import NativeFaceStore
+from ..services.voice import VoiceService
 from ..services.official_onboard import OfficialOnboard
 from ..services.snowcat import SnowCatManager
 from ..services.instances import InstanceRegistry
@@ -346,6 +347,7 @@ async def lifespan(app: FastAPI):
     qzone_auth = QzoneAuthService(settings) if getattr(settings, "qzone_enabled", False) else None
     qzone_provider = QzoneProvider(qzone_auth) if qzone_auth is not None else None
     native_faces = NativeFaceStore(db, writer, settings.data_dir)
+    voice = VoiceService(settings, settings.data_dir)
     recommendation = RecommendationService(settings.data_dir, db, writer)
     recruit = RecruitService(settings.data_dir)
     onboarding = OnboardingService()
@@ -434,6 +436,7 @@ async def lifespan(app: FastAPI):
             group_auth=group_auth,
             eternal=eternal_memory,
             native_faces=native_faces,
+            voice=voice,
             recommend=recommendation,
             recruit=recruit,
         )

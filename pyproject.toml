@@ -1,6 +1,6 @@
 [project]
 name = "chatbot-cp"
-version = "1.8.98b36"
+version = "1.8.98b37"
 description = "Chatbot Control Plane 鈥?observe, command and remember across bot platforms"
 requires-python = ">=3.12"
 dependencies = [
@@ -11,6 +11,9 @@ dependencies = [
   "pydantic>=2.7",
   "qrcode[pil]>=7.4",
   "cryptography>=42",
+  "edge-tts>=7.4",
+  "pilk>=0.2.4",
+  "imageio-ffmpeg>=0.6",
 ]
 
 [project.optional-dependencies]
