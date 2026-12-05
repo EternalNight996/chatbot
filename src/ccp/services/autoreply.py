@@ -99,6 +99,11 @@ SERVER_TOOLS = (
     {"type": "deepseek_read_url", "name": "deepseek_read_url"},
 )
 READ_URL_TOOLS = ({"type": "deepseek_read_url", "name": "deepseek_read_url"},)
+def _llm_temperature(model: str, default: float) -> float:
+    # Kimi K3.1 Pro 只接受 temperature=1；0.8/0.3 会直接 400。
+    return 1.0 if "kimi-k3" in str(model or "").lower() else default
+
+
 WEB_NOTICE_SECONDS = 3.0
 WEB_DEADLINE_SECONDS = 45.0  # DeepSeek 上游首字 7-10s 时，15s 会砍掉正常请求
 WEB_NOTICE_TEXT = "正在联网搜索，请耐心等待"
@@ -1037,8 +1042,8 @@ class AutoReply:
         memory_ms = 0
         bot_for_chat = bot
         eternal_on = bool(self._eternal is not None and getattr(self._eternal, "enabled", False))
+        started_memory = time.monotonic()
         if eternal_on and person_id:
-            started_memory = time.monotonic()
             try:
                 core_text = await self._eternal.core_prompt(host=bot["id"])
                 hits = await self._eternal.recall(text, host=bot["id"], scene="group" if is_group else "private")
@@ -1056,11 +1061,11 @@ class AutoReply:
                 }
             except Exception:
                 logger.warning("memory-eternal context failed", exc_info=True)
-            memory_ms = int((time.monotonic() - started_memory) * 1000)
-        elif self._memory_enabled() and person_id:
-            started_memory = time.monotonic()
+        # 即使 memory-eternal 在线，也同时读本地结构化人物/群事实；
+        # 否则“记住某个人”只剩原始消息卡片，检索命中率接近 0。
+        if self._memory_enabled() and person_id:
             try:
-                block, memory_meta = await self._persona_memory.prepare(
+                local_block, local_meta = await self._persona_memory.prepare(
                     role_id=role_id,
                     person_id=person_id,
                     session_id=session_id,
@@ -1068,11 +1073,19 @@ class AutoReply:
                     query=text,
                     current_msg_id=current_msg_id,
                 )
-                if block:
-                    chat_prompt = (chat_prompt + "\n\n" + block).strip()
+                if local_block:
+                    chat_prompt = (chat_prompt + "\n\n" + local_block).strip()
+                if memory_meta:
+                    memory_meta["facts"] = int(local_meta.get("facts") or 0)
+                    memory_meta["recent"] = int(local_meta.get("recent") or 0)
+                    memory_meta["local_engine"] = "persona-memory"
+                    if local_meta.get("fact_ids"):
+                        memory_meta["fact_ids"] = local_meta["fact_ids"]
+                else:
+                    memory_meta = dict(local_meta)
             except Exception:
                 logger.warning("memory context build failed", exc_info=True)
-            memory_ms = int((time.monotonic() - started_memory) * 1000)
+        memory_ms = int((time.monotonic() - started_memory) * 1000)
         self._last_reply_at[session_id] = now_ms()
         try:
             await self._ingest.emit([
@@ -1371,9 +1384,9 @@ class AutoReply:
                 is_group=is_group,
                 platform=str(bot.get("platform") or "qq"),
             )
-        elif self._memory_enabled() and person_id:
-            # 只把当前用户这条消息交给抽取器：小梦的回复、历史里其他人的话
-            # 都不能成为事实来源，否则会自我强化/跨人串记忆。
+        if self._memory_enabled() and person_id:
+            # 本地结构化抽取与 memory-eternal 并行：原始卡片用于检索，
+            # person_facts/group_facts 用于“记住这个人是谁”。
             transcript = [{"role": "user", "content": text}]
             self._spawn_memory_extract(
                 role_id=role_id,
@@ -2212,7 +2225,7 @@ class AutoReply:
         payload: dict = {
             "model": model,
             "messages": messages,
-            "temperature": 0.8,
+            "temperature": _llm_temperature(model, 0.8),
             "max_tokens": token_budget,
         }
         if web_expected and not direct_ok:
@@ -2304,7 +2317,7 @@ class AutoReply:
             )
             system += "\n\n" + context
             payload["messages"] = [{"role": "system", "content": system}] + messages[1:]
-            payload["temperature"] = 0.3
+            payload["temperature"] = _llm_temperature(str(payload.get("model") or model), 0.3)
             data = await self._post_chat_gated(base, key, payload, bot=bot)
             web_mode = "fallback"
 
@@ -2363,7 +2376,7 @@ class AutoReply:
                 retry_payload["messages"] = [
                     {"role": "system", "content": retry_system}
                 ] + messages[1:]
-                retry_payload["temperature"] = 0.2
+                retry_payload["temperature"] = _llm_temperature(str(retry_payload.get("model") or model), 0.2)
                 data2 = await self._post_chat_gated(base, key, retry_payload, bot=bot)
                 reply2 = str(
                     ((data2.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
@@ -2408,7 +2421,7 @@ class AutoReply:
             retry_payload["messages"] = [
                 {"role": "system", "content": retry_system}
             ] + messages[1:]
-            retry_payload["temperature"] = 0.2
+            retry_payload["temperature"] = _llm_temperature(str(retry_payload.get("model") or model), 0.2)
             data3 = await self._post_chat_gated(base, key, retry_payload, bot=bot)
             reply3 = str(
                 ((data3.get("choices") or [{}])[0].get("message") or {}).get("content") or ""

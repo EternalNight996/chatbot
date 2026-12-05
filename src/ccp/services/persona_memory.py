@@ -193,6 +193,50 @@ def _fact_items(value: Any) -> list[dict]:
     return out
 
 
+_FACT_PATTERNS: tuple[tuple[str, str, str], ...] = (
+    ("name", r"(?:我叫|我的名字是|叫我)\s*([\u4e00-\u9fa5A-Za-z0-9_]{1,16})", "名字叫 {}"),
+    ("city", r"(?:我住在|我在|我来自|住在|来自|坐标)\s*([\u4e00-\u9fa5]{2,12})", "在 {}"),
+    ("job", r"(?:我是做|我做|职业是|干的是)\s*([^，。！？\n]{2,30})", "做 {}"),
+    ("like", r"(?:我喜欢|我爱好|平时喜欢|爱玩)\s*([^，。！？\n]{2,40})", "喜欢 {}"),
+    ("birthday", r"(?:我的生日是|生日是)\s*([0-9]{1,2}\s*月\s*[0-9]{1,2}\s*日|[0-9]{4}-[0-9]{1,2}-[0-9]{1,2})", "生日是 {}"),
+)
+
+
+def _heuristic_facts(transcript: list[dict], nickname: str = "") -> dict:
+    """LLM 抽取空/失败时的兜底：只收明确自述，不猜。"""
+    text = " ".join(
+        str(row.get("content") or "")
+        for row in transcript
+        if str(row.get("role") or "user") == "user"
+    )
+    facts = []
+    for fact_key, pattern, template in _FACT_PATTERNS:
+        match = re.search(pattern, text)
+        if not match:
+            continue
+        value = match.group(1).strip()
+        if not value:
+            continue
+        facts.append(
+            {
+                "fact": template.format(value),
+                "fact_key": "auto." + fact_key,
+                "tags": ["自述", "auto"],
+                "confidence": 0.7,
+            }
+        )
+    if not facts and nickname:
+        facts.append(
+            {
+                "fact": "群昵称是 " + str(nickname)[:30],
+                "fact_key": "auto.nickname",
+                "tags": ["昵称", "auto"],
+                "confidence": 0.5,
+            }
+        )
+    return {"nickname": nickname, "person_facts": facts, "group_facts": [], "relationship_delta": 0}
+
+
 def parse_extraction(raw: str) -> dict:
     """把模型输出解析成统一结构；坏 JSON 直接抛 ValueError。"""
     text = str(raw or "").strip()
@@ -876,7 +920,9 @@ class PersonaMemory:
                 clean.append({"role": str(row.get("role") or "user"), "content": content})
         try:
             raw = await self._call_extractor(clean, llm_cfg, await self._role_name(role_id))
-            parsed = parse_extraction(raw)
+            parsed = parse_extraction(raw) if str(raw or "").strip() else {}
+            if not (parsed.get("person_facts") or parsed.get("group_facts")):
+                parsed = _heuristic_facts(clean, nickname)
             result = await self._apply_extraction(
                 parsed=parsed,
                 role_id=role_id,
@@ -961,14 +1007,15 @@ class PersonaMemory:
             raise RuntimeError("no_llm_key")
         assistant_name = str(role_name or "助手")
         prompt = _extractor_prompt(transcript, assistant_name)
+        reasoning_model = "kimi-k3" in str(model).lower() or "kimi-k3-1" in str(model).lower()
         payload = {
             "model": model,
             "messages": [
                 {"role": "system", "content": "你是严格的记忆抽取器，只输出合法 JSON。"},
                 {"role": "user", "content": prompt},
             ],
-            "temperature": 0.1,
-            "max_tokens": 500,
+            "temperature": 1.0 if reasoning_model else 0.1,
+            "max_tokens": 1800 if reasoning_model else 600,
             "response_format": {"type": "json_object"},
         }
         url = f"{base.rstrip('/')}/chat/completions"
@@ -985,7 +1032,17 @@ class PersonaMemory:
                 raise
         choices = data.get("choices") or [{}]
         message = (choices[0] or {}).get("message") or {}
-        return str(message.get("content") or "")
+        content = str(message.get("content") or "").strip()
+        if not content and reasoning_model:
+            payload["max_tokens"] = 3000
+            async with httpx.AsyncClient(timeout=25.0) as client:
+                resp = await client.post(url, headers=headers, json=payload)
+                resp.raise_for_status()
+                data = resp.json()
+            choices = data.get("choices") or [{}]
+            message = (choices[0] or {}).get("message") or {}
+            content = str(message.get("content") or "").strip()
+        return content
 
     async def _apply_extraction(
         self,

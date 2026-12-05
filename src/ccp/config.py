@@ -94,7 +94,7 @@ class Settings:
     official_qr_url: str = "https://q.qq.com/qqbot/{appid}"
     qr_mode: str = "login"
     ai_enabled: bool = False
-    memory_enabled: bool = False
+    memory_enabled: bool = True
     # 群友档案/个人事实保留天数；0 表示不自动清理。
     user_memory_days: int = 30
     # QQ 空间授权/说说采集：已列入未来待办，默认关闭；代码保留但不在 UI 暴露。
@@ -201,7 +201,7 @@ class Settings:
             official_qr_url=os.environ.get("CCP_OFFICIAL_QR_URL", "https://q.qq.com/qqbot/{appid}").strip(),
             qr_mode=os.environ.get("CCP_QR_MODE", "login").strip(),
             ai_enabled=_env_bool("CCP_AI_ENABLED", False),
-            memory_enabled=_env_bool("CCP_MEMORY", False),
+            memory_enabled=_env_bool("CCP_MEMORY", True),
             user_memory_days=max(0, min(3650, int(os.environ.get("CCP_USER_MEMORY_DAYS", "30") or 30))),
             qzone_enabled=_env_bool("CCP_QZONE_ENABLED", False),
             memory_eternal_enabled=_env_bool("CCP_MEMORY_ETERNAL", False),
