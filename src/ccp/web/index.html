@@ -183,6 +183,7 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){box-shadow:none}
 /* ============================== workspace / crumb ============================== */
 .workspace{display:grid;grid-template-rows:var(--crumb-h) auto minmax(0,1fr);min-width:0;min-height:0;background:var(--bg)}
 .workspace.no-scope{grid-template-rows:var(--crumb-h) minmax(0,1fr)}
+.workspace.no-crumb{grid-template-rows:auto minmax(0,1fr)}
 .crumb{display:flex;align-items:center;gap:8px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--bg-elev);min-width:0}
 .back-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:26px;min-width:26px;padding:0 6px;border:1px solid var(--line);background:var(--surface);border-radius:6px;color:var(--text-2);font-size:11.5px}
 .back-btn:hover{border-color:var(--line-2);color:var(--text);background:var(--surface-2)}
@@ -3410,16 +3411,21 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (!arr.length) return '<div class="empty-line" style="padding:30px">没有匹配的记忆。<br><button class="link" data-act="fact-filter" data-v="all">清除筛选</button></div>';
     return arr.map(factHTML).join('');
   }
-  var ETERNAL_CACHE = { botId: '', items: [], loading: false, error: '' };
+  var ETERNAL_CACHE = { botId: '', items: [], version: '', loading: false, error: '' };
   function loadEternalMemory(botId) {
     if (!botId) return;
-    ETERNAL_CACHE = { botId: botId, items: ETERNAL_CACHE.botId === botId ? ETERNAL_CACHE.items : [], loading: true, error: '' };
+    ETERNAL_CACHE = { botId: botId, items: ETERNAL_CACHE.botId === botId ? ETERNAL_CACHE.items : [], version: ETERNAL_CACHE.version || '', loading: true, error: '' };
     renderApp();
-    apiCall('/api/memory/eternal/cards?host=' + encodeURIComponent(botId) + '&limit=200').then(function (d) {
-      ETERNAL_CACHE = { botId: botId, items: (d && d.items) || [], loading: false, error: '' };
+    Promise.all([
+      apiCall('/api/memory/eternal/cards?host=' + encodeURIComponent(botId) + '&limit=200'),
+      apiCall('/api/memory/eternal/health').catch(function () { return {}; })
+    ]).then(function (out) {
+      var d = out[0] || {};
+      var h = out[1] || {};
+      ETERNAL_CACHE = { botId: botId, items: d.items || [], version: h.version || '', loading: false, error: '' };
       renderApp();
     }).catch(function (e) {
-      ETERNAL_CACHE = { botId: botId, items: [], loading: false, error: String((e && e.message) || e) };
+      ETERNAL_CACHE = { botId: botId, items: [], version: ETERNAL_CACHE.version || '', loading: false, error: String((e && e.message) || e) };
       renderApp();
     });
   }
@@ -3441,7 +3447,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       }).join('') || '<tr><td colspan="3"><div class="empty-line">还没有记忆卡。对话产生后会由 memory-eternal 自动沉淀。</div></td></tr>') + '</tbody></table></div></div>';
     }
     return '<div class="page">' + pageHead('L3 · 内容层', '记忆库', esc(bot.name) + ' 的 memory-eternal 记忆卡；独立库、按 host 隔离。', '<button class="btn sm" data-act="eternal-refresh">' + icon('refresh', 'sm') + '刷新</button>') +
-      '<div class="stats-strip"><div class="stat-cell"><span>记忆卡</span><b>' + items.length + '</b><small>当前 host</small></div><div class="stat-cell"><span>核心记忆</span><b>' + core + '</b><small>core</small></div><div class="stat-cell"><span>知识卡</span><b>' + knowledge + '</b><small>knowledge</small></div><div class="stat-cell"><span>引擎</span><b style="font-size:14px">memory-eternal</b><small>0.57.0-beta.5</small></div></div>' + body + '</div>';
+      '<div class="stats-strip"><div class="stat-cell"><span>记忆卡</span><b>' + items.length + '</b><small>当前 host</small></div><div class="stat-cell"><span>核心记忆</span><b>' + core + '</b><small>core</small></div><div class="stat-cell"><span>知识卡</span><b>' + knowledge + '</b><small>knowledge</small></div><div class="stat-cell"><span>引擎</span><b style="font-size:14px">memory-eternal</b><small>' + esc(c.version || '—') + '</small></div></div>' + body + '</div>';
   }
 
   /* ------------------------------ L3 人设 ------------------------------ */
@@ -4600,7 +4606,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var hasDrawer = !!r.q.get('drawer');
     return '<div class="shell">' + titlebarHTML(r, bot) +
       '<div class="body' + (hasDrawer ? ' push' : '') + '">' + railHTML(r, bot) +
-      '<div class="workspace ' + (r.bot ? 'has-scope' : 'no-scope') + '">' + (r.name === 'memory' ? '' : crumbHTML(r, bot, conv)) + (r.bot ? botScopeHTML(bot, r) : '') + '<main id="main" tabindex="-1">' + pageHTML(r, bot, conv) + '</main></div></div>' +
+      '<div class="workspace ' + (r.bot ? 'has-scope' : 'no-scope') + (r.name === 'memory' ? ' no-crumb' : '') + '">' + (r.name === 'memory' ? '' : crumbHTML(r, bot, conv)) + (r.bot ? botScopeHTML(bot, r) : '') + '<main id="main" tabindex="-1">' + pageHTML(r, bot, conv) + '</main></div></div>' +
       (hasDrawer ? '<div class="scrim" data-act="close-drawer" aria-hidden="true"></div>' + drawerHTML(r, bot, conv) : '') +
       (state.palette ? paletteHTML() : '') + modalHTML() +
       '<div class="toast" id="toast" role="status" aria-live="polite"></div></div>';
