@@ -65,6 +65,7 @@ async def qzone_collect(request: Request, body: dict | None = None) -> dict:
         "moments_checked_at": int(time.time() * 1000),
         "moments_source": "qzone",
     }
+    retention_days = int(data.get("retention_days") or getattr(ctx.settings, "user_memory_days", 30) or 30)
     if ctx.persona_memory is not None:
         await ctx.persona_memory.remember_user(
             role_id=role_id,
@@ -72,7 +73,7 @@ async def qzone_collect(request: Request, body: dict | None = None) -> dict:
             nickname=str(data.get("nickname") or "").strip(),
             source="qzone",
             profile=profile,
-            retention_days=int(data.get("retention_days") or 0) or None,
+            retention_days=retention_days,
         )
     return {"ok": True, "user_id": person_id, "count": len(moments), "moments": moments}
 
