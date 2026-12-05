@@ -90,6 +90,17 @@ def show_favorite_intent(text: str) -> bool:
     return bool(_SHOW_FAVORITE_RE.search(str(text or "").strip()))
 
 
+_EMOTION_RE = re.compile(
+    r"无语|离谱|烦|累|崩溃|难受|难过|开心|高兴|笑死|哈哈|生气|火大|"
+    r"委屈|尴尬|震惊|离谱|绝了|服了|麻了|精彩|好家伙"
+)
+
+
+def emotion_intent(text: str) -> str:
+    match = _EMOTION_RE.search(str(text or "").strip())
+    return match.group(0) if match else ""
+
+
 def _cq_fields(raw: str) -> dict[str, str]:
     return {
         str(k).strip(): html.unescape(str(v)).strip()

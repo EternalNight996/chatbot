@@ -46,6 +46,7 @@ from .eternal_memory import classify as classify_memory
 from .native_faces import (
     STICKER_TRIGGER_RULES,
     emoji_intent,
+    emotion_intent,
     imitate_intent,
     inventory_intent,
     show_favorite_intent,
@@ -1369,6 +1370,24 @@ class AutoReply:
                 native_segment = self._native_faces.segment(picked) if picked else None
             except Exception:
                 logger.debug("native face pick failed", exc_info=True)
+        if (
+            native_segment is None
+            and not ai_sticker_query
+            and self._native_faces is not None
+            and bool(cfg.get("emoji_enabled"))
+            and (not is_group or bool(payload.get("at_me")))
+            and emotion_intent(text)
+        ):
+            try:
+                hits = await self._native_faces.search(bot["id"], emotion_intent(text), limit=3)
+                if hits:
+                    picked = hits[0]
+                    native_segment = self._native_faces.segment(picked)
+                else:
+                    picked = await self._native_faces.pick(bot["id"], prefer="face")
+                    native_segment = self._native_faces.segment(picked) if picked else None
+            except Exception:
+                logger.debug("emotion sticker fallback failed", exc_info=True)
         if (
             native_segment is None
             and ai_sticker_query
