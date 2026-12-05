@@ -74,6 +74,18 @@ def imitate_intent(text: str) -> bool:
     return bool(_IMITATE_RE.search(str(text or "").strip()))
 
 
+_INVENTORY_RE = re.compile(r"收藏了什么|收藏的什么|有什么收藏|库存|表情库|有多少表情|几个表情|什么表情包")
+_SHOW_FAVORITE_RE = re.compile(r"发收藏|看看收藏|发来看看|发几个|展示一下|看看表情库")
+
+
+def inventory_intent(text: str) -> bool:
+    return bool(_INVENTORY_RE.search(str(text or "").strip()))
+
+
+def show_favorite_intent(text: str) -> bool:
+    return bool(_SHOW_FAVORITE_RE.search(str(text or "").strip()))
+
+
 def _cq_fields(raw: str) -> dict[str, str]:
     return {
         str(k).strip(): html.unescape(str(v)).strip()
@@ -504,6 +516,17 @@ class NativeFaceStore:
             logger.info("auto favorite failed", exc_info=True)
             result["auto_favorited"] = False
         return result
+
+    async def inventory(self, bot_id: str) -> dict:
+        faces = await self.list(bot_id, kind="favorite", limit=500)
+        media = await self.list_media(bot_id, limit=500)
+        classics = await self.list(bot_id, kind="face", limit=500)
+        return {
+            "favorites": len(faces),
+            "media": len(media),
+            "classic": len(classics),
+            "favorite_summaries": [str(x.get("summary") or "") for x in faces[:6]],
+        }
 
     async def refresh_favorites(self, bot: dict, adapter) -> dict:
         """调用 NapCat/SnowCat 的收藏表情动作，映射到 mface 字段。"""

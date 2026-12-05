@@ -5,7 +5,7 @@ import asyncio
 from pathlib import Path
 
 from ccp.db import Database
-from ccp.services.native_faces import NativeFaceStore, emoji_intent
+from ccp.services.native_faces import NativeFaceStore, emoji_intent, inventory_intent, show_favorite_intent
 from ccp.writer import Writer
 
 SCHEMA = Path(__file__).resolve().parents[1] / "schema"
@@ -26,6 +26,10 @@ def test_emoji_intent():
     assert emoji_intent("换一个")
     assert not emoji_intent("这个表情包怎么用")
     assert not emoji_intent("Rust 生命周期")
+    assert inventory_intent("你收藏了什么")
+    assert inventory_intent("表情库存")
+    assert show_favorite_intent("发收藏看看")
+    assert not inventory_intent("Rust 生命周期")
 
 
 async def test_capture_face_and_mface(tmp_path):

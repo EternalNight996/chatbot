@@ -43,7 +43,13 @@ from ..ids import new_id, now_ms
 from .humanize import build_segments, finalize_reply, is_step_answer, split_reply
 from ..config_layers import resolve_config
 from .eternal_memory import classify as classify_memory
-from .native_faces import STICKER_TRIGGER_RULES, emoji_intent, imitate_intent
+from .native_faces import (
+    STICKER_TRIGGER_RULES,
+    emoji_intent,
+    imitate_intent,
+    inventory_intent,
+    show_favorite_intent,
+)
 from .websurf import (
     URL_RE,
     build_web_context,
@@ -915,6 +921,55 @@ class AutoReply:
                     except Exception:
                         logger.info("imitate image send failed", exc_info=True)
                     return
+        if (
+            self._native_faces is not None
+            and bool(cfg.get("emoji_enabled"))
+            and (not is_group or bool(payload.get("at_me")))
+            and inventory_intent(text)
+        ):
+            inv = await self._native_faces.inventory(bot["id"])
+            line = (
+                "收藏 " + str(inv.get("favorites") or 0) + " 个，"
+                "本地 GIF/图 " + str(inv.get("media") or 0) + " 张，"
+                "经典表情 " + str(inv.get("classic") or 0) + " 个。"
+                "想看收藏说“发收藏”。"
+            )
+            adapter = self._adapter_getter()
+            if adapter is not None:
+                try:
+                    await adapter.invoke(
+                        "message.send", bot,
+                        {"text": line, "session_id": session_id,
+                         "segments": [{"type": "text", "data": {"text": line}}]},
+                        command_id=None,
+                    )
+                except Exception:
+                    logger.info("inventory reply failed", exc_info=True)
+            return
+        if (
+            self._native_faces is not None
+            and bool(cfg.get("emoji_enabled"))
+            and (not is_group or bool(payload.get("at_me")))
+            and show_favorite_intent(text)
+        ):
+            picked = await self._native_faces.pick(bot["id"], prefer="favorite")
+            seg = self._native_faces.segment(picked) if picked else None
+            adapter = self._adapter_getter()
+            if seg is not None and adapter is not None:
+                try:
+                    await adapter.invoke(
+                        "message.send", bot,
+                        {"text": "", "session_id": session_id, "segments": [seg]},
+                        command_id=None,
+                    )
+                    await self._native_faces.record_sent(
+                        bot["id"], session_id,
+                        str((payload.get("user") or {}).get("id") or ""),
+                        str(picked.get("kind") or ""), str(picked.get("id") or ""), text,
+                    )
+                except Exception:
+                    logger.info("show favorite failed", exc_info=True)
+            return
         if (
             self._native_faces is not None
             and bool(cfg.get("emoji_enabled"))
