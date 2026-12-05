@@ -50,7 +50,8 @@
 
 ### memory-eternal 长期记忆
 
-- 一键安装 memory-eternal **0.58.2** 独立运行包，不依赖全局 Node。
+- 优先复用本机共享 memory-eternal（`127.0.0.1:7999`、`~/.dsh/memory-vault`、`memory-eternal.db`）；不存在时才安装共享 runtime。
+- memory-eternal **0.58.2** 共享运行时，一次安装，Chatbot 与其他项目共用，不依赖全局 Node。
 - 本地 SQLite / Markdown vault；自动沉淀 + 人工审核。
 - 记忆库页面、卡片检索、核心记忆与待审卡。
 - 升级时识别旧版本，避免“装过就算最新”的假 ready。
