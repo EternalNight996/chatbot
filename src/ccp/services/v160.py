@@ -29,6 +29,7 @@ CONFIG_KEYS = {
     "emoji_enabled": bool,
     "voice_enabled": bool,
     "tts_provider": str,
+    "tts_vendor": str,
     "tts_voice": str,
     "tts_base": str,
     "tts_model": str,

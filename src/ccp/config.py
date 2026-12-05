@@ -111,6 +111,7 @@ class Settings:
     memory_eternal_token: str = ""
     memory_eternal_space: str = "chatbot"
     tts_provider: str = "edge"
+    tts_vendor: str = "edge"
     tts_voice: str = "zh-CN-XiaoxiaoNeural"
     tts_base: str = ""
     tts_model: str = "tts-1"
@@ -225,6 +226,7 @@ class Settings:
             memory_eternal_token=os.environ.get("CCP_MEMORY_ETERNAL_TOKEN", "").strip(),
             memory_eternal_space=os.environ.get("CCP_MEMORY_ETERNAL_SPACE", "chatbot").strip(),
             tts_provider=os.environ.get("CCP_TTS_PROVIDER", "edge").strip() or "edge",
+            tts_vendor=os.environ.get("CCP_TTS_VENDOR", "edge").strip() or "edge",
             tts_voice=os.environ.get("CCP_TTS_VOICE", "zh-CN-XiaoxiaoNeural").strip() or "zh-CN-XiaoxiaoNeural",
             tts_base=os.environ.get("CCP_TTS_BASE", "").strip(),
             tts_model=os.environ.get("CCP_TTS_MODEL", "tts-1").strip() or "tts-1",
@@ -309,6 +311,13 @@ class Settings:
         "ai_cooldown",
         "ai_require_mention",
         "ai_max_tokens",
+        "tts_provider",
+        "tts_vendor",
+        "tts_voice",
+        "tts_base",
+        "tts_model",
+        "tts_key",
+        "tts_rate",
         "ai_proactive_enabled",
         "ai_proactive_interval",
         "ai_proactive_sessions",
