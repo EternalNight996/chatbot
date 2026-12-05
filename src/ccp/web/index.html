@@ -4002,6 +4002,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<div class="row" style="gap:8px"><button class="btn sm" data-act="native-face-refresh" data-id="' + esc(bot.id) + '">刷新收藏表情</button><button class="btn sm" data-act="native-sticker-library" data-id="' + esc(bot.id) + '">表情库 / GIF</button><span class="faint" style="font-size:10px">收藏、经典、捕获的 GIF</span></div>' +
       '<div id="bcfgStickerList" style="margin-top:8px"></div>' +
       '<label class="checkline" style="margin-top:8px"><input type="checkbox" id="bcfgVoice"' + (bcfg.voice_enabled ? ' checked' : '') + '> 语音回复（文字转 QQ 语音）</label>' +
+      '<div class="cfg-note">当前语音模型：' + esc(String(((cfg.tts || {}).vendor || 'edge'))) + ' · ' + esc(String(((cfg.tts || {}).model || (cfg.tts || {}).voice || 'zh-CN-XiaoxiaoNeural'))) + '（全局配置）</div>' +
       '</div></section>' +
       '<section class="card"><div class="card-head"><h3>聊天策略</h3><span class="sub">群聊 / 私聊</span></div><div class="card-body">' +
       '<label class="cfg-field"><span>群聊未 @ 消息</span><select class="input" id="bcfgNoMention"><option value="never"' + ((bcfg.strategy_proactive || 'mention') === 'mention' ? ' selected' : '') + '>不回：只处理 @ 和私聊</option><option value="smart"' + (bcfg.strategy_proactive === 'companion' ? ' selected' : '') + '>判断：值得接才回（推荐）</option><option value="always"' + (bcfg.strategy_proactive === 'open' ? ' selected' : '') + '>都回：群里每条都接</option><option value="burst"' + (bcfg.strategy_proactive === 'burst' ? ' selected' : '') + '>连回两条后冷却：非 @ / 昵称不再接</option></select></label>' +
