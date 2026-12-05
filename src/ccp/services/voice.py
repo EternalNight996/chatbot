@@ -53,25 +53,25 @@ class VoiceService:
         silk = base.with_suffix(".silk")
         try:
             if provider == "cloud":
-                await self._cloud_speech(value, voice, cfg, mp3)
+                await self._cloud_speech(value, voice, mp3)
             else:
-                await self._edge_speech(value, voice, cfg, mp3)
+                await self._edge_speech(value, voice, mp3)
             await asyncio.to_thread(self._to_pcm, mp3, pcm)
             await asyncio.to_thread(self._to_silk, pcm, silk)
             self._prune()
             return {"ok": True, "path": str(silk), "provider": provider, "voice": voice}
         except Exception as exc:
-            logger.warning("voice synth failed provider=%s: %s", provider, type(exc).__name__)
+            logger.warning("voice synth failed provider=%s: %s", provider, type(exc).__name__, exc_info=True)
             return {"ok": False, "error": type(exc).__name__, "provider": provider}
 
-    async def _edge_speech(self, text: str, voice: str, cfg: dict, target: Path) -> None:
+    async def _edge_speech(self, text: str, voice: str, target: Path) -> None:
         import edge_tts
 
         rate = str(getattr(self.settings, "tts_rate", "+0%") or "+0%")
         communicate = edge_tts.Communicate(text, voice, rate=rate)
         await communicate.save(str(target))
 
-    async def _cloud_speech(self, text: str, voice: str, cfg: dict, target: Path) -> None:
+    async def _cloud_speech(self, text: str, voice: str, target: Path) -> None:
         base = str(getattr(self.settings, "tts_base", "") or "").rstrip("/")
         key = str(getattr(self.settings, "tts_key", "") or "")
         model = str(getattr(self.settings, "tts_model", "") or "tts-1")
