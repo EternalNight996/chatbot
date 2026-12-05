@@ -1,7 +1,7 @@
 {
   "name": "chatbot-desktop",
   "private": true,
-  "version": "1.8.98-beta.51",
+  "version": "1.8.98-beta.52",
   "scripts": {
     "tauri": "tauri"
   },

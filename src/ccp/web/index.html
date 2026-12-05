@@ -6134,9 +6134,15 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'voice-push') {
       var vids = Object.keys(state.voiceBots || {});
       if (!vids.length) { showToast('先在右侧勾选机器人', true); return; }
-      var vjobs = vids.map(function (id) { return apiCall('/api/fleet/bots/' + encodeURIComponent(id) + '/voice', 'POST', { enabled: true }); });
-      Promise.all(vjobs).then(function () { showToast('已为 ' + vids.length + ' 台机器人开启语音回复'); })
-        .catch(function (e) { showToast('下发失败：' + e.message, true); });
+      var vmodel = state.voiceModel || ((state.voiceCache[state.voiceVendor || 'edge'] || [])[0] || '');
+      if (!vmodel) { showToast('先选择语音模型', true); return; }
+      var vpayload = { enabled: true, vendor: state.voiceVendor || 'edge', model: vmodel };
+      var vjobs = vids.map(function (id) { return apiCall('/api/fleet/bots/' + encodeURIComponent(id) + '/voice', 'POST', vpayload); });
+      Promise.all(vjobs).then(function (rows) {
+        showToast('已下发 ' + rows.length + ' 台 · ' + vpayload.vendor + ' / ' + vmodel);
+        state.voiceBots = {};
+        renderApp();
+      }).catch(function (e) { showToast('下发失败：' + e.message, true); });
       return;
     }
     if (act === 'voice-key') {

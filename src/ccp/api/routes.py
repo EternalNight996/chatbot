@@ -1990,8 +1990,14 @@ async def set_bot_voice(request: Request, bot_id: str, body: dict) -> dict:
     except Exception:
         cfg = {}
     cfg["voice_enabled"] = bool((body or {}).get("enabled", True))
+    vendor = str((body or {}).get("vendor") or "").strip()
+    model = str((body or {}).get("model") or "").strip()
+    if vendor:
+        cfg["voice_vendor"] = vendor
+    if model:
+        cfg["voice_model"] = model
     updated = await ctx.bots.update(bot_id, {"config": cfg})
-    return {"ok": True, "bot": updated, "voice_enabled": cfg["voice_enabled"]}
+    return {"ok": True, "bot": updated, "voice_enabled": cfg["voice_enabled"], "voice_vendor": cfg.get("voice_vendor", ""), "voice_model": cfg.get("voice_model", "")}
 
 
 @router.post("/fleet/bots/{bot_id}/model/verify")
