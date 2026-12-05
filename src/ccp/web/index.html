@@ -859,7 +859,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
   .mgs-pick b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mgs-actions{flex:0 0 auto}
   .model-chip .chip-tag{margin-left:6px;font-size:8px;opacity:.7;color:var(--accent)}
-  .memory-fill{position:fixed;left:var(--rail-w);top:var(--title-h);right:0;bottom:0;width:auto;height:auto;border:0;background:#fff;z-index:1}
+  .memory-fill{position:fixed;left:var(--rail-w);top:var(--title-h);right:0;bottom:0;width:calc(100vw - var(--rail-w)) !important;height:calc(100vh - var(--title-h)) !important;border:0;background:#fff;z-index:1}
   .botscope{padding:10px 14px 0}
   .crumb{padding:0 10px}
   .stats-strip{grid-template-columns:repeat(2,1fr)}
