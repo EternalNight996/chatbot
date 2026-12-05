@@ -42,9 +42,11 @@ class VoiceService:
             return {"ok": False, "error": "empty"}
         if len(value) > 300:
             value = value[:298].rstrip() + "…"
-        # 语音模型统一由全局配置下发；机器人配置只保留 voice_enabled。
-        provider = str(getattr(self.settings, "tts_provider", "edge") or "edge").lower()
-        voice = str(getattr(self.settings, "tts_voice", "zh-CN-XiaoxiaoNeural") or "zh-CN-XiaoxiaoNeural")
+        # 机器人有下发快照时优先使用；否则继承全局配置。
+        bcfg = self._cfg(bot)
+        vendor = str(bcfg.get("voice_vendor") or getattr(self.settings, "tts_vendor", "edge") or "edge").lower()
+        provider = "edge" if vendor == "edge" else "cloud"
+        voice = str(bcfg.get("voice_model") or getattr(self.settings, "tts_voice", "zh-CN-XiaoxiaoNeural") or "zh-CN-XiaoxiaoNeural")
         self.data_dir.mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256((provider + "|" + voice + "|" + value).encode("utf-8")).hexdigest()[:20]
         base = self.data_dir / ("voice-" + digest)
