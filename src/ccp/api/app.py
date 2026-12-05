@@ -339,8 +339,9 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.exception("persona per-bot migration failed")
     eternal_memory = eternal_from_settings(settings)
-    qzone_auth = QzoneAuthService(settings)
-    qzone_provider = QzoneProvider(qzone_auth)
+    # QQ 空间能力已列入未来待办，默认不启动；CCP_QZONE_ENABLED=1 才启用。
+    qzone_auth = QzoneAuthService(settings) if getattr(settings, "qzone_enabled", False) else None
+    qzone_provider = QzoneProvider(qzone_auth) if qzone_auth is not None else None
     recommendation = RecommendationService(settings.data_dir, db, writer)
     recruit = RecruitService(settings.data_dir)
     onboarding = OnboardingService()
@@ -633,10 +634,11 @@ async def lifespan(app: FastAPI):
             except Exception:  # pragma: no cover - channel.db 关闭失败不阻塞主应用退出
                 logger.warning("channel store close failed", exc_info=True)
         await eternal_memory.close()
-        try:
-            await qzone_auth.close()
-        except Exception:
-            logger.warning("qzone auth close failed", exc_info=True)
+        if qzone_auth is not None:
+            try:
+                await qzone_auth.close()
+            except Exception:
+                logger.warning("qzone auth close failed", exc_info=True)
         await writer.stop()
         logger.info("chatbot-cp stopped")
 
