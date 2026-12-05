@@ -20,7 +20,7 @@ DEFAULTS: dict[str, Any] = {
     "strategy_proactive": "faq",
     "ai_require_mention": True,
     "cooldown_s": 8,
-    "max_tokens": 300,
+    "max_tokens": 1500,
     "active_hours": "8-23",
     "hourly_cap": 5,
     "daily_cap": 30,

@@ -2203,7 +2203,9 @@ class AutoReply:
 
         # Kimi K3.1 是推理模型，reasoning_content 也吃 max_tokens；给 300 时
         # 常见 finish_reason=length 且 content 为空，会被误判成“模型抖动”。
-        token_budget = int(self._settings.ai_max_tokens)
+        token_budget = int(
+            (bot.get("config") or {}).get("max_tokens") or self._settings.ai_max_tokens
+        )
         if "kimi-k3" in str(model).lower() or "kimi-k3-1" in str(model).lower():
             token_budget = max(token_budget, 1500)
         payload: dict = {

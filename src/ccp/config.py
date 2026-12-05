@@ -114,7 +114,7 @@ class Settings:
     provider_keys: dict = field(default_factory=dict)
     llm_key_file: str = ""
     llm_key_name: str = "TEAMOROUTER_API_KEY"
-    ai_max_tokens: int = 300
+    ai_max_tokens: int = 1500
     ai_cooldown: int = 8
     ai_require_mention: bool = True
     ai_history: int = 8
@@ -219,7 +219,7 @@ class Settings:
             llm_key=os.environ.get("CCP_LLM_KEY", "").strip(),
             llm_key_file=os.environ.get("CCP_LLM_KEY_FILE", str(Path.home() / ".dsh" / ".env")).strip(),
             llm_key_name=os.environ.get("CCP_LLM_KEY_NAME", "TEAMOROUTER_API_KEY").strip(),
-            ai_max_tokens=int(os.environ.get("CCP_AI_MAX_TOKENS", "300") or 300),
+            ai_max_tokens=int(os.environ.get("CCP_AI_MAX_TOKENS", "1500") or 1500),
             ai_cooldown=int(os.environ.get("CCP_AI_COOLDOWN", "8") or 8),
             ai_require_mention=_env_bool("CCP_AI_REQUIRE_MENTION", True),
             ai_history=int(os.environ.get("CCP_AI_HISTORY", "8") or 8),

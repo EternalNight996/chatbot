@@ -50,6 +50,12 @@ def test_global_defaults_sit_below_bot():
     assert DEFAULTS["strategy_passive"] == "mention"
 
 
+def test_max_tokens_defaults_large_and_bot_can_override():
+    assert DEFAULTS["max_tokens"] == 1500
+    assert resolve_config(bot("bot-a"))["max_tokens"] == 1500
+    assert resolve_config(bot("bot-b", max_tokens=2400))["max_tokens"] == 2400
+
+
 def test_bot_a_change_does_not_affect_bot_b():
     a = bot("bot-a", llm_model="model-a", strategy_proactive="off", persona="A")
     b = bot("bot-b", llm_model="model-b", strategy_proactive="faq", persona="B")

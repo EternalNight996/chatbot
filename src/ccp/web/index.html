@@ -3909,6 +3909,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<label class="cfg-field"><span>人设（实际生效）</span><textarea class="input" id="bcfgPersona" rows="6" style="width:100%" readonly>' + esc(bot.persona || '') + '</textarea></label>' +
       '<label class="cfg-field"><span>预设人设（可选）</span><select class="input" id="bcfgPersonaPreset"><option value="">读取预设…</option></select></label>' +
       '<div class="row" style="gap:8px"><button class="btn sm" data-act="apply-persona-preset" data-id="' + esc(bot.id) + '">应用预设</button><span class="faint" style="font-size:10px">应用会覆盖当前人设，保存后下一轮生效</span></div>' +
+      '<label class="cfg-field"><span>最大生成 token</span><input class="input" id="bcfgMaxTokens" type="number" min="64" max="8192" value="' + esc(String(bcfg.max_tokens || 1500)) + '"></label>' +
+      '<div class="cfg-note" style="margin-top:-4px;margin-bottom:8px">输出上限，包含推理 token。Kimi K3.1 Pro 建议 1500–3000；普通模型 500–1200 即可。</div>' +
       '<label class="cfg-field"><span>最大回复字数</span><input class="input" id="bcfgMaxChars" type="number" min="20" max="10000" value="' + esc(String(bcfg.reply_max_chars || 10000)) + '"></label>' +
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgPretty"' + (bcfg.pretty_reply === false ? '' : ' checked') + '> 精美排版（长回复保留换行/分段，少量表情）</label>' +
       '<label class="cfg-field"><span>上下文条数（最近消息）</span><input class="input" id="bcfgHistory" type="number" min="2" max="100" value="' + esc(String(bcfg.history_limit || 8)) + '"></label>' +
@@ -3953,6 +3955,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     };
     if (!model) { showToast('模型不能为空', true); return; }
     var maxChars = Number((($('#bcfgMaxChars') || {}).value) || 10000) || 10000;
+    var maxTokens = Number((($('#bcfgMaxTokens') || {}).value) || 1500) || 1500;
     var historyLimit = Number((($('#bcfgHistory') || {}).value) || 8) || 8;
     var current = BOTS.filter(function (b) { return b.id === id; })[0];
     var baseCfg = (current && current.config) || {};
@@ -3963,6 +3966,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     put('llm_model', model);
     put('persona', persona);
     put('reply_max_chars', Math.max(20, Math.min(10000, maxChars)));
+    put('max_tokens', Math.max(64, Math.min(8192, maxTokens)));
     put('history_limit', Math.max(2, Math.min(100, historyLimit)));
     put('pretty_reply', !!($('#bcfgPretty') && $('#bcfgPretty').checked));
     put('memory_enabled', mem);
