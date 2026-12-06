@@ -5456,7 +5456,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     { key: 'douyin', label: '抖音企业号', brand: 'douyin', mode: 'approval', sub: '开放平台 · 企业资质审核', desc: '需企业资质与评论/私信经营能力审核；当前交付 client 与回放夹具（live=false）。' },
     { key: 'kuaishou', label: '快手企业号', brand: 'kuaishou', mode: 'approval', sub: '开放平台 · 企业资质审核', desc: '需企业资质审核；当前交付 client 与回放夹具（live=false）。' },
     { key: 'xiaohongshu', label: '小红书专业号', brand: 'xhs', mode: 'approval', sub: '无公开开放平台', desc: '私信/发布无公开 API；当前只有回放夹具与 not_supported 发送口径。' },
-    { key: 'wechat_personal', label: '微信个人号', brand: 'wechat', mode: 'unsupported', sub: '无官方 API · 明确不做', desc: '协议 hook 违规、会封号，明确不做；改用企业微信自建应用或公众号。' },
+    { key: 'wechat_personal', label: '微信个人号', brand: 'wechat', mode: 'wechat', sub: 'wechatauto · 本地协议 · 4.2.0.53', desc: '零 Hook 本地协议：读本地数据库，UIA 独立窗发送。默认只读；支持 4.1.12+ / 4.2.0.53。' },
     { key: 'qq', label: 'QQ 个人号', brand: 'qq', mode: 'qq', sub: 'OneBot v11 · 本机协议端', desc: '沿用现有 NapCat / Lagrange 协议端，在机器人矩阵里创建和管理。' },
     { key: 'qq_official', label: 'QQ 官方号', brand: 'qq', mode: 'qq-official', sub: '官方 API v2 · 手机 QQ 扫码', desc: '官方机器人推荐扫码接入，扫码后自动获取 AppID/Secret。' }
   ];
@@ -5503,7 +5503,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     wecom: { path: '/api/channels/wecom/callback', label: '回调 URL', tip: '企微自建应用 → 接收消息 → 设置 API 接收；URL 校验会回显 echostr。' },
     wechat_mp: { path: '/api/channels/wechat_mp/callback', label: '服务器地址(URL)', tip: '公众平台 → 基本配置 → 服务器配置；Token 与 EncodingAESKey 要和这里一致。' }
   };
-  state.channels = { loaded: false, loading: false, error: '', items: [], matrix: [], sel: 'telegram', forms: {}, test: null, saving: false, adv: {} };
+  state.channels = { loaded: false, loading: false, error: '', items: [], matrix: [], sel: 'telegram', forms: {}, test: null, saving: false, adv: {}, wechatBridge: { loading: false, data: null, error: '' } };
 
   function chCard(key) { return CH_CARDS.filter(function (c) { return c.key === key; })[0] || null; }
   function chItem(key) { var a = state.channels.items || []; return a.filter(function (x) { return x && x.platform === key; })[0] || null; }
@@ -5516,6 +5516,13 @@ var LEGAL_VERSION = '2026-11-24-v1';
   function chStateOf(card) {
     if (card.mode === 'unsupported') return { key: 'unsupported', label: '不支持', tone: 'bad', cls: 'is-unsupported' };
     if (card.mode === 'approval') return { key: 'pending', label: '待审核', tone: 'warn', cls: 'is-pending' };
+    if (card.mode === 'wechat') {
+      var wb = state.channels.wechatBridge || {};
+      var ok = wb.data && wb.data.health && wb.data.health.ok;
+      if (ok) return { key: 'connected', label: '已接', tone: 'ok', cls: 'is-connected' };
+      if (wb.data && wb.data.health && wb.data.health.status) return { key: 'pending', label: '待登录', tone: 'warn', cls: 'is-pending' };
+      return { key: 'idle', label: '未启动', tone: '', cls: 'is-idle' };
+    }
     if (card.mode === 'qq') return chQQBot('onebot') ? { key: 'connected', label: '已接', tone: 'ok', cls: 'is-connected' } : { key: 'idle', label: '未接', tone: '', cls: 'is-idle' };
     if (card.mode === 'qq-official') return chQQBot('official') ? { key: 'connected', label: '已接', tone: 'ok', cls: 'is-connected' } : { key: 'idle', label: '未接', tone: '', cls: 'is-idle' };
     var it = chItem(card.key);
@@ -5541,6 +5548,14 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var qb = chQQBot(qKind);
       meta = qb ? ('<span class="badge mono">' + esc(qb.name || qb.id) + '</span><span>' + esc(qb.account || '') + '</span>') : '<span>还没建 ' + (qKind === 'official' ? 'QQ 官方机器人' : 'QQ 个人号机器人') + '</span>';
       foot = qb ? '<button class="btn sm" data-act="nav" data-href="/bots">机器人矩阵</button>' : '<button class="btn sm" data-act="nav" data-href="/bots">去机器人矩阵新建</button>';
+    } else if (card.mode === 'wechat') {
+      var wb = state.channels.wechatBridge || {};
+      var wdata = wb.data || {};
+      var wh = wdata.health || {};
+      var waccount = (wh.account && (wh.account.nickname || wh.account.wxid)) || '';
+      meta = wb.loading ? '<span class="badge">读取中</span>' : (wdata.pid ? '<span class="badge mono">PID ' + esc(String(wdata.pid)) + '</span>' : '') +
+        '<span>' + (wh.ok ? ('已连接 ' + esc(String(waccount || '微信'))) : (wdata.pid ? '协议已启动，等待微信登录/密钥' : '协议未启动')) + '</span>';
+      foot = '<button class="btn sm" data-act="ch-select" data-v="' + card.key + '">' + (wh.ok ? '管理协议' : '启动协议') + '</button>';
     } else if (card.mode === 'approval') {
       meta = '<span class="badge warn">live=false</span><span>资质通过后再开真实请求</span>';
       foot = '<button class="btn sm" data-act="ch-select" data-v="' + card.key + '">查看审核要求</button>';
@@ -5769,9 +5784,37 @@ var LEGAL_VERSION = '2026-11-24-v1';
       renderApp();
     });
   }
+  function chWeChatLoad(force) {
+    var wb = state.channels.wechatBridge || (state.channels.wechatBridge = { loading: false, data: null, error: '' });
+    if (wb.loading) return;
+    if (wb.data && !force) return;
+    wb.loading = true;
+    apiCall('/api/wechat/bridge/status').then(function (d) {
+      wb.data = d || {}; wb.error = ''; wb.loading = false; renderApp();
+    }).catch(function (e) {
+      wb.data = wb.data || {}; wb.error = String((e && e.message) || e); wb.loading = false; renderApp();
+    });
+  }
   function chPanelHTML(card) {
     var st = chStateOf(card), it = chItem(card.key), body = '', actions = '';
-    if (card.mode === 'unsupported') {
+    if (card.mode === 'wechat') {
+      var wb = state.channels.wechatBridge || {};
+      var wd = wb.data || {};
+      var wh = wd.health || {};
+      var err = wh.detail || wb.error || '';
+      var ok = !!wh.ok;
+      body = '<div class="ch-note ok"><b>微信个人号协议（wechatauto）</b><br>零 Hook：本地数据库只读 + UIA 独立聊天窗发送。当前机器微信 4.2.0.53；默认只读，不会自动发消息。</div>' +
+        '<div class="ch-note ' + (ok ? 'ok' : 'warn') + '"><b>协议状态：' + (ok ? '已连接' : (wd.pid ? '进程已启动 · 等待微信登录' : '未启动')) + '</b><br>' +
+        '<span class="mono">127.0.0.1:' + esc(String(wd.port || 19501)) + '</span>' +
+        (wd.pid ? ' · PID <span class="mono">' + esc(String(wd.pid)) + '</span>' : '') +
+        (ok && wh.account ? '<br>账号：' + esc(String(wh.account.nickname || wh.account.wxid || '')) : '') +
+        (!ok && err ? '<br><span class="faint">' + esc(String(err)) + '</span>' : '') + '</div>' +
+        '<div class="ch-note"><b>基础能力按 QQ 路线</b><br>P0 只读：账号 / 会话 / 消息；P1 文本发送；P2 图片/文件/语音；P3 记忆与朋友圈读取。朋友圈转发/发布不做自动化。</div>' +
+        '<div class="ch-note warn"><b>使用前</b>：微信需已登录并保持窗口可用；Bridge 依赖 <span class="mono">integrations/wechatauto_bridge/.venv</span>。</div>' +
+        '<div class="ch-actions"><button class="btn primary" data-act="ch-wechat-start">' + icon('play', 'sm') + '启动协议</button>' +
+        '<button class="btn" data-act="ch-wechat-stop">' + icon('stop', 'sm') + '停止协议</button>' +
+        '<button class="btn" data-act="ch-wechat-refresh">' + icon('refresh', 'sm') + '刷新状态</button></div>';
+    } else if (card.mode === 'unsupported') {
       var cap = chCap('wechat_personal');
       body = '<div class="ch-note bad"><b>不做微信个人号</b><br>微信个人号没有官方 API。市面上的协议 hook 属于非官方客户端，违反平台规则、会封号，也不能保证消息可靠送达。这不是"暂时没做"，是产品上明确不做。</div>' +
         '<div class="ch-note">推荐替代：<b>企业微信自建应用</b>（群/应用消息、回调验签）或 <b>微信公众号</b>（服务号/订阅号、客服消息）。两者都在这页直接可配。</div>' +
@@ -5807,6 +5850,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var qp = state.route.q.get('p');
     if (qp && chCard(qp)) c.sel = qp;
     if (!c.loaded && !c.loading) setTimeout(function () { chLoad(false); }, 0);
+    if (!c.wechatBridge || (!c.wechatBridge.data && !c.wechatBridge.loading)) setTimeout(function () { chWeChatLoad(false); }, 0);
     if (!c.loaded) return '<div class="page"><div class="card" style="padding:22px;display:flex;align-items:center;gap:10px"><span class="spin"></span><div><b>正在读取渠道配置</b><div class="faint" style="font-size:11px;margin-top:3px">/api/channels · 只读凭证状态，不回显 token</div></div></div></div>';
     if (c.error) return '<div class="page">' + statePanel({ tone: 'bad', icon: 'alert', title: '渠道接口不可用', desc: '控制面没有返回 <span class="mono">/api/channels</span>。如果这是 v1.7.0 之前的版本，渠道接口还没接线；如果是新版本，检查控制面日志。', code: c.error, actions: '<button class="btn primary" data-act="ch-refresh">' + icon('refresh', 'sm') + '重试</button><button class="btn" data-act="nav" data-href="/system">查看系统日志</button>' }) + '</div>';
     var sel = chCard(c.sel) || CH_CARDS[0];
@@ -5814,7 +5858,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       pageHead('L1 · 全局层', '渠道接入', CH_CARDS.length + ' 个平台一张表：未接 / 已接 / 待审核 / 不支持。凭证只回显后 4 位，保存后热加载。', '<button class="btn sm" data-act="ch-refresh">' + icon('refresh', 'sm') + '刷新</button>') +
       chSummaryHTML() +
       '<div class="ch-layout"><div class="ch-col"><div class="ch-grid">' + CH_CARDS.map(chCardHTML).join('') + '</div>' +
-      '<div class="ch-note" style="margin-top:10px"><b>口径</b>：5 家真适配器（Telegram / Discord / 飞书 / 企微 / 公众号）可发真实请求；抖音 / 快手 / 小红书是半适配器，卡平台资质审核，live=false；微信个人号明确不做；QQ 分个人号（OneBot）与官方号（手机 QQ 扫码）。<br><span class="faint">任何状态响应都不返回 token / secret / webhook key；配置只写白名单字段。</span></div></div>' +
+      '<div class="ch-note" style="margin-top:10px"><b>口径</b>：5 家真适配器（Telegram / Discord / 飞书 / 企微 / 公众号）可发真实请求；抖音 / 快手 / 小红书是半适配器，卡平台资质审核，live=false；微信个人号走 wechatauto 本地协议（零 Hook，默认只读）；QQ 分个人号（OneBot）与官方号（手机 QQ 扫码）。<br><span class="faint">任何状态响应都不返回 token / secret / webhook key；配置只写白名单字段。</span></div></div>' +
       chPanelHTML(sel) + '</div></div>';
   }
 
@@ -6577,6 +6621,16 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
 
     if (act === 'ch-refresh') { chLoad(true); return; }
+    if (act === 'ch-wechat-refresh') { chWeChatLoad(true); return; }
+    if (act === 'ch-wechat-start') {
+      showToast('正在启动微信协议…');
+      apiCall('/api/wechat/bridge/start', 'POST', {}).then(function (r) { state.channels.wechatBridge = { loading: false, data: r || {}, error: '' }; renderApp(); showToast(r && r.ok ? '微信协议已连接' : '协议已启动，等待微信登录'); }).catch(function (e) { showToast('启动失败：' + String((e && e.message) || e), true); chWeChatLoad(true); });
+      return;
+    }
+    if (act === 'ch-wechat-stop') {
+      apiCall('/api/wechat/bridge/stop', 'POST', {}).then(function () { showToast('微信协议已停止'); chWeChatLoad(true); }).catch(function (e) { showToast('停止失败：' + String((e && e.message) || e), true); });
+      return;
+    }
     if (act === 'ch-select') { chSelect(el.dataset.v); return; }
     if (act === 'ch-test') { chRunTest(el.dataset.v); return; }
     if (act === 'ch-save') { chSave(el.dataset.v); return; }
