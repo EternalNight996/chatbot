@@ -4644,14 +4644,15 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (!state.channels.loaded && !state.channels.loading) {
       setTimeout(function () { loadChannels(); }, 0);
     }
-    var chAll = CH_CARDS.filter(function (c) { return c.key === 'qq'; }).map(function (c) {
+    setTimeout(function () { chWeChatLoad(false); }, 0);
+    var chAll = CH_CARDS.filter(function (c) { return c.key === 'qq' || c.key === 'wechat_personal'; }).map(function (c) {
       var st = chStateOf(c);
       var iconHtml = '<span class="plat-ico ' + esc(c.brand) + '">' + brandSVG(c.brand) + '</span>';
       return '<button type="button" class="drawer-card" style="width:100%;text-align:left;margin-bottom:8px" data-act="channel-open" data-v="' + esc(c.key) + '">' +
         '<div class="row"><span style="display:inline-flex;align-items:center;gap:8px">' + iconHtml + '<span><b>' + esc(c.label) + '</b><div class="faint" style="font-size:10px">' + esc(c.sub) + '</div></span></span><span class="spacer"></span><span class="badge ' + (st.tone || '') + '">' + (c.mode === 'qq' ? ('已接入 ' + BOTS.filter(function (b) { return b.transport === 'onebot'; }).length + ' 个') : esc(st.label)) + '</span></div>' +
         '</button>';
     }).join('');
-    content = '<div class="drawer-sec"><div class="faint" style="font-size:10.5px;margin-bottom:8px">当前只开放 QQ 个人号接入；其他平台能力保留，暂不放入口。</div>' +
+    content = '<div class="drawer-sec"><div class="faint" style="font-size:10.5px;margin-bottom:8px">当前开放 QQ 个人号与微信个人号协议；其他平台能力保留，暂不放入口。</div>' +
       (state.channels.loading && !state.channels.loaded ? '<div class="faint">正在读取渠道…</div>' : chAll) + '</div>';
   } else if (kind === 'memory') {
   } else if (kind === 'memory') {
