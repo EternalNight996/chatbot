@@ -862,5 +862,23 @@
   "recommended": true,
   "scenario": "方言场景",
   "lang": "Vivi 四川话"
+ },
+ {
+  "id": "zh_female_vv_uranus_bigtts__shanghai",
+  "label": "Vivi 上海话",
+  "category": "方言",
+  "version": "2.0",
+  "recommended": true,
+  "scenario": "方言场景",
+  "lang": "Vivi 上海话"
+ },
+ {
+  "id": "zh_female_vv_uranus_bigtts__yue",
+  "label": "Vivi 粤语",
+  "category": "方言",
+  "version": "2.0",
+  "recommended": true,
+  "scenario": "方言场景",
+  "lang": "Vivi 粤语"
  }
 ]
