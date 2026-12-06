@@ -1723,26 +1723,61 @@ async def wechat_client_start(request: Request) -> dict:
     return {"ok": True, "path": str(exe)}
 
 
-@router.get("/wechat/sessions")
-async def wechat_sessions(request: Request, limit: int = 20) -> dict:
-    _require_loopback(request)
+async def _wechat_bridge_target(ctx, bot_id: str = "") -> tuple[str, str]:
+    if bot_id:
+        bot = await ctx.bots.get(bot_id)
+        if bot is None:
+            raise HTTPException(status_code=404, detail="bot_not_found")
+        cfg = bot.get("config") or {}
+        return (
+            str(cfg.get("bridge_url") or f"http://127.0.0.1:{cfg.get('bridge_port') or 19501}").rstrip("/"),
+            str(cfg.get("bridge_token") or "local-only"),
+        )
+    for bot in await ctx.bots.list():
+        if str(bot.get("transport") or "") != "wechat":
+            continue
+        cfg = bot.get("config") or {}
+        if cfg.get("bridge_url") or cfg.get("bridge_port"):
+            return (
+                str(cfg.get("bridge_url") or f"http://127.0.0.1:{cfg.get('bridge_port')}").rstrip("/"),
+                str(cfg.get("bridge_token") or "local-only"),
+            )
     from ..services.wechat_bridge import get_wechat_bridge
 
+    bridge = get_wechat_bridge()
+    return bridge.url, bridge.token
+
+
+@router.get("/wechat/sessions")
+async def wechat_sessions(request: Request, limit: int = 20, bot_id: str = "") -> dict:
+    _require_loopback(request)
+    import httpx
+
+    ctx = get_ctx(request)
+    url, token = await _wechat_bridge_target(ctx, bot_id)
     try:
-        return {"ok": True, "items": await get_wechat_bridge().sessions(limit)}
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            resp = await client.get(url + "/sessions", params={"limit": int(limit)}, headers={"X-Bridge-Token": token})
+            resp.raise_for_status()
+            return {"ok": True, "items": list(resp.json().get("items") or [])}
     except Exception as exc:
         raise HTTPException(status_code=503, detail={"error": "wechat_bridge_unavailable", "message": str(exc)[:200]})
 
 
 @router.get("/wechat/messages")
-async def wechat_messages(request: Request, chat: str = "", limit: int = 30) -> dict:
+async def wechat_messages(request: Request, chat: str = "", limit: int = 30, bot_id: str = "") -> dict:
     _require_loopback(request)
     if not str(chat or "").strip():
         raise HTTPException(status_code=400, detail="chat_required")
-    from ..services.wechat_bridge import get_wechat_bridge
+    import httpx
 
+    ctx = get_ctx(request)
+    url, token = await _wechat_bridge_target(ctx, bot_id)
     try:
-        return {"ok": True, "items": await get_wechat_bridge().messages(chat, limit)}
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            resp = await client.get(url + "/messages", params={"chat": str(chat), "limit": int(limit)}, headers={"X-Bridge-Token": token})
+            resp.raise_for_status()
+            return {"ok": True, "items": list(resp.json().get("items") or [])}
     except Exception as exc:
         raise HTTPException(status_code=503, detail={"error": "wechat_bridge_unavailable", "message": str(exc)[:200]})
 

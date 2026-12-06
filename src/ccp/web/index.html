@@ -4569,6 +4569,21 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }).catch(function () {});
   }
 
+  function wechatSessionsHTML(botId) {
+    var ws = state.channels.wechatSessions || {};
+    if (ws.botId !== botId) return '';
+    if (ws.error) return '<div class="ch-note bad">' + esc(String(ws.error)) + '</div>';
+    if (!ws.items || !ws.items.length) return ws.loading ? '<div class="ch-note"><span class="spin"></span> 正在读取微信会话…</div>' : '';
+    var list = ws.items.slice(0, 15).map(function (s) {
+      var id = String(s.username || '');
+      var label = String(s.username || '');
+      return '<button class="btn sm" style="margin:3px" data-act="wechat-session-messages" data-id="' + esc(botId) + '" data-chat="' + esc(id) + '">' + esc(label) + (s.unread ? ' · ' + esc(String(s.unread)) : '') + '</button>';
+    }).join('');
+    var msgs = (ws.messages || []).map(function (m) {
+      return '<div class="ch-note"><b>' + esc(String(m.sender_name || m.sender_id || '')) + '</b> ' + esc(String(m.content || '')) + '</div>';
+    }).join('');
+    return '<div class="ch-note"><b>微信会话（只读）</b><div>' + list + '</div>' + (ws.chat ? '<div class="faint mono" style="margin-top:6px">' + esc(ws.chat) + '</div>' : '') + msgs + '</div>';
+  }
   function bindingsHTML(bot) {
   setTimeout(loadBindDeps, 0);
   if (bot.config && bot.config.deploy_pending && bot.transport !== 'wechat') {
@@ -4640,8 +4655,9 @@ var LEGAL_VERSION = '2026-11-24-v1';
       (wInstId
         ? '<button class="btn sm ' + (wRunning ? 'danger' : '') + '" data-act="' + (wRunning ? 'wechat-instance-stop' : 'wechat-instance-start') + '" data-id="' + esc(wInstId) + '">' + icon(wRunning ? 'stop' : 'play', 'sm') + (wRunning ? '停止协议' : '启动协议') + '</button>'
         : '<button class="btn sm ' + (wRunning ? 'danger' : '') + '" data-act="' + (wRunning ? 'ch-wechat-stop' : 'ch-wechat-start') + '">' + icon(wRunning ? 'stop' : 'play', 'sm') + (wRunning ? '停止协议' : '启动协议') + '</button>') +
-      '<button class="btn sm" data-act="ch-wechat-refresh">' + icon('refresh', 'sm') + '刷新状态</button><button class="btn sm primary" data-act="wechat-sync-account" data-id="' + esc(bot.id) + '">' + icon('user', 'sm') + '检测并绑定当前微信</button></div>' +
-      '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="nav" data-href="/channels">渠道设置</button><button class="btn sm" data-act="nav" data-href="/bots">返回机器人矩阵</button></div></div></section>';
+      '<button class="btn sm" data-act="ch-wechat-refresh">' + icon('refresh', 'sm') + '刷新状态</button><button class="btn sm primary" data-act="wechat-sync-account" data-id="' + esc(bot.id) + '">' + icon('user', 'sm') + '检测并绑定当前微信</button><button class="btn sm" data-act="wechat-load-sessions" data-id="' + esc(bot.id) + '">' + icon('list', 'sm') + '读取微信会话</button></div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="nav" data-href="/channels">渠道设置</button><button class="btn sm" data-act="nav" data-href="/bots">返回机器人矩阵</button></div>' +
+      wechatSessionsHTML(bot.id) + '</div></section>';
     }
   } else if (isOnebot) {
     if (false) {
@@ -5594,7 +5610,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     wecom: { path: '/api/channels/wecom/callback', label: '回调 URL', tip: '企微自建应用 → 接收消息 → 设置 API 接收；URL 校验会回显 echostr。' },
     wechat_mp: { path: '/api/channels/wechat_mp/callback', label: '服务器地址(URL)', tip: '公众平台 → 基本配置 → 服务器配置；Token 与 EncodingAESKey 要和这里一致。' }
   };
-  state.channels = { loaded: false, loading: false, error: '', items: [], matrix: [], sel: 'telegram', forms: {}, test: null, saving: false, adv: {}, wechatBridge: { loading: false, data: null, error: '' }, wechatProtocols: { loading: false, items: [] }, wechatInstances: { loading: false, items: [] }, wechatRuntime: { data: null, loading: false }, wechatSessions: { loading: false, items: [], error: '', chat: '', messages: [] } };
+  state.channels = { loaded: false, loading: false, error: '', items: [], matrix: [], sel: 'telegram', forms: {}, test: null, saving: false, adv: {}, wechatBridge: { loading: false, data: null, error: '' }, wechatProtocols: { loading: false, items: [] }, wechatInstances: { loading: false, items: [] }, wechatRuntime: { data: null, loading: false }, wechatSessions: { loading: false, items: [], error: '', chat: '', messages: [], botId: '' } };
 
   function chCard(key) { return CH_CARDS.filter(function (c) { return c.key === key; })[0] || null; }
   function chItem(key) { var a = state.channels.items || []; return a.filter(function (x) { return x && x.platform === key; })[0] || null; }
@@ -6777,6 +6793,25 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'wechat-download') {
       window.open('https://weixin.qq.com/', '_blank', 'noopener');
       showToast('已打开微信官方下载页；安装后回到这里点“检测运行环境”');
+      return;
+    }
+    if (act === 'wechat-load-sessions') {
+      var lbid = el.dataset.id || '';
+      var ws = state.channels.wechatSessions;
+      ws.botId = lbid; ws.loading = true; ws.error = ''; ws.items = []; ws.messages = []; ws.chat = ''; renderApp();
+      apiCall('/api/wechat/sessions?bot_id=' + encodeURIComponent(lbid), 'GET').then(function (d) {
+        ws.items = (d && d.items) || []; ws.loading = false; renderApp();
+      }).catch(function (e) { ws.loading = false; ws.error = '读取会话失败：' + String((e && e.message) || e); renderApp(); });
+      return;
+    }
+    if (act === 'wechat-session-messages') {
+      var mbid = el.dataset.id || '';
+      var chat = el.dataset.chat || '';
+      var ws2 = state.channels.wechatSessions;
+      ws2.botId = mbid; ws2.chat = chat; ws2.messages = []; renderApp();
+      apiCall('/api/wechat/messages?bot_id=' + encodeURIComponent(mbid) + '&chat=' + encodeURIComponent(chat), 'GET').then(function (d) {
+        ws2.messages = (d && d.items) || []; renderApp();
+      }).catch(function (e) { ws2.error = '读取消息失败：' + String((e && e.message) || e); renderApp(); });
       return;
     }
     if (act === 'wechat-sync-account') {
