@@ -169,7 +169,9 @@ class EternalMemory:
                 "sensitive_hit": True,
                 "reason_code": decision["reason_code"],
             }
-        meta_type = decision["mem_type"]
+        # core 是独立记忆类型，不能继续沿用 classify 的 daily/knowledge，
+        # 否则核心卡在列表里会显示成日常卡，后续按类型过滤会漏掉。
+        meta_type = "core" if core else decision["mem_type"]
         card_title = (str(title or "").strip() or str(text).strip()[:40])[:80]
         existing = await self.cards(host=host, limit=500)
         if core:

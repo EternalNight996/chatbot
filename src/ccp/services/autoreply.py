@@ -213,6 +213,22 @@ def _normalize_url(url: str) -> str:
     return f"{parsed.scheme.lower()}://{parsed.netloc.lower()}{parsed.path.rstrip('/')}"
 
 
+_JUNK_SOURCE_HOSTS = ("qlogo.cn", "qpic.cn", "gtimg.cn", "gchat.qpic.cn")
+
+
+def source_allowed(url: str) -> bool:
+    """头像、图片 CDN 不是可引用来源。"""
+    parsed = urlparse(str(url or ""))
+    host = (parsed.hostname or "").lower()
+    if not host:
+        return False
+    if any(host == h or host.endswith("." + h) for h in _JUNK_SOURCE_HOSTS):
+        return False
+    if re.search(r"\.(?:png|jpe?g|gif|webp|bmp|svg|ico)$", parsed.path, re.I):
+        return False
+    return True
+
+
 def reply_cites(reply: str, url: str) -> bool:
     """正文是否已写出该 URL（忽略 query/fragment 与 http/https）。"""
     clean = _normalize_url(url)
@@ -436,6 +452,7 @@ def sources_from_tool_calls(
                 url
                 and key
                 and str(call.get("status") or "").lower() not in _READ_FAIL_STATUS
+                and source_allowed(url)
                 and key not in seen
                 and (not targets or any(source_matches_target(url, target) for target in targets))
             ):
@@ -448,6 +465,7 @@ def sources_from_tool_calls(
                 if (
                     url
                     and key
+                    and source_allowed(url)
                     and key not in seen
                     and reply_cites(reply, url)
                     and (not targets or any(source_matches_target(url, target) for target in targets))
@@ -469,6 +487,7 @@ def sources_from_research(
         if (
             url
             and key
+            and source_allowed(url)
             and key not in seen
             and reply_cites(reply, url)
             and (not targets or any(source_matches_target(url, target) for target in targets))
@@ -498,7 +517,7 @@ def append_sources(reply: str, sources: list[dict]) -> str:
     for item in sources:
         url = str(item.get("url") or "")
         key = _normalize_url(url)
-        if url and key and key not in seen:
+        if url and key and source_allowed(url) and key not in seen:
             seen.add(key)
             urls.append(url)
     fresh = [url for url in urls if not reply_cites(reply, url)]
