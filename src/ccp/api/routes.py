@@ -1532,6 +1532,30 @@ async def wechat_bridge_status(request: Request) -> dict:
     return await get_wechat_bridge().status()
 
 
+@router.get("/wechat/sessions")
+async def wechat_sessions(request: Request, limit: int = 20) -> dict:
+    _require_loopback(request)
+    from ..services.wechat_bridge import get_wechat_bridge
+
+    try:
+        return {"ok": True, "items": await get_wechat_bridge().sessions(limit)}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail={"error": "wechat_bridge_unavailable", "message": str(exc)[:200]})
+
+
+@router.get("/wechat/messages")
+async def wechat_messages(request: Request, chat: str = "", limit: int = 30) -> dict:
+    _require_loopback(request)
+    if not str(chat or "").strip():
+        raise HTTPException(status_code=400, detail="chat_required")
+    from ..services.wechat_bridge import get_wechat_bridge
+
+    try:
+        return {"ok": True, "items": await get_wechat_bridge().messages(chat, limit)}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail={"error": "wechat_bridge_unavailable", "message": str(exc)[:200]})
+
+
 @router.post("/wechat/bridge/start")
 async def wechat_bridge_start(request: Request) -> dict:
     _require_loopback(request)

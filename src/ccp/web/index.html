@@ -5503,7 +5503,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     wecom: { path: '/api/channels/wecom/callback', label: '回调 URL', tip: '企微自建应用 → 接收消息 → 设置 API 接收；URL 校验会回显 echostr。' },
     wechat_mp: { path: '/api/channels/wechat_mp/callback', label: '服务器地址(URL)', tip: '公众平台 → 基本配置 → 服务器配置；Token 与 EncodingAESKey 要和这里一致。' }
   };
-  state.channels = { loaded: false, loading: false, error: '', items: [], matrix: [], sel: 'telegram', forms: {}, test: null, saving: false, adv: {}, wechatBridge: { loading: false, data: null, error: '' } };
+  state.channels = { loaded: false, loading: false, error: '', items: [], matrix: [], sel: 'telegram', forms: {}, test: null, saving: false, adv: {}, wechatBridge: { loading: false, data: null, error: '' }, wechatSessions: { loading: false, items: [], error: '', chat: '', messages: [] } };
 
   function chCard(key) { return CH_CARDS.filter(function (c) { return c.key === key; })[0] || null; }
   function chItem(key) { var a = state.channels.items || []; return a.filter(function (x) { return x && x.platform === key; })[0] || null; }
@@ -5813,7 +5813,22 @@ var LEGAL_VERSION = '2026-11-24-v1';
         '<div class="ch-note warn"><b>使用前</b>：微信需已登录并保持窗口可用；Bridge 依赖 <span class="mono">integrations/wechatauto_bridge/.venv</span>。</div>' +
         '<div class="ch-actions"><button class="btn primary" data-act="ch-wechat-start">' + icon('play', 'sm') + '启动协议</button>' +
         '<button class="btn" data-act="ch-wechat-stop">' + icon('stop', 'sm') + '停止协议</button>' +
-        '<button class="btn" data-act="ch-wechat-refresh">' + icon('refresh', 'sm') + '刷新状态</button></div>';
+        '<button class="btn" data-act="ch-wechat-refresh">' + icon('refresh', 'sm') + '刷新状态</button>' +
+        '<button class="btn" data-act="ch-wechat-sessions">' + icon('list', 'sm') + '读取会话</button></div>' +
+        (function () {
+          var ws = state.channels.wechatSessions || {};
+          if (ws.error) return '<div class="ch-note bad">' + esc(String(ws.error)) + '</div>';
+          if (!ws.items || !ws.items.length) return ws.loading ? '<div class="ch-note"><span class="spin"></span> 正在读取会话…</div>' : '';
+          var list = ws.items.slice(0, 12).map(function (s) {
+            var id = String(s.username || s.wxid || s.chat || '');
+            var name = String(s.nickname || s.name || id);
+            return '<button class="btn sm" style="margin:3px" data-act="ch-wechat-messages" data-v="' + esc(id) + '">' + esc(name) + (s.unread ? ' · ' + esc(String(s.unread)) : '') + '</button>';
+          }).join('');
+          var msgs = (ws.messages || []).map(function (m) {
+            return '<div class="ch-note"><b>' + esc(String(m.sender_name || m.sender_id || '')) + '</b> ' + esc(String(m.content || '')) + '</div>';
+          }).join('');
+          return '<div class="ch-note"><b>会话（只读）</b><div>' + list + '</div>' + (ws.chat ? '<div class="faint mono" style="margin-top:6px">' + esc(ws.chat) + '</div>' : '') + msgs + '</div>';
+        })();
     } else if (card.mode === 'unsupported') {
       var cap = chCap('wechat_personal');
       body = '<div class="ch-note bad"><b>不做微信个人号</b><br>微信个人号没有官方 API。市面上的协议 hook 属于非官方客户端，违反平台规则、会封号，也不能保证消息可靠送达。这不是"暂时没做"，是产品上明确不做。</div>' +
@@ -6622,6 +6637,18 @@ var LEGAL_VERSION = '2026-11-24-v1';
 
     if (act === 'ch-refresh') { chLoad(true); return; }
     if (act === 'ch-wechat-refresh') { chWeChatLoad(true); return; }
+    if (act === 'ch-wechat-sessions') {
+      var ws = state.channels.wechatSessions;
+      ws.loading = true; ws.error = ''; renderApp();
+      apiCall('/api/wechat/sessions', 'GET').then(function (d) { ws.items = (d && d.items) || []; ws.loading = false; renderApp(); }).catch(function (e) { ws.loading = false; ws.error = '读取会话失败：' + String((e && e.message) || e); renderApp(); });
+      return;
+    }
+    if (act === 'ch-wechat-messages') {
+      var ws2 = state.channels.wechatSessions;
+      ws2.chat = el.dataset.v || ''; ws2.messages = []; renderApp();
+      apiCall('/api/wechat/messages?chat=' + encodeURIComponent(ws2.chat), 'GET').then(function (d) { ws2.messages = (d && d.items) || []; renderApp(); }).catch(function (e) { ws2.error = '读取消息失败：' + String((e && e.message) || e); renderApp(); });
+      return;
+    }
     if (act === 'ch-wechat-start') {
       showToast('正在启动微信协议…');
       apiCall('/api/wechat/bridge/start', 'POST', {}).then(function (r) { state.channels.wechatBridge = { loading: false, data: r || {}, error: '' }; renderApp(); showToast(r && r.ok ? '微信协议已连接' : '协议已启动，等待微信登录'); }).catch(function (e) { showToast('启动失败：' + String((e && e.message) || e), true); chWeChatLoad(true); });

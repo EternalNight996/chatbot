@@ -90,6 +90,18 @@ class WeChatBridgeService:
             return {"ok": True, "state": "stopped"}
         return {"ok": True, "state": "not_started_by_ccp"}
 
+    async def sessions(self, limit: int = 20) -> list[dict]:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            resp = await client.get(self.url + "/sessions", params={"limit": int(limit)}, headers={"X-Bridge-Token": self.token})
+            resp.raise_for_status()
+            return list(resp.json().get("items") or [])
+
+    async def messages(self, chat: str, limit: int = 30) -> list[dict]:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            resp = await client.get(self.url + "/messages", params={"chat": str(chat), "limit": int(limit)}, headers={"X-Bridge-Token": self.token})
+            resp.raise_for_status()
+            return list(resp.json().get("items") or [])
+
     async def status(self) -> dict:
         return {
             "ok": True,
