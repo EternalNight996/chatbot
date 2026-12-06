@@ -852,13 +852,6 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
   .search-btn{width:34px;padding:0;justify-content:center}
   .search-btn span,.search-btn kbd{display:none}
   .page{padding:14px}
-  .model-global-summary{display:flex;align-items:center;gap:18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:12px}
-  .mgs-main{display:flex;align-items:center;gap:8px;min-width:0}
-  .mgs-main b{font-size:14px}
-  .mgs-main small{color:var(--text-3);font-size:10px}
-  .mgs-pick{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0}
-  .mgs-pick b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mgs-actions{flex:0 0 auto}
   .model-chip .chip-tag{margin-left:6px;font-size:8px;opacity:.7;color:var(--accent)}
   .memory-fill{position:fixed;left:var(--rail-w);top:var(--title-h);right:0;bottom:0;width:calc(100vw - var(--rail-w)) !important;height:calc(100vh - var(--title-h)) !important;border:0;background:#fff;z-index:1}
   .botscope{padding:10px 14px 0}
@@ -964,16 +957,38 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 
 /* 模型配置中心 · 三栏工作台（固定高度，切换供应商/模型不跳版） */
 .cfg-cat-top{margin:0 0 12px;padding:0 0 9px;border-bottom:1px solid var(--line)}
-.model-workbench{display:grid;grid-template-columns:248px minmax(0,1fr) 300px;gap:10px;align-items:stretch;height:clamp(440px,calc(100vh - 330px),660px)}
-.model-pane{display:flex;flex-direction:column;min-height:0;height:100%;overflow:hidden}
+/* 顶部摘要：任何宽度都生效（原先只写在 ≤900px 媒体查询里，宽屏时整块没样式） */
+.model-global-summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:12px}
+.mgs-main{display:flex;align-items:baseline;gap:8px;min-width:0;flex:0 1 auto;order:1}
+.mgs-main b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mgs-main small{color:var(--text-3);font-size:10px;white-space:nowrap}
+.mgs-pick{order:3;flex:1 1 100%;display:flex;align-items:baseline;gap:8px;min-width:0;max-width:100%}
+.mgs-pick b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mgs-actions{flex:0 0 auto;order:2;margin-left:auto}
+/* 宽屏时「本次选择」回到同一行，省一行高度 */
+@media (min-width:1320px){.mgs-pick{order:2;flex:0 1 42%;margin-left:auto}.mgs-actions{order:3;margin-left:0}}
+.model-workbench{display:grid;grid-template-columns:minmax(196px,236px) minmax(0,1fr) minmax(220px,290px);gap:10px;align-items:stretch;height:clamp(440px,calc(100vh - 330px),660px)}
+.model-pane{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;overflow:hidden}
 .model-pane>.card-head{flex:0 0 auto;margin:0;padding:10px 12px;border-bottom:1px solid var(--line)}
 .model-pane>.card-head h3{font-size:12.5px}
 .model-pane>.card-head .sub{font-size:9.5px}
 .model-pane .pane-body{flex:1 1 auto;min-height:0;padding:10px 12px;overflow:auto;display:flex;flex-direction:column;gap:9px}
 .model-pane .pane-body.provider-list{gap:6px;padding:10px}
 .model-pane .pane-foot{flex:0 0 auto;padding:8px 12px;border-top:1px solid var(--line);font-size:9.5px;color:var(--text-3);line-height:1.5}
-@media (max-width:1250px){.model-workbench{grid-template-columns:210px minmax(0,1fr) 260px}}
-@media (max-width:1050px){.model-workbench{grid-template-columns:1fr;height:auto}.model-pane{height:auto;min-height:0}.model-pane .pane-body{max-height:300px}}
+@media (max-width:1250px){.model-workbench{grid-template-columns:200px minmax(0,1fr) 240px}}
+/* 窄窗：厂商 + 内容两列，「下发对象」独占下一行，避免第三列被裁掉 */
+@media (max-width:1180px){
+  .model-workbench{grid-template-columns:190px minmax(0,1fr);height:auto}
+  .model-workbench>.model-pane:nth-child(3){grid-column:1 / -1;height:auto}
+  .model-pane{height:auto}
+  /* 两列时中间栏自然增高，整页滚动，不再把输入框截半截 */
+  .model-pane .pane-body{max-height:none;overflow:visible}
+}
+@media (max-width:900px){
+  .model-workbench{grid-template-columns:1fr}
+  .model-workbench>.model-pane{grid-column:1 / -1}
+  .model-pane .pane-body{max-height:340px}
+}
 .provider-list{display:flex;flex-direction:column;gap:6px;overflow:auto}
 .provider-card{display:block;width:100%;text-align:left;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text)}
 .provider-card:hover{border-color:var(--line-2)}
@@ -991,6 +1006,13 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 .model-chip.on{border-color:var(--accent-line);background:var(--accent-soft);color:var(--text);box-shadow:inset 0 0 0 1px var(--accent-line)}
 .model-chip small{color:var(--text-3);font-size:9px;margin-left:3px}
 .model-chips.voice-model-chips{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.model-chips.voice-tone-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(166px,1fr));gap:6px}
+.model-chip.voice-tone-chip{height:auto;min-height:44px;white-space:normal;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:6px 9px;line-height:1.25;overflow:hidden}
+.model-chip.voice-tone-chip .tone-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
+.model-chip.voice-tone-chip small{display:block;margin:0;font-size:9px;color:var(--text-3);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.model-pane .ms-item .cb-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.model-pane .ms-item .cb-main b{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.model-pane .ms-item .cb-main small{font-size:9.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .model-chip.voice-model-chip{height:auto;min-height:46px;white-space:normal;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:7px 9px;line-height:1.25;overflow:visible}
 .model-chip.voice-model-chip small{display:block;margin-left:0;font-size:9.5px;color:var(--text-3);white-space:normal}
 .model-global-box{margin-top:auto;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);padding:9px 10px;display:flex;align-items:center;gap:8px}
@@ -3863,8 +3885,10 @@ var LEGAL_VERSION = '2026-11-24-v1';
         '<div class="cfg-cat" style="margin-bottom:6px">' + versions.map(function (v) { return '<button class="' + (v === ver ? 'on' : '') + '" data-act="voice-tone-version" data-v="' + esc(v) + '">Seed TTS ' + esc(v) + '</button>'; }).join('') + '</div>' +
         '<div class="cfg-cat" style="margin-bottom:8px">' + cats.map(function (c) { return '<button class="' + (c === cat ? 'on' : '') + '" data-act="voice-tone-cat" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' +
         (tones === undefined ? '<div class="faint" style="font-size:10px">正在读取音色…</div>' :
-          '<div class="model-chips">' + filtered.map(function (t) {
-            var off = t.available === false; return '<button class="model-chip ' + (t.id === state.voiceTone ? 'on' : '') + '" data-act="voice-tone" data-v="' + esc(t.id) + '"' + (off ? ' title="当前账号不可用"' : '') + '>' + esc(t.label) + '<small>' + esc(off ? '当前账号不可用' : (t.desc || '')) + '</small></button>';
+          '<div class="model-chips voice-tone-chips">' + filtered.map(function (t) {
+            var off = t.available === false;
+            var hint = esc(t.label) + (off ? ' · 当前账号不可用' : (t.desc ? ' · ' + esc(t.desc) : ''));
+            return '<button class="model-chip voice-tone-chip ' + (t.id === state.voiceTone ? 'on' : '') + '" data-act="voice-tone" data-v="' + esc(t.id) + '" title="' + hint + '"><span class="tone-label">' + esc(t.label) + '</span><small>' + esc(off ? '当前账号不可用' : (t.desc || '')) + '</small></button>';
           }).join('') + (filtered.length ? '' : '<div class="faint" style="font-size:10px">该版本暂无预设音色，可直接粘贴音色 ID（如 multi_female_stokie_v3_uranus_bigtts）</div>') + '</div>') +
         '<div class="row" style="gap:8px;margin-top:8px"><input class="input" id="cfgTtsTone" placeholder="音色 ID（可直接粘贴，3.0 为 *_v3_uranus_bigtts）" value="' + esc(String(tts.voice || '')) + '" style="flex:1"><button class="btn sm" data-act="save-voice-tone">保存音色</button></div>' +
         '<div class="row" style="gap:8px;margin-top:8px"><input class="input" id="cfgTtsVolcKey" type="password" placeholder="豆包语音 API Key（OpenSpeech，留空不修改）" style="flex:1"><button class="btn sm" data-act="save-voice-key">保存 Key</button></div>';
