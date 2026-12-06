@@ -1,0 +1,929 @@
+[
+ {
+  "id": "multi_female_stokie_v3_uranus_bigtts",
+  "label": "Stokie 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": true,
+  "scenario": "通用场景",
+  "lang": "多语种"
+ },
+ {
+  "id": "multi_female_skye_v3_uranus_bigtts",
+  "label": "Skye 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "多语种"
+ },
+ {
+  "id": "multi_female_sharron_v3_uranus_bigtts",
+  "label": "Sharron 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "多语种"
+ },
+ {
+  "id": "multi_female_nadia_v3_uranus_bigtts",
+  "label": "Nadia 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "多语种"
+ },
+ {
+  "id": "multi_female_xinwenjieshuonv_v3_uranus_bigtts",
+  "label": "新闻解说女 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": true,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_wenrouzhishijieshuonv_v3_uranus_bigtts",
+  "label": "温柔知性解说女 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": true,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_mpho_v3_uranus_bigtts",
+  "label": "Mpho 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "多语种"
+ },
+ {
+  "id": "multi_male_ryan_v3_uranus_bigtts",
+  "label": "Ryan 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": true,
+  "scenario": "通用场景",
+  "lang": "多语种"
+ },
+ {
+  "id": "multi_male_livesteve_v3_uranus_bigtts",
+  "label": "Live Steve 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "多语种"
+ },
+ {
+  "id": "multi_male_valentino_v3_uranus_bigtts",
+  "label": "Valentino 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "多语种"
+ },
+ {
+  "id": "multi_male_yangguangjieshuonan_v3_uranus_bigtts",
+  "label": "阳光解说男 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": true,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_vv_v3_uranus_bigtts",
+  "label": "Vivi 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "语种：中文、日文、印尼、墨西哥西班牙语"
+ },
+ {
+  "id": "multi_female_xiaohe_v3_uranus_bigtts",
+  "label": "小何 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "语种：中文"
+ },
+ {
+  "id": "multi_male_m191_v3_uranus_bigtts",
+  "label": "云舟 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "语种：中文"
+ },
+ {
+  "id": "multi_male_taocheng_v3_uranus_bigtts",
+  "label": "小天 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "语种：中文"
+ },
+ {
+  "id": "multi_male_sunwukong_v3_uranus_bigtts",
+  "label": "猴哥 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "视频配音",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_xiaoxue_v3_uranus_bigtts",
+  "label": "儿童绘本 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "有声阅读",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_dayi_v3_uranus_bigtts",
+  "label": "大壹 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "视频配音",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_jitangnv_v3_uranus_bigtts",
+  "label": "鸡汤女 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "视频配音",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_liuchangnv_v3_uranus_bigtts",
+  "label": "流畅女声 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "视频配音",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_ruyayichen_v3_uranus_bigtts",
+  "label": "儒雅逸辰 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "视频配音",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_wenroumama_v3_uranus_bigtts",
+  "label": "温柔妈妈 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_zhishuaiyingzi_v3_uranus_bigtts",
+  "label": "直率英子 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_silang_v3_uranus_bigtts",
+  "label": "四郎 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_qingcang_v3_uranus_bigtts",
+  "label": "擎苍 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_xionger_v3_uranus_bigtts",
+  "label": "熊二 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_yingtaowanzi_v3_uranus_bigtts",
+  "label": "樱桃丸子 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_naiqimengwa_v3_uranus_bigtts",
+  "label": "奶气萌娃 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_popo_v3_uranus_bigtts",
+  "label": "婆婆 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_baqiqingshu_v3_uranus_bigtts",
+  "label": "霸气青叔 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "有声阅读",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_tangseng_v3_uranus_bigtts",
+  "label": "唐僧 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_zhixingnv_v3_uranus_bigtts",
+  "label": "知性女声 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_yuanboxiaoshu_v3_uranus_bigtts",
+  "label": "渊博小叔 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_liufei_v3_uranus_bigtts",
+  "label": "刘飞 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_sophie_v3_uranus_bigtts",
+  "label": "魅力苏菲 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_qingxinnvsheng_v3_uranus_bigtts",
+  "label": "清新女声 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_cancan_v3_uranus_bigtts",
+  "label": "知性灿灿 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_sajiaoxuemei_v3_uranus_bigtts",
+  "label": "撒娇学妹 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_tianmeixiaoyuan_v3_uranus_bigtts",
+  "label": "甜美小源 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_tianmeitaozi_v3_uranus_bigtts",
+  "label": "甜美桃子 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_shuangkuaisisi_v3_uranus_bigtts",
+  "label": "爽快思思 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_peiqi_v3_uranus_bigtts",
+  "label": "佩奇猪 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "视频配音",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_linjianvhai_v3_uranus_bigtts",
+  "label": "邻家女孩 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_shaonianzixin_v3_uranus_bigtts",
+  "label": "少年梓辛 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_yingyujiaoxue_v3_uranus_bigtts",
+  "label": "Tina老师 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "教育场景",
+  "lang": "中文、英式英语"
+ },
+ {
+  "id": "multi_female_kefunvsheng_v3_uranus_bigtts",
+  "label": "暖阳女声 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "客服场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_mizai_v3_uranus_bigtts",
+  "label": "黑猫侦探社咪仔 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "视频配音",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_meilinvyou_v3_uranus_bigtts",
+  "label": "魅力女友 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_tim_v3_uranus_bigtts",
+  "label": "Tim 3.0",
+  "category": "英语",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "外语音色",
+  "lang": "美式英语"
+ },
+ {
+  "id": "multi_female_dacey_v3_uranus_bigtts",
+  "label": "Dacey 3.0",
+  "category": "英语",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "外语音色",
+  "lang": "美式英语"
+ },
+ {
+  "id": "multi_male_jieshuoxiaoming_v3_uranus_bigtts",
+  "label": "解说小明 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_tvbnv_v3_uranus_bigtts",
+  "label": "TVB女声 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_yizhipiannan_v3_uranus_bigtts",
+  "label": "译制片男 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_qiaopinv_v3_uranus_bigtts",
+  "label": "俏皮女声 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_linjiananhai_v3_uranus_bigtts",
+  "label": "邻家男孩 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_ruyaqingnian_v3_uranus_bigtts",
+  "label": "儒雅青年 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_wennuanahu_v3_uranus_bigtts",
+  "label": "温暖阿虎 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_gaolengyujie_v3_uranus_bigtts",
+  "label": "高冷御姐 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_aojiaobazong_v3_uranus_bigtts",
+  "label": "傲娇霸总 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_lanyinmianbao_v3_uranus_bigtts",
+  "label": "懒音绵宝 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_fanjuanqingnian_v3_uranus_bigtts",
+  "label": "反卷青年 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_wenroushunv_v3_uranus_bigtts",
+  "label": "温柔淑女 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_gufengshaoyu_v3_uranus_bigtts",
+  "label": "古风少御 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_huolixiaoge_v3_uranus_bigtts",
+  "label": "活力小哥 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_xuanyijieshuo_v3_uranus_bigtts",
+  "label": "悬疑解说 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "有声阅读",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_mengyatou_v3_uranus_bigtts",
+  "label": "萌丫头 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_tiexinnvsheng_v3_uranus_bigtts",
+  "label": "贴心女声 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_jitangmei_v3_uranus_bigtts",
+  "label": "鸡汤妹妹 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_cixingjieshuonan_v3_uranus_bigtts",
+  "label": "磁性解说男声 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_liangsangmengzai_v3_uranus_bigtts",
+  "label": "亮嗓萌仔 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_kailangjiejie_v3_uranus_bigtts",
+  "label": "开朗姐姐 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_gaolengchenwen_v3_uranus_bigtts",
+  "label": "高冷沉稳 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_shenyeboke_v3_uranus_bigtts",
+  "label": "深夜播客 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_lubanqihao_v3_uranus_bigtts",
+  "label": "鲁班七号 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_jiaochuannv_v3_uranus_bigtts",
+  "label": "娇喘女声 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_linxiao_v3_uranus_bigtts",
+  "label": "林潇 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_lingling_v3_uranus_bigtts",
+  "label": "玲玲姐姐 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_chunribu_v3_uranus_bigtts",
+  "label": "春日部姐姐 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_zhuangzhou_v3_uranus_bigtts",
+  "label": "庄周 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_kailangdidi_v3_uranus_bigtts",
+  "label": "开朗弟弟 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_zhubajie_v3_uranus_bigtts",
+  "label": "猪八戒 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_ganmaodianyin_v3_uranus_bigtts",
+  "label": "感冒电音姐姐 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_chanmeinv_v3_uranus_bigtts",
+  "label": "谄媚女声 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_nvleishen_v3_uranus_bigtts",
+  "label": "女雷神 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_qinqienv_v3_uranus_bigtts",
+  "label": "亲切女声 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_kuailexiaodong_v3_uranus_bigtts",
+  "label": "快乐小东 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_kailangxuezhang_v3_uranus_bigtts",
+  "label": "开朗学长 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_youyoujunzi_v3_uranus_bigtts",
+  "label": "悠悠君子 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_wenjingmaomao_v3_uranus_bigtts",
+  "label": "文静毛毛 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_qingshuangnanda_v3_uranus_bigtts",
+  "label": "清爽男大 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_yangguangqingnian_v3_uranus_bigtts",
+  "label": "阳光青年 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_qingchezizi_v3_uranus_bigtts",
+  "label": "清澈梓梓 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_tianmeiyueyue_v3_uranus_bigtts",
+  "label": "甜美悦悦 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_xinlingjitang_v3_uranus_bigtts",
+  "label": "心灵鸡汤 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_wenrouxiaoge_v3_uranus_bigtts",
+  "label": "温柔小哥 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_roumeinvyou_v3_uranus_bigtts",
+  "label": "柔美女友 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_dongfanghaoran_v3_uranus_bigtts",
+  "label": "东方浩然 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_wenrouxiaoya_v3_uranus_bigtts",
+  "label": "温柔小雅 3.0",
+  "category": "女声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_tiancaitongsheng_v3_uranus_bigtts",
+  "label": "天才童声 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_wuzetian_v3_uranus_bigtts",
+  "label": "武则天 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_gujie_v3_uranus_bigtts",
+  "label": "顾姐 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "角色扮演",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_male_guanggaojieshuo_v3_uranus_bigtts",
+  "label": "广告解说 3.0",
+  "category": "男声",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "通用场景",
+  "lang": "中文"
+ },
+ {
+  "id": "multi_female_shaoergushi_v3_uranus_bigtts",
+  "label": "少儿故事 3.0",
+  "category": "角色",
+  "version": "3.0",
+  "recommended": false,
+  "scenario": "有声阅读",
+  "lang": "中文"
+ }
+]
