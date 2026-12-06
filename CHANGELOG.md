@@ -1,5 +1,49 @@
 # Changelog
 
+## v1.8.98-beta.70 — 2026-12-06（语音音色链路 + 3.0 音色目录 + 触发词）
+
+### 修了什么（用户可见）
+- **音色终于按所选生效**：机器人配置 > 全局配置逐级回落，Edge 只认声道名、火山只认 bigtts 音色 id；
+  去掉"中文文本强制改回小晓"和"失败静默换成 Vivi/小晓"两处暗改，降级一律留日志
+- **Seed TTS 3.0 可用**：资源 ID 按音色家族推断（`_v3_`→seed-tts-3.0、uranus→seed-tts-2.0、S_→seed-icl-2.0、
+  其余 bigtts→volc.service_type.10029），2.0 音色配 3.0 模型会先告警再发
+- **音色目录分层**：内置 2.0 全量 93 条 + 3.0 首批 11 条，`data/voice_tones.local.json` 可运行期覆盖；
+  `scripts/import_voice_tones.py` 导入官方音色列表
+- **语音中心排版**：摘要样式原先只写在 ≤900px 媒体查询里（宽屏无样式），已提到全局；
+  工作台三列/两列/单列响应式，右列不再被裁；面板滚动条常显可拖
+- **触发词扩容**：语音支持"用声音说英文 / 用英文说一句 / 念一遍给我听 / 回我语音"等，
+  挡住"语音识别 / 这个用英语怎么说"；收藏表情包支持斗图/来张图/破防/绷不住等情绪场景
+- 版本化配置（`PUT /api/bots/{id}/config`）不再拒绝 `voice_vendor/voice_model/voice_tone`
+
+### 涉及文件
+- src/ccp/services/voice.py、autoreply.py、native_faces.py、v160.py
+- src/ccp/voice_catalog.py（新）、src/ccp/data/voice_tones.json、voice_tones_3_0.json（新）
+- src/ccp/api/routes.py、src/ccp/web/index.html
+- scripts/import_voice_tones.py（新）
+- tests/test_voice_tone.py、test_voice_catalog.py、test_import_voice_tones.py、test_intent_triggers.py（新）
+- docs/31-语音音色不生效诊断-20261206.md（新）
+
+### 回滚点
+- 上一版提交：d2b925b（fix/voice-tone 分支起点）
+- 本次提交：fix/voice-tone 分支 3 个提交（功能 → 排版 → 滚动条）+ 版本号提交
+
+### 验证
+- 全量 pytest：771 passed / 19 skipped / 1 failed（`test_set_core_requires_approved_card_and_confirm_for_knowledge`
+  在干净 HEAD 上同样失败，既有问题，与本版无关）
+- 面板排版用 headless Chrome 在 980 / 1150 / 1400 三个宽度截图核对：无溢出、无裁切、滚动条可见
+- 内联 JS `node --check` 通过
+
+### 未验证 / 风险
+- 火山 3.0 音色只在解析层验证，未用真实 Key 打压测（本机无 OpenSpeech Key）
+- 桌面包未包含 discord.py（requirements-channels.txt 的 audioop-lts 要求 Python ≥3.13，
+  与本机 venv 3.12 冲突），Discord 渠道在桌面端不可用，与上一版一致
+- 官方 3.0 全量音色（495/541 条）未内置，需用导入脚本补齐
+- 只出 NSIS 安装包：WiX 拒绝 1.8.98-beta.70 这类带字母的预发布标识
+  （pre-release identifier must be numeric-only），MSI 目标跳过；
+  与 desktop/scripts/build.ps1 只出 NSIS 的策略一致
+- 免安装版是 portable/ 目录（exe + resources），单独拷 exe 起不来
+- 安装包未代码签名；perMachine 安装流程未在本机实装验证
+
 ## v1.7.7 — 2026-11-28（记忆右侧栏 + 客户端私有记忆）
 
 - 记忆库改为右侧抽屉：左工作栏始终保留，可关闭/切页
