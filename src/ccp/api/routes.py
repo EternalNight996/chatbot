@@ -2027,8 +2027,12 @@ async def set_bot_voice(request: Request, bot_id: str, body: dict) -> dict:
     tone = str((body or {}).get("voice") or "").strip()
     if vendor:
         cfg["voice_vendor"] = vendor
+    if vendor == "volcengine" and "seed-audio" in model:
+        model = "doubao-seed-tts-2.0"
     if model:
         cfg["voice_model"] = model
+    if vendor == "volcengine" and tone in {"zh_female_wenroutaozi_uranus_bigtts", "zh_female_yangguangtianmei_uranus_bigtts"}:
+        tone = "zh_female_vv_uranus_bigtts"
     if tone:
         cfg["voice_tone"] = tone
     updated = await ctx.bots.update(bot_id, {"config": cfg})

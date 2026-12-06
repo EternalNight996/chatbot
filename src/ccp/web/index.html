@@ -3723,6 +3723,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     'zh_male_liufei_uranus_bigtts': '刘飞'
   };
   function voiceToneLabel(id) { return VOICE_TONE_LABELS[id] || id || ''; }
+  var VOICE_UNAVAILABLE = { 'zh_female_wenroutaozi_uranus_bigtts': 1, 'zh_female_yangguangtianmei_uranus_bigtts': 1 };
   var VOICE_MODEL_ZH = {
     'zh-CN-XiaoxiaoNeural': '晓晓 · 女声 · 中文',
     'zh-CN-YunxiNeural': '云希 · 男声 · 中文',
@@ -3816,15 +3817,18 @@ var LEGAL_VERSION = '2026-11-24-v1';
       if (tones === undefined) loadVoiceTones('volcengine');
     }
     if (tones) {
-      var toneIds = tones.map(function (t) { return t.id; });
-      if (!state.voiceTone || toneIds.indexOf(state.voiceTone) < 0) state.voiceTone = tones.length ? tones[0].id : '';
+      var toneIds = tones.filter(function (t) { return !VOICE_UNAVAILABLE[t.id]; }).map(function (t) { return t.id; });
+      if (!state.voiceTone || toneIds.indexOf(state.voiceTone) < 0) {
+        var available = tones.filter(function (t) { return !VOICE_UNAVAILABLE[t.id]; })[0];
+        state.voiceTone = available ? available.id : (tones.length ? tones[0].id : '');
+      }
     }
     var toneBlock = '';
     if (vendor === 'volcengine') {
       toneBlock = '<div class="faint" style="font-size:10px;margin-top:12px;margin-bottom:6px">角色音色</div>' +
         (tones === undefined ? '<div class="faint" style="font-size:10px">正在读取音色…</div>' :
           '<div class="model-chips">' + (tones || []).map(function (t) {
-            return '<button class="model-chip ' + (t.id === state.voiceTone ? 'on' : '') + '" data-act="voice-tone" data-v="' + esc(t.id) + '">' + esc(t.label) + '<small>' + esc(t.desc || '') + '</small></button>';
+            var off = !!VOICE_UNAVAILABLE[t.id]; return '<button class="model-chip ' + (t.id === state.voiceTone ? 'on' : '') + '" data-act="voice-tone" data-v="' + esc(t.id) + '"' + (off ? ' title="当前账号不可用"' : '') + '>' + esc(t.label) + '<small>' + esc(off ? '当前账号不可用' : (t.desc || '')) + '</small></button>';
           }).join('') + '</div>') +
         '<div class="row" style="gap:8px;margin-top:8px"><input class="input" id="cfgTtsVolcKey" type="password" placeholder="豆包语音 API Key（OpenSpeech，留空不修改）" style="flex:1"><button class="btn sm" data-act="save-voice-key">保存 Key</button></div>';
     }
@@ -6219,13 +6223,19 @@ var LEGAL_VERSION = '2026-11-24-v1';
       return;
     }
     if (act === 'voice-tone') {
+      if (VOICE_UNAVAILABLE[el.dataset.v]) { showToast('该音色当前账号不可用，请换一个', true); return; }
       state.voiceTone = el.dataset.v || '';
       renderApp();
       persistVoiceSelection(state.voiceVendor || 'volcengine', state.voiceModel || ((state.voiceCache.volcengine || [])[0] || ((state.voiceTtsConfig || {}).model) || 'doubao-seed-tts-2.0'));
       return;
     }
     if (act === 'voice-model') {
-      state.voiceModel = el.dataset.v || '';
+      if (String(el.dataset.v || '').indexOf('seed-audio') >= 0) {
+        showToast('这是音频生成模型，不能用于语音条', true);
+        state.voiceModel = 'doubao-seed-tts-2.0';
+      } else {
+        state.voiceModel = el.dataset.v || '';
+      }
       renderApp();
       persistVoiceSelection(state.voiceVendor || 'edge', state.voiceModel);
       return;
@@ -6246,8 +6256,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var vids = Object.keys(state.voiceBots || {});
       if (!vids.length) { showToast('先在右侧勾选机器人', true); return; }
       var vmodel = state.voiceModel || ((state.voiceCache[state.voiceVendor || 'edge'] || [])[0] || '');
+      if (String(vmodel).indexOf('seed-audio') >= 0) vmodel = 'doubao-seed-tts-2.0';
       if (!vmodel) { showToast('先选择语音模型', true); return; }
-      var vpayload = { enabled: true, vendor: state.voiceVendor || 'edge', model: vmodel, voice: state.voiceTone || '' };
+      var vtone = state.voiceTone || '';
+      if (VOICE_UNAVAILABLE[vtone]) vtone = 'zh_female_vv_uranus_bigtts';
+      var vpayload = { enabled: true, vendor: state.voiceVendor || 'edge', model: vmodel, voice: vtone };
       var vjobs = vids.map(function (id) { return apiCall('/api/fleet/bots/' + encodeURIComponent(id) + '/voice', 'POST', vpayload); });
       Promise.all(vjobs).then(function (rows) {
         state.voicePushResult = { ok: true, count: rows.length, ids: vids, vendor: vpayload.vendor, model: vmodel, at: Date.now() };
