@@ -219,6 +219,12 @@ class VoiceService:
         key = str(getattr(self.settings, "tts_volc_key", "") or "")
         if not key:
             raise RuntimeError("volc_tts_key_missing")
+        # Seed TTS 3.0 不走 openspeech 的 unidirectional/sse，也不接受 2.0 的
+        # X-Api-Resource-Id；它走 voice.cn-beijing.volces.com 的 text-to-speech
+        # 路径，音色放在 URL 里，模型放在 body.model_id。
+        if re.search(r"_v3_.*bigtts$", speaker, re.IGNORECASE):
+            await self._volcengine_speech_v3(text, speaker, target)
+            return
         resource = self._resource_id(speaker)
         headers = {
             "Content-Type": "application/json",
@@ -252,6 +258,48 @@ class VoiceService:
                         chunks.append(base64.b64decode(data["data"]))
         if not chunks:
             raise RuntimeError("volc_tts_empty_audio")
+        target.write_bytes(b"".join(chunks))
+
+    async def _volcengine_speech_v3(self, text: str, speaker: str, target: Path) -> None:
+        from urllib.parse import quote
+
+        key = str(getattr(self.settings, "tts_volc_key", "") or "")
+        model = str(getattr(self.settings, "tts_model", "") or "doubao-seed-tts-3.0")
+        if not model.startswith("doubao-seed-tts-3"):
+            model = "doubao-seed-tts-3.0"
+        url = (
+            "https://voice.cn-beijing.volces.com/api/v3/text-to-speech/"
+            + quote(speaker, safe="")
+            + "/streaming"
+        )
+        body = {
+            "model_id": model,
+            "text": text,
+            "output_format": {"format": "mp3", "sample_rate": 24000, "bit_rate": 64000},
+        }
+        chunks: list[bytes] = []
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            resp = await client.post(
+                url,
+                headers={"X-Api-Key": key, "Content-Type": "application/json"},
+                json=body,
+            )
+            resp.raise_for_status()
+            for line in resp.text.splitlines():
+                if not line.strip():
+                    continue
+                try:
+                    data = json.loads(line)
+                except ValueError:
+                    continue
+                event = str(data.get("event") or "")
+                if event == "error":
+                    raise RuntimeError("volc_tts_v3:" + str(data.get("message") or data)[:160])
+                audio = data.get("audio") or data.get("data")
+                if audio:
+                    chunks.append(base64.b64decode(audio))
+        if not chunks:
+            raise RuntimeError("volc_tts_v3_empty_audio")
         target.write_bytes(b"".join(chunks))
 
     async def _cloud_speech(self, text: str, voice: str, target: Path) -> None:
