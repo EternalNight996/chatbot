@@ -1532,6 +1532,59 @@ async def wechat_bridge_status(request: Request) -> dict:
     return await get_wechat_bridge().status()
 
 
+@router.get("/wechat/runtime")
+async def wechat_runtime(request: Request) -> dict:
+    _require_loopback(request)
+    from pathlib import Path
+    import subprocess
+
+    candidates = [
+        Path(r"C:\Program Files\Tencent\Weixin\Weixin.exe"),
+        Path(r"C:\Program Files (x86)\Tencent\Weixin\Weixin.exe"),
+        Path(r"C:\Program Files\Tencent\WeChat\WeChat.exe"),
+        Path(r"C:\Program Files (x86)\Tencent\WeChat\WeChat.exe"),
+    ]
+    exe = next((p for p in candidates if p.is_file()), None)
+    version = ""
+    if exe is not None:
+        try:
+            out = subprocess.run(
+                ["powershell", "-NoProfile", "-Command", f"(Get-Item '{exe}').VersionInfo.FileVersion"],
+                capture_output=True, text=True, timeout=8,
+            ).stdout.strip()
+            version = out
+        except Exception:
+            version = ""
+    return {"ok": True, "installed": exe is not None, "path": str(exe) if exe else "", "version": version, "supported": "4.1.12+ / 实测 4.2.0.53"}
+
+
+@router.post("/bots/{bot_id}/wechat/deploy")
+async def wechat_deploy_instance(request: Request, bot_id: str) -> dict:
+    _require_loopback(request)
+    from ..services.wechat_instances import get_wechat_instances
+
+    ctx = get_ctx(request)
+    before = await ctx.bots.get(bot_id)
+    if before is None:
+        raise HTTPException(status_code=404, detail="bot_not_found")
+    if str(before.get("transport") or "") != "wechat":
+        raise HTTPException(status_code=400, detail="bot_not_wechat")
+    if (before.get("config") or {}).get("instance_id"):
+        return {"ok": True, "instance_id": before["config"]["instance_id"], "deployed": False}
+    instance = await get_wechat_instances().create(name=str(before.get("name") or "微信实例"))
+    cfg = dict(before.get("config") or {})
+    cfg.update({
+        "instance_id": instance["id"],
+        "bridge_port": instance["port"],
+        "bridge_url": f"http://127.0.0.1:{instance['port']}",
+        "bridge_token": instance["token"],
+        "send_mode": cfg.get("send_mode") or "readonly",
+    })
+    cfg.pop("deploy_pending", None)
+    await ctx.bots.update(bot_id, {"config": cfg})
+    return {"ok": True, "deployed": True, "instance": instance}
+
+
 @router.get("/wechat/instances")
 async def wechat_instances(request: Request) -> dict:
     _require_loopback(request)

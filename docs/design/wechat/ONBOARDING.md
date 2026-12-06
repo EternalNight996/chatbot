@@ -118,6 +118,22 @@ P0 验收只看：
 4. 控制面 API 能代理。
 5. 不产生任何发送。
 
+## 4.1 创建与部署顺序（对齐个人 QQ）
+
+```text
+渠道接入：只选协议 + 创建机器人记录（deploy_pending）
+绑定页：检测微信运行时 → 复制协议实例 + 分配端口 → 启动协议 → 登录微信
+```
+
+接口：
+
+```text
+GET  /api/wechat/runtime
+POST /api/bots/{id}/wechat/deploy
+POST /api/wechat/instances/{id}/start
+POST /api/wechat/instances/{id}/stop
+```
+
 ## 5. 多实例
 
 ```text
