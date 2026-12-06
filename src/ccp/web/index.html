@@ -3834,11 +3834,14 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var tts = state.voiceTtsConfig || ((liveMeta() || {}).config || {}).tts || {};
     var vendor = state.voiceVendor || tts.vendor || 'edge';
     if (!VOICE_VENDORS.some(function (v) { return v.id === vendor; })) vendor = 'edge';
+    if (!state.voiceVendor) state.voiceVendor = vendor;
     var vd = VOICE_VENDORS.filter(function (v) { return v.id === vendor; })[0];
     var models = state.voiceCache[vendor];
     if (models === undefined && !state.voiceLoading) setTimeout(function () { loadVoiceModels(vendor); }, 0);
     var selected = state.voiceModel || (vendor === 'edge' ? tts.voice : tts.model) || '';
+    if (vendor === 'volcengine' && (!selected || String(selected).indexOf('seed-audio') >= 0 || !/^doubao-seed-tts-/.test(String(selected)))) selected = 'doubao-seed-tts-2.0';
     if (models && models.length && models.indexOf(selected) < 0) selected = models[0];
+    if (!state.voiceModel && selected) state.voiceModel = selected;
     if (!state.aiProviders && !state.aiLoading) setTimeout(function () { loadAiProviders(false); }, 0);
     var keyProvider = vendor === 'volcengine' ? 'ark' : (vendor === 'mengbot' ? 'mengbot' : '');
     var aiP = keyProvider ? providerById(keyProvider) : null;
@@ -6356,17 +6359,21 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'voice-push') {
       var vids = Object.keys(state.voiceBots || {});
       if (!vids.length) { showToast('先在右侧勾选机器人', true); return; }
-      var vmodel = state.voiceModel || ((state.voiceCache[state.voiceVendor || 'edge'] || [])[0] || '');
+      var vvendor = state.voiceVendor || ((state.voiceTtsConfig || {}).vendor) || 'edge';
+      var vmodel = state.voiceModel || ((state.voiceCache[vvendor] || [])[0] || '');
       if (String(vmodel).indexOf('seed-audio') >= 0) vmodel = 'doubao-seed-tts-2.0';
       if (!vmodel) { showToast('先选择语音模型', true); return; }
       var vtone = state.voiceTone || '';
-      var vpayload = { enabled: true, vendor: state.voiceVendor || 'edge', model: vmodel, voice: vtone };
+      var vpayload = { enabled: true, vendor: vvendor, model: vmodel, voice: vtone };
       var vjobs = vids.map(function (id) { return apiCall('/api/fleet/bots/' + encodeURIComponent(id) + '/voice', 'POST', vpayload); });
       Promise.all(vjobs).then(function (rows) {
-        state.voicePushResult = { ok: true, count: rows.length, ids: vids, vendor: vpayload.vendor, model: vmodel, at: Date.now() };
+        var saved = (rows && rows[0]) || {};
+        var sentVendor = saved.voice_vendor || vpayload.vendor;
+        var sentModel = saved.voice_model || vmodel;
+        state.voicePushResult = { ok: true, count: rows.length, ids: vids, vendor: sentVendor, model: sentModel, at: Date.now() };
         state.voiceBots = {};
         renderApp();
-        showToast('已下发 ' + rows.length + ' 台 · ' + vpayload.vendor + ' / ' + vmodel);
+        showToast('已下发 ' + rows.length + ' 台 · ' + sentVendor + ' / ' + sentModel);
       }).catch(function (e) {
         state.voicePushResult = { ok: false, error: e.message || String(e) };
         renderApp();
