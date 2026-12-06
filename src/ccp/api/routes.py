@@ -1532,6 +1532,46 @@ async def wechat_bridge_status(request: Request) -> dict:
     return await get_wechat_bridge().status()
 
 
+@router.get("/wechat/instances")
+async def wechat_instances(request: Request) -> dict:
+    _require_loopback(request)
+    from ..services.wechat_instances import get_wechat_instances
+
+    return {"ok": True, "items": await get_wechat_instances().list()}
+
+
+@router.post("/wechat/instances")
+async def wechat_instance_create(request: Request, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    from ..services.wechat_instances import get_wechat_instances
+
+    payload = body or {}
+    return {"ok": True, "instance": await get_wechat_instances().create(
+        name=str(payload.get("name") or ""),
+        account=str(payload.get("account") or ""),
+        hwnd=str(payload.get("hwnd") or ""),
+    )}
+
+
+@router.post("/wechat/instances/{instance_id}/start")
+async def wechat_instance_start(request: Request, instance_id: str) -> dict:
+    _require_loopback(request)
+    from ..services.wechat_instances import get_wechat_instances
+
+    try:
+        return await get_wechat_instances().start(instance_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail={"error": "wechat_instance_not_found"}) from exc
+
+
+@router.post("/wechat/instances/{instance_id}/stop")
+async def wechat_instance_stop(request: Request, instance_id: str) -> dict:
+    _require_loopback(request)
+    from ..services.wechat_instances import get_wechat_instances
+
+    return await get_wechat_instances().stop(instance_id)
+
+
 @router.get("/wechat/protocols")
 async def wechat_protocols(request: Request) -> dict:
     _require_loopback(request)

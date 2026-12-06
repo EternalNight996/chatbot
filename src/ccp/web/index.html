@@ -4579,7 +4579,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
   var bound = bot.bound !== false;
   var isOnebot = bot.transport === 'onebot';
   var isWechat = bot.transport === 'wechat';
-  if (isWechat) { setTimeout(function () { chWeChatLoad(false); }, 0); setTimeout(function () { chWxProtocolsLoad(false); }, 0); }
+  if (isWechat) {
+    setTimeout(function () { chWeChatLoad(false); }, 0);
+    setTimeout(function () { chWxProtocolsLoad(false); }, 0);
+    setTimeout(function () { chWxInstancesLoad(false); }, 0);
+  }
   var clientScoped = location.port === '18787' || location.protocol === 'tauri:' || !location.port;
   setTimeout(function () { loadInstanceToken(bot.instanceId || 'snowcat-a'); }, 0);
     var account = bot.account || '—';
@@ -4593,8 +4597,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<button class="btn sm" data-act="nav" data-href="/bots">返回机器人矩阵</button></div>' +
       '<div class="cfg-note">官方机器人是扫码绑定的；解绑后会移除这台官方机器人，需要重新扫码。</div></div></section>';
   } else if (isWechat) {
+    var wInstId = (bot.config && bot.config.instance_id) || '';
+    var wInst = ((state.channels.wechatInstances || {}).items || []).filter(function (x) { return x.id === wInstId; })[0] || null;
     var wb = state.channels.wechatBridge || {};
-    var wh = (wb.data && wb.data.health) || {};
+    var wData = wInst ? { pid: wInst.pid, port: wInst.port, health: wInst.health || {} } : (wb.data || {});
+    var wh = (wData && wData.health) || {};
     var wok = !!wh.ok;
     var wacct = wh.account || {};
     var wpId = (bot.config && bot.config.protocol_id) || 'wechatauto';
@@ -4602,10 +4609,13 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var wpLabel = wp ? (wp.label + ' · ' + wp.version) : 'wechatauto · 1.3.0.3';
     var wpSupport = wp ? wp.supported_wechat : '4.1.12+（实测 4.2.0.53）';
     current = '<section class="card" style="max-width:820px"><div class="card-head"><h3>微信个人号</h3><span class="right"><span class="badge ' + (wok ? 'ok' : 'warn') + '">' + (wok ? '已登录' : '未登录') + '</span></span></div><div class="card-body">' +
-      '<div class="kv"><dt>协议</dt><dd>' + esc(wpLabel) + '</dd><dt>支持微信</dt><dd>' + esc(wpSupport) + '</dd><dt>账号</dt><dd class="mono">' + esc(String(wacct.nickname || wacct.wxid || bot.account || '未登录')) + '</dd><dt>状态</dt><dd>' + (wok ? '<span class="badge ok">已连接</span>' : (wb.data && wb.data.pid ? '<span class="badge warn">协议已启动 · 待微信登录</span>' : '<span class="badge warn">未启动</span>')) + '</dd><dt>协议地址</dt><dd class="mono">127.0.0.1:' + esc(String((wb.data && wb.data.port) || 19501)) + '</dd>' + (wb.data && wb.data.pid ? '<dt>PID</dt><dd class="mono">' + esc(String(wb.data.pid)) + '</dd>' : '') + '</div>' +
-      '<div class="cfg-note">协议启停、微信登录都在绑定这里管理；渠道接入只负责选协议和创建机器人。</div>' +
+      '<div class="kv"><dt>协议</dt><dd>' + esc(wpLabel) + '</dd><dt>支持微信</dt><dd>' + esc(wpSupport) + '</dd><dt>实例</dt><dd class="mono">' + esc(wInstId || '未分配') + '</dd><dt>账号</dt><dd class="mono">' + esc(String(wacct.nickname || wacct.wxid || bot.account || '未登录')) + '</dd><dt>状态</dt><dd>' + (wok ? '<span class="badge ok">已连接</span>' : (wData && wData.pid ? '<span class="badge warn">协议已启动 · 待微信登录</span>' : '<span class="badge warn">未启动</span>')) + '</dd><dt>协议地址</dt><dd class="mono">127.0.0.1:' + esc(String((wData && wData.port) || 19501)) + '</dd>' + (wData && wData.pid ? '<dt>PID</dt><dd class="mono">' + esc(String(wData.pid)) + '</dd>' : '') + '</div>' +
+      '<div class="cfg-note">协议启停、微信登录都在绑定这里管理；渠道接入只负责选协议和复制实例、创建机器人。</div>' +
       (wh.detail && !wok ? '<div class="warn-box" style="margin-top:10px">' + icon('alert', 'sm') + '<span>' + esc(String(wh.detail)) + '</span></div>' : '') +
-      '<div class="row" style="margin-top:12px"><button class="btn sm primary" data-act="wechat-client-open">' + icon('link', 'sm') + '打开微信登录</button><button class="btn sm" data-act="ch-wechat-start">' + icon('play', 'sm') + '启动协议</button><button class="btn sm" data-act="ch-wechat-stop">' + icon('stop', 'sm') + '停止协议</button><button class="btn sm" data-act="ch-wechat-refresh">' + icon('refresh', 'sm') + '刷新状态</button></div>' +
+      '<div class="row" style="margin-top:12px"><button class="btn sm primary" data-act="wechat-client-open">' + icon('link', 'sm') + '打开微信登录</button>' + (wInstId
+        ? '<button class="btn sm" data-act="wechat-instance-start" data-id="' + esc(wInstId) + '">' + icon('play', 'sm') + '启动协议</button><button class="btn sm" data-act="wechat-instance-stop" data-id="' + esc(wInstId) + '">' + icon('stop', 'sm') + '停止协议</button>'
+        : '<button class="btn sm" data-act="ch-wechat-start">' + icon('play', 'sm') + '启动协议</button><button class="btn sm" data-act="ch-wechat-stop">' + icon('stop', 'sm') + '停止协议</button>') +
+      '<button class="btn sm" data-act="ch-wechat-refresh">' + icon('refresh', 'sm') + '刷新状态</button></div>' +
       '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="nav" data-href="/channels">渠道设置</button><button class="btn sm" data-act="nav" data-href="/bots">返回机器人矩阵</button></div></div></section>';
   } else if (isOnebot) {
     if (false) {
@@ -5263,10 +5273,14 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var wxName = (($('#nbWxName') || {}).value || '').trim();
       var wxProto = (($('#nbWxProtocol') || {}).value) || 'wechatauto';
       if (!wxName) { showToast('请填名称', true); return; }
-      apiCall('/api/bots', 'POST', {
-        platform: 'wechat', name: wxName, title: '微信个人号', transport: 'wechat',
-        endpoint: 'http://127.0.0.1:19501', mode: 'dream',
-        config: { protocol_id: wxProto, bridge_url: 'http://127.0.0.1:19501', bridge_token: 'local-only', send_mode: 'readonly', role_id: 'xiaomeng', auto: false }
+      apiCall('/api/wechat/instances', 'POST', { name: wxName }).then(function (r) {
+        var inst = (r && r.instance) || {};
+        var endpoint = 'http://127.0.0.1:' + (inst.port || 19501);
+        return apiCall('/api/bots', 'POST', {
+          platform: 'wechat', name: wxName, title: '微信个人号', transport: 'wechat',
+          endpoint: endpoint, mode: 'dream',
+          config: { protocol_id: wxProto, instance_id: inst.id, bridge_port: inst.port, bridge_url: endpoint, bridge_token: inst.token || 'local-only', send_mode: 'readonly', role_id: 'xiaomeng', auto: false }
+        });
       }).then(function (bot) { afterBotCreated(bot); }).catch(function (e) { showToast('创建失败：' + e.message, true); });
       return;
     }
@@ -5554,7 +5568,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     wecom: { path: '/api/channels/wecom/callback', label: '回调 URL', tip: '企微自建应用 → 接收消息 → 设置 API 接收；URL 校验会回显 echostr。' },
     wechat_mp: { path: '/api/channels/wechat_mp/callback', label: '服务器地址(URL)', tip: '公众平台 → 基本配置 → 服务器配置；Token 与 EncodingAESKey 要和这里一致。' }
   };
-  state.channels = { loaded: false, loading: false, error: '', items: [], matrix: [], sel: 'telegram', forms: {}, test: null, saving: false, adv: {}, wechatBridge: { loading: false, data: null, error: '' }, wechatProtocols: { loading: false, items: [] }, wechatSessions: { loading: false, items: [], error: '', chat: '', messages: [] } };
+  state.channels = { loaded: false, loading: false, error: '', items: [], matrix: [], sel: 'telegram', forms: {}, test: null, saving: false, adv: {}, wechatBridge: { loading: false, data: null, error: '' }, wechatProtocols: { loading: false, items: [] }, wechatInstances: { loading: false, items: [] }, wechatSessions: { loading: false, items: [], error: '', chat: '', messages: [] } };
 
   function chCard(key) { return CH_CARDS.filter(function (c) { return c.key === key; })[0] || null; }
   function chItem(key) { var a = state.channels.items || []; return a.filter(function (x) { return x && x.platform === key; })[0] || null; }
@@ -5845,6 +5859,15 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }).catch(function (e) {
       wb.data = wb.data || {}; wb.error = String((e && e.message) || e); wb.loading = false; renderApp();
     });
+  }
+  function chWxInstancesLoad(force) {
+    var wi = state.channels.wechatInstances || (state.channels.wechatInstances = { loading: false, items: [] });
+    if (wi.loading) return;
+    if (wi.items && wi.items.length && !force) return;
+    wi.loading = true;
+    apiCall('/api/wechat/instances').then(function (d) {
+      wi.items = (d && d.items) || []; wi.loading = false; renderApp();
+    }).catch(function () { wi.loading = false; renderApp(); });
   }
   function chWxProtocolsLoad(force) {
     var wp = state.channels.wechatProtocols || (state.channels.wechatProtocols = { loading: false, items: [] });
@@ -6715,17 +6738,39 @@ var LEGAL_VERSION = '2026-11-24-v1';
 
     if (act === 'ch-refresh') { chLoad(true); return; }
     if (act === 'ch-wechat-refresh') { chWeChatLoad(true); return; }
+    if (act === 'wechat-instance-start') {
+      var iid = el.dataset.id || '';
+      showToast('正在启动 ' + iid + '…');
+      apiCall('/api/wechat/instances/' + encodeURIComponent(iid) + '/start', 'POST', {}).then(function (r) {
+        showToast(r && r.ok ? '协议已连接' : '协议已启动，等待微信登录');
+        chWxInstancesLoad(true);
+      }).catch(function (e) { showToast('启动失败：' + String((e && e.message) || e), true); });
+      return;
+    }
+    if (act === 'wechat-instance-stop') {
+      var iid2 = el.dataset.id || '';
+      apiCall('/api/wechat/instances/' + encodeURIComponent(iid2) + '/stop', 'POST', {}).then(function () { showToast('协议已停止'); chWxInstancesLoad(true); }).catch(function (e) { showToast('停止失败：' + String((e && e.message) || e), true); });
+      return;
+    }
     if (act === 'wechat-client-open') {
       apiCall('/api/wechat/client/start', 'POST', {}).then(function () { showToast('已打开微信客户端'); }).catch(function (e) { showToast('打开微信失败：' + String((e && e.message) || e), true); });
       return;
     }
     if (act === 'wechat-bot-create') {
       var wxProto = (($('#wxProtocolSelect') || {}).value) || 'wechatauto';
-      apiCall('/api/bots', 'POST', {
-        platform: 'wechat', name: '微信小助手', title: '微信个人号', transport: 'wechat',
-        endpoint: 'http://127.0.0.1:19501', mode: 'dream',
-        config: { protocol_id: wxProto, bridge_url: 'http://127.0.0.1:19501', bridge_token: 'local-only', send_mode: 'readonly', role_id: 'xiaomeng', auto: false }
-      }).then(function (created) { closeModal(); showToast('微信机器人已创建：' + wxProto); liveRefresh({ heavy: true, toast: false }); setTimeout(function () { if (created && created.id) go('/bot/' + created.id + '/bindings'); else go('/bots'); }, 150); }).catch(function (e) { showToast('创建失败：' + String((e && e.message) || e), true); });
+      showToast('正在复制微信协议实例…');
+      apiCall('/api/wechat/instances', 'POST', { name: '微信实例' }).then(function (r) {
+        var inst = (r && r.instance) || {};
+        var endpoint = 'http://127.0.0.1:' + (inst.port || 19501);
+        return apiCall('/api/bots', 'POST', {
+          platform: 'wechat', name: inst.name || '微信小助手', title: '微信个人号', transport: 'wechat',
+          endpoint: endpoint, mode: 'dream',
+          config: { protocol_id: wxProto, instance_id: inst.id, bridge_port: inst.port, bridge_url: endpoint, bridge_token: inst.token || 'local-only', send_mode: 'readonly', role_id: 'xiaomeng', auto: false }
+        }).then(function (created) { return { created: created, inst: inst }; });
+      }).then(function (x) {
+        closeModal(); showToast('微信机器人已创建：' + wxProto + ' · ' + (x.inst.id || '')); liveRefresh({ heavy: true, toast: false });
+        setTimeout(function () { if (x.created && x.created.id) go('/bot/' + x.created.id + '/bindings'); else go('/bots'); }, 150);
+      }).catch(function (e) { showToast('创建失败：' + String((e && e.message) || e), true); });
       return;
     }
     if (act === 'ch-wechat-sessions') {

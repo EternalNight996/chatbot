@@ -17,12 +17,14 @@ HOST = os.environ.get("WECHAT_BRIDGE_HOST", "127.0.0.1")
 PORT = int(os.environ.get("WECHAT_BRIDGE_PORT", "19501"))
 TOKEN = os.environ.get("WECHAT_BRIDGE_TOKEN", "local-only")
 READ_ONLY = os.environ.get("WECHAT_BRIDGE_READONLY", "1") not in {"0", "false", "False"}
+ACCOUNT = os.environ.get("WECHAT_ACCOUNT", "").strip()
+HWND = os.environ.get("WECHAT_HWND", "").strip()
 
 
 def _db():
     from wechatauto import WeChatDB
 
-    return WeChatDB()
+    return WeChatDB(account=ACCOUNT) if ACCOUNT else WeChatDB()
 
 
 class Handler(BaseHTTPRequestHandler):
