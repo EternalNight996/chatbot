@@ -1532,6 +1532,14 @@ async def wechat_bridge_status(request: Request) -> dict:
     return await get_wechat_bridge().status()
 
 
+@router.get("/wechat/protocols")
+async def wechat_protocols(request: Request) -> dict:
+    _require_loopback(request)
+    from ..services.wechat_protocols import list_protocols
+
+    return {"ok": True, "items": list_protocols()}
+
+
 @router.post("/wechat/client/start")
 async def wechat_client_start(request: Request) -> dict:
     _require_loopback(request)

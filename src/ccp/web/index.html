@@ -4579,7 +4579,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
   var bound = bot.bound !== false;
   var isOnebot = bot.transport === 'onebot';
   var isWechat = bot.transport === 'wechat';
-  if (isWechat) { setTimeout(function () { chWeChatLoad(false); }, 0); }
+  if (isWechat) { setTimeout(function () { chWeChatLoad(false); }, 0); setTimeout(function () { chWxProtocolsLoad(false); }, 0); }
   var clientScoped = location.port === '18787' || location.protocol === 'tauri:' || !location.port;
   setTimeout(function () { loadInstanceToken(bot.instanceId || 'snowcat-a'); }, 0);
     var account = bot.account || '—';
@@ -4597,8 +4597,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var wh = (wb.data && wb.data.health) || {};
     var wok = !!wh.ok;
     var wacct = wh.account || {};
+    var wpId = (bot.config && bot.config.protocol_id) || 'wechatauto';
+    var wp = ((state.channels.wechatProtocols || {}).items || []).filter(function (x) { return x.id === wpId; })[0] || null;
+    var wpLabel = wp ? (wp.label + ' · ' + wp.version) : 'wechatauto · 1.3.0.3';
+    var wpSupport = wp ? wp.supported_wechat : '4.1.12+（实测 4.2.0.53）';
     current = '<section class="card" style="max-width:820px"><div class="card-head"><h3>微信个人号</h3><span class="right"><span class="badge ' + (wok ? 'ok' : 'warn') + '">' + (wok ? '已登录' : '未登录') + '</span></span></div><div class="card-body">' +
-      '<div class="kv"><dt>协议</dt><dd>wechatauto · 本地协议</dd><dt>账号</dt><dd class="mono">' + esc(String(wacct.nickname || wacct.wxid || bot.account || '未登录')) + '</dd><dt>状态</dt><dd>' + (wok ? '<span class="badge ok">已连接</span>' : (wb.data && wb.data.pid ? '<span class="badge warn">协议已启动 · 待微信登录</span>' : '<span class="badge warn">未启动</span>')) + '</dd><dt>协议地址</dt><dd class="mono">127.0.0.1:' + esc(String((wb.data && wb.data.port) || 19501)) + '</dd>' + (wb.data && wb.data.pid ? '<dt>PID</dt><dd class="mono">' + esc(String(wb.data.pid)) + '</dd>' : '') + '</div>' +
+      '<div class="kv"><dt>协议</dt><dd>' + esc(wpLabel) + '</dd><dt>支持微信</dt><dd>' + esc(wpSupport) + '</dd><dt>账号</dt><dd class="mono">' + esc(String(wacct.nickname || wacct.wxid || bot.account || '未登录')) + '</dd><dt>状态</dt><dd>' + (wok ? '<span class="badge ok">已连接</span>' : (wb.data && wb.data.pid ? '<span class="badge warn">协议已启动 · 待微信登录</span>' : '<span class="badge warn">未启动</span>')) + '</dd><dt>协议地址</dt><dd class="mono">127.0.0.1:' + esc(String((wb.data && wb.data.port) || 19501)) + '</dd>' + (wb.data && wb.data.pid ? '<dt>PID</dt><dd class="mono">' + esc(String(wb.data.pid)) + '</dd>' : '') + '</div>' +
       '<div class="cfg-note">协议启停、微信登录都在绑定这里管理；渠道接入只负责选协议和创建机器人。</div>' +
       (wh.detail && !wok ? '<div class="warn-box" style="margin-top:10px">' + icon('alert', 'sm') + '<span>' + esc(String(wh.detail)) + '</span></div>' : '') +
       '<div class="row" style="margin-top:12px"><button class="btn sm primary" data-act="wechat-client-open">' + icon('link', 'sm') + '打开微信登录</button><button class="btn sm" data-act="ch-wechat-start">' + icon('play', 'sm') + '启动协议</button><button class="btn sm" data-act="ch-wechat-stop">' + icon('stop', 'sm') + '停止协议</button><button class="btn sm" data-act="ch-wechat-refresh">' + icon('refresh', 'sm') + '刷新状态</button></div>' +
@@ -4792,10 +4796,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
     } else if (kind === 'wechat-login') {
       var wbot = (BOTS || []).filter(function (b) { return b && b.transport === 'wechat'; })[0] || null;
       title = '微信个人号'; sub = '选择协议 · 创建机器人'; iconName = 'wechat';
-      body = '<div class="drawer-sec"><div class="drawer-card"><div class="row"><b>wechatauto</b><span class="spacer"></span><span class="badge ok">协议</span></div>' +
-        '<div class="faint" style="font-size:10.5px;margin-top:6px">零 Hook 本地协议 · 微信 4.2.0.53 · 默认只读</div></div></div>' +
+      var wsel = (wbot && wbot.config && wbot.config.protocol_id) || 'wechatauto';
+      body = '<div class="drawer-sec"><h3>选择协议</h3><label><span class="faint" style="font-size:10px">协议（按支持的微信版本选择）</span><select class="input" id="wxProtocolSelect" style="width:100%;margin-top:4px">' + chWxProtocolOptions(wsel) + '</select></label>' +
+        '<div class="cfg-note" id="wxProtocolHint" style="margin-top:6px">' + esc(chWxProtocolHint(wsel)) + '</div>' +
+        '<div class="faint" style="font-size:10px;margin-top:4px">当前只接入 wechatauto；其他协议保留在注册表中，未接入的不可选。</div></div>' +
         '<div class="drawer-sec"><h3>创建机器人</h3>' +
-        (wbot ? '<div class="drawer-card"><b>' + esc(wbot.name || wbot.id) + '</b><div class="faint" style="font-size:10.5px;margin-top:4px">已创建 · ' + esc(wbot.id) + '</div></div><div class="ch-actions"><button class="btn primary" data-act="nav" data-href="/bot/' + encodeURIComponent(wbot.id) + '/bindings">去绑定登录微信</button></div>'
+        (wbot ? '<div class="drawer-card"><b>' + esc(wbot.name || wbot.id) + '</b><div class="faint" style="font-size:10.5px;margin-top:4px">已创建 · ' + esc(wbot.id) + ' · ' + esc(wsel) + '</div></div><div class="ch-actions"><button class="btn primary" data-act="nav" data-href="/bot/' + encodeURIComponent(wbot.id) + '/bindings">去绑定登录微信</button></div>'
           : '<div class="faint" style="font-size:11px;line-height:1.8">渠道页只选协议、创建机器人；登录和协议启停创建后到机器人「绑定」里操作。</div><div class="ch-actions"><button class="btn primary" data-act="wechat-bot-create">' + icon('plus', 'sm') + '创建微信机器人</button></div>') +
         '</div>';
       foot = '<button class="btn" data-act="close-modal">关闭</button>';
@@ -4892,6 +4898,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
         + '<div class="faint" style="font-size:10px;margin-top:6px">在 Telegram 找 @BotFather，发 /newbot，按提示拿 Token。建好后私聊它或在群里 @ 它。</div></div></div>'
         + '<div id="nbWechat" hidden><div class="drawer-sec"><h3>微信个人号</h3>'
         + '<label><span class="faint" style="font-size:10px">名称 <b style="color:var(--danger)">*</b></span><input class="input" id="nbWxName" value="微信小助手" required aria-required="true" style="width:100%;margin-top:4px"></label>'
+        + '<label><span class="faint" style="font-size:10px">协议（按支持的微信版本选择）</span><select class="input" id="nbWxProtocol" style="width:100%;margin-top:4px">' + chWxProtocolOptions('wechatauto') + '</select></label>'
+        + '<div id="nbWxProtocolHint" class="cfg-note" style="margin-top:6px">' + esc(chWxProtocolHint('wechatauto')) + '</div>'
         + '<div class="cfg-note" style="margin-top:8px">零 Hook 本地协议，默认只读。创建后到机器人「绑定」里打开微信登录、启动协议。</div>'
         + '<div class="faint" style="font-size:10px;margin-top:6px">微信需保持登录；协议地址 127.0.0.1:19501。</div></div></div>'
         + '<div id="nbDiscord" hidden><div class="drawer-sec"><h3>Discord</h3>'
@@ -5253,11 +5261,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     if (proto === 'wechat') {
       var wxName = (($('#nbWxName') || {}).value || '').trim();
+      var wxProto = (($('#nbWxProtocol') || {}).value) || 'wechatauto';
       if (!wxName) { showToast('请填名称', true); return; }
       apiCall('/api/bots', 'POST', {
         platform: 'wechat', name: wxName, title: '微信个人号', transport: 'wechat',
         endpoint: 'http://127.0.0.1:19501', mode: 'dream',
-        config: { bridge_url: 'http://127.0.0.1:19501', bridge_token: 'local-only', send_mode: 'readonly', role_id: 'xiaomeng', auto: false }
+        config: { protocol_id: wxProto, bridge_url: 'http://127.0.0.1:19501', bridge_token: 'local-only', send_mode: 'readonly', role_id: 'xiaomeng', auto: false }
       }).then(function (bot) { afterBotCreated(bot); }).catch(function (e) { showToast('创建失败：' + e.message, true); });
       return;
     }
@@ -5545,7 +5554,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     wecom: { path: '/api/channels/wecom/callback', label: '回调 URL', tip: '企微自建应用 → 接收消息 → 设置 API 接收；URL 校验会回显 echostr。' },
     wechat_mp: { path: '/api/channels/wechat_mp/callback', label: '服务器地址(URL)', tip: '公众平台 → 基本配置 → 服务器配置；Token 与 EncodingAESKey 要和这里一致。' }
   };
-  state.channels = { loaded: false, loading: false, error: '', items: [], matrix: [], sel: 'telegram', forms: {}, test: null, saving: false, adv: {}, wechatBridge: { loading: false, data: null, error: '' }, wechatSessions: { loading: false, items: [], error: '', chat: '', messages: [] } };
+  state.channels = { loaded: false, loading: false, error: '', items: [], matrix: [], sel: 'telegram', forms: {}, test: null, saving: false, adv: {}, wechatBridge: { loading: false, data: null, error: '' }, wechatProtocols: { loading: false, items: [] }, wechatSessions: { loading: false, items: [], error: '', chat: '', messages: [] } };
 
   function chCard(key) { return CH_CARDS.filter(function (c) { return c.key === key; })[0] || null; }
   function chItem(key) { var a = state.channels.items || []; return a.filter(function (x) { return x && x.platform === key; })[0] || null; }
@@ -5837,6 +5846,30 @@ var LEGAL_VERSION = '2026-11-24-v1';
       wb.data = wb.data || {}; wb.error = String((e && e.message) || e); wb.loading = false; renderApp();
     });
   }
+  function chWxProtocolsLoad(force) {
+    var wp = state.channels.wechatProtocols || (state.channels.wechatProtocols = { loading: false, items: [] });
+    if (wp.loading) return;
+    if (wp.items && wp.items.length && !force) return;
+    wp.loading = true;
+    apiCall('/api/wechat/protocols').then(function (d) {
+      wp.items = (d && d.items) || []; wp.loading = false; renderApp();
+    }).catch(function () { wp.loading = false; wp.items = []; renderApp(); });
+  }
+  function chWxProtocolOptions(selected) {
+    var items = (state.channels.wechatProtocols || {}).items || [];
+    if (!items.length) return '<option value="wechatauto">wechatauto · 支持微信 4.1.12+ / 实测 4.2.0.53</option>';
+    return items.map(function (p) {
+      var dis = p.status === 'ready' ? '' : ' disabled';
+      var mark = p.status === 'ready' ? '可用' : '未接入';
+      return '<option value="' + esc(p.id) + '"' + dis + ((selected || 'wechatauto') === p.id ? ' selected' : '') + '>' + esc(p.label) + ' · ' + esc(p.supported_wechat) + ' · ' + mark + '</option>';
+    }).join('');
+  }
+  function chWxProtocolHint(protocolId) {
+    var items = (state.channels.wechatProtocols || {}).items || [];
+    var p = items.filter(function (x) { return x.id === (protocolId || 'wechatauto'); })[0] || null;
+    if (!p) return '支持微信：4.1.12+，实测 4.2.0.53';
+    return '支持微信：' + p.supported_wechat + ' · 方式：' + p.method + ' · 风险：' + p.risk;
+  }
   function chPanelHTML(card) {
     var st = chStateOf(card), it = chItem(card.key), body = '', actions = '';
     if (card.mode === 'wechat') {
@@ -5909,6 +5942,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (qp && chCard(qp)) c.sel = qp;
     if (!c.loaded && !c.loading) setTimeout(function () { chLoad(false); }, 0);
     if (!c.wechatBridge || (!c.wechatBridge.data && !c.wechatBridge.loading)) setTimeout(function () { chWeChatLoad(false); }, 0);
+    if (!c.wechatProtocols || !c.wechatProtocols.items.length) setTimeout(function () { chWxProtocolsLoad(false); }, 0);
     if (!c.loaded) return '<div class="page"><div class="card" style="padding:22px;display:flex;align-items:center;gap:10px"><span class="spin"></span><div><b>正在读取渠道配置</b><div class="faint" style="font-size:11px;margin-top:3px">/api/channels · 只读凭证状态，不回显 token</div></div></div></div>';
     if (c.error) return '<div class="page">' + statePanel({ tone: 'bad', icon: 'alert', title: '渠道接口不可用', desc: '控制面没有返回 <span class="mono">/api/channels</span>。如果这是 v1.7.0 之前的版本，渠道接口还没接线；如果是新版本，检查控制面日志。', code: c.error, actions: '<button class="btn primary" data-act="ch-refresh">' + icon('refresh', 'sm') + '重试</button><button class="btn" data-act="nav" data-href="/system">查看系统日志</button>' }) + '</div>';
     var sel = chCard(c.sel) || CH_CARDS[0];
@@ -6686,11 +6720,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
       return;
     }
     if (act === 'wechat-bot-create') {
+      var wxProto = (($('#wxProtocolSelect') || {}).value) || 'wechatauto';
       apiCall('/api/bots', 'POST', {
         platform: 'wechat', name: '微信小助手', title: '微信个人号', transport: 'wechat',
         endpoint: 'http://127.0.0.1:19501', mode: 'dream',
-        config: { bridge_url: 'http://127.0.0.1:19501', bridge_token: 'local-only', send_mode: 'readonly', role_id: 'xiaomeng', auto: false }
-      }).then(function (created) { closeModal(); showToast('微信机器人已创建'); liveRefresh({ heavy: true, toast: false }); setTimeout(function () { if (created && created.id) go('/bot/' + created.id + '/bindings'); else go('/bots'); }, 150); }).catch(function (e) { showToast('创建失败：' + String((e && e.message) || e), true); });
+        config: { protocol_id: wxProto, bridge_url: 'http://127.0.0.1:19501', bridge_token: 'local-only', send_mode: 'readonly', role_id: 'xiaomeng', auto: false }
+      }).then(function (created) { closeModal(); showToast('微信机器人已创建：' + wxProto); liveRefresh({ heavy: true, toast: false }); setTimeout(function () { if (created && created.id) go('/bot/' + created.id + '/bindings'); else go('/bots'); }, 150); }).catch(function (e) { showToast('创建失败：' + String((e && e.message) || e), true); });
       return;
     }
     if (act === 'ch-wechat-sessions') {
@@ -6968,6 +7003,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
   document.addEventListener('pointerup', function () { window.__pointerDown = false; setTimeout(flushPendingLive, 0); }, true);
   document.addEventListener('pointercancel', function () { window.__pointerDown = false; }, true);
   document.addEventListener('change', function (e) {
+    if (e.target.id === 'wxProtocolSelect' || e.target.id === 'nbWxProtocol') {
+      var hint = document.getElementById(e.target.id === 'wxProtocolSelect' ? 'wxProtocolHint' : 'nbWxProtocolHint');
+      if (hint) hint.textContent = chWxProtocolHint(e.target.value);
+      return;
+    }
     if (e.target.id !== 'nbProtocol') return;
     var v = e.target.value;
     ['nbPersonal', 'nbOfficial', 'nbTelegram', 'nbDiscord', 'nbWechat'].forEach(function (id) {
