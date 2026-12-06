@@ -3890,7 +3890,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var chips;
     if (vendor === 'volcengine') {
       // 火山方舟只保留一个模型选择入口（下方「模型版本」），不再重复列模型芯片。
-      chips = '<div class="faint" style="font-size:10px;margin-bottom:2px">语音模型 ' + esc(String(state.voiceModel || tts.model || 'doubao-seed-tts-2.0')) + ' · 用下方模型版本切换</div>';
+      chips = '<div class="faint" style="font-size:10px;margin-bottom:2px">当前语音模型 ' + esc(String(state.voiceModel || tts.model || 'doubao-seed-tts-2.0')) + ' · 选音色会自动切到对应版本（2.0 / 3.0）</div>';
     } else {
       chips = models === undefined
         ? '<div class="empty-line" style="padding:26px"><span class="spin"></span> 正在获取 ' + esc(vd.name) + ' 模型…</div>'
