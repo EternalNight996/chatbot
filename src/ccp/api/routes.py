@@ -3832,6 +3832,16 @@ async def eternal_write(request: Request, body: dict) -> dict:
     text = str((body or {}).get("text") or "").strip()
     if not host or not text:
         raise HTTPException(status_code=400, detail="host_and_text_required")
+    project = str((body or {}).get("project") or "").strip()
+    version = str((body or {}).get("version") or "").strip()
+    expires = str((body or {}).get("expires") or "").strip()
+    extra_tags = []
+    if project:
+        extra_tags.append("project:" + project)
+    if version:
+        extra_tags.append("version:" + version)
+    if expires:
+        extra_tags.append("expires:" + expires)
     result = await ctx.eternal_memory.write(
         host=host,
         text=text,
@@ -3839,6 +3849,7 @@ async def eternal_write(request: Request, body: dict) -> dict:
         memtype=str((body or {}).get("memtype") or ""),
         source="chatbot:manual",
         core=bool((body or {}).get("core")),
+        extra_tags=extra_tags,
     )
     if not result.get("ok"):
         raise HTTPException(

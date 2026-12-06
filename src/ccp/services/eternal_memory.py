@@ -67,17 +67,40 @@ def card_meta(card: dict) -> dict:
     tags = _tags(card)
     host = ""
     memtype = ""
+    project = ""
+    version = ""
+    expires = ""
     for tag in tags:
         if tag.startswith(HOST_TAG):
             host = tag[len(HOST_TAG):]
         elif tag.startswith(TYPE_TAG):
             memtype = tag[len(TYPE_TAG):]
+        elif tag.startswith("project:"):
+            project = tag[len("project:"):]
+        elif tag.startswith("version:"):
+            version = tag[len("version:"):]
+        elif tag.startswith("expires:"):
+            expires = tag[len("expires:"):]
     return {
         "host": host,
         "memtype": memtype or KNOWLEDGE,
         "core": str(card.get("kind") or "") == "core",
+        "project": project,
+        "version": version,
+        "expires": expires,
         "tags": tags,
     }
+
+
+def _expired(meta: dict) -> bool:
+    value = str(meta.get("expires") or "").strip()
+    if not value:
+        return False
+    try:
+        from datetime import date
+        return date.fromisoformat(value[:10]) < date.today()
+    except ValueError:
+        return False
 
 
 class EternalMemory:
@@ -256,6 +279,8 @@ class EternalMemory:
         out: list[dict] = []
         for card in hits:
             meta = card_meta(card)
+            if _expired(meta):
+                continue
             # 兼容旧服务：它还不认 bot 参数时，客户端必须兜底过滤，避免跨机器人串记忆。
             if not server_filtered and meta["memtype"] == DAILY and meta["host"] != str(host):
                 continue
@@ -331,7 +356,7 @@ class EternalMemory:
         return out
 
     async def core_prompt(self, *, host: str, limit: int = 6, max_chars: int = 2000) -> str:
-        cards = [c for c in await self.cards(host=host, limit=500) if c.get("core")]
+        cards = [c for c in await self.cards(host=host, limit=500) if c.get("core") and not _expired(c)]
         if not cards:
             return ""
         lines: list[str] = []
