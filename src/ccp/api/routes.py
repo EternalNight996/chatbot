@@ -1555,7 +1555,34 @@ async def wechat_runtime(request: Request) -> dict:
             version = out
         except Exception:
             version = ""
-    return {"ok": True, "installed": exe is not None, "path": str(exe) if exe else "", "version": version, "supported": "4.1.12+ / 实测 4.2.0.53"}
+    def _tuple(v: str) -> tuple[int, ...]:
+        parts = []
+        for piece in str(v or "").split("."):
+            try:
+                parts.append(int(piece))
+            except ValueError:
+                break
+        return tuple(parts)
+
+    compatible = exe is not None and _tuple(version) >= (4, 1, 12)
+    bridge_root = Path(os.environ.get("CCP_WECHAT_BRIDGE_DIR") or "")
+    if not str(bridge_root):
+        bridge_root = Path.cwd() / "integrations" / "wechatauto_bridge"
+    server_ready = (bridge_root / "server.py").is_file()
+    venv_ready = (bridge_root / ".venv" / "Scripts" / "python.exe").is_file()
+    return {
+        "ok": True,
+        "installed": exe is not None,
+        "path": str(exe) if exe else "",
+        "version": version,
+        "compatible": compatible,
+        "supported": "4.1.12+ / 实测 4.2.0.53",
+        "protocol_ready": bool(server_ready and venv_ready),
+        "protocol_root": str(bridge_root),
+        "protocol_server": bool(server_ready),
+        "protocol_venv": bool(venv_ready),
+        "runtime_ready": bool(exe is not None and compatible),
+    }
 
 
 @router.post("/bots/{bot_id}/wechat/deploy")
