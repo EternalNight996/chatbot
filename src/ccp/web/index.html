@@ -3771,6 +3771,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }).catch(function () { state.voiceToneCache[vendor] = []; renderApp(); });
   }
   function persistVoiceSelection(vendor, model) {
+    if (vendor === 'volcengine' && !model) model = ((state.voiceTtsConfig || {}).model) || 'doubao-seed-tts-2.0';
     if (!vendor || !model) return;
     var body = { tts_provider: vendor === 'edge' ? 'edge' : 'cloud', tts_vendor: vendor, tts_model: model };
     if (vendor === 'edge') body.tts_voice = model;
@@ -6220,7 +6221,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'voice-tone') {
       state.voiceTone = el.dataset.v || '';
       renderApp();
-      persistVoiceSelection(state.voiceVendor || 'volcengine', state.voiceModel || ((state.voiceCache.volcengine || [])[0] || ''));
+      persistVoiceSelection(state.voiceVendor || 'volcengine', state.voiceModel || ((state.voiceCache.volcengine || [])[0] || ((state.voiceTtsConfig || {}).model) || 'doubao-seed-tts-2.0'));
       return;
     }
     if (act === 'voice-model') {
