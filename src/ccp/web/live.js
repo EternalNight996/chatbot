@@ -131,7 +131,7 @@
 
     var bots = fleet.map(function (b) {
       var cfg = b.config || {};
-      var platformLabel = { qq: 'QQ', feishu: '飞书', telegram: 'Telegram', discord: 'Discord', wecom: '企业微信', wechat_mp: '公众号' }[b.platform] || b.platform || '机器人';
+      var platformLabel = { qq: 'QQ', wechat: '微信', feishu: '飞书', telegram: 'Telegram', discord: 'Discord', wecom: '企业微信', wechat_mp: '公众号' }[b.platform] || b.platform || '机器人';
       var rawName = b.name || '机器人';
       var displayName = rawName;
       if (b.transport === 'channel' && rawName !== platformLabel) displayName = rawName + '·' + platformLabel;
@@ -194,7 +194,7 @@
         init: String(displayName || '机').slice(-1),
         color: b.avatar_color || '#4b8dff',
         platform: platformLabel,
-        account: (b.transport === 'channel' || isOfficial) ? (cfg.app_id ? ('AppID ' + cfg.app_id) : '未绑定') : (cfg.uin || cfg.self_id ? mask(cfg.uin || cfg.self_id) : '未绑定'),
+        account: b.transport === 'wechat' ? (cfg.account || cfg.wxid || '未绑定') : ((b.transport === 'channel' || isOfficial) ? (cfg.app_id ? ('AppID ' + cfg.app_id) : '未绑定') : (cfg.uin || cfg.self_id ? mask(cfg.uin || cfg.self_id) : '未绑定')),
         duty: '',
         window: '',
         remain: countdown(roles.next_at),
@@ -204,7 +204,7 @@
         memory: factsRes.items.length,
         personaV: 'v' + (b.persona_revision || 1),
         version: info.version || '—',
-        bound: isOfficial ? !!cfg.app_id : !!(cfg.uin || cfg.self_id),
+        bound: b.transport === 'wechat' ? !!(cfg.account || cfg.wxid || cfg.instance_id) : (isOfficial ? !!cfg.app_id : !!(cfg.uin || cfg.self_id)),
         hasSecret: !!cfg.has_secret,
         health: liveOnline ? 100 : 0,
         latency: gw.ready ? '在线' : null,
@@ -223,7 +223,7 @@
         voiceEnabled: !!cfg.voice_enabled,
         selfId: cfg.self_id || cfg.uin || '',
         appId: cfg.app_id || '',
-        protocol: isOfficial ? 'QQ 官方机器人 API v2' : ('SnowLuma ' + (driver.version || '') + ' · OneBot v11').replace('SnowLuma  ·', 'SnowLuma ·'),
+        protocol: b.transport === 'wechat' ? ('wechatauto ' + (cfg.protocol_id || '') + ' · 本地协议') : (isOfficial ? 'QQ 官方机器人 API v2' : ('SnowLuma ' + (driver.version || '') + ' · OneBot v11').replace('SnowLuma  ·', 'SnowLuma ·')),
         note: '群白名单 ' + gs.length + ' · 主动回复 ' + (cfg.strategy_proactive === 'off' ? '关闭' : '开启')
       };
     });
