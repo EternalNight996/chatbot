@@ -3823,10 +3823,15 @@ var LEGAL_VERSION = '2026-11-24-v1';
         state.voiceTone = available ? available.id : (tones.length ? tones[0].id : '');
       }
     }
+    // 火山方舟的模型版本由下方版本切换控制，避免和模型芯片重复。
+    if (vendor === 'volcengine') {
+      chips = '<div class="faint" style="font-size:10px;margin-bottom:4px">模型由下方版本切换</div>';
+    }
     var toneBlock = '';
     if (vendor === 'volcengine') {
       var versions = ['1.5', '2.0', '3.0'];
       var ver = state.voiceToneVersion || '2.0';
+      if (!state.voiceModel || !/^doubao-seed-tts-/.test(state.voiceModel)) state.voiceModel = 'doubao-seed-tts-' + ver;
       var cats = ['推荐', '女声', '男声', '角色', '英语', '方言'];
       var cat = state.voiceToneCategory || '推荐';
       var filtered = (tones || []).filter(function (t) {
