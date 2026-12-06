@@ -197,6 +197,10 @@ class VoiceService:
         except Exception as exc:
             detail = (type(exc).__name__ + ": " + str(exc))[:160]
             logger.warning("voice synth failed vendor=%s voice=%s detail=%s", vendor, voice, detail, exc_info=True)
+            # 火山音色失败时不要静默回退 Edge：用户会发现声音变成 XiaoXiao。
+            # 宁可返回失败让调用方保留文字，也不发错音色。
+            if vendor == "volcengine":
+                return {"ok": False, "error": type(exc).__name__, "detail": detail, "vendor": vendor, "provider": provider, "voice": voice}
             if vendor != "edge" or voice != self.EDGE_DEFAULT_VOICE:
                 try:
                     await self._edge_speech(value, self.EDGE_DEFAULT_VOICE, mp3)
