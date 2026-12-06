@@ -1344,14 +1344,16 @@ var LEGAL_VERSION = '2026-11-24-v1';
   var PLATFORMS = [
     { key: 'personal', label: 'QQ 个人号', sub: 'OneBot · 本机协议端', brand: 'qq', icon: 'qq', ready: true },
     { key: 'official', label: 'QQ 官方', sub: '扫码接入 · 官方 API', brand: 'qq', icon: 'qq', ready: true },
-    { key: 'wecom', label: '企业微信', sub: '群机器人 · 规划中', brand: 'wecom', icon: 'wecom', ready: false },
-    { key: 'feishu', label: '飞书', sub: '自建应用 · 规划中', brand: 'feishu', icon: 'feishu', ready: false },
-    { key: 'wechat', label: '微信个人号', sub: '本地协议 · 4.2.0.53', brand: 'wechat', icon: 'wechat', ready: true },
-    { key: 'douyin', label: '抖音', sub: '企业号 · 规划中', brand: 'douyin', icon: 'douyin', ready: false },
-    { key: 'xhs', label: '小红书', sub: '专业号 · 规划中', brand: 'xhs', icon: 'xhs', ready: false },
-    { key: 'kuaishou', label: '快手', sub: '企业号 · 规划中', brand: 'kuaishou', icon: 'kuaishou', ready: false },
-    { key: 'telegram', label: 'Telegram', sub: 'Bot Token', brand: 'telegram', icon: 'telegram', ready: true },
-    { key: 'discord', label: 'Discord', sub: 'Bot Token', brand: 'discord', icon: 'discord', ready: true }
+    { key: 'wechat', label: '微信个人号', sub: '本地协议 · 4.2.0.53', brand: 'wechat', icon: 'wechat', ready: true }
+    /* 旧平台保留，后续验证后再放回：
+    ,{ key: 'wecom', label: '企业微信', sub: '群机器人 · 规划中', brand: 'wecom', icon: 'wecom', ready: false }
+    ,{ key: 'feishu', label: '飞书', sub: '自建应用 · 规划中', brand: 'feishu', icon: 'feishu', ready: false }
+    ,{ key: 'douyin', label: '抖音', sub: '企业号 · 规划中', brand: 'douyin', icon: 'douyin', ready: false }
+    ,{ key: 'xhs', label: '小红书', sub: '专业号 · 规划中', brand: 'xhs', icon: 'xhs', ready: false }
+    ,{ key: 'kuaishou', label: '快手', sub: '企业号 · 规划中', brand: 'kuaishou', icon: 'kuaishou', ready: false }
+    ,{ key: 'telegram', label: 'Telegram', sub: 'Bot Token', brand: 'telegram', icon: 'telegram', ready: true }
+    ,{ key: 'discord', label: 'Discord', sub: 'Bot Token', brand: 'discord', icon: 'discord', ready: true }
+    */
   ];
   var BRAND_ALIAS = { 'qq': 'qq', 'QQ': 'qq', '企微': 'wecom', '企业微信': 'wecom', 'wecom': 'wecom', '飞书': 'feishu', 'feishu': 'feishu', '微信': 'wechat', 'wechat': 'wechat', '抖音': 'douyin', 'douyin': 'douyin', '小红书': 'xhs', 'xhs': 'xhs', '快手': 'kuaishou', 'kuaishou': 'kuaishou', 'telegram': 'telegram', 'Telegram': 'telegram', 'discord': 'discord', 'Discord': 'discord' };
   var BRAND_SVG = {
@@ -4576,10 +4578,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
   var official = bot.transport === 'official';
   var bound = bot.bound !== false;
   var isOnebot = bot.transport === 'onebot';
+  var isWechat = bot.transport === 'wechat';
+  if (isWechat) { setTimeout(function () { chWeChatLoad(false); }, 0); }
   var clientScoped = location.port === '18787' || location.protocol === 'tauri:' || !location.port;
   setTimeout(function () { loadInstanceToken(bot.instanceId || 'snowcat-a'); }, 0);
     var account = bot.account || '—';
-  var head = pageHead('L3 · 配置层', '绑定', official ? 'QQ 官方机器人扫码绑定' : (isOnebot ? '当前账号与协议实例' : '渠道账号'), '<button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>');
+  var head = pageHead('L3 · 配置层', '绑定', official ? 'QQ 官方机器人扫码绑定' : (isOnebot ? '当前账号与协议实例' : (isWechat ? '微信个人号：登录 / 协议启停 / 会话' : '渠道账号')), '<button class="btn sm" data-act="retry">' + icon('refresh', 'sm') + '刷新</button>');
   var current;
   if (official) {
     current = '<section class="card" style="max-width:720px"><div class="card-head"><h3>' + esc(bot.name) + '</h3><span class="right"><span class="badge ' + (bound ? 'ok' : 'warn') + '">' + (bound ? '已绑定' : '未绑定') + '</span></span></div><div class="card-body"><div class="kv"><dt>QQ 官方</dt><dd>' + esc(account) + '</dd><dt>连接</dt><dd>' + (bound ? '<span class="badge ok">已登录</span>' : '<span class="badge warn">未登录</span>') + '</dd></div>' +
@@ -4588,6 +4592,17 @@ var LEGAL_VERSION = '2026-11-24-v1';
         : '<button class="btn sm primary" data-act="newbot-platform" data-v="official">扫码绑定</button>') +
       '<button class="btn sm" data-act="nav" data-href="/bots">返回机器人矩阵</button></div>' +
       '<div class="cfg-note">官方机器人是扫码绑定的；解绑后会移除这台官方机器人，需要重新扫码。</div></div></section>';
+  } else if (isWechat) {
+    var wb = state.channels.wechatBridge || {};
+    var wh = (wb.data && wb.data.health) || {};
+    var wok = !!wh.ok;
+    var wacct = wh.account || {};
+    current = '<section class="card" style="max-width:820px"><div class="card-head"><h3>微信个人号</h3><span class="right"><span class="badge ' + (wok ? 'ok' : 'warn') + '">' + (wok ? '已登录' : '未登录') + '</span></span></div><div class="card-body">' +
+      '<div class="kv"><dt>协议</dt><dd>wechatauto · 本地协议</dd><dt>账号</dt><dd class="mono">' + esc(String(wacct.nickname || wacct.wxid || bot.account || '未登录')) + '</dd><dt>状态</dt><dd>' + (wok ? '<span class="badge ok">已连接</span>' : (wb.data && wb.data.pid ? '<span class="badge warn">协议已启动 · 待微信登录</span>' : '<span class="badge warn">未启动</span>')) + '</dd><dt>协议地址</dt><dd class="mono">127.0.0.1:' + esc(String((wb.data && wb.data.port) || 19501)) + '</dd>' + (wb.data && wb.data.pid ? '<dt>PID</dt><dd class="mono">' + esc(String(wb.data.pid)) + '</dd>' : '') + '</div>' +
+      '<div class="cfg-note">协议启停、微信登录都在绑定这里管理；渠道接入只负责选协议和创建机器人。</div>' +
+      (wh.detail && !wok ? '<div class="warn-box" style="margin-top:10px">' + icon('alert', 'sm') + '<span>' + esc(String(wh.detail)) + '</span></div>' : '') +
+      '<div class="row" style="margin-top:12px"><button class="btn sm primary" data-act="wechat-client-open">' + icon('link', 'sm') + '打开微信登录</button><button class="btn sm" data-act="ch-wechat-start">' + icon('play', 'sm') + '启动协议</button><button class="btn sm" data-act="ch-wechat-stop">' + icon('stop', 'sm') + '停止协议</button><button class="btn sm" data-act="ch-wechat-refresh">' + icon('refresh', 'sm') + '刷新状态</button></div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="nav" data-href="/channels">渠道设置</button><button class="btn sm" data-act="nav" data-href="/bots">返回机器人矩阵</button></div></div></section>';
   } else if (isOnebot) {
     if (false) {
       current = '';
@@ -4775,20 +4790,13 @@ var LEGAL_VERSION = '2026-11-24-v1';
       body = '<div class="drawer-sec">' + chFormHTML(ccard) + '</div>';
       foot = '<button class="btn" data-act="close-modal">取消</button><button class="btn primary" data-act="channel-submit" data-v="' + esc(ccard.key) + '">' + icon('plus', 'sm') + '创建并接入</button>';
     } else if (kind === 'wechat-login') {
-      var wb0 = state.channels.wechatBridge || {};
-      var wh0 = (wb0.data && wb0.data.health) || {};
       var wbot = (BOTS || []).filter(function (b) { return b && b.transport === 'wechat'; })[0] || null;
-      var wok = !!wh0.ok;
-      title = '微信个人号'; sub = '登录 / 创建机器人 / 启动协议'; iconName = 'wechat';
-      body = '<div class="drawer-sec"><div class="drawer-card"><div class="row"><b>协议状态</b><span class="spacer"></span><span class="badge ' + (wok ? 'ok' : (wb0.data && wb0.data.pid ? 'warn' : '')) + '">' + (wok ? '已连接' : (wb0.data && wb0.data.pid ? '待微信登录' : '未启动')) + '</span></div>' +
-        '<div class="faint" style="font-size:10.5px;margin-top:6px">wechatauto · 本地协议 · 微信 4.2.0.53 · 默认只读</div>' +
-        (wok && wh0.account ? '<div class="faint" style="margin-top:4px">账号：' + esc(String(wh0.account.nickname || wh0.account.wxid || '')) + '</div>' : '') +
-        (!wok && wh0.detail ? '<div class="faint" style="margin-top:6px;color:var(--warn)">' + esc(String(wh0.detail)) + '</div>' : '') + '</div></div>' +
-        '<div class="drawer-sec"><h3>1. 登录微信</h3><div class="faint" style="font-size:11px;line-height:1.8">微信个人号没有内置扫码 API，需要打开本机微信客户端扫码登录；登录后再启动协议。</div>' +
-        '<div class="ch-actions"><button class="btn primary" data-act="wechat-client-open">' + icon('link', 'sm') + '打开微信登录</button><button class="btn" data-act="ch-wechat-start">' + icon('play', 'sm') + '启动协议</button></div></div>' +
-        '<div class="drawer-sec"><h3>2. 创建机器人</h3>' +
-        (wbot ? '<div class="drawer-card"><b>' + esc(wbot.name || wbot.id) + '</b><div class="faint" style="font-size:10.5px;margin-top:4px">已创建 · ' + esc(wbot.id) + '</div></div><div class="ch-actions"><button class="btn" data-act="nav" data-href="/bots">查看机器人</button></div>'
-          : '<div class="faint" style="font-size:11px;line-height:1.8">创建一条微信机器人记录，后续人设、记忆、对话都挂在它下面。</div><div class="ch-actions"><button class="btn primary" data-act="wechat-bot-create">' + icon('plus', 'sm') + '创建微信机器人</button></div>') +
+      title = '微信个人号'; sub = '选择协议 · 创建机器人'; iconName = 'wechat';
+      body = '<div class="drawer-sec"><div class="drawer-card"><div class="row"><b>wechatauto</b><span class="spacer"></span><span class="badge ok">协议</span></div>' +
+        '<div class="faint" style="font-size:10.5px;margin-top:6px">零 Hook 本地协议 · 微信 4.2.0.53 · 默认只读</div></div></div>' +
+        '<div class="drawer-sec"><h3>创建机器人</h3>' +
+        (wbot ? '<div class="drawer-card"><b>' + esc(wbot.name || wbot.id) + '</b><div class="faint" style="font-size:10.5px;margin-top:4px">已创建 · ' + esc(wbot.id) + '</div></div><div class="ch-actions"><button class="btn primary" data-act="nav" data-href="/bot/' + encodeURIComponent(wbot.id) + '/bindings">去绑定登录微信</button></div>'
+          : '<div class="faint" style="font-size:11px;line-height:1.8">渠道页只选协议、创建机器人；登录和协议启停创建后到机器人「绑定」里操作。</div><div class="ch-actions"><button class="btn primary" data-act="wechat-bot-create">' + icon('plus', 'sm') + '创建微信机器人</button></div>') +
         '</div>';
       foot = '<button class="btn" data-act="close-modal">关闭</button>';
     } else if (kind === 'channel-info') {
@@ -4884,8 +4892,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
         + '<div class="faint" style="font-size:10px;margin-top:6px">在 Telegram 找 @BotFather，发 /newbot，按提示拿 Token。建好后私聊它或在群里 @ 它。</div></div></div>'
         + '<div id="nbWechat" hidden><div class="drawer-sec"><h3>微信个人号</h3>'
         + '<label><span class="faint" style="font-size:10px">名称 <b style="color:var(--danger)">*</b></span><input class="input" id="nbWxName" value="微信小助手" required aria-required="true" style="width:100%;margin-top:4px"></label>'
-        + '<div class="cfg-note" style="margin-top:8px">零 Hook 本地协议，默认只读。创建后到「渠道接入 → 微信个人号」打开微信登录、启动协议。</div>'
-        + '<div class="row" style="margin-top:8px"><button type="button" class="btn primary" data-act="wechat-client-open">' + icon('link', 'sm') + '打开微信登录</button><button type="button" class="btn" data-act="ch-wechat-start">' + icon('play', 'sm') + '启动协议</button></div>'
+        + '<div class="cfg-note" style="margin-top:8px">零 Hook 本地协议，默认只读。创建后到机器人「绑定」里打开微信登录、启动协议。</div>'
         + '<div class="faint" style="font-size:10px;margin-top:6px">微信需保持登录；协议地址 127.0.0.1:19501。</div></div></div>'
         + '<div id="nbDiscord" hidden><div class="drawer-sec"><h3>Discord</h3>'
         + '<label><span class="faint" style="font-size:10px">名字 <b style="color:var(--danger)">*</b></span><input class="input" id="nbDcName" value="小梦" required aria-required="true" style="width:100%;margin-top:4px"></label>'
@@ -5481,17 +5488,19 @@ var LEGAL_VERSION = '2026-11-24-v1';
      7b. 渠道接入（v1.7.0）：10 平台四态 / 动态表单 / 连接测试 / 回调地址
      ===================================================================== */
   var CH_CARDS = [
-    { key: 'telegram', label: 'Telegram', brand: 'telegram', mode: 'live', sub: 'Bot API · 长轮询 / Webhook', desc: '找 @BotFather 发 /newbot 拿 Bot Token；群聊要关 Privacy Mode 或给机器人管理员。' },
-    { key: 'discord', label: 'Discord', brand: 'discord', mode: 'live', sub: 'Gateway WebSocket · Bot', desc: 'Developer Portal 建应用，开 Message Content intent 再邀请进服务器。' },
-    { key: 'feishu', label: '飞书', brand: 'feishu', mode: 'live', sub: '自建应用 · 事件订阅 v2', desc: '开放平台建自建应用，开机器人能力，配事件订阅与回调地址。' },
-    { key: 'wecom', label: '企业微信', brand: 'wecom', mode: 'live', sub: '自建应用 · 回调验签', desc: '企微后台建自建应用，拿 CorpID / Secret / AgentID，配可信 IP。' },
-    { key: 'wechat_mp', label: '微信公众号', brand: 'wechat', mode: 'live', sub: '服务号 / 订阅号 · 客服消息', desc: '公众平台基本配置拿 AppID / AppSecret，服务器配置填 URL / Token / AESKey。' },
-    { key: 'douyin', label: '抖音企业号', brand: 'douyin', mode: 'approval', sub: '开放平台 · 企业资质审核', desc: '需企业资质与评论/私信经营能力审核；当前交付 client 与回放夹具（live=false）。' },
-    { key: 'kuaishou', label: '快手企业号', brand: 'kuaishou', mode: 'approval', sub: '开放平台 · 企业资质审核', desc: '需企业资质审核；当前交付 client 与回放夹具（live=false）。' },
-    { key: 'xiaohongshu', label: '小红书专业号', brand: 'xhs', mode: 'approval', sub: '无公开开放平台', desc: '私信/发布无公开 API；当前只有回放夹具与 not_supported 发送口径。' },
-    { key: 'wechat_personal', label: '微信个人号', brand: 'wechat', mode: 'wechat', sub: 'wechatauto · 本地协议 · 4.2.0.53', desc: '零 Hook 本地协议：读本地数据库，UIA 独立窗发送。默认只读；支持 4.1.12+ / 4.2.0.53。' },
     { key: 'qq', label: 'QQ 个人号', brand: 'qq', mode: 'qq', sub: 'OneBot v11 · 本机协议端', desc: '沿用现有 NapCat / Lagrange 协议端，在机器人矩阵里创建和管理。' },
-    { key: 'qq_official', label: 'QQ 官方号', brand: 'qq', mode: 'qq-official', sub: '官方 API v2 · 手机 QQ 扫码', desc: '官方机器人推荐扫码接入，扫码后自动获取 AppID/Secret。' }
+    { key: 'qq_official', label: 'QQ 官方号', brand: 'qq', mode: 'qq-official', sub: '官方 API v2 · 手机 QQ 扫码', desc: '官方机器人推荐扫码接入，扫码后自动获取 AppID/Secret。' },
+    { key: 'wechat_personal', label: '微信个人号', brand: 'wechat', mode: 'wechat', sub: 'wechatauto · 本地协议 · 4.2.0.53', desc: '零 Hook 本地协议：读本地数据库，UIA 独立窗发送。默认只读；支持 4.1.12+ / 4.2.0.53。' }
+    /* 旧渠道保留，后续验证后再放回：
+    ,{ key: 'telegram', label: 'Telegram', brand: 'telegram', mode: 'live', sub: 'Bot API · 长轮询 / Webhook', desc: '找 @BotFather 发 /newbot 拿 Bot Token；群聊要关 Privacy Mode 或给机器人管理员。' }
+    ,{ key: 'discord', label: 'Discord', brand: 'discord', mode: 'live', sub: 'Gateway WebSocket · Bot', desc: 'Developer Portal 建应用，开 Message Content intent 再邀请进服务器。' }
+    ,{ key: 'feishu', label: '飞书', brand: 'feishu', mode: 'live', sub: '自建应用 · 事件订阅 v2', desc: '开放平台建自建应用，开机器人能力，配事件订阅与回调地址。' }
+    ,{ key: 'wecom', label: '企业微信', brand: 'wecom', mode: 'live', sub: '自建应用 · 回调验签', desc: '企微后台建自建应用，拿 CorpID / Secret / AgentID，配可信 IP。' }
+    ,{ key: 'wechat_mp', label: '微信公众号', brand: 'wechat', mode: 'live', sub: '服务号 / 订阅号 · 客服消息', desc: '公众平台基本配置拿 AppID / AppSecret，服务器配置填 URL / Token / AESKey。' }
+    ,{ key: 'douyin', label: '抖音企业号', brand: 'douyin', mode: 'approval', sub: '开放平台 · 企业资质审核', desc: '需企业资质与评论/私信经营能力审核；当前交付 client 与回放夹具（live=false）。' }
+    ,{ key: 'kuaishou', label: '快手企业号', brand: 'kuaishou', mode: 'approval', sub: '开放平台 · 企业资质审核', desc: '需企业资质审核；当前交付 client 与回放夹具（live=false）。' }
+    ,{ key: 'xiaohongshu', label: '小红书专业号', brand: 'xhs', mode: 'approval', sub: '无公开开放平台', desc: '私信/发布无公开 API；当前只有回放夹具与 not_supported 发送口径。' }
+    */
   ];
   var CH_FIELDS = {
     telegram: [
@@ -5588,7 +5597,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var waccount = (wh.account && (wh.account.nickname || wh.account.wxid)) || '';
       meta = wb.loading ? '<span class="badge">读取中</span>' : (wdata.pid ? '<span class="badge mono">PID ' + esc(String(wdata.pid)) + '</span>' : '') +
         '<span>' + (wh.ok ? ('已连接 ' + esc(String(waccount || '微信'))) : (wdata.pid ? '协议已启动，等待微信登录/密钥' : '协议未启动')) + '</span>';
-      foot = '<button class="btn sm" data-act="ch-select" data-v="' + card.key + '">' + (wh.ok ? '管理协议' : '启动协议') + '</button>';
+      foot = '<button class="btn sm" data-act="ch-select" data-v="' + card.key + '">' + (wh.ok ? '管理机器人' : '创建 / 管理') + '</button>';
     } else if (card.mode === 'approval') {
       meta = '<span class="badge warn">live=false</span><span>资质通过后再开真实请求</span>';
       foot = '<button class="btn sm" data-act="ch-select" data-v="' + card.key + '">查看审核要求</button>';
@@ -5844,10 +5853,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
         (!ok && err ? '<br><span class="faint">' + esc(String(err)) + '</span>' : '') + '</div>' +
         '<div class="ch-note"><b>基础能力按 QQ 路线</b><br>P0 只读：账号 / 会话 / 消息；P1 文本发送；P2 图片/文件/语音；P3 记忆与朋友圈读取。朋友圈转发/发布不做自动化。</div>' +
         '<div class="ch-note warn"><b>使用前</b>：微信需已登录并保持窗口可用；Bridge 依赖 <span class="mono">integrations/wechatauto_bridge/.venv</span>。</div>' +
-        '<div class="ch-actions"><button class="btn primary" data-act="ch-wechat-start">' + icon('play', 'sm') + '启动协议</button>' +
-        '<button class="btn" data-act="ch-wechat-stop">' + icon('stop', 'sm') + '停止协议</button>' +
-        '<button class="btn" data-act="ch-wechat-refresh">' + icon('refresh', 'sm') + '刷新状态</button>' +
-        '<button class="btn" data-act="ch-wechat-sessions">' + icon('list', 'sm') + '读取会话</button></div>' +
+        '<div class="ch-actions">' + (function () {
+          var wb2 = (BOTS || []).filter(function (b) { return b && b.transport === 'wechat'; })[0];
+          return wb2 ? '<button class="btn primary" data-act="nav" data-href="/bot/' + encodeURIComponent(wb2.id) + '/bindings">去绑定里登录 / 启动协议</button>'
+            : '<button class="btn primary" data-act="wechat-bot-create">' + icon('plus', 'sm') + '创建微信机器人</button>';
+        })() + '</div>' +
         (function () {
           var ws = state.channels.wechatSessions || {};
           if (ws.error) return '<div class="ch-note bad">' + esc(String(ws.error)) + '</div>';
