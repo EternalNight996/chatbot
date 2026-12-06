@@ -5513,7 +5513,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
   var CH_CARDS = [
     { key: 'qq', label: 'QQ 个人号', brand: 'qq', mode: 'qq', sub: 'OneBot v11 · 本机协议端', desc: '沿用现有 NapCat / Lagrange 协议端，在机器人矩阵里创建和管理。' },
     { key: 'qq_official', label: 'QQ 官方号', brand: 'qq', mode: 'qq-official', sub: '官方 API v2 · 手机 QQ 扫码', desc: '官方机器人推荐扫码接入，扫码后自动获取 AppID/Secret。' },
-    { key: 'wechat_personal', label: '微信个人号', brand: 'wechat', mode: 'wechat', sub: 'wechatauto · 本地协议 · 4.2.0.53', desc: '零 Hook 本地协议：读本地数据库，UIA 独立窗发送。默认只读；支持 4.1.12+ / 4.2.0.53。' }
+    { key: 'wechat_personal', label: '微信个人号', brand: 'wechat', mode: 'wechat', sub: 'wechatauto · 本地协议 · 4.2.0.53', desc: '零 Hook 本地协议：本地数据库只读；UIA 发送 P1 未实现（当前 /send 返回 501）。支持 4.1.12+ / 4.2.0.53。' }
     /* 旧渠道保留，后续验证后再放回：
     ,{ key: 'telegram', label: 'Telegram', brand: 'telegram', mode: 'live', sub: 'Bot API · 长轮询 / Webhook', desc: '找 @BotFather 发 /newbot 拿 Bot Token；群聊要关 Privacy Mode 或给机器人管理员。' }
     ,{ key: 'discord', label: 'Discord', brand: 'discord', mode: 'live', sub: 'Gateway WebSocket · Bot', desc: 'Developer Portal 建应用，开 Message Content intent 再邀请进服务器。' }
@@ -5901,7 +5901,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var wh = wd.health || {};
       var err = wh.detail || wb.error || '';
       var ok = !!wh.ok;
-      body = '<div class="ch-note ok"><b>微信个人号协议（wechatauto）</b><br>零 Hook：本地数据库只读 + UIA 独立聊天窗发送。当前机器微信 4.2.0.53；默认只读，不会自动发消息。</div>' +
+      body = '<div class="ch-note ok"><b>微信个人号协议（wechatauto）</b><br>零 Hook：当前 P0 只读本地数据库；UIA 发送尚未实现（POST /send → 501）。当前机器微信 4.2.0.53。</div>' +
         '<div class="ch-note ' + (ok ? 'ok' : 'warn') + '"><b>协议状态：' + (ok ? '已连接' : (wd.pid ? '进程已启动 · 等待微信登录' : '未启动')) + '</b><br>' +
         '<span class="mono">127.0.0.1:' + esc(String(wd.port || 19501)) + '</span>' +
         (wd.pid ? ' · PID <span class="mono">' + esc(String(wd.pid)) + '</span>' : '') +
