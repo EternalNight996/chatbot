@@ -1488,6 +1488,7 @@ async def tts_models(request: Request, vendor: str = "") -> dict:
             "doubao-seed-audio-1-5-261128",
             "doubao-seed-tts-3.0",
             "doubao-seed-tts-2.0",
+            "doubao-seed-tts-1.5",
         ]
         base = str(getattr(ctx.settings, "llm_base", "") or "https://ark.cn-beijing.volces.com/api/v3").rstrip("/")
         key = str(getattr(ctx.settings, "llm_key", "") or "")

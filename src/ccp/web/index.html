@@ -1536,7 +1536,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     paletteIndex: 0, drawerTab: 'detail', sessionQuery: '', sessionFilter: 'all', botFilter: 'all', factQuery: '',
     factKind: 'all', logLevel: 'all', ann: true, draft: {}, extra: {}, lastRenderKey: '', scroll: {}, focusDrawer: false, focusMain: false,
     lastBot: safeGet('chatbot.v14.lastBot') || 'zhou',
-    voiceVendor: '', voiceModel: '', voiceTone: '', voiceToneCache: {}, voiceToneCategory: '推荐', voiceCache: {}, voiceLoading: false, voiceTtsConfig: null, voiceTtsLoading: false, voiceBots: {}, voicePushResult: null,
+    voiceVendor: '', voiceModel: '', voiceTone: '', voiceToneVersion: '2.0', voiceToneCache: {}, voiceToneCategory: '推荐', voiceCache: {}, voiceLoading: false, voiceTtsConfig: null, voiceTtsLoading: false, voiceBots: {}, voicePushResult: null,
     setPage: 'appearance', cfgCat: 'persona', cfgBots: {}, cfgPersona: '', cfgModel: '', cfgEndpoint: '', cfgShift: '', cfgMemory: true, cfgMemoryDays: 30,
     aiProviders: null, aiLoading: false, modelProvider: '', modelName: '', modelBots: {}, localModels: null, localLoading: false,
     billDays: 30, bill: null, billLoading: false,
@@ -3825,10 +3825,17 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     var toneBlock = '';
     if (vendor === 'volcengine') {
+      var versions = ['1.5', '2.0', '3.0'];
+      var ver = state.voiceToneVersion || '2.0';
       var cats = ['推荐', '女声', '男声', '角色', '英语', '方言'];
       var cat = state.voiceToneCategory || '推荐';
-      var filtered = (tones || []).filter(function (t) { return cat === '推荐' ? !!t.recommended : t.category === cat; });
-      toneBlock = '<div class="faint" style="font-size:10px;margin-top:12px;margin-bottom:6px">角色音色</div>' +
+      var filtered = (tones || []).filter(function (t) {
+        var tv = t.version || '2.0';
+        var versionOk = (ver === '2.0') || (tv === ver) || !t.version;
+        return versionOk && (cat === '推荐' ? !!t.recommended : t.category === cat);
+      });
+      toneBlock = '<div class="faint" style="font-size:10px;margin-top:12px;margin-bottom:6px">模型版本</div>' +
+        '<div class="cfg-cat" style="margin-bottom:6px">' + versions.map(function (v) { return '<button class="' + (v === ver ? 'on' : '') + '" data-act="voice-tone-version" data-v="' + esc(v) + '">Seed TTS ' + esc(v) + '</button>'; }).join('') + '</div>' +
         '<div class="cfg-cat" style="margin-bottom:8px">' + cats.map(function (c) { return '<button class="' + (c === cat ? 'on' : '') + '" data-act="voice-tone-cat" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' +
         (tones === undefined ? '<div class="faint" style="font-size:10px">正在读取音色…</div>' :
           '<div class="model-chips">' + filtered.map(function (t) {
@@ -6224,6 +6231,15 @@ var LEGAL_VERSION = '2026-11-24-v1';
       state.voiceModel = '';
       renderApp();
       setTimeout(function () { loadVoiceModels(state.voiceVendor); }, 0);
+      return;
+    }
+    if (act === 'voice-tone-version') {
+      state.voiceToneVersion = el.dataset.v || '2.0';
+      if (state.voiceVendor === 'volcengine') {
+        state.voiceModel = 'doubao-seed-tts-' + state.voiceToneVersion;
+        persistVoiceSelection('volcengine', state.voiceModel);
+      }
+      renderApp();
       return;
     }
     if (act === 'voice-tone-cat') {
