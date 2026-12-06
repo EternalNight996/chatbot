@@ -1,6 +1,6 @@
 [package]
 name = "chatbot-desktop"
-version = "1.8.98-beta.76"
+version = "1.8.98-beta.77"
 description = "Chatbot 总控台桌面版"
 edition = "2021"
 

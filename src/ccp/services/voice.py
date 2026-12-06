@@ -44,7 +44,14 @@ def voice_intent(text: str) -> bool:
     # "这个用英语怎么说" 是翻译提问，不是要语音。
     if re.search(r"(?:怎么|如何|怎样)(?:说|讲|念|读|翻译)", value):
         return False
-    return bool(VOICE_INTENT_RE.search(value))
+    if VOICE_INTENT_RE.search(value):
+        return True
+    # 泛化：只要在谈声音/语音本身，就按语音回复；上面已排除语音识别/通话等工具类问题。
+    if re.search(r"声音|语音|嗓音|嗓子", value):
+        return True
+    if re.search(r"听(?:你|您)(?:说|唱|念|讲)|听听你|开口|叫一声", value):
+        return True
+    return False
 
 
 def _clean_speech_text(text: str) -> str:
