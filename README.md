@@ -168,6 +168,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1
 - [渠道 MCP 工具契约](docs/design/v1.5.0-channel/mcp-tools-v1.5.0.json)
 - [抖音接入调研](docs/design/douyin/DOUYIN-INTEGRATION-RESEARCH.md)
 - [抖音 GitHub 生态](docs/design/douyin/GITHUB-LANDSCAPE.md)
+- [个人微信接入方案对比](docs/design/wechat/COMPARISON.md)
+- [个人微信接入开发计划](docs/design/wechat/PLAN.md)
 - [历史 staging 说明](docs/STAGING.md)
 
 ## 说明
