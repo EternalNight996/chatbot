@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.9.1-beta.1 — 2026-12-07（记忆修复测试版）
+
+### 修复
+- 核心卡类型从 daily 修正为 core
+- 记忆卡支持 project / version / expires 标签，过期卡不再参与检索和核心注入
+- 项目索引卡已写入两个机器人 host，项目域：chatbot
+- 过滤 qlogo / qpic / gtimg / 图片 URL，头像不再被当资料来源
+- OneBot 语音 record 改为 base64://，避免 Windows 路径报「识别URL失败」
+- 补充「我们项目是做什么的？项目定位与技术栈」知识卡
+
+### 说明
+- 核心卡仍需业主在审核中心批准，宿主不能自批
+- 历史重复知识卡尚未清理
+- 语音 base64 发送需要真实 QQ 回读验证
+
+### 验证
+- tests/test_voice_tone.py：15 passed
+- tests/test_intent_triggers.py：45 passed
+- 项目索引双 bot 检索通过
+- 项目标签：project:chatbot / version:1.9.0 / expires:2027-12-31
+
 ## v1.9.0 — 2026-12-06（正式版：语音链路收口 + 音色/方言 + 静默选择）
 
 ### 用户可见
