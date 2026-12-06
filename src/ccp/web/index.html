@@ -1012,7 +1012,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 .model-chip.on{border-color:var(--accent-line);background:var(--accent-soft);color:var(--text);box-shadow:inset 0 0 0 1px var(--accent-line)}
 .model-chip small{color:var(--text-3);font-size:9px;margin-left:3px}
 .model-chips.voice-model-chips{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
-.model-chips.voice-tone-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(166px,1fr));gap:6px}
+.model-chips.voice-tone-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(166px,1fr));gap:6px;max-height:340px;overflow-y:auto;padding-right:4px;align-content:start}
 .model-chip.voice-tone-chip{height:auto;min-height:44px;white-space:normal;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:6px 9px;line-height:1.25;overflow:hidden}
 .model-chip.voice-tone-chip .tone-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
 .model-chip.voice-tone-chip small{display:block;margin:0;font-size:9px;color:var(--text-3);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1564,7 +1564,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     paletteIndex: 0, drawerTab: 'detail', sessionQuery: '', sessionFilter: 'all', botFilter: 'all', factQuery: '',
     factKind: 'all', logLevel: 'all', ann: true, draft: {}, extra: {}, lastRenderKey: '', scroll: {}, focusDrawer: false, focusMain: false,
     lastBot: safeGet('chatbot.v14.lastBot') || 'zhou',
-    voiceVendor: '', voiceModel: '', voiceTone: '', voiceToneVersion: '2.0', voiceToneCache: {}, voiceToneVersions: [], voiceToneCategory: '推荐', voiceCache: {}, voiceLoading: false, voiceTtsConfig: null, voiceTtsLoading: false, voiceBots: {}, voicePushResult: null,
+    voiceVendor: '', voiceModel: '', voiceTone: '', voiceToneVersion: '2.0', voiceToneCache: {}, voiceToneVersions: [], voiceToneCategory: '推荐', voiceToneLimit: 24, voiceCache: {}, voiceLoading: false, voiceTtsConfig: null, voiceTtsLoading: false, voiceBots: {}, voicePushResult: null,
     setPage: 'appearance', cfgCat: 'persona', cfgBots: {}, cfgPersona: '', cfgModel: '', cfgEndpoint: '', cfgShift: '', cfgMemory: true, cfgMemoryDays: 30,
     aiProviders: null, aiLoading: false, modelProvider: '', modelName: '', modelBots: {}, localModels: null, localLoading: false,
     billDays: 30, bill: null, billLoading: false,
@@ -3867,33 +3867,22 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     var toneBlock = '';
     if (vendor === 'volcengine') {
-      // 版本与分类都以目录数据为准，避免写死版本号后与实际音色不一致。
-      var versions = (state.voiceToneVersions && state.voiceToneVersions.length)
-        ? state.voiceToneVersions.slice().sort()
-        : ['1.5', '2.0', '3.0'];
-      if (versions.indexOf('1.5') < 0) versions.unshift('1.5');
-      // 打开面板就跟随已保存的模型版本，避免默认停在 2.0 而实际是 3.0。
-      var modelVer = (/^doubao-seed-tts-([0-9.]+)$/.exec(String(state.voiceModel || tts.model || '')) || [])[1];
-      if (modelVer) state.voiceToneVersion = modelVer;
-      var ver = state.voiceToneVersion || '2.0';
-      // 目录里没有这个版本（例如老配置停在 1.5）就退到最新有货的版本。
-      if (versions.length && versions.indexOf(ver) < 0) { ver = versions[versions.length - 1]; state.voiceToneVersion = ver; }
-      if (!state.voiceModel || !/^doubao-seed-tts-/.test(state.voiceModel)) state.voiceModel = 'doubao-seed-tts-' + ver;
+      // 不再按 1.5/2.0/3.0 分版本；所有音色按分类平铺，滚动加载。
       var cats = ['推荐', '女声', '男声', '角色', '英语', '方言'];
       var cat = state.voiceToneCategory || '推荐';
       var filtered = (tones || []).filter(function (t) {
-        var tv = t.version || '2.0';
-        return tv === ver && (cat === '推荐' ? !!t.recommended : t.category === cat);
+        return cat === '推荐' ? !!t.recommended : t.category === cat;
       });
-      toneBlock = '<div class="faint" style="font-size:10px;margin-top:12px;margin-bottom:6px">模型版本</div>' +
-        '<div class="cfg-cat" style="margin-bottom:6px">' + versions.map(function (v) { return '<button class="' + (v === ver ? 'on' : '') + '" data-act="voice-tone-version" data-v="' + esc(v) + '">Seed TTS ' + esc(v) + '</button>'; }).join('') + '</div>' +
-        '<div class="cfg-cat" style="margin-bottom:8px">' + cats.map(function (c) { return '<button class="' + (c === cat ? 'on' : '') + '" data-act="voice-tone-cat" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' +
+      var limit = Math.max(12, Number(state.voiceToneLimit) || 24);
+      var shown = filtered.slice(0, limit);
+      toneBlock = '<div class="cfg-cat" style="margin-bottom:8px">' + cats.map(function (c) { return '<button class="' + (c === cat ? 'on' : '') + '" data-act="voice-tone-cat" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' +
         (tones === undefined ? '<div class="faint" style="font-size:10px">正在读取音色…</div>' :
-          '<div class="model-chips voice-tone-chips">' + filtered.map(function (t) {
+          '<div class="model-chips voice-tone-chips" data-tone-scroll="1">' + shown.map(function (t) {
             var off = t.available === false;
             var hint = esc(t.label) + (off ? ' · 当前账号不可用' : (t.desc ? ' · ' + esc(t.desc) : ''));
             return '<button class="model-chip voice-tone-chip ' + (t.id === state.voiceTone ? 'on' : '') + '" data-act="voice-tone" data-v="' + esc(t.id) + '" title="' + hint + '"><span class="tone-label">' + esc(t.label) + '</span><small>' + esc(off ? '当前账号不可用' : (t.desc || '')) + '</small></button>';
-          }).join('') + (filtered.length ? '' : '<div class="faint" style="font-size:10px">该版本暂无预设音色，可直接粘贴音色 ID（如 multi_female_stokie_v3_uranus_bigtts）</div>') + '</div>') +
+          }).join('') + (filtered.length ? '' : '<div class="faint" style="font-size:10px">该分类暂无预设音色，可直接粘贴音色 ID</div>') + '</div>') +
+        (filtered.length > shown.length ? '<div class="row" style="justify-content:center;margin-top:6px"><button class="btn sm" data-act="voice-tone-more">加载更多（' + shown.length + '/' + filtered.length + '）</button></div>' : '') +
         '<div class="row" style="gap:8px;margin-top:8px"><input class="input" id="cfgTtsTone" placeholder="音色 ID（可直接粘贴，3.0 为 *_v3_uranus_bigtts）" value="' + esc(String(tts.voice || '')) + '" style="flex:1"><button class="btn sm" data-act="save-voice-tone">保存音色</button></div>' +
         '<div class="row" style="gap:8px;margin-top:8px"><input class="input" id="cfgTtsVolcKey" type="password" placeholder="豆包语音 API Key（OpenSpeech，留空不修改）" style="flex:1"><button class="btn sm" data-act="save-voice-key">保存 Key</button></div>';
     }
@@ -5825,6 +5814,18 @@ var LEGAL_VERSION = '2026-11-24-v1';
   /* =====================================================================
      8. 事件 / 键盘 / 初始化
      ===================================================================== */
+  document.addEventListener('scroll', function (e) {
+    var box = e.target;
+    if (!box || !box.dataset || !box.dataset.toneScroll) return;
+    if (box.scrollTop + box.clientHeight < box.scrollHeight - 32) return;
+    var all = (state.voiceToneCache.volcengine || []).filter(function (t) {
+      return state.voiceToneCategory === '推荐' ? !!t.recommended : t.category === state.voiceToneCategory;
+    });
+    if ((Number(state.voiceToneLimit) || 24) < all.length) {
+      state.voiceToneLimit = (Number(state.voiceToneLimit) || 24) + 24;
+      renderApp();
+    }
+  }, true);
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
@@ -6304,12 +6305,24 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     if (act === 'voice-tone-cat') {
       state.voiceToneCategory = el.dataset.v || '推荐';
+      state.voiceToneLimit = 24;
+      renderApp();
+      return;
+    }
+    if (act === 'voice-tone-more') {
+      state.voiceToneLimit = (Number(state.voiceToneLimit) || 24) + 24;
       renderApp();
       return;
     }
     if (act === 'voice-tone') {
-      if (voiceUnavailable(el.dataset.v)) showToast('该音色在目录里标记为不可用，先按所选保存；失败原因见日志', true);
-      state.voiceTone = el.dataset.v || '';
+      var picked = el.dataset.v || '';
+      if (voiceUnavailable(picked)) showToast('该音色在目录里标记为不可用，先按所选保存；失败原因见日志', true);
+      state.voiceTone = picked;
+      if (state.voiceVendor === 'volcengine') {
+        var tv = '2.0';
+        (state.voiceToneCache.volcengine || []).forEach(function (t) { if (t.id === picked && t.version) tv = t.version; });
+        state.voiceModel = 'doubao-seed-tts-' + (tv === '1.5' ? '1.5' : (tv === '3.0' ? '3.0' : '2.0'));
+      }
       renderApp();
       persistVoiceSelection(state.voiceVendor || 'volcengine', state.voiceModel || ((state.voiceCache.volcengine || [])[0] || ((state.voiceTtsConfig || {}).model) || 'doubao-seed-tts-2.0'));
       return;
