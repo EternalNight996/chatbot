@@ -1532,7 +1532,7 @@ async def tts_tones(request: Request, vendor: str = "", model: str = "", version
         return {"items": [], "reason": "not_applicable"}
     ctx = get_ctx(request)
     rows = load_tones(getattr(ctx.settings, "data_dir", "") or "")
-    versions = sorted({row["version"] for row in rows}, reverse=True)
+    versions = sorted({row["version"] for row in rows} | {"1.5", "2.0", "3.0"}, reverse=True)
     if version:
         rows = [row for row in rows if row["version"] == version]
     items = [

@@ -3871,6 +3871,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var versions = (state.voiceToneVersions && state.voiceToneVersions.length)
         ? state.voiceToneVersions.slice().sort()
         : ['1.5', '2.0', '3.0'];
+      if (versions.indexOf('1.5') < 0) versions.unshift('1.5');
       // 打开面板就跟随已保存的模型版本，避免默认停在 2.0 而实际是 3.0。
       var modelVer = (/^doubao-seed-tts-([0-9.]+)$/.exec(String(state.voiceModel || tts.model || '')) || [])[1];
       if (modelVer) state.voiceToneVersion = modelVer;
@@ -3878,10 +3879,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       // 目录里没有这个版本（例如老配置停在 1.5）就退到最新有货的版本。
       if (versions.length && versions.indexOf(ver) < 0) { ver = versions[versions.length - 1]; state.voiceToneVersion = ver; }
       if (!state.voiceModel || !/^doubao-seed-tts-/.test(state.voiceModel)) state.voiceModel = 'doubao-seed-tts-' + ver;
-      var cats = ['推荐'].concat((tones || [])
-        .filter(function (t) { return (t.version || '2.0') === ver; })
-        .map(function (t) { return t.category; })
-        .filter(function (c, i, arr) { return c && arr.indexOf(c) === i; }));
+      var cats = ['推荐', '女声', '男声', '角色', '英语', '方言'];
       var cat = state.voiceToneCategory || '推荐';
       var filtered = (tones || []).filter(function (t) {
         var tv = t.version || '2.0';
