@@ -35,6 +35,10 @@ from ccp.services.voice import voice_intent
         "用你的嗓音说一句",
         "我想听听你的声音",
         "让我听听你的声音",
+        "你会说粤语吗",
+        "用上海话说一句",
+        "来句四川话",
+        "语文课代表",
     ],
 )
 def test_voice_intent_positive(text):

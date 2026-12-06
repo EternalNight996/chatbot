@@ -46,7 +46,13 @@ def voice_intent(text: str) -> bool:
         return False
     if VOICE_INTENT_RE.search(value):
         return True
-    # 泛化：只要在谈声音/语音本身，就按语音回复；上面已排除语音识别/通话等工具类问题。
+    # 用户口径：消息里只要出现「语」，就按语音处理；
+    # 是否真的发声由机器人 voice_enabled 决定，不在这里判断。
+    if "语" in value:
+        return True
+    if re.search(r"上海话|四川话|东北话|陕西话|广东话|闽南话|客家话|方言", value):
+        return True
+    # 其他声音类表达。
     if re.search(r"声音|语音|嗓音|嗓子", value):
         return True
     if re.search(r"听(?:你|您)(?:说|唱|念|讲)|听听你|开口|叫一声", value):
