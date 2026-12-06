@@ -808,7 +808,11 @@ async def delete_bot(request: Request, bot_id: str, delete_instance: bool = Fals
         ]
         if others:
             raise HTTPException(status_code=409, detail={"code": "instance_in_use", "bots": [b.get("name") for b in others]})
-        if ctx.instances is not None:
+        if str(bot.get("transport") or "") == "wechat" or iid.startswith("wechat-"):
+            from ..services.wechat_instances import get_wechat_instances
+
+            await get_wechat_instances().remove(iid, delete_root=True)
+        elif ctx.instances is not None:
             try:
                 ctx.instances.stop(iid)
             except Exception:
@@ -1567,7 +1571,9 @@ async def wechat_runtime(request: Request) -> dict:
     compatible = exe is not None and _tuple(version) >= (4, 1, 12)
     bridge_root = Path(os.environ.get("CCP_WECHAT_BRIDGE_DIR") or "")
     if not str(bridge_root):
-        bridge_root = Path.cwd() / "integrations" / "wechatauto_bridge"
+        from ..services.wechat_bridge import get_wechat_bridge
+
+        bridge_root = get_wechat_bridge().root
     server_ready = (bridge_root / "server.py").is_file()
     venv_ready = (bridge_root / ".venv" / "Scripts" / "python.exe").is_file()
     return {
@@ -1610,6 +1616,31 @@ async def wechat_deploy_instance(request: Request, bot_id: str) -> dict:
     cfg.pop("deploy_pending", None)
     await ctx.bots.update(bot_id, {"config": cfg})
     return {"ok": True, "deployed": True, "instance": instance}
+
+
+@router.post("/bots/{bot_id}/wechat/sync")
+async def wechat_sync_account(request: Request, bot_id: str) -> dict:
+    _require_loopback(request)
+    from ..services.wechat_instances import get_wechat_instances
+
+    ctx = get_ctx(request)
+    bot = await ctx.bots.get(bot_id)
+    if bot is None:
+        raise HTTPException(status_code=404, detail="bot_not_found")
+    iid = str((bot.get("config") or {}).get("instance_id") or "")
+    if not iid:
+        raise HTTPException(status_code=400, detail={"code": "instance_not_linked"})
+    items = await get_wechat_instances().list()
+    inst = next((x for x in items if x.get("id") == iid), None)
+    health = (inst or {}).get("health") or {}
+    account = health.get("account") or {}
+    if not account:
+        raise HTTPException(status_code=400, detail={"code": "wechat_not_logged_in"})
+    cfg = dict(bot.get("config") or {})
+    cfg["account"] = str(account.get("nickname") or account.get("wxid") or "")
+    cfg["wxid"] = str(account.get("wxid") or "")
+    updated = await ctx.bots.update(bot_id, {"config": cfg})
+    return {"ok": True, "account": account, "bot": updated}
 
 
 @router.get("/wechat/instances")

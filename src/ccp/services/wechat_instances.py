@@ -163,6 +163,18 @@ class WeChatInstanceRegistry:
                 return {"ok": bool(health.get("ok")), "state": "running" if health.get("ok") else "waiting_wechat_login", **item, "health": health}
         return {"ok": False, "state": "timeout", **item}
 
+    async def remove(self, instance_id: str, *, delete_root: bool = True) -> dict:
+        await self.stop(instance_id)
+        items = self._load()
+        target = next((x for x in items if x.get("id") == instance_id), None)
+        if target and delete_root:
+            try:
+                shutil.rmtree(Path(str(target.get("root") or "")), ignore_errors=True)
+            except Exception:
+                pass
+        self._save([x for x in items if x.get("id") != instance_id])
+        return {"ok": True, "removed": instance_id}
+
     async def stop(self, instance_id: str) -> dict:
         proc = self._proc.pop(instance_id, None)
         if proc is not None and proc.poll() is None:
