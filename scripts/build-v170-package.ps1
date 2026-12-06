@@ -173,6 +173,7 @@ try {
         --collect-submodules lark_channel --collect-submodules discord `
         --collect-data ccp `
         --add-data ((Join-Path $Repo 'schema') + ';schema') `
+        --add-data ((Join-Path $Repo 'docs\design\v1.5.0-channel') + ';docs\design\v1.5.0-channel') `
         --add-data ((Join-Path $Repo 'config') + ';config') `
         --distpath (Join-Path $Repo 'desktop\dist') `
         --workpath (Join-Path $Repo 'desktop\build') `

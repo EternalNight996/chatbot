@@ -14,6 +14,8 @@
 - **触发词扩容**：语音支持"用声音说英文 / 用英文说一句 / 念一遍给我听 / 回我语音"等，
   挡住"语音识别 / 这个用英语怎么说"；收藏表情包支持斗图/来张图/破防/绷不住等情绪场景
 - 版本化配置（`PUT /api/bots/{id}/config`）不再拒绝 `voice_vendor/voice_model/voice_tone`
+- 构建脚本补回 `docs/design/v1.5.0-channel` 载荷（MCP 工具清单事实源），
+  否则桌面端打出来后 `tools/list` 会缺文件
 
 ### 涉及文件
 - src/ccp/services/voice.py、autoreply.py、native_faces.py、v160.py
