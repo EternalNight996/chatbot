@@ -1524,6 +1524,30 @@ async def tts_models(request: Request, vendor: str = "") -> dict:
 _tone_version = tone_version
 
 
+@router.get("/wechat/bridge/status")
+async def wechat_bridge_status(request: Request) -> dict:
+    _require_loopback(request)
+    from ..services.wechat_bridge import get_wechat_bridge
+
+    return await get_wechat_bridge().status()
+
+
+@router.post("/wechat/bridge/start")
+async def wechat_bridge_start(request: Request) -> dict:
+    _require_loopback(request)
+    from ..services.wechat_bridge import get_wechat_bridge
+
+    return await get_wechat_bridge().start()
+
+
+@router.post("/wechat/bridge/stop")
+async def wechat_bridge_stop(request: Request) -> dict:
+    _require_loopback(request)
+    from ..services.wechat_bridge import get_wechat_bridge
+
+    return await get_wechat_bridge().stop()
+
+
 @router.get("/tts/tones")
 async def tts_tones(request: Request, vendor: str = "", model: str = "", version: str = "") -> dict:
     """音色目录：内置 2.0 全量 + 3.0 首批，可按 version 过滤。"""

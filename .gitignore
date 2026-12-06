@@ -8,6 +8,8 @@ schema/_validate.db*
 data/
 node_modules/
 dist/
+vendor/
+integrations/wechatauto_bridge/.venv/
 
 .venv/
 .tools/
