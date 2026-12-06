@@ -3808,7 +3808,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       renderApp();
     }).catch(function () { state.voiceToneCache[vendor] = []; renderApp(); });
   }
-  function persistVoiceSelection(vendor, model) {
+  function persistVoiceSelection(vendor, model, silent) {
     if (vendor === 'volcengine' && !model) model = ((state.voiceTtsConfig || {}).model) || 'doubao-seed-tts-2.0';
     if (!vendor || !model) return;
     var body = { tts_provider: vendor === 'edge' ? 'edge' : 'cloud', tts_vendor: vendor, tts_model: model };
@@ -3825,9 +3825,9 @@ var LEGAL_VERSION = '2026-11-24-v1';
       if (voiceEl && String(voiceEl.value || '').trim()) body.tts_voice = String(voiceEl.value).trim();
     }
     apiCall('/api/config', 'PUT', body).then(function () {
-      showToast('已保存：' + vendor + ' / ' + model);
-      liveRefresh({ heavy: true, toast: false });
-    }).catch(function (e) { showToast('保存失败：' + e.message, true); });
+      state.voiceTtsConfig = Object.assign({}, state.voiceTtsConfig || {}, { vendor: vendor, model: model, voice: state.voiceTone || '' });
+      if (!silent) showToast('已保存：' + vendor + ' / ' + model);
+    }).catch(function (e) { if (!silent) showToast('保存失败：' + e.message, true); });
   }
   function voiceCenterBodyHTML() {
     if (!state.voiceTtsConfig && !state.voiceTtsLoading) setTimeout(function () { loadVoiceConfig(false); }, 0);
@@ -3893,7 +3893,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var chips;
     if (vendor === 'volcengine') {
       // 火山方舟只保留一个模型选择入口（下方「模型版本」），不再重复列模型芯片。
-      chips = '<div class="faint" style="font-size:10px;margin-bottom:2px">当前语音模型 ' + esc(String(state.voiceModel || tts.model || 'doubao-seed-tts-2.0')) + ' · 选音色会自动切到对应版本（2.0 / 3.0）</div>';
+      chips = '<div id="voiceModelHint" class="faint" style="font-size:10px;margin-bottom:2px">当前语音模型 ' + esc(String(state.voiceModel || tts.model || 'doubao-seed-tts-2.0')) + ' · 选音色会自动切到对应版本（2.0 / 3.0）</div>';
     } else {
       chips = models === undefined
         ? '<div class="empty-line" style="padding:26px"><span class="spin"></span> 正在获取 ' + esc(vd.name) + ' 模型…</div>'
@@ -6322,15 +6322,19 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     if (act === 'voice-tone') {
       var picked = el.dataset.v || '';
-      if (voiceUnavailable(picked)) showToast('该音色在目录里标记为不可用，先按所选保存；失败原因见日志', true);
       state.voiceTone = picked;
       if (state.voiceVendor === 'volcengine') {
         var tv = '2.0';
         (state.voiceToneCache.volcengine || []).forEach(function (t) { if (t.id === picked && t.version) tv = t.version; });
         state.voiceModel = 'doubao-seed-tts-' + (tv === '1.5' ? '1.5' : (tv === '3.0' ? '3.0' : '2.0'));
       }
-      renderApp();
-      persistVoiceSelection(state.voiceVendor || 'volcengine', state.voiceModel || ((state.voiceCache.volcengine || [])[0] || ((state.voiceTtsConfig || {}).model) || 'doubao-seed-tts-2.0'));
+      // 静默选择：只切当前高亮和顶部提示，不整页重绘。
+      document.querySelectorAll('[data-act="voice-tone"]').forEach(function (node) {
+        node.classList.toggle('on', node.dataset.v === picked);
+      });
+      var hint = document.getElementById('voiceModelHint');
+      if (hint) hint.textContent = '当前语音模型 ' + state.voiceModel + ' · 选音色会自动切到对应版本（2.0 / 3.0）';
+      persistVoiceSelection(state.voiceVendor || 'volcengine', state.voiceModel || ((state.voiceCache.volcengine || [])[0] || ((state.voiceTtsConfig || {}).model) || 'doubao-seed-tts-2.0'), true);
       return;
     }
     if (act === 'voice-model') {

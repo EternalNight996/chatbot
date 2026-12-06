@@ -230,6 +230,7 @@ class VoiceService:
         key = str(getattr(self.settings, "tts_volc_key", "") or "")
         if not key:
             raise RuntimeError("volc_tts_key_missing")
+        speaker, dialect = self._split_dialect(speaker)
         # Seed TTS 3.0 不走 openspeech 的 unidirectional/sse，也不接受 2.0 的
         # X-Api-Resource-Id；它走 voice.cn-beijing.volces.com 的 text-to-speech
         # 路径，音色放在 URL 里，模型放在 body.model_id。
@@ -243,14 +244,14 @@ class VoiceService:
             "X-Api-Resource-Id": resource,
             "X-Api-Request-Id": hashlib.sha256((text + speaker).encode("utf-8")).hexdigest(),
         }
-        body = {
-            "user": {"uid": "chatbot"},
-            "req_params": {
-                "text": text,
-                "speaker": speaker,
-                "audio_params": {"format": "mp3", "speech_rate": 0},
-            },
+        req_params = {
+            "text": text,
+            "speaker": speaker,
+            "audio_params": {"format": "mp3", "speech_rate": 0},
         }
+        if dialect:
+            req_params["additions"] = json.dumps({"explicit_dialect": dialect}, ensure_ascii=False)
+        body = {"user": {"uid": "chatbot"}, "req_params": req_params}
         chunks: list[bytes] = []
         async with httpx.AsyncClient(timeout=60.0) as client:
             async with client.stream("POST", "https://openspeech.bytedance.com/api/v3/tts/unidirectional/sse", headers=headers, json=body) as resp:
@@ -270,6 +271,14 @@ class VoiceService:
         if not chunks:
             raise RuntimeError("volc_tts_empty_audio")
         target.write_bytes(b"".join(chunks))
+
+    @staticmethod
+    def _split_dialect(speaker: str) -> tuple[str, str]:
+        value = str(speaker or "")
+        if "__" not in value:
+            return value, ""
+        base, dialect = value.split("__", 1)
+        return base, dialect.strip()
 
     async def _volcengine_speech_v3(self, text: str, speaker: str, target: Path) -> None:
         from urllib.parse import quote

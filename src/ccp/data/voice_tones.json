@@ -835,5 +835,32 @@
   "recommended": false,
   "scenario": "有声阅读",
   "lang": "中文"
+ },
+ {
+  "id": "zh_female_vv_uranus_bigtts__dongbei",
+  "label": "Vivi 东北话",
+  "category": "方言",
+  "version": "2.0",
+  "recommended": true,
+  "scenario": "方言场景",
+  "lang": "Vivi 东北话"
+ },
+ {
+  "id": "zh_female_vv_uranus_bigtts__shaanxi",
+  "label": "Vivi 陕西话",
+  "category": "方言",
+  "version": "2.0",
+  "recommended": true,
+  "scenario": "方言场景",
+  "lang": "Vivi 陕西话"
+ },
+ {
+  "id": "zh_female_vv_uranus_bigtts__sichuan",
+  "label": "Vivi 四川话",
+  "category": "方言",
+  "version": "2.0",
+  "recommended": true,
+  "scenario": "方言场景",
+  "lang": "Vivi 四川话"
  }
 ]
