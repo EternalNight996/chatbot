@@ -1564,7 +1564,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     paletteIndex: 0, drawerTab: 'detail', sessionQuery: '', sessionFilter: 'all', botFilter: 'all', factQuery: '',
     factKind: 'all', logLevel: 'all', ann: true, draft: {}, extra: {}, lastRenderKey: '', scroll: {}, focusDrawer: false, focusMain: false,
     lastBot: safeGet('chatbot.v14.lastBot') || 'zhou',
-    voiceVendor: '', voiceModel: '', voiceTone: '', voiceToneVersion: '2.0', voiceToneCache: {}, voiceToneVersions: [], voiceToneCategory: '推荐', voiceToneLimit: 24, voiceCache: {}, voiceLoading: false, voiceTtsConfig: null, voiceTtsLoading: false, voiceBots: {}, voicePushResult: null,
+    voiceVendor: '', voiceModel: '', voiceTone: '', voiceToneVersion: '2.0', voiceToneCache: {}, voiceToneVersions: [], voiceToneCategory: '推荐', voiceToneLimit: 24, voiceKeyOpen: false, voiceCache: {}, voiceLoading: false, voiceTtsConfig: null, voiceTtsLoading: false, voiceBots: {}, voicePushResult: null,
     setPage: 'appearance', cfgCat: 'persona', cfgBots: {}, cfgPersona: '', cfgModel: '', cfgEndpoint: '', cfgShift: '', cfgMemory: true, cfgMemoryDays: 30,
     aiProviders: null, aiLoading: false, modelProvider: '', modelName: '', modelBots: {}, localModels: null, localLoading: false,
     billDays: 30, bill: null, billLoading: false,
@@ -3884,7 +3884,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
           }).join('') + (filtered.length ? '' : '<div class="faint" style="font-size:10px">该分类暂无预设音色，可直接粘贴音色 ID</div>') + '</div>') +
         (filtered.length > shown.length ? '<div class="row" style="justify-content:center;margin-top:6px"><button class="btn sm" data-act="voice-tone-more">加载更多（' + shown.length + '/' + filtered.length + '）</button></div>' : '') +
 
-        '<div class="row" style="gap:8px;margin-top:8px"><input class="input" id="cfgTtsVolcKey" type="password" placeholder="豆包语音 API Key（OpenSpeech，留空不修改）" style="flex:1"><button class="btn sm" data-act="save-voice-key">保存 Key</button></div>';
+        '';
     }
     var chipBlock = '';
     var chips;
@@ -3903,9 +3903,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var pushResult = state.voicePushResult;
     var feedback = pushResult ? ('<div class="banner ' + (pushResult.ok ? 'ok' : 'warn') + '" style="margin-bottom:8px">' + icon(pushResult.ok ? 'check' : 'alert', 'sm') + '<span>' + (pushResult.ok ? ('已下发 ' + pushResult.count + ' 台 · ' + esc(pushResult.vendor + ' / ' + pushResult.model)) : ('下发失败：' + esc(pushResult.error || '未知错误'))) + '</span></div>') : '';
     if (vendor === 'volcengine' && !tts.volc_key) feedback += '<div class="banner warn" style="margin-bottom:8px">' + icon('alert', 'sm') + '<span>豆包语音 Key 未配置，直接发声会回退到 Edge 音色。请填下方 Key 并保存。</span></div>';
-    return summary + feedback + '<div class="model-workbench">' +
+    var keyEditor = (vendor === 'volcengine' && state.voiceKeyOpen)
+      ? '<div class="row" style="gap:8px;margin-bottom:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)"><input class="input" id="cfgTtsVolcKey" type="password" placeholder="豆包语音 API Key（OpenSpeech，留空不修改）" style="flex:1"><button class="btn sm" data-act="save-voice-key">保存 Key</button></div>'
+      : '';
+    return summary + feedback + keyEditor + '<div class="model-workbench">' +
       '<section class="card model-pane"><div class="card-head"><h3>厂商</h3><span class="sub">' + VOICE_VENDORS.length + ' 个</span><span class="right"><button class="btn sm" data-act="voice-refresh">' + icon('refresh', 'sm') + '刷新</button></span></div>' + providers + '</section>' +
-      '<section class="card model-pane"><div class="card-head"><h3 class="model-title">' + voiceVendorIcon(vd.icon) + esc(vd.name) + '</h3><span class="sub">可用语音模型</span><span class="right">' + (vd.id === 'edge' || vd.id === 'volcengine' ? '' : '<button class="btn sm" data-act="voice-key">' + icon('key', 'sm') + '配置密钥</button>') + (vd.id === 'volcengine' ? '' : '<button class="btn sm" data-act="voice-fetch">' + icon('refresh', 'sm') + '获取模型</button>') + '</span></div>' +
+      '<section class="card model-pane"><div class="card-head"><h3 class="model-title">' + voiceVendorIcon(vd.icon) + esc(vd.name) + '</h3><span class="sub">可用语音模型</span><span class="right">' + (vd.id === 'edge' ? '' : '<button class="btn sm" data-act="voice-key">' + icon('key', 'sm') + '配置密钥</button>') + (vd.id === 'volcengine' ? '' : '<button class="btn sm" data-act="voice-fetch">' + icon('refresh', 'sm') + '获取模型</button>') + '</span></div>' +
       '<div class="pane-body">' + chips + toneBlock +
       (vd.id === 'custom' ? '<div class="row" style="gap:8px;margin-top:10px"><input class="input" id="cfgTtsBase" placeholder="云端 Base，如 https://api.openai.com/v1" value="' + esc(String(tts.base || '')) + '" style="flex:1"><input class="input" id="cfgTtsKey" type="password" placeholder="Key（留空不修改）" style="flex:1"></div><div class="row" style="gap:8px;margin-top:8px"><input class="input" id="cfgTtsVoice" placeholder="音色 voice，如 alloy / zh-CN-XiaoxiaoNeural" value="' + esc(String(tts.voice || '')) + '" style="flex:1"><button class="btn sm" data-act="save-voice-config">保存音色</button></div>' : '') +
       '<div class="faint" style="font-size:10px;margin-top:10px;text-align:right">选择模型后即时保存</div>' +
@@ -6374,9 +6377,9 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'voice-key') {
       var kv = state.voiceVendor || 'edge';
       if (kv === 'volcengine') {
-        var vk = $('#cfgTtsVolcKey');
-        if (vk) { vk.focus(); showToast('在下方填入豆包语音 API Key'); }
-        else showToast('先选择火山方舟', true);
+        state.voiceKeyOpen = !state.voiceKeyOpen;
+        renderApp();
+        if (state.voiceKeyOpen) setTimeout(function () { var vk = $('#cfgTtsVolcKey'); if (vk) vk.focus(); }, 0);
         return;
       }
       if (kv === 'custom') { showToast('自定义厂商请在下方填 Base / Key', true); return; }
@@ -6397,6 +6400,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       if (!vkey) { showToast('先填豆包语音 API Key', true); return; }
       apiCall('/api/config', 'PUT', { tts_volc_key: vkey }).then(function () {
         state.voiceTtsConfig = Object.assign({}, state.voiceTtsConfig || {}, { volc_key: true });
+        state.voiceKeyOpen = false;
         renderApp();
         showToast('豆包语音 Key 已保存');
         loadVoiceConfig(true);
