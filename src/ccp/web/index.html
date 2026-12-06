@@ -1346,7 +1346,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     { key: 'official', label: 'QQ 官方', sub: '扫码接入 · 官方 API', brand: 'qq', icon: 'qq', ready: true },
     { key: 'wecom', label: '企业微信', sub: '群机器人 · 规划中', brand: 'wecom', icon: 'wecom', ready: false },
     { key: 'feishu', label: '飞书', sub: '自建应用 · 规划中', brand: 'feishu', icon: 'feishu', ready: false },
-    { key: 'wechat', label: '微信', sub: '个人号 · 规划中', brand: 'wechat', icon: 'wechat', ready: false },
+    { key: 'wechat', label: '微信个人号', sub: '本地协议 · 4.2.0.53', brand: 'wechat', icon: 'wechat', ready: true },
     { key: 'douyin', label: '抖音', sub: '企业号 · 规划中', brand: 'douyin', icon: 'douyin', ready: false },
     { key: 'xhs', label: '小红书', sub: '专业号 · 规划中', brand: 'xhs', icon: 'xhs', ready: false },
     { key: 'kuaishou', label: '快手', sub: '企业号 · 规划中', brand: 'kuaishou', icon: 'kuaishou', ready: false },
@@ -4774,6 +4774,23 @@ var LEGAL_VERSION = '2026-11-24-v1';
       title = ccard.label; sub = '填写接入信息，创建后直接上线；不需要再新建机器人。'; iconName = 'link';
       body = '<div class="drawer-sec">' + chFormHTML(ccard) + '</div>';
       foot = '<button class="btn" data-act="close-modal">取消</button><button class="btn primary" data-act="channel-submit" data-v="' + esc(ccard.key) + '">' + icon('plus', 'sm') + '创建并接入</button>';
+    } else if (kind === 'wechat-login') {
+      var wb0 = state.channels.wechatBridge || {};
+      var wh0 = (wb0.data && wb0.data.health) || {};
+      var wbot = (BOTS || []).filter(function (b) { return b && b.transport === 'wechat'; })[0] || null;
+      var wok = !!wh0.ok;
+      title = '微信个人号'; sub = '登录 / 创建机器人 / 启动协议'; iconName = 'wechat';
+      body = '<div class="drawer-sec"><div class="drawer-card"><div class="row"><b>协议状态</b><span class="spacer"></span><span class="badge ' + (wok ? 'ok' : (wb0.data && wb0.data.pid ? 'warn' : '')) + '">' + (wok ? '已连接' : (wb0.data && wb0.data.pid ? '待微信登录' : '未启动')) + '</span></div>' +
+        '<div class="faint" style="font-size:10.5px;margin-top:6px">wechatauto · 本地协议 · 微信 4.2.0.53 · 默认只读</div>' +
+        (wok && wh0.account ? '<div class="faint" style="margin-top:4px">账号：' + esc(String(wh0.account.nickname || wh0.account.wxid || '')) + '</div>' : '') +
+        (!wok && wh0.detail ? '<div class="faint" style="margin-top:6px;color:var(--warn)">' + esc(String(wh0.detail)) + '</div>' : '') + '</div></div>' +
+        '<div class="drawer-sec"><h3>1. 登录微信</h3><div class="faint" style="font-size:11px;line-height:1.8">微信个人号没有内置扫码 API，需要打开本机微信客户端扫码登录；登录后再启动协议。</div>' +
+        '<div class="ch-actions"><button class="btn primary" data-act="wechat-client-open">' + icon('link', 'sm') + '打开微信登录</button><button class="btn" data-act="ch-wechat-start">' + icon('play', 'sm') + '启动协议</button></div></div>' +
+        '<div class="drawer-sec"><h3>2. 创建机器人</h3>' +
+        (wbot ? '<div class="drawer-card"><b>' + esc(wbot.name || wbot.id) + '</b><div class="faint" style="font-size:10.5px;margin-top:4px">已创建 · ' + esc(wbot.id) + '</div></div><div class="ch-actions"><button class="btn" data-act="nav" data-href="/bots">查看机器人</button></div>'
+          : '<div class="faint" style="font-size:11px;line-height:1.8">创建一条微信机器人记录，后续人设、记忆、对话都挂在它下面。</div><div class="ch-actions"><button class="btn primary" data-act="wechat-bot-create">' + icon('plus', 'sm') + '创建微信机器人</button></div>') +
+        '</div>';
+      foot = '<button class="btn" data-act="close-modal">关闭</button>';
     } else if (kind === 'channel-info') {
       var ikey = state.route.q.get('did') || 'douyin';
       var icard = chCard(ikey) || CH_CARDS[0];
@@ -4831,7 +4848,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
         + '<div class="searchline" style="margin-bottom:7px">' + icon('search', 'sm') + '<input id="nbPlatSearch" placeholder="搜索平台名称" aria-label="搜索平台"></div>'
         + '<div class="plat-grid plat-grid-all" id="nbPlatFullGrid" style="max-height:262px;overflow:auto">' + PLATFORMS.map(function (p) { return platformTileHTML(p, p.key === 'personal'); }).join('') + '</div>'
         + '<select id="nbProtocol" class="sr" aria-label="接入平台" tabindex="-1">'
-        + '<option value="personal">个人 QQ</option><option value="official">官方 QQ</option><option value="telegram">Telegram</option><option value="discord">Discord</option><option value="wecom" disabled>企业微信</option><option value="feishu" disabled>飞书</option><option value="wechat" disabled>微信</option><option value="douyin" disabled>抖音</option><option value="xhs" disabled>小红书</option><option value="kuaishou" disabled>快手</option>'
+        + '<option value="personal">个人 QQ</option><option value="official">官方 QQ</option><option value="telegram">Telegram</option><option value="discord">Discord</option><option value="wechat">微信个人号</option><option value="wecom" disabled>企业微信</option><option value="feishu" disabled>飞书</option><option value="douyin" disabled>抖音</option><option value="xhs" disabled>小红书</option><option value="kuaishou" disabled>快手</option>'
         + '</select>'
         + '<div class="faint" style="font-size:10px;margin-top:7px">标「规划中」的暂未接入协议端；QQ 分个人号与官方两种接入。</div></div>'
         + '<div id="nbPersonal"><div class="drawer-sec"><h3>个人 QQ</h3>'
@@ -4865,6 +4882,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
         + '<label><span class="faint" style="font-size:10px">Bot Token <b style="color:var(--danger)">*</b></span><input class="input" id="nbTgToken" type="password" placeholder="123456:ABC-DEF..." required aria-required="true" style="width:100%;margin-top:4px"></label>'
         + '<label><span class="faint" style="font-size:10px">接口地址（国内直连不通时填，可留空）</span><input class="input mono" id="nbTgBase" placeholder="https://api.telegram.org" style="width:100%;margin-top:4px"></label>'
         + '<div class="faint" style="font-size:10px;margin-top:6px">在 Telegram 找 @BotFather，发 /newbot，按提示拿 Token。建好后私聊它或在群里 @ 它。</div></div></div>'
+        + '<div id="nbWechat" hidden><div class="drawer-sec"><h3>微信个人号</h3>'
+        + '<label><span class="faint" style="font-size:10px">名称 <b style="color:var(--danger)">*</b></span><input class="input" id="nbWxName" value="微信小助手" required aria-required="true" style="width:100%;margin-top:4px"></label>'
+        + '<div class="cfg-note" style="margin-top:8px">零 Hook 本地协议，默认只读。创建后到「渠道接入 → 微信个人号」打开微信登录、启动协议。</div>'
+        + '<div class="row" style="margin-top:8px"><button type="button" class="btn primary" data-act="wechat-client-open">' + icon('link', 'sm') + '打开微信登录</button><button type="button" class="btn" data-act="ch-wechat-start">' + icon('play', 'sm') + '启动协议</button></div>'
+        + '<div class="faint" style="font-size:10px;margin-top:6px">微信需保持登录；协议地址 127.0.0.1:19501。</div></div></div>'
         + '<div id="nbDiscord" hidden><div class="drawer-sec"><h3>Discord</h3>'
         + '<label><span class="faint" style="font-size:10px">名字 <b style="color:var(--danger)">*</b></span><input class="input" id="nbDcName" value="小梦" required aria-required="true" style="width:100%;margin-top:4px"></label>'
         + '<label><span class="faint" style="font-size:10px">Bot Token <b style="color:var(--danger)">*</b></span><input class="input" id="nbDcToken" type="password" required aria-required="true" style="width:100%;margin-top:4px"></label>'
@@ -5220,6 +5242,16 @@ var LEGAL_VERSION = '2026-11-24-v1';
       apiCall('/api/bots', 'POST', { platform: 'qq', name: nbName, transport: 'onebot', mode: 'dream', endpoint: nbEndpoint, config: nbCfg })
         .then(function (bot) { afterBotCreated(bot); })
         .catch(function (e) { showToast('创建失败：' + e.message, true); });
+      return;
+    }
+    if (proto === 'wechat') {
+      var wxName = (($('#nbWxName') || {}).value || '').trim();
+      if (!wxName) { showToast('请填名称', true); return; }
+      apiCall('/api/bots', 'POST', {
+        platform: 'wechat', name: wxName, title: '微信个人号', transport: 'wechat',
+        endpoint: 'http://127.0.0.1:19501', mode: 'dream',
+        config: { bridge_url: 'http://127.0.0.1:19501', bridge_token: 'local-only', send_mode: 'readonly', role_id: 'xiaomeng', auto: false }
+      }).then(function (bot) { afterBotCreated(bot); }).catch(function (e) { showToast('创建失败：' + e.message, true); });
       return;
     }
     if (proto === 'telegram' || proto === 'discord') {
@@ -5958,6 +5990,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       if (cc.mode === 'qq') { openModal('qq-create'); return; }
       if (cc.mode === 'qq-official') { openNewBot('official'); return; }
       if (cc.mode === 'live') { openModal('channel-create', ck); return; }
+      if (cc.mode === 'wechat') { openModal('wechat-login', ck); return; }
       openModal('channel-info', ck); return;
     }
     if (act === 'deploy-instance') {
@@ -6638,6 +6671,18 @@ var LEGAL_VERSION = '2026-11-24-v1';
 
     if (act === 'ch-refresh') { chLoad(true); return; }
     if (act === 'ch-wechat-refresh') { chWeChatLoad(true); return; }
+    if (act === 'wechat-client-open') {
+      apiCall('/api/wechat/client/start', 'POST', {}).then(function () { showToast('已打开微信客户端'); }).catch(function (e) { showToast('打开微信失败：' + String((e && e.message) || e), true); });
+      return;
+    }
+    if (act === 'wechat-bot-create') {
+      apiCall('/api/bots', 'POST', {
+        platform: 'wechat', name: '微信小助手', title: '微信个人号', transport: 'wechat',
+        endpoint: 'http://127.0.0.1:19501', mode: 'dream',
+        config: { bridge_url: 'http://127.0.0.1:19501', bridge_token: 'local-only', send_mode: 'readonly', role_id: 'xiaomeng', auto: false }
+      }).then(function (created) { closeModal(); showToast('微信机器人已创建'); liveRefresh({ heavy: true, toast: false }); setTimeout(function () { if (created && created.id) go('/bot/' + created.id + '/bindings'); else go('/bots'); }, 150); }).catch(function (e) { showToast('创建失败：' + String((e && e.message) || e), true); });
+      return;
+    }
     if (act === 'ch-wechat-sessions') {
       var ws = state.channels.wechatSessions;
       ws.loading = true; ws.error = ''; renderApp();
@@ -6915,11 +6960,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
   document.addEventListener('change', function (e) {
     if (e.target.id !== 'nbProtocol') return;
     var v = e.target.value;
-    ['nbPersonal', 'nbOfficial', 'nbTelegram', 'nbDiscord'].forEach(function (id) {
+    ['nbPersonal', 'nbOfficial', 'nbTelegram', 'nbDiscord', 'nbWechat'].forEach(function (id) {
       var pane = document.getElementById(id);
       if (pane) pane.hidden = true;
     });
-    var show = { personal: 'nbPersonal', official: 'nbOfficial', telegram: 'nbTelegram', discord: 'nbDiscord' }[v];
+    var show = { personal: 'nbPersonal', official: 'nbOfficial', telegram: 'nbTelegram', discord: 'nbDiscord', wechat: 'nbWechat' }[v];
     var pane = show ? document.getElementById(show) : null;
     if (pane) pane.hidden = false;
     var createBtn = document.getElementById('nbCreateBtn');

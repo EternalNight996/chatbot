@@ -1532,6 +1532,25 @@ async def wechat_bridge_status(request: Request) -> dict:
     return await get_wechat_bridge().status()
 
 
+@router.post("/wechat/client/start")
+async def wechat_client_start(request: Request) -> dict:
+    _require_loopback(request)
+    import subprocess
+    from pathlib import Path
+
+    candidates = [
+        Path(r"C:\Program Files\Tencent\Weixin\Weixin.exe"),
+        Path(r"C:\Program Files (x86)\Tencent\Weixin\Weixin.exe"),
+        Path(r"C:\Program Files\Tencent\WeChat\WeChat.exe"),
+        Path(r"C:\Program Files (x86)\Tencent\WeChat\WeChat.exe"),
+    ]
+    exe = next((p for p in candidates if p.is_file()), None)
+    if exe is None:
+        raise HTTPException(status_code=404, detail={"error": "wechat_client_missing"})
+    subprocess.Popen([str(exe)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return {"ok": True, "path": str(exe)}
+
+
 @router.get("/wechat/sessions")
 async def wechat_sessions(request: Request, limit: int = 20) -> dict:
     _require_loopback(request)
