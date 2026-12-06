@@ -929,6 +929,8 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 .cfg-persona .cp-top b{font-size:12px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cfg-persona p{font-size:10px;line-height:1.55;color:var(--text-3);margin:5px 0 0;max-height:34px;overflow:hidden}
 .cfg-persona textarea{width:100%;margin-top:7px;min-height:120px}
+/* 底部下发条是 sticky 的，页面留出等高内边距，滚到底时不会盖住最后一块内容 */
+.page:has(.push-bar){padding-bottom:58px}
 .push-bar{position:sticky;bottom:0;z-index:4;display:flex;align-items:center;gap:9px;margin-top:12px;padding:10px 12px;border:1px solid var(--accent-line);border-radius:10px;background:linear-gradient(180deg,rgba(20,32,48,.96),rgba(12,20,30,.98));box-shadow:var(--sh-2)}
 :root[data-theme="light"] .push-bar{background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(245,249,255,.99))}
 .push-bar .pb-main{flex:1;min-width:0}
@@ -972,7 +974,11 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 .model-pane>.card-head{flex:0 0 auto;margin:0;padding:10px 12px;border-bottom:1px solid var(--line)}
 .model-pane>.card-head h3{font-size:12.5px}
 .model-pane>.card-head .sub{font-size:9.5px}
-.model-pane .pane-body{flex:1 1 auto;min-height:0;padding:10px 12px;overflow:auto;display:flex;flex-direction:column;gap:9px}
+.model-pane .pane-body{flex:1 1 auto;min-height:0;padding:10px 12px;overflow:auto;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:9px}
+/* 面板内滚动条常显且可拖：内容超出时一定看得到、拖得动 */
+.model-pane .pane-body::-webkit-scrollbar{width:10px}
+.model-pane .pane-body::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:10px;border:2px solid transparent;background-clip:content-box}
+.model-pane .pane-body::-webkit-scrollbar-thumb:hover{background:var(--text-3);background-clip:content-box}
 .model-pane .pane-body.provider-list{gap:6px;padding:10px}
 .model-pane .pane-foot{flex:0 0 auto;padding:8px 12px;border-top:1px solid var(--line);font-size:9.5px;color:var(--text-3);line-height:1.5}
 @media (max-width:1250px){.model-workbench{grid-template-columns:200px minmax(0,1fr) 240px}}
@@ -981,8 +987,8 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
   .model-workbench{grid-template-columns:190px minmax(0,1fr);height:auto}
   .model-workbench>.model-pane:nth-child(3){grid-column:1 / -1;height:auto}
   .model-pane{height:auto}
-  /* 两列时中间栏自然增高，整页滚动，不再把输入框截半截 */
-  .model-pane .pane-body{max-height:none;overflow:visible}
+  /* 两列时给面板一个可见的最大高度：超出就出滚动条，既不裁内容也不无限拉长页面 */
+  .model-pane .pane-body{max-height:min(64vh,560px);overflow:auto}
 }
 @media (max-width:900px){
   .model-workbench{grid-template-columns:1fr}
