@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<meta name="app-version" content="1.8.96">
-<title>Chatbot 指挥台 · v1.8.96 UI</title>
+<meta name="app-version" content="1.9.0">
+<title>Chatbot 指挥台 · v1.9.0 UI</title>
 <style>
 /* =========================================================================
-   Chatbot 指挥台 · v1.8.96 UI
+   Chatbot 指挥台 · v1.9.0 UI
    视觉语言：石墨底 / 冷蓝主色 / 细描边 / 低饱和状态色 / 中文优先
    层级：L1 全局 → L2 机器人对象 → L3 内容 → L4 上下文抽屉
    所有资源内联，无 CDN、无外部字体、无外链图片。
@@ -1304,7 +1304,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
 
 var LEGAL_VERSION = '2026-11-24-v1';
   var LEGAL_KEY = 'ccp.legal.acceptance.v1';
-  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.8.96';
+  var LEGAL_APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '1.9.0';
   var LEGAL_BODY = [
     '本软件仅供个人学习、研究和技术交流使用，严禁用于任何违法犯罪活动。',
     '',
@@ -1564,7 +1564,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     paletteIndex: 0, drawerTab: 'detail', sessionQuery: '', sessionFilter: 'all', botFilter: 'all', factQuery: '',
     factKind: 'all', logLevel: 'all', ann: true, draft: {}, extra: {}, lastRenderKey: '', scroll: {}, focusDrawer: false, focusMain: false,
     lastBot: safeGet('chatbot.v14.lastBot') || 'zhou',
-    voiceVendor: '', voiceModel: '', voiceTone: '', voiceToneVersion: '2.0', voiceToneCache: {}, voiceToneVersions: [], voiceToneCategory: '推荐', voiceToneLimit: 24, voiceKeyOpen: false, voiceCache: {}, voiceLoading: false, voiceTtsConfig: null, voiceTtsLoading: false, voiceBots: {}, voicePushResult: null,
+    voiceVendor: '', voiceVendorTouched: false, voiceModel: '', voiceTone: '', voiceToneVersion: '2.0', voiceToneCache: {}, voiceToneVersions: [], voiceToneCategory: '推荐', voiceToneLimit: 24, voiceKeyOpen: false, voiceCache: {}, voiceLoading: false, voiceTtsConfig: null, voiceTtsLoading: false, voiceBots: {}, voicePushResult: null,
     setPage: 'appearance', cfgCat: 'persona', cfgBots: {}, cfgPersona: '', cfgModel: '', cfgEndpoint: '', cfgShift: '', cfgMemory: true, cfgMemoryDays: 30,
     aiProviders: null, aiLoading: false, modelProvider: '', modelName: '', modelBots: {}, localModels: null, localLoading: false,
     billDays: 30, bill: null, billLoading: false,
@@ -2716,7 +2716,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<div class="rail-group"><div class="rail-label">系统</div>' +
       navItem({ label: '设置', icon: 'gear', href: href('/settings'), raw: '/settings' }, !isBot && domain === 'settings', null, false) +
       '</div>' +
-      '<div class="rail-foot"><div class="rail-actions"><button class="icon-btn" data-act="theme" title="切换主题" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button><button class="icon-btn" data-act="density" title="切换密度" aria-label="切换密度">' + icon('rows', 'sm') + '</button><span class="rail-ver">v1.8.96</span></div></div>' +
+      '<div class="rail-foot"><div class="rail-actions"><button class="icon-btn" data-act="theme" title="切换主题" aria-label="切换主题">' + icon(state.theme === 'dark' ? 'sun' : 'moon', 'sm') + '</button><button class="icon-btn" data-act="density" title="切换密度" aria-label="切换密度">' + icon('rows', 'sm') + '</button><span class="rail-ver">v1.9.0</span></div></div>' +
       '</aside>';
   }
   function crumbHTML(r, bot, conv) {
@@ -3133,7 +3133,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     } else if (active === 'keys') {
       content = '<section class="card setting-section"><div class="card-head"><h3>快捷键</h3><span class="sub">全部键盘可达 · 焦点态可见</span></div><div class="card-body"><div class="kbd-table"><span>打开命令面板</span><span><kbd>Ctrl</kbd> <kbd>K</kbd></span><span>关闭抽屉 / 弹层</span><span><kbd>Esc</kbd></span><span>返回上一处</span><span><kbd>Alt</kbd> <kbd>←</kbd></span><span>命令面板上下选择</span><span><kbd>↑</kbd> <kbd>↓</kbd></span><span>执行选中命令</span><span><kbd>Enter</kbd></span><span>发送消息</span><span><kbd>Enter</kbd></span><span>换行</span><span><kbd>Shift</kbd> <kbd>Enter</kbd></span></div></div></section>';
     } else {
-      content = '<section class="card setting-section"><div class="card-head"><h3>关于</h3><span class="sub">Chatbot 指挥台</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.8.96</div><div>控制面：<code>127.0.0.1:18787</code> · 桌面壳：Tauri</div><div>生产版本以控制面 <code>/api/system/info</code> 为准。</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:8px"><span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section>';
+      content = '<section class="card setting-section"><div class="card-head"><h3>关于</h3><span class="sub">Chatbot 指挥台</span></div><div class="card-body about"><div>Chatbot 指挥台 · UI v1.9.0</div><div>控制面：<code>127.0.0.1:18787</code> · 桌面壳：Tauri</div><div>生产版本以控制面 <code>/api/system/info</code> 为准。</div><div>本页无外链、无 CDN、无外部字体；所有图标内联 SVG。</div><div style="margin-top:8px"><span class="badge mono">' + window.__uiErrors.length + ' errors</span></div></div></section>';
     }
     return '<div class="page">' + pageHead('L1 · 全局层', '设置', '界面偏好与全局默认。按机器人或会话下发走「配置中心」。', '') + nav + '<div class="set-page on">' + content + '</div></div>';
   }
@@ -3832,9 +3832,10 @@ var LEGAL_VERSION = '2026-11-24-v1';
   function voiceCenterBodyHTML() {
     if (!state.voiceTtsConfig && !state.voiceTtsLoading) setTimeout(function () { loadVoiceConfig(false); }, 0);
     var tts = state.voiceTtsConfig || ((liveMeta() || {}).config || {}).tts || {};
-    var vendor = state.voiceVendor || tts.vendor || 'edge';
+    var cfgVendor = tts.vendor || 'edge';
+    if (!state.voiceVendor || (!state.voiceVendorTouched && cfgVendor !== state.voiceVendor)) state.voiceVendor = cfgVendor;
+    var vendor = state.voiceVendor || cfgVendor;
     if (!VOICE_VENDORS.some(function (v) { return v.id === vendor; })) vendor = 'edge';
-    if (!state.voiceVendor) state.voiceVendor = vendor;
     var vd = VOICE_VENDORS.filter(function (v) { return v.id === vendor; })[0];
     var models = state.voiceCache[vendor];
     if (models === undefined && !state.voiceLoading) setTimeout(function () { loadVoiceModels(vendor); }, 0);
@@ -6295,6 +6296,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'save-config') { saveRuntimeConfig(); return; }
     if (act === 'voice-vendor') {
       state.voiceVendor = el.dataset.v || 'edge';
+      state.voiceVendorTouched = true;
       state.voiceModel = '';
       renderApp();
       setTimeout(function () { loadVoiceModels(state.voiceVendor); }, 0);
@@ -7039,7 +7041,7 @@ var legalGateEl = null, legalBound = false, legalBooted = false;
     if (legalBooted) return;
     legalBooted = true;
     applyLive();
-    document.title = 'Chatbot 指挥台 · v1.8.96 UI';
+    document.title = 'Chatbot 指挥台 · v1.9.0 UI';
     if (!location.hash || location.hash === '#') {
       try { history.replaceState(null, '', '#/overview'); } catch (e) { location.hash = '#/overview'; }
     }

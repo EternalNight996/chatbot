@@ -16,12 +16,12 @@
   <a href="https://github.com/EternalNight996/chatbot/releases/latest"><img src="https://img.shields.io/github/v/release/EternalNight996/chatbot?style=flat-square" alt="release" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/QQ-OneBot-12B7F5?style=flat-square" alt="OneBot" />
-  <img src="https://img.shields.io/badge/memory-eternal-0.58.2-6C5CE7?style=flat-square" alt="memory-eternal" />
+  <img src="https://img.shields.io/badge/memory-eternal-0.60.0-6C5CE7?style=flat-square" alt="memory-eternal" />
 </p>
 
 **Chatbot** 把多个 QQ 机器人、AI 对话、长期记忆和渠道任务放进一个 Windows 桌面控制台。它不依赖云端账号体系，机器人实例、聊天数据、记忆库和素材都优先留在本机；需要接外部模型或开放平台时，再由你显式配置。
 
-当前稳定版：**[v1.8.97](https://github.com/EternalNight996/chatbot/releases/tag/v1.8.97)** · 历史测试版见 Releases。
+当前稳定版：**[v1.9.0](https://github.com/EternalNight996/chatbot/releases/tag/v1.9.0)** · 历史测试版见 Releases。
 
 ## 它解决什么
 
@@ -51,7 +51,7 @@
 ### memory-eternal 长期记忆
 
 - 优先复用本机共享 memory-eternal（`127.0.0.1:7999`、`~/.dsh/memory-vault`、`memory-eternal.db`）；不存在时才安装共享 runtime。
-- memory-eternal **0.58.2** 共享运行时，一次安装，Chatbot 与其他项目共用，不依赖全局 Node。
+- memory-eternal **0.60.0** 共享运行时，一次安装，Chatbot 与其他项目共用，不依赖全局 Node。
 - 本地 SQLite / Markdown vault；自动沉淀 + 人工审核。
 - 记忆库页面、卡片检索、核心记忆与待审卡。
 - 升级时识别旧版本，避免“装过就算最新”的假 ready。
@@ -76,7 +76,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/shot-memory.png" width="88%" alt="Chatbot 实际记忆库：memory-eternal 0.58.2 本地库" />
+  <img src="docs/assets/shot-voice.png" width="88%" alt="Chatbot 语音模型页：火山方舟 3.0 音色、分类与下发对象" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/shot-memory.png" width="88%" alt="Chatbot 实际记忆库：memory-eternal 0.60.0 本地库" />
 </p>
 
 ## 快速开始
@@ -142,4 +146,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1
 
 - 本项目不是腾讯/抖音官方产品；QQ、抖音等平台的使用需遵守对应平台规则。
 - 机器人登录、消息发送、渠道发布与评论均可能触发平台风控；请只操作自己有权管理的账号。
-- 当前稳定版为 **v1.8.97**；正式版发布需业主批准，测试版见 Releases 的 pre-release。
+- 当前稳定版为 **v1.9.0**；正式版发布需业主批准，测试版见 Releases 的 pre-release。

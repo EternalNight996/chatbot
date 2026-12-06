@@ -135,11 +135,11 @@ async def test_failure_reports_what_was_wanted(tmp_path, caplog):
                          tts_voice="zh_male_m191_uranus_bigtts"), tmp_path, fail="volcengine")
     result = await svc.synthesize("在的", bot(voice_vendor="volcengine",
                                              voice_tone="zh_male_m191_uranus_bigtts"))
-    assert result["ok"] is True and result["fallback"] is True
-    assert result["voice"] == VoiceService.EDGE_DEFAULT_VOICE
-    assert result["wanted_voice"] == "zh_male_m191_uranus_bigtts"
-    assert "quota" in result["fallback_reason"]
-    assert "voice degraded to edge default" in caplog.text
+    assert result["ok"] is False
+    assert result["vendor"] == "volcengine"
+    assert result["voice"] == "zh_male_m191_uranus_bigtts"
+    assert "quota" in result["detail"]
+    assert "voice degraded to edge default" not in caplog.text
 
 
 @pytest.mark.asyncio
