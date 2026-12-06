@@ -1524,30 +1524,24 @@ async def tts_tones(request: Request, vendor: str = "", model: str = "") -> dict
     _require_loopback(request)
     if (vendor or "").strip().lower() != "volcengine":
         return {"items": [], "reason": "not_applicable"}
-    rows = [
-        ("zh_female_wenroutaozi_uranus_bigtts", "温柔桃子（升级版）", "豆包默认 · 女声 · 温柔"),
-        ("zh_female_yangguangtianmei_uranus_bigtts", "阳光甜妹（升级版）", "女声 · 台湾口音 · 温柔"),
-        ("zh_female_vv_uranus_bigtts", "Vivi 2.0", "豆包默认 · 女声"),
-        ("zh_female_qinqienvsheng_uranus_bigtts", "亲切女声 2.0", "豆包同款 · 女声"),
-        ("zh_female_tianmeitaozi_uranus_bigtts", "甜美桃子", "女声 · 通用"),
-        ("zh_female_tianmeixiaoyuan_uranus_bigtts", "甜美小源", "豆包同款 · 女声"),
-        ("zh_female_xiaohe_uranus_bigtts", "小何", "女声 · 通用"),
-        ("zh_female_shuangkuaisisi_uranus_bigtts", "爽快思思", "女声 · 通用"),
-        ("zh_female_linjianvhai_uranus_bigtts", "邻家女孩", "女声 · 耐心"),
-        ("zh_female_sophie_uranus_bigtts", "魅力苏菲", "女声 · 温柔"),
-        ("zh_female_sajiaoxuemei_uranus_bigtts", "撒娇学妹", "女声 · 娇气"),
-        ("zh_female_cancan_uranus_bigtts", "知性灿灿", "女声 · 角色扮演"),
-        ("zh_female_qingxinnvsheng_uranus_bigtts", "清新女声 2.0", "女声 · 通用"),
-        ("zh_female_wenrouxiaoya_uranus_bigtts", "温柔小雅", "女声 · 温柔"),
-        ("zh_female_meilinvyou_uranus_bigtts", "魅力女友", "女声 · 角色扮演"),
-        ("zh_female_tuanzi_uranus_bigtts", "团子 2.0", "女声 · 可爱"),
-        ("zh_female_popo_uranus_bigtts", "婆婆", "女声 · 故事"),
-        ("zh_male_yangguangqingnian_uranus_bigtts", "阳光青年 2.0", "男声 · 豆包同款"),
-        ("zh_male_huolixiaoge_uranus_bigtts", "活力小哥", "男声 · 通用"),
-        ("zh_male_m191_uranus_bigtts", "云舟", "男声 · 通用"),
-        ("zh_male_liufei_uranus_bigtts", "刘飞", "男声 · 通用"),
-    ]
-    return {"items": [{"id": i, "label": n, "desc": d} for i, n, d in rows], "reason": "ok", "source": "volcengine"}
+    import json as _json
+    from pathlib import Path as _Path
+    try:
+        data = _json.loads((_Path(__file__).resolve().parents[1] / "data" / "voice_tones.json").read_text(encoding="utf-8"))
+    except Exception:
+        data = []
+    items = []
+    for row in data:
+        items.append({
+            "id": str(row.get("id") or ""),
+            "label": str(row.get("label") or ""),
+            "desc": str(row.get("lang") or row.get("scenario") or ""),
+            "category": str(row.get("category") or "其他"),
+            "recommended": bool(row.get("recommended")),
+        })
+    if not items:
+        items = [{"id": "zh_female_vv_uranus_bigtts", "label": "Vivi 2.0", "desc": "女声", "category": "女声", "recommended": True}]
+    return {"items": items, "reason": "ok", "source": "volcengine"}
 
 
 @router.get("/ai/providers")

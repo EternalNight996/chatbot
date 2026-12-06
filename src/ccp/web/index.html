@@ -1536,7 +1536,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     paletteIndex: 0, drawerTab: 'detail', sessionQuery: '', sessionFilter: 'all', botFilter: 'all', factQuery: '',
     factKind: 'all', logLevel: 'all', ann: true, draft: {}, extra: {}, lastRenderKey: '', scroll: {}, focusDrawer: false, focusMain: false,
     lastBot: safeGet('chatbot.v14.lastBot') || 'zhou',
-    voiceVendor: '', voiceModel: '', voiceTone: '', voiceToneCache: {}, voiceCache: {}, voiceLoading: false, voiceTtsConfig: null, voiceTtsLoading: false, voiceBots: {}, voicePushResult: null,
+    voiceVendor: '', voiceModel: '', voiceTone: '', voiceToneCache: {}, voiceToneCategory: '推荐', voiceCache: {}, voiceLoading: false, voiceTtsConfig: null, voiceTtsLoading: false, voiceBots: {}, voicePushResult: null,
     setPage: 'appearance', cfgCat: 'persona', cfgBots: {}, cfgPersona: '', cfgModel: '', cfgEndpoint: '', cfgShift: '', cfgMemory: true, cfgMemoryDays: 30,
     aiProviders: null, aiLoading: false, modelProvider: '', modelName: '', modelBots: {}, localModels: null, localLoading: false,
     billDays: 30, bill: null, billLoading: false,
@@ -3825,11 +3825,15 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     var toneBlock = '';
     if (vendor === 'volcengine') {
+      var cats = ['推荐', '女声', '男声', '角色', '英语', '方言'];
+      var cat = state.voiceToneCategory || '推荐';
+      var filtered = (tones || []).filter(function (t) { return cat === '推荐' ? !!t.recommended : t.category === cat; });
       toneBlock = '<div class="faint" style="font-size:10px;margin-top:12px;margin-bottom:6px">角色音色</div>' +
+        '<div class="cfg-cat" style="margin-bottom:8px">' + cats.map(function (c) { return '<button class="' + (c === cat ? 'on' : '') + '" data-act="voice-tone-cat" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' +
         (tones === undefined ? '<div class="faint" style="font-size:10px">正在读取音色…</div>' :
-          '<div class="model-chips">' + (tones || []).map(function (t) {
+          '<div class="model-chips">' + filtered.map(function (t) {
             var off = !!VOICE_UNAVAILABLE[t.id]; return '<button class="model-chip ' + (t.id === state.voiceTone ? 'on' : '') + '" data-act="voice-tone" data-v="' + esc(t.id) + '"' + (off ? ' title="当前账号不可用"' : '') + '>' + esc(t.label) + '<small>' + esc(off ? '当前账号不可用' : (t.desc || '')) + '</small></button>';
-          }).join('') + '</div>') +
+          }).join('') + (filtered.length ? '' : '<div class="faint" style="font-size:10px">该分类暂无音色</div>') + '</div>') +
         '<div class="row" style="gap:8px;margin-top:8px"><input class="input" id="cfgTtsVolcKey" type="password" placeholder="豆包语音 API Key（OpenSpeech，留空不修改）" style="flex:1"><button class="btn sm" data-act="save-voice-key">保存 Key</button></div>';
     }
     var chipBlock = '';
@@ -6220,6 +6224,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
       state.voiceModel = '';
       renderApp();
       setTimeout(function () { loadVoiceModels(state.voiceVendor); }, 0);
+      return;
+    }
+    if (act === 'voice-tone-cat') {
+      state.voiceToneCategory = el.dataset.v || '推荐';
+      renderApp();
       return;
     }
     if (act === 'voice-tone') {
