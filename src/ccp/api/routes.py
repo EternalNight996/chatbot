@@ -251,6 +251,10 @@ async def onboarding_token(request: Request, body: TokenIn) -> dict:
 @router.get("/fleet/bots", response_model=BotListOut)
 async def list_bots(request: Request) -> dict:
     items = await get_ctx(request).bots.list()
+    for item in items:
+        item["bound"] = _bot_is_bound(item)
+        cfg = item.get("config") or {}
+        item["account"] = str(cfg.get("account") or cfg.get("wxid") or item.get("account") or "")
     return {"items": items, "total": len(items)}
 
 
@@ -264,7 +268,13 @@ def _bot_self_id(bot: dict) -> str:
 
 
 def _bot_is_bound(bot: dict) -> bool:
-    return bot.get("transport") == "onebot" and bool(_bot_self_id(bot))
+    transport = str(bot.get("transport") or "")
+    cfg = bot.get("config") or {}
+    if transport == "onebot":
+        return bool(_bot_self_id(bot))
+    if transport == "wechat":
+        return bool(str(cfg.get("account") or cfg.get("wxid") or "").strip())
+    return bool(bot.get("bound"))
 
 
 def _shift_from_body(body, *, fallback: dict | None = None) -> dict:

@@ -25,6 +25,8 @@ class BotOut(BaseModel):
     adapter: str = "mock"
     transport: str = "mock"
     status: str = "unknown"
+    bound: bool = False
+    account: str = ""
     title: str = ""
     work_state: str = "working"
     antirevoke_enabled: bool = True
