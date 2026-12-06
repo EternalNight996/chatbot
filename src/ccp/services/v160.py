@@ -37,6 +37,10 @@ CONFIG_KEYS = {
     "tts_rate": str,
     "tts_volc_key": str,
     "tts_resource_id": str,
+    # 音色三层：厂商 / 模型 / 音色 id；缺一个音色就落不回所选值。
+    "voice_vendor": str,
+    "voice_model": str,
+    "voice_tone": str,
     "persona_profile": dict,
     "reply_policy": dict,
     "recommend_enabled": bool,

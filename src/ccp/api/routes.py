@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 
 from .. import __version__
 from ..adapters.official_registry import OfficialBindingConflict
+from ..voice_catalog import load_tones, tone_version
 from ..ids import now_ms
 from ..models import BotListOut, BotOut, EventListOut, HealthListOut, OverviewOut
 from ..services.memory import RevisionConflict
@@ -1519,30 +1520,36 @@ async def tts_models(request: Request, vendor: str = "") -> dict:
     return {"items": [], "reason": "not_configured", "source": v or "custom"}
 
 
+# 音色世代判定统一放在 ccp.voice_catalog，这里保留同名入口给旧调用方。
+_tone_version = tone_version
+
+
 @router.get("/tts/tones")
-async def tts_tones(request: Request, vendor: str = "", model: str = "") -> dict:
-    """语音角色音色；火山方舟使用 speaker:// 里的 speaker id。"""
+async def tts_tones(request: Request, vendor: str = "", model: str = "", version: str = "") -> dict:
+    """音色目录：内置 2.0 全量 + 3.0 首批，可按 version 过滤。"""
     _require_loopback(request)
     if (vendor or "").strip().lower() != "volcengine":
         return {"items": [], "reason": "not_applicable"}
-    import json as _json
-    from pathlib import Path as _Path
-    try:
-        data = _json.loads((_Path(__file__).resolve().parents[1] / "data" / "voice_tones.json").read_text(encoding="utf-8"))
-    except Exception:
-        data = []
-    items = []
-    for row in data:
-        items.append({
-            "id": str(row.get("id") or ""),
-            "label": str(row.get("label") or ""),
-            "desc": str(row.get("lang") or row.get("scenario") or ""),
-            "category": str(row.get("category") or "其他"),
-            "recommended": bool(row.get("recommended")),
-        })
-    if not items:
-        items = [{"id": "zh_female_vv_uranus_bigtts", "label": "Vivi 2.0", "desc": "女声", "category": "女声", "recommended": True}]
-    return {"items": items, "reason": "ok", "source": "volcengine"}
+    ctx = get_ctx(request)
+    rows = load_tones(getattr(ctx.settings, "data_dir", "") or "")
+    versions = sorted({row["version"] for row in rows}, reverse=True)
+    if version:
+        rows = [row for row in rows if row["version"] == version]
+    items = [
+        {
+            "id": row["id"],
+            "label": row["label"],
+            "desc": row["lang"] or row["scenario"],
+            "category": row["category"],
+            "recommended": row["recommended"],
+            "available": row["available"],
+            "version": row["version"],
+        }
+        for row in rows
+    ]
+    if not items and not version:
+        items = [{"id": "zh_female_vv_uranus_bigtts", "label": "Vivi 2.0", "desc": "女声", "category": "女声", "recommended": True, "version": "2.0"}]
+    return {"items": items, "reason": "ok", "source": "volcengine", "versions": versions}
 
 
 @router.get("/ai/providers")
@@ -2026,8 +2033,7 @@ async def set_bot_voice(request: Request, bot_id: str, body: dict) -> dict:
         model = "doubao-seed-tts-2.0"
     if model:
         cfg["voice_model"] = model
-    if vendor == "volcengine" and tone in {"zh_female_wenroutaozi_uranus_bigtts", "zh_female_yangguangtianmei_uranus_bigtts"}:
-        tone = "zh_female_vv_uranus_bigtts"
+    # 音色按用户选择原样保存；不可用由合成阶段报错留痕，不再偷偷换成别的音色。
     if tone:
         cfg["voice_tone"] = tone
     updated = await ctx.bots.update(bot_id, {"config": cfg})

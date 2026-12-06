@@ -643,6 +643,27 @@ class AutoReply:
             raise
 
     @staticmethod
+    def _raw_bot_config(bot: dict) -> dict:
+        raw = (bot or {}).get("config")
+        if isinstance(raw, dict):
+            return raw
+        if isinstance(raw, str) and raw.strip():
+            try:
+                parsed = json.loads(raw)
+            except (ValueError, TypeError):
+                return {}
+            return parsed if isinstance(parsed, dict) else {}
+        return {}
+
+    def _voice_overrides(self, bot: dict) -> dict:
+        """机器人显式写过的音色相关键，不含 resolve_config 补进来的默认值。"""
+        return {
+            str(key): value
+            for key, value in self._raw_bot_config(bot).items()
+            if str(key).startswith("voice_") or str(key).startswith("tts_")
+        }
+
+    @staticmethod
     def _finalize_reply(text: str, *, max_chars: int | None = None, profile: dict | None = None, pretty: bool = False) -> str:
         if isinstance(profile, dict) and profile.get("humanize_enabled") is False:
             return str(text or "")
@@ -876,6 +897,9 @@ class AutoReply:
                 if group_policy is None:
                     return
         cfg = resolve_config(bot, group_policy)
+        # 音色只认机器人显式写过的 voice_*/tts_* 键；resolve_config 会补上代码默认的
+        # tts_voice，若直接拿它判断音色，全局选好的音色会被默认值压掉。
+        voice_cfg = self._voice_overrides(bot)
         if not cfg.get("ai_enabled", True):
             return
         hist_limit = max(2, min(100, int(cfg.get("history_limit") or self._settings.ai_history)))
@@ -1364,9 +1388,17 @@ class AutoReply:
             and voice_intent(text)
         ):
             try:
-                synth = await self._voice.synthesize(reply, bot)
+                synth = await self._voice.synthesize(reply, {**bot, "config": voice_cfg})
                 if synth.get("ok") and synth.get("path"):
+                    if synth.get("fallback"):
+                        logger.warning(
+                            "voice fell back bot=%s wanted=%s reason=%s",
+                            bot.get("id", ""), synth.get("wanted_voice", ""),
+                            synth.get("fallback_reason", ""),
+                        )
                     voice_segment = {"type": "record", "data": {"file": str(synth["path"])}}
+                elif synth.get("error"):
+                    logger.warning("voice synth returned error bot=%s: %s", bot.get("id", ""), synth.get("error"))
             except Exception:
                 logger.info("voice synth failed; fallback text", exc_info=True)
         native_segment: dict | None = None

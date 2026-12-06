@@ -16,16 +16,33 @@ import httpx
 logger = logging.getLogger(__name__)
 
 VOICE_INTENT_RE = re.compile(
-    r"想听你(?:的)?(?:声音|说话|语音)|发(?:条|个|一)?语音|来(?:条|个)?语音|"
-    r"语音(?:说|回|发)|用语音|说给我听|念给我听|读给我听|声音(?:好听|听听)"
+    # 明确要语音/声音
+    r"想听你(?:的)?(?:声音|说话|语音)|发(?:条|个|一)?语音|来(?:条|个|段|一)?语音|"
+    r"语音(?:说|回|发|条|消息|回复)|回我语音|语音回我|用语音|"
+    # 用声音/口播类表达：用声音说英文、用英文说一句、念一遍给我听
+    r"用声音(?:说|念|读|讲|唱|来|回|试试)|"
+    r"用(?:中文|英文|英语|日文|日语|韩文|韩语|粤语|四川话|东北话|方言|普通话|台湾腔)"
+    r".{0,6}(?:说|念|读|讲|唱)(?:一?[句段遍])?|"
+    r"(?:说|念|读|讲|唱)(?:一)?[句段遍].{0,6}(?:给我|听听|来听听)|"
+    r"说给我听|念给我听|读给我听|唱给我听|让我听听|听听你(?:的)?(?:声音|说话)|"
+    # 声音本身的评价/请求
+    r"声音(?:好听|好听吗|真好听|不错|好甜|好萌)|"
+    r"你(?:的)?声音(?:真|好|也|挺|很)"
 )
+# Edge 声道名（zh-CN-XiaoxiaoNeural / en-US-AriaNeural …）。
+EDGE_VOICE_RE = re.compile(r"^[a-z]{2,3}-[A-Z]{2,4}-[A-Za-z0-9]+Neural$")
+# 火山 OpenSpeech 音色 id（zh_male_m191_uranus_bigtts / S_xxx）。
+VOLC_TONE_RE = re.compile(r"bigtts|^S_[A-Za-z0-9_]+$", re.IGNORECASE)
 
 
 def voice_intent(text: str) -> bool:
     value = str(text or "").strip()
     if not value:
         return False
-    if "语音识别" in value or "语音转文字" in value:
+    if any(word in value for word in ("语音识别", "语音转文字", "语音输入", "语音通话", "语音助手")):
+        return False
+    # "这个用英语怎么说" 是翻译提问，不是要语音。
+    if re.search(r"(?:怎么|如何|怎样)(?:说|讲|念|读|翻译)", value):
         return False
     return bool(VOICE_INTENT_RE.search(value))
 
@@ -40,6 +57,24 @@ def _clean_speech_text(text: str) -> str:
 
 
 class VoiceService:
+    EDGE_DEFAULT_VOICE = "zh-CN-XiaoxiaoNeural"
+    VOLC_DEFAULT_TONE = "zh_female_vv_uranus_bigtts"
+    # 火山 OpenSpeech 的资源 ID 由「音色家族」决定，不看模型名：
+    # 2.0 音色只能配 seed-tts-2.0，3.0 音色（*_v3_uranus_bigtts）必须配 seed-tts-3.0，
+    # 复刻音色（S_*）走 seed-icl-2.0，1.0 时代的 *_bigtts 走旧资源。
+    TONE_RESOURCE = (
+        (re.compile(r"_v3_.*bigtts$", re.IGNORECASE), "seed-tts-3.0"),
+        (re.compile(r"^S_", re.IGNORECASE), "seed-icl-2.0"),
+        (re.compile(r"uranus.*bigtts$", re.IGNORECASE), "seed-tts-2.0"),
+        (re.compile(r"bigtts$", re.IGNORECASE), "volc.service_type.10029"),
+    )
+    # 音色无法判定家族时，才按 tts_model 推。
+    RESOURCE_BY_MODEL = {
+        "doubao-seed-tts-1.5": "seed-tts-1.5",
+        "doubao-seed-tts-2.0": "seed-tts-2.0",
+        "doubao-seed-tts-3.0": "seed-tts-3.0",
+    }
+
     def __init__(self, settings, data_dir: str | Path) -> None:
         self.settings = settings
         self.data_dir = Path(data_dir) / "voice"
@@ -47,62 +82,136 @@ class VoiceService:
     def _cfg(self, bot: dict) -> dict:
         return (bot or {}).get("config") or {}
 
+    def _global(self, key: str, default: str = "") -> str:
+        return str(getattr(self.settings, key, default) or default).strip()
+
+    def plan(self, bot: dict) -> dict:
+        """解析本次要用的厂商与音色。
+
+        同一层内按 voice_tone → voice_model → tts_voice 回落（机器人配置优先，
+        其次全局设置），再按厂商做一次合法性校验：Edge 只认声道名，火山只认
+        bigtts 音色 id。校验不过就换该厂商默认值并把原因写进 reason，
+        由调用方记日志——不再静默替换成别的音色。
+        """
+        bcfg = self._cfg(bot)
+        vendor = str(bcfg.get("voice_vendor") or self._global("tts_vendor", "edge") or "edge").lower()
+        provider = "edge" if vendor == "edge" else "cloud"
+        candidates = (
+            bcfg.get("voice_tone"),
+            bcfg.get("voice_model"),
+            bcfg.get("tts_voice"),
+            self._global("tts_voice"),
+        )
+        voice = ""
+        reason = ""
+        if vendor == "volcengine":
+            voice = next((str(v).strip() for v in candidates if str(v or "").strip() and VOLC_TONE_RE.search(str(v))), "")
+            if not voice:
+                voice, reason = self.VOLC_DEFAULT_TONE, "voice_tone_missing"
+        elif provider == "edge":
+            voice = next((str(v).strip() for v in candidates if str(v or "").strip() and EDGE_VOICE_RE.match(str(v).strip())), "")
+            if not voice:
+                voice, reason = self.EDGE_DEFAULT_VOICE, "voice_not_edge"
+        else:
+            voice = next((str(v).strip() for v in candidates if str(v or "").strip()), "")
+        # voice_model 在火山栈里是"模型名"，不是音色，不能当成本次选择。
+        explicit_keys = ("voice_tone", "tts_voice") if vendor == "volcengine" else ("voice_tone", "voice_model", "tts_voice")
+        explicit = next(
+            (str(bcfg.get(k)).strip() for k in explicit_keys if str(bcfg.get(k) or "").strip()),
+            "",
+        )
+        if not reason and explicit and voice != explicit:
+            # 机器人里存过音色但当前厂商用不了；记下来，别再让"选了却没变"无从排查。
+            reason = "voice_substituted:" + explicit
+        return {"vendor": vendor, "provider": provider, "voice": voice, "reason": reason}
+
+    def _resource_id(self, voice: str = "") -> str:
+        for pattern, resource in self.TONE_RESOURCE:
+            if pattern.search(str(voice or "")):
+                return resource
+        mapped = self.RESOURCE_BY_MODEL.get(self._global("tts_model"))
+        return mapped or self._global("tts_resource_id") or "seed-tts-2.0"
+
+    def _tone_model_mismatch(self, voice: str) -> str:
+        """音色家族和所设模型版本不一致时返回提示串。"""
+        model = self._global("tts_model")
+        if not model or not voice:
+            return ""
+        tone_is_v3 = bool(re.search(r"_v3_.*bigtts$", voice, re.IGNORECASE))
+        model_is_v3 = "3.0" in model
+        if tone_is_v3 != model_is_v3:
+            return f"tone={voice} model={model}"
+        return ""
+
+    async def _speak(self, vendor: str, provider: str, text: str, voice: str, target: Path) -> None:
+        if vendor == "volcengine":
+            await self._volcengine_speech(text, voice, target)
+        elif provider == "cloud":
+            await self._cloud_speech(text, voice, target)
+        else:
+            await self._edge_speech(text, voice, target)
+
+    async def _encode(self, mp3: Path, pcm: Path, silk: Path) -> None:
+        await asyncio.to_thread(self._to_pcm, mp3, pcm)
+        await asyncio.to_thread(self._to_silk, pcm, silk)
+
     async def synthesize(self, text: str, bot: dict) -> dict:
         value = _clean_speech_text(text)
         if not value:
             return {"ok": False, "error": "empty"}
         if len(value) > 300:
             value = value[:298].rstrip() + "…"
-        # 机器人有下发快照时优先使用；否则继承全局配置。
-        bcfg = self._cfg(bot)
-        vendor = str(bcfg.get("voice_vendor") or getattr(self.settings, "tts_vendor", "edge") or "edge").lower()
-        provider = "edge" if vendor == "edge" else "cloud"
-        voice = str((bcfg.get("voice_tone") or getattr(self.settings, "tts_voice", "")) if vendor != "edge" else bcfg.get("voice_model")) or str(getattr(self.settings, "tts_voice", "zh-CN-XiaoxiaoNeural") or "zh-CN-XiaoxiaoNeural")
-        if provider == "edge" and re.search(r"[\u4e00-\u9fff]", value) and not voice.lower().startswith("zh"):
-            voice = "zh-CN-XiaoxiaoNeural"
+        plan = self.plan(bot)
+        vendor, provider, voice = plan["vendor"], plan["provider"], plan["voice"]
+        if vendor == "volcengine":
+            mismatch = self._tone_model_mismatch(voice)
+            if mismatch:
+                # 2.0 音色配 3.0 模型（或反之）会被服务端拒绝，先留痕再发。
+                logger.warning("voice tone/model version mismatch %s", mismatch)
+        if plan["reason"]:
+            logger.warning(
+                "voice tone unavailable bot=%s vendor=%s reason=%s voice=%s",
+                (bot or {}).get("id", ""), vendor, plan["reason"], voice,
+            )
         self.data_dir.mkdir(parents=True, exist_ok=True)
-        digest = hashlib.sha256((provider + "|" + voice + "|" + value).encode("utf-8")).hexdigest()[:20]
+        digest = hashlib.sha256((vendor + "|" + voice + "|" + value).encode("utf-8")).hexdigest()[:20]
         base = self.data_dir / ("voice-" + digest)
         mp3 = base.with_suffix(".mp3")
         pcm = base.with_suffix(".pcm")
         silk = base.with_suffix(".silk")
         try:
-            if vendor == "volcengine":
-                await self._volcengine_speech(value, voice, mp3)
-            elif provider == "cloud":
-                await self._cloud_speech(value, voice, mp3)
-            else:
-                await self._edge_speech(value, voice, mp3)
-            await asyncio.to_thread(self._to_pcm, mp3, pcm)
-            await asyncio.to_thread(self._to_silk, pcm, silk)
+            await self._speak(vendor, provider, value, voice, mp3)
+            await self._encode(mp3, pcm, silk)
             self._prune()
-            return {"ok": True, "path": str(silk), "provider": provider, "voice": voice}
+            return {
+                "ok": True, "path": str(silk), "provider": provider, "vendor": vendor,
+                "voice": voice, "reason": plan["reason"] or None,
+            }
         except Exception as exc:
-            logger.warning("voice synth failed provider=%s: %s", provider, type(exc).__name__, exc_info=True)
-            if provider == "edge" and voice != "zh-CN-XiaoxiaoNeural":
+            detail = (type(exc).__name__ + ": " + str(exc))[:160]
+            logger.warning("voice synth failed vendor=%s voice=%s detail=%s", vendor, voice, detail, exc_info=True)
+            if vendor != "edge" or voice != self.EDGE_DEFAULT_VOICE:
                 try:
-                    await self._edge_speech(value, "zh-CN-XiaoxiaoNeural", mp3)
-                    await asyncio.to_thread(self._to_pcm, mp3, pcm)
-                    await asyncio.to_thread(self._to_silk, pcm, silk)
+                    await self._edge_speech(value, self.EDGE_DEFAULT_VOICE, mp3)
+                    await self._encode(mp3, pcm, silk)
                     self._prune()
-                    return {"ok": True, "path": str(silk), "provider": "edge", "voice": "zh-CN-XiaoxiaoNeural", "fallback": True}
+                    logger.warning(
+                        "voice degraded to edge default bot=%s vendor=%s wanted=%s detail=%s",
+                        (bot or {}).get("id", ""), vendor, voice, detail,
+                    )
+                    return {
+                        "ok": True, "path": str(silk), "provider": "edge", "vendor": "edge",
+                        "voice": self.EDGE_DEFAULT_VOICE, "fallback": True,
+                        "fallback_reason": detail, "wanted_voice": voice,
+                    }
                 except Exception:
                     logger.warning("voice fallback failed", exc_info=True)
-            if provider == "cloud":
-                try:
-                    await self._edge_speech(value, "zh-CN-XiaoxiaoNeural", mp3)
-                    await asyncio.to_thread(self._to_pcm, mp3, pcm)
-                    await asyncio.to_thread(self._to_silk, pcm, silk)
-                    self._prune()
-                    return {"ok": True, "path": str(silk), "provider": "edge", "voice": "zh-CN-XiaoxiaoNeural", "fallback": True}
-                except Exception:
-                    logger.warning("cloud->edge fallback failed", exc_info=True)
-            return {"ok": False, "error": type(exc).__name__, "provider": provider}
+            return {"ok": False, "error": type(exc).__name__, "detail": detail, "vendor": vendor, "provider": provider, "voice": voice}
 
     async def _edge_speech(self, text: str, voice: str, target: Path) -> None:
         import edge_tts
 
-        rate = str(getattr(self.settings, "tts_rate", "+0%") or "+0%")
+        rate = self._global("tts_rate", "+0%")
         communicate = edge_tts.Communicate(text, voice, rate=rate)
         await communicate.save(str(target))
 
@@ -110,7 +219,7 @@ class VoiceService:
         key = str(getattr(self.settings, "tts_volc_key", "") or "")
         if not key:
             raise RuntimeError("volc_tts_key_missing")
-        resource = str(getattr(self.settings, "tts_resource_id", "seed-tts-2.0") or "seed-tts-2.0")
+        resource = self._resource_id(speaker)
         headers = {
             "Content-Type": "application/json",
             "X-Api-Key": key,
@@ -156,11 +265,14 @@ class VoiceService:
             key = str(getattr(self.settings, "llm_key", "") or "")
         if not base or not key:
             raise RuntimeError("tts_cloud_not_configured")
+        payload: dict = {"model": model, "input": text, "response_format": "mp3"}
+        if voice:
+            payload["voice"] = voice
         async with httpx.AsyncClient(timeout=45.0) as client:
             resp = await client.post(
                 base + "/audio/speech",
                 headers={"Authorization": "Bearer " + key},
-                json={"model": model, "voice": voice, "input": text, "response_format": "mp3"},
+                json=payload,
             )
             resp.raise_for_status()
             if not resp.content:
