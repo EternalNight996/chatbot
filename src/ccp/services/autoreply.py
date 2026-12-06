@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import logging
 import os
@@ -1415,7 +1416,14 @@ class AutoReply:
                             bot.get("id", ""), synth.get("wanted_voice", ""),
                             synth.get("fallback_reason", ""),
                         )
-                    voice_segment = {"type": "record", "data": {"file": str(synth["path"])}}
+                    # NapCat/OneBot 的 record.file 需要 URL 或 base64://；
+                    # 直接传 Windows 路径会报「识别URL失败」。
+                    record_file = str(synth["path"])
+                    try:
+                        record_file = "base64://" + base64.b64encode(Path(record_file).read_bytes()).decode("ascii")
+                    except OSError:
+                        logger.warning("voice record read failed path=%s", synth.get("path"))
+                    voice_segment = {"type": "record", "data": {"file": record_file}}
                 elif synth.get("error"):
                     logger.warning("voice synth returned error bot=%s: %s", bot.get("id", ""), synth.get("error"))
             except Exception:
