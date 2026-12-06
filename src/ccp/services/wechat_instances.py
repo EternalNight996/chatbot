@@ -139,6 +139,11 @@ class WeChatInstanceRegistry:
         root = Path(str(item["root"]))
         if not (root / "server.py").is_file():
             return {"ok": False, "state": "missing", "reason": "instance_server_missing"}
+        # 协议代码升级后，启动前把基础 server.py 同步到实例目录，避免旧副本。
+        try:
+            shutil.copy2(self.base / "server.py", root / "server.py")
+        except OSError:
+            pass
         env = dict(os.environ)
         env.update({
             "WECHAT_BRIDGE_PORT": str(item["port"]),

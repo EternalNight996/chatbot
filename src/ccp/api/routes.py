@@ -1634,11 +1634,13 @@ async def wechat_sync_account(request: Request, bot_id: str) -> dict:
     inst = next((x for x in items if x.get("id") == iid), None)
     health = (inst or {}).get("health") or {}
     account = health.get("account") or {}
-    if not account:
+    nick = str(account.get("nick_name") or account.get("nickname") or "")
+    wxid = str(account.get("username") or account.get("wxid") or "")
+    if not nick and not wxid:
         raise HTTPException(status_code=400, detail={"code": "wechat_not_logged_in"})
     cfg = dict(bot.get("config") or {})
-    cfg["account"] = str(account.get("nickname") or account.get("wxid") or "")
-    cfg["wxid"] = str(account.get("wxid") or "")
+    cfg["account"] = nick or wxid
+    cfg["wxid"] = wxid
     updated = await ctx.bots.update(bot_id, {"config": cfg})
     return {"ok": True, "account": account, "bot": updated}
 

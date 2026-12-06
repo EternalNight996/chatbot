@@ -27,6 +27,13 @@ def _db():
     return WeChatDB(account=ACCOUNT) if ACCOUNT else WeChatDB()
 
 
+def _account_info(db) -> dict:
+    info = dict(db.get_self_info() or {})
+    info["wxid"] = info.get("wxid") or info.get("username") or ""
+    info["nickname"] = info.get("nickname") or info.get("nick_name") or ""
+    return info
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "wechatauto-bridge/0.1"
 
@@ -56,11 +63,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if parsed.path == "/health":
                 db = _db()
-                info = db.get_self_info()
+                info = _account_info(db)
                 self._send(200, {"ok": True, "account": info, "read_only": READ_ONLY})
                 return
             if parsed.path == "/account":
-                self._send(200, {"ok": True, "account": _db().get_self_info()})
+                db = _db()
+                self._send(200, {"ok": True, "account": _account_info(db)})
                 return
             if parsed.path == "/sessions":
                 limit = int(qs.get("limit", ["20"])[0])
