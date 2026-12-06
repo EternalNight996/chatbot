@@ -1641,7 +1641,8 @@ async def wechat_sync_account(request: Request, bot_id: str) -> dict:
     cfg = dict(bot.get("config") or {})
     cfg["account"] = nick or wxid
     cfg["wxid"] = wxid
-    updated = await ctx.bots.update(bot_id, {"config": cfg})
+    cfg["avatar_url"] = f"http://127.0.0.1:{int(cfg.get('bridge_port') or 19501)}/avatar"
+    updated = await ctx.bots.update(bot_id, {"name": nick or wxid, "config": cfg})
     return {"ok": True, "account": account, "bot": updated}
 
 

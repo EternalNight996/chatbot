@@ -1543,6 +1543,10 @@ var LEGAL_VERSION = '2026-11-24-v1';
   var AVATAR_IMG = { qq: '/static/qq.png?v=1' };
   var avatar = function (b, size) {
     b = b || {};
+    var avUrl = b.avatar_url || (b.config && b.config.avatar_url) || '';
+    if (avUrl) {
+      return '<span class="avatar plat-avatar ' + (size || 'm') + '" style="background:#07C160" aria-hidden="true"><img class="brand-img" src="' + esc(avUrl) + '" alt=""></span>';
+    }
     var brand = brandOf(b.platform || b.transport || '');
     if (brand === 'qq' && b.selfId && /^\d+$/.test(String(b.selfId))) {
       return '<span class="avatar plat-avatar ' + (size || 'm') + '" style="background:#12B7F5" aria-hidden="true"><img class="brand-img" src="https://q1.qlogo.cn/g?b=qq&nk=' + encodeURIComponent(String(b.selfId)) + '&s=100" alt=""></span>';

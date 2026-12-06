@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -31,7 +32,62 @@ def _account_info(db) -> dict:
     info = dict(db.get_self_info() or {})
     info["wxid"] = info.get("wxid") or info.get("username") or ""
     info["nickname"] = info.get("nickname") or info.get("nick_name") or ""
+    info["avatar"] = "/avatar"
     return info
+
+
+def _avatar_bytes(db) -> tuple[bytes, str]:
+    """从本地头像缓存/contact.head_img_md5 取当前账号头像。"""
+    info = db.get_self_info() or {}
+    username = str(info.get("username") or db.wxid or "")
+    md5 = str(info.get("head_img_md5") or "")
+    if md5:
+        for root in (Path(db.account_dir) / "temp" / "head_image", Path(db.account_dir) / "db_storage" / "head_image"):
+            for name in (md5, md5 + ".jpg", md5 + ".png"):
+                path = root / name
+                if path.is_file():
+                    data = path.read_bytes()
+                    mime = "image/png" if data.startswith(bytes([0x89]) + b"PNG") else "image/jpeg"
+                    return data, mime
+    try:
+        conn = db._open(os.path.join("contact", "contact.db"))
+        try:
+            row = conn.execute(
+                "SELECT head_img_md5 FROM contact WHERE username=? LIMIT 1", (username,)
+            ).fetchone()
+            if row and row[0]:
+                md5 = str(row[0])
+        finally:
+            conn.close()
+    except Exception:
+        pass
+    roots = [
+        Path(db.account_dir) / "temp" / "head_image",
+        Path(db.account_dir) / "db_storage" / "head_image",
+    ]
+    if md5:
+        for root in roots:
+            for name in (md5, md5 + ".jpg", md5 + ".png"):
+                path = root / name
+                if path.is_file():
+                    data = path.read_bytes()
+                    mime = "image/png" if data.startswith(bytes([0x89]) + b"PNG") else "image/jpeg"
+                    return data, mime
+    try:
+        conn = db._open(os.path.join("head_image", "head_image.db"))
+        try:
+            row = conn.execute(
+                "SELECT image_buffer FROM head_image WHERE username=? LIMIT 1", (username,)
+            ).fetchone()
+            if row and row[0]:
+                data = bytes(row[0])
+                mime = "image/png" if data.startswith(bytes([0x89]) + b"PNG") else "image/jpeg"
+                return data, mime
+        finally:
+            conn.close()
+    except Exception:
+        pass
+    raise FileNotFoundError("avatar_not_found")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -56,10 +112,23 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
-        if not self._auth():
-            return
         parsed = urlparse(self.path)
         qs = parse_qs(parsed.query)
+        # 头像用于 <img>，不能带自定义请求头；只监听 127.0.0.1，单独放行。
+        if parsed.path == "/avatar":
+            try:
+                data, mime = _avatar_bytes(_db())
+                self.send_response(200)
+                self.send_header("Content-Type", mime)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "private, max-age=300")
+                self.end_headers()
+                self.wfile.write(data)
+            except Exception as exc:
+                self._send(404, {"ok": False, "error": "avatar_not_found", "detail": str(exc)[:100]})
+            return
+        if not self._auth():
+            return
         try:
             if parsed.path == "/health":
                 db = _db()
