@@ -16,7 +16,17 @@ import httpx
 
 class WeChatBridgeService:
     def __init__(self, root: str | Path | None = None, *, port: int = 19501, token: str = "local-only") -> None:
-        base = Path(root or os.environ.get("CCP_WECHAT_BRIDGE_DIR") or "integrations/wechatauto_bridge")
+        if root:
+            base = Path(root)
+        elif os.environ.get("CCP_WECHAT_BRIDGE_DIR"):
+            base = Path(os.environ["CCP_WECHAT_BRIDGE_DIR"])
+        else:
+            candidates = [
+                Path.cwd() / "integrations" / "wechatauto_bridge",
+                Path(__file__).resolve().parents[3] / "integrations" / "wechatauto_bridge",
+                Path.cwd() / "wechatauto_bridge",
+            ]
+            base = next((p for p in candidates if (p / "server.py").is_file()), candidates[0])
         self.root = base if base.is_absolute() else (Path.cwd() / base)
         self.port = int(port)
         self.token = str(token or "local-only")
