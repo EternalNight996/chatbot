@@ -125,6 +125,7 @@ class WeChatInstanceRegistry:
             "account": str(account or ""),
             "hwnd": str(hwnd or ""),
             "pid": None,
+            "send_mode": "readonly",
             "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
         items.append(item)
@@ -148,7 +149,7 @@ class WeChatInstanceRegistry:
         env.update({
             "WECHAT_BRIDGE_PORT": str(item["port"]),
             "WECHAT_BRIDGE_TOKEN": str(item.get("token") or "local-only"),
-            "WECHAT_BRIDGE_READONLY": "1",
+            "WECHAT_BRIDGE_READONLY": "0" if str(item.get("send_mode") or "readonly") != "readonly" else "1",
             "WECHAT_ACCOUNT": str(item.get("account") or ""),
             "WECHAT_HWND": str(item.get("hwnd") or ""),
         })
@@ -179,6 +180,15 @@ class WeChatInstanceRegistry:
                 pass
         self._save([x for x in items if x.get("id") != instance_id])
         return {"ok": True, "removed": instance_id}
+
+    async def set_send_mode(self, instance_id: str, mode: str) -> dict:
+        items = self._load()
+        item = next((x for x in items if x.get("id") == instance_id), None)
+        if item is None:
+            raise KeyError(instance_id)
+        item["send_mode"] = "send" if str(mode) == "send" else "readonly"
+        self._save(items)
+        return item
 
     async def bind_account(self, instance_id: str, account: str, hwnd: str = "") -> dict:
         items = self._load()

@@ -20,6 +20,7 @@ TOKEN = os.environ.get("WECHAT_BRIDGE_TOKEN", "local-only")
 READ_ONLY = os.environ.get("WECHAT_BRIDGE_READONLY", "1") not in {"0", "false", "False"}
 ACCOUNT = os.environ.get("WECHAT_ACCOUNT", "").strip()
 HWND = os.environ.get("WECHAT_HWND", "").strip()
+_WX = None
 
 
 def _wechat_running() -> bool:
@@ -192,9 +193,30 @@ class Handler(BaseHTTPRequestHandler):
             return
         if urlparse(self.path).path == "/send":
             if READ_ONLY:
-                self._send(501, {"ok": False, "error": "read_only", "detail": "P0 bridge does not send"})
+                self._send(501, {"ok": False, "error": "read_only", "detail": "bridge is read-only; enable send mode first"})
                 return
-            self._send(501, {"ok": False, "error": "send_not_implemented_in_p0"})
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(length) or b"{}")
+                chat = str(body.get("chat") or "").strip()
+                text = str(body.get("text") or "")
+                if not chat or not text:
+                    self._send(400, {"ok": False, "error": "chat_and_text_required"})
+                    return
+                from wechatauto import WeChat
+
+                global _WX
+                if _WX is None:
+                    _WX = WeChat(db=_db())
+                resp = _WX.SendMsg(text, who=chat)
+                ok = bool(getattr(resp, "is_success", False))
+                self._send(200 if ok else 502, {
+                    "ok": ok,
+                    "message": str(resp.get("message") or resp.get("msg") or "") if isinstance(resp, dict) else str(resp),
+                    "data": resp.get("data") if isinstance(resp, dict) else None,
+                })
+            except Exception as exc:
+                self._send(500, {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:300]})
             return
         self._send(404, {"ok": False, "error": "not_found"})
 

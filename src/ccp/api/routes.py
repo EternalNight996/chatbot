@@ -1660,6 +1660,22 @@ async def wechat_sync_account(request: Request, bot_id: str) -> dict:
     return {"ok": True, "account": account, "bot": updated}
 
 
+@router.post("/wechat/instances/{instance_id}/send-mode")
+async def wechat_send_mode(request: Request, instance_id: str, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    from ..services.wechat_instances import get_wechat_instances
+
+    mode = "send" if str((body or {}).get("mode") or "") == "send" else "readonly"
+    registry = get_wechat_instances()
+    try:
+        await registry.stop(instance_id)
+        await registry.set_send_mode(instance_id, mode)
+        result = await registry.start(instance_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail={"error": "wechat_instance_not_found"}) from exc
+    return {"ok": True, "send_mode": mode, "instance": result}
+
+
 @router.get("/wechat/accounts")
 async def wechat_accounts(request: Request, bot_id: str = "") -> dict:
     _require_loopback(request)
@@ -1786,6 +1802,32 @@ async def _wechat_bridge_target(ctx, bot_id: str = "") -> tuple[str, str]:
 
     bridge = get_wechat_bridge()
     return bridge.url, bridge.token
+
+
+@router.post("/wechat/send")
+async def wechat_send(request: Request, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    import httpx
+
+    payload = body or {}
+    bot_id = str(payload.get("bot_id") or "")
+    chat = str(payload.get("chat") or "").strip()
+    text = str(payload.get("text") or "")
+    if not chat or not text:
+        raise HTTPException(status_code=400, detail="chat_and_text_required")
+    ctx = get_ctx(request)
+    url, token = await _wechat_bridge_target(ctx, bot_id)
+    try:
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            resp = await client.post(url + "/send", json={"chat": chat, "text": text}, headers={"X-Bridge-Token": token})
+            data = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {"ok": False}
+            if resp.status_code >= 400:
+                raise HTTPException(status_code=resp.status_code, detail=data)
+            return data
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail={"error": "wechat_bridge_unavailable", "message": str(exc)[:200]})
 
 
 @router.get("/wechat/sessions")
