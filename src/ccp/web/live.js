@@ -58,6 +58,17 @@
     })).then(function () {
       var items = ((raw['/api/fleet/bots'] || {}).items) || [];
       return Promise.all(items.map(function (b) {
+        if (b.transport === 'wechat') {
+          var su = '/api/wechat/sessions?bot_id=' + encodeURIComponent(b.id);
+          return fetchJson(su).then(function (wx) {
+            if (wx !== null) raw[su] = wx;
+            var list = (((wx || {}).items) || []);
+            return Promise.all(list.map(function (s) {
+              var mu = '/api/wechat/messages?bot_id=' + encodeURIComponent(b.id) + '&chat=' + encodeURIComponent(s.username || '') + '&limit=60';
+              return fetchJson(mu).then(function (m) { if (m !== null) raw[mu] = m; });
+            }));
+          });
+        }
         var cu = '/api/fleet/bots/' + encodeURIComponent(b.id) + '/chats';
         return fetchJson(cu).then(function (chats) {
           if (chats !== null) raw[cu] = chats;
@@ -137,39 +148,74 @@
       if (b.transport === 'channel' && rawName !== platformLabel) displayName = rawName + '·' + platformLabel;
       var gs = cfg.groups || [];
       var gnames = cfg.group_names || {};
-      var chats = arr(q('/api/fleet/bots/' + encodeURIComponent(b.id) + '/chats'), 'items');
-      var sessions = chats.filter(function (s) { return s.session_id; }).map(function (s) {
-        var sid = s.session_id;
-        var msgs = [];
-        if (s.count > 0) msgs = arr(q('/api/chat/messages?session_id=' + encodeURIComponent(sid) + '&bot_id=' + encodeURIComponent(b.id) + '&limit=60'), 'items');
-        var last = msgs.length ? msgs[msgs.length - 1] : null;
-        messageMap[b.id + ':' + sid] = msgs.map(function (m) {
+      var isWechat = b.transport === 'wechat';
+      var chats = isWechat ? [] : arr(q('/api/fleet/bots/' + encodeURIComponent(b.id) + '/chats'), 'items');
+      var sessions;
+      if (isWechat) {
+        var wxSessions = arr(q('/api/wechat/sessions?bot_id=' + encodeURIComponent(b.id)), 'items');
+        sessions = wxSessions.map(function (s) {
+          var username = String(s.username || '');
+          var sid = 'wechat:' + (username.indexOf('@chatroom') >= 0 ? 'group:' : 'private:') + username;
+          var msgs = arr(q('/api/wechat/messages?bot_id=' + encodeURIComponent(b.id) + '&chat=' + encodeURIComponent(username) + '&limit=60'), 'items');
+          var last = msgs.length ? msgs[msgs.length - 1] : null;
+          messageMap[b.id + ':' + sid] = msgs.map(function (m) {
+            return {
+              kind: m.is_self ? 'out' : 'in',
+              sender: m.is_self ? (b.name || '我') : (m.sender_name || m.sender_username || '对方'),
+              time: hhmm((Number(m.create_time) || 0) * 1000),
+              text: String(m.content || ''),
+              ai: false
+            };
+          });
+          var isGroup = username.indexOf('@chatroom') >= 0;
+          var label = (isGroup ? '群·' : '私聊·') + username;
           return {
-            kind: m.role === 'assistant' ? 'out' : (m.role === 'user' ? 'in' : 'sys'),
-            sender: m.sender || (m.role === 'assistant' ? (b.name || '机器人') : '用户'),
-            time: hhmm(m.ts),
-            text: String(m.content || ''),
-            ai: m.role === 'assistant'
+            id: sid,
+            name: cut(label, 40),
+            kind: isGroup ? 'group' : 'dm',
+            platform: platformLabel,
+            account: username,
+            members: null,
+            events: msgs.length,
+            unread: Number(s.unread) || 0,
+            time: hhmm((Number(s.last_time) || 0) * 1000),
+            preview: last ? (cut(last.sender_name || last.sender_username || '', 12) + '：' + cut(last.content, 36)) : '暂无消息'
           };
         });
-        var account = sid.indexOf('group:') >= 0 ? sid.split(':').pop() : (sid.split(':').pop() || sid);
-        var isGroup = s.kind === 'group' || s.kind === 'chat';
-        var nm = String(s.name || '');
-        if (!nm || nm.indexOf('oc_') === 0) nm = isGroup ? '未命名群聊' : '私聊';
-        var label = isGroup ? ('群·' + nm) : ('私聊·' + nm);
-        return {
-          id: sid,
-          name: cut(label, 40),
-          kind: s.kind === 'group' ? 'group' : 'dm',
-          platform: platformLabel,
-          account: account,
-          members: null,
-          events: Number(s.count) || 0,
-          unread: 0,
-          time: hhmm(s.last_ts),
-          preview: last ? (cut(last.sender || '', 12) + '：' + cut(last.content, 36)) : '暂无消息'
-        };
-      });
+      } else {
+        sessions = chats.filter(function (s) { return s.session_id; }).map(function (s) {
+          var sid = s.session_id;
+          var msgs = [];
+          if (s.count > 0) msgs = arr(q('/api/chat/messages?session_id=' + encodeURIComponent(sid) + '&bot_id=' + encodeURIComponent(b.id) + '&limit=60'), 'items');
+          var last = msgs.length ? msgs[msgs.length - 1] : null;
+          messageMap[b.id + ':' + sid] = msgs.map(function (m) {
+            return {
+              kind: m.role === 'assistant' ? 'out' : (m.role === 'user' ? 'in' : 'sys'),
+              sender: m.sender || (m.role === 'assistant' ? (b.name || '机器人') : '用户'),
+              time: hhmm(m.ts),
+              text: String(m.content || ''),
+              ai: m.role === 'assistant'
+            };
+          });
+          var account = sid.indexOf('group:') >= 0 ? sid.split(':').pop() : (sid.split(':').pop() || sid);
+          var isGroup = s.kind === 'group' || s.kind === 'chat';
+          var nm = String(s.name || '');
+          if (!nm || nm.indexOf('oc_') === 0) nm = isGroup ? '未命名群聊' : '私聊';
+          var label = isGroup ? ('群·' + nm) : ('私聊·' + nm);
+          return {
+            id: sid,
+            name: cut(label, 40),
+            kind: s.kind === 'group' ? 'group' : 'dm',
+            platform: platformLabel,
+            account: account,
+            members: null,
+            events: Number(s.count) || 0,
+            unread: 0,
+            time: hhmm(s.last_ts),
+            preview: last ? (cut(last.sender || '', 12) + '：' + cut(last.content, 36)) : '暂无消息'
+          };
+        });
+      }
       gs.forEach(function (gid) {
         groups.push({
           id: 'g' + gid,
