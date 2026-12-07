@@ -4464,13 +4464,15 @@ var LEGAL_VERSION = '2026-11-24-v1';
   function deleteBot(botId, name) {
     if (!botId) return;
     var botObj = BOTS.filter(function (b) { return b.id === botId; })[0] || {};
-    var protectedInstance = botObj.instanceId === 'snowcat-a';
-    if (!confirm('删除机器人「' + (name || botId) + '」？\n\n' + (protectedInstance ? '基础实例 snowcat-a 受保护，只删除机器人记录，保留协议目录。' : '会同时停止并删除它的协议实例目录（约 1GB 级）。') + '\n\n这个操作不可撤销。')) return;
+    var iid = String(botObj.instanceId || (botObj.config && botObj.config.instance_id) || '');
+    var protectedInstance = iid === 'snowcat-a';
+    var deleteInstance = !!iid && !protectedInstance;
+    if (!confirm('删除机器人「' + (name || botId) + '」？\n\n' + (deleteInstance ? '会同时停止并删除它的协议实例目录（约 1GB 级）。' : '只删除机器人记录，保留协议目录。') + '\n\n这个操作不可撤销。')) return;
     var delBtn = document.querySelector('[data-act="delete-bot"][data-id="' + botId + '"]');
     if (delBtn) { delBtn.disabled = true; delBtn.textContent = '删除中…'; }
     showToast('正在删除机器人…');
     openModal('delete-progress', botId, delBtn);
-    apiCall('/api/bots/' + encodeURIComponent(botId) + (protectedInstance ? '' : '?delete_instance=1'), 'DELETE').then(function () {
+    apiCall('/api/bots/' + encodeURIComponent(botId) + (deleteInstance ? '?delete_instance=1' : ''), 'DELETE').then(function () {
       closeModal(true);
       showToast('已删除：' + (name || botId));
       if (currentBot(state.route) && currentBot(state.route).id === botId) {
