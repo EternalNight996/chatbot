@@ -177,7 +177,11 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(400, {"ok": False, "error": "chat_required"})
                     return
                 limit = int(qs.get("limit", ["20"])[0])
-                self._send(200, {"ok": True, "items": _db().get_messages(chat, limit=limit)})
+                db = _db()
+                items = db.get_messages(chat, limit=limit)
+                for item in items:
+                    item["is_self"] = str(item.get("sender_username") or "") == str(db.wxid or "")
+                self._send(200, {"ok": True, "items": items})
                 return
             self._send(404, {"ok": False, "error": "not_found"})
         except Exception as exc:
