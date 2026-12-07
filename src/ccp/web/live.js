@@ -168,7 +168,8 @@
             };
           });
           var isGroup = username.indexOf('@chatroom') >= 0;
-          var label = (isGroup ? '群·' : '私聊·') + username;
+          var display = String(s.nickname || username);
+          var label = (isGroup ? '群·' : '私聊·') + display;
           return {
             id: sid,
             name: cut(label, 40),

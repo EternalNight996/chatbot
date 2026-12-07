@@ -141,7 +141,15 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if parsed.path == "/sessions":
                 limit = int(qs.get("limit", ["20"])[0])
-                self._send(200, {"ok": True, "items": _db().get_sessions(limit=limit)})
+                db = _db()
+                items = db.get_sessions(limit=limit)
+                for item in items:
+                    username = str(item.get("username") or "")
+                    try:
+                        item["nickname"] = db.get_nickname(username)
+                    except Exception:
+                        item["nickname"] = username
+                self._send(200, {"ok": True, "items": items})
                 return
             if parsed.path == "/messages":
                 chat = (qs.get("chat") or [""])[0].strip()
