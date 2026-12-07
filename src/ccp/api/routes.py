@@ -626,6 +626,21 @@ async def fleet_bot_chats(request: Request, bot_id: str) -> dict:
         cfg = {}
     names = cfg.get("group_names") or {}
     private_chats = {str(x) for x in (cfg.get("private_chats") or [])}
+    wx_names: dict[str, str] = {}
+    if str(bot.get("transport") or "") == "wechat":
+        try:
+            import httpx as _httpx
+
+            _url, _token = await _wechat_bridge_target(ctx, bot_id)
+            async with _httpx.AsyncClient(timeout=20.0) as _client:
+                _resp = await _client.get(_url + "/sessions", params={"limit": 50}, headers={"X-Bridge-Token": _token})
+                if _resp.status_code == 200:
+                    wx_names = {
+                        str(x.get("username") or ""): str(x.get("nickname") or x.get("username") or "")
+                        for x in (_resp.json().get("items") or [])
+                    }
+        except Exception:
+            wx_names = {}
     items = []
     seen = set()
     allowed_groups = {str(g) for g in (cfg.get("groups") or [])}
@@ -648,7 +663,7 @@ async def fleet_bot_chats(request: Request, bot_id: str) -> dict:
             {
                 "session_id": sid,
                 "kind": kind,
-                "name": names.get(last, last),
+                "name": names.get(last, wx_names.get(last, last)),
                 "count": int(row["n"] or 0),
                 "last_ts": int(row["last_ts"] or 0),
             }
@@ -1910,6 +1925,9 @@ async def wechat_backfill(request: Request, body: dict | None = None) -> dict:
     url, token = await _wechat_bridge_target(ctx, bot_id)
     headers = {"X-Bridge-Token": token}
     imported = 0
+    scanned = 0
+    before_row = await ctx.db.query_one("SELECT COUNT(*) AS n FROM messages WHERE bot_id = ?", [bot_id])
+    before = int((before_row or {}).get("n") or 0)
     try:
         async with httpx.AsyncClient(timeout=60.0) as client:
             sresp = await client.get(url + "/sessions", params={"limit": 50}, headers=headers)
@@ -1948,12 +1966,14 @@ async def wechat_backfill(request: Request, body: dict | None = None) -> dict:
                             _json.dumps({"chat": {"id": chat, "type": "group" if is_group else "private"}}, ensure_ascii=False),
                         ],
                     )
-                    imported += 1
+                    scanned += 1
     except HTTPException:
         raise
     except Exception as exc:
         raise HTTPException(status_code=503, detail={"error": "wechat_backfill_failed", "message": str(exc)[:200]})
-    return {"ok": True, "sessions": len(sessions), "imported": imported}
+    after_row = await ctx.db.query_one("SELECT COUNT(*) AS n FROM messages WHERE bot_id = ?", [bot_id])
+    after = int((after_row or {}).get("n") or 0)
+    return {"ok": True, "sessions": len(sessions), "scanned": scanned, "imported": max(0, after - before)}
 
 
 @router.get("/wechat/sessions")
