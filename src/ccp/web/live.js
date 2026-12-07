@@ -488,6 +488,10 @@
     setTimeout(applyReady, 30);
   }
 
+  setInterval(function () {
+    if (document.hidden || window.__liveBusy) return;
+    if (typeof window.__liveRefresh === 'function') window.__liveRefresh({ toast: false, heavy: false });
+  }, 10000);
   refreshRaw(true).then(function () {
     var out = build();
     window.__LIVE__ = out;

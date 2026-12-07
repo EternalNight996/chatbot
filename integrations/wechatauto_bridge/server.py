@@ -22,6 +22,18 @@ ACCOUNT = os.environ.get("WECHAT_ACCOUNT", "").strip()
 HWND = os.environ.get("WECHAT_HWND", "").strip()
 
 
+def _wechat_running() -> bool:
+    try:
+        import psutil
+
+        return any(
+            str(p.info.get("name") or "").lower() in {"weixin.exe", "wechat.exe"}
+            for p in psutil.process_iter(["name"])
+        )
+    except Exception:
+        return True
+
+
 def _db():
     from wechatauto import WeChatDB
 
@@ -131,6 +143,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             if parsed.path == "/health":
+                if not _wechat_running():
+                    self._send(503, {"ok": False, "error": "wechat_not_running", "detail": "微信客户端未运行，请先打开并登录微信"})
+                    return
                 db = _db()
                 info = _account_info(db)
                 self._send(200, {"ok": True, "account": info, "read_only": READ_ONLY})

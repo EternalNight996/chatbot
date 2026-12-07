@@ -1579,7 +1579,7 @@ async def wechat_runtime(request: Request) -> dict:
         return tuple(parts)
 
     compatible = exe is not None and _tuple(version) >= (4, 1, 12)
-    tested_versions = {"4.1.15.53", "4.2.0.11", "4.2.0.53"}
+    tested_versions = {"4.1.15.53", "4.2.0.11", "4.2.0.53", "4.2.1.11"}
     tested = version in tested_versions
     bridge_root = Path(os.environ.get("CCP_WECHAT_BRIDGE_DIR") or "")
     if not str(bridge_root):
@@ -1596,7 +1596,7 @@ async def wechat_runtime(request: Request) -> dict:
         "compatible": compatible,
         "tested": tested,
         "tested_versions": sorted(tested_versions),
-        "supported": "4.1.12+ / 实测 4.1.15.53 / 4.2.0.11 / 4.2.0.53",
+        "supported": "4.1.12+ / 实测 4.1.15.53 / 4.2.0.11 / 4.2.0.53 / 4.2.1.11",
         "protocol_ready": bool(server_ready and venv_ready),
         "protocol_root": str(bridge_root),
         "protocol_server": bool(server_ready),
