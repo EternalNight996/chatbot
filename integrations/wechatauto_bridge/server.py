@@ -172,6 +172,40 @@ class Handler(BaseHTTPRequestHandler):
                         item["nickname"] = username
                 self._send(200, {"ok": True, "items": items})
                 return
+            if parsed.path == "/media":
+                chat = str(qs.get("chat", [""])[0]).strip()
+                local_id = str(qs.get("local_id", [""])[0]).strip()
+                if not chat or not local_id.isdigit():
+                    self._send(400, {"ok": False, "error": "chat_and_local_id_required"})
+                    return
+                try:
+                    from wechatauto.media import MediaDownloader
+
+                    save_dir = Path(os.environ.get("WECHAT_MEDIA_DIR") or (Path.cwd() / "media"))
+                    save_dir.mkdir(parents=True, exist_ok=True)
+                    path = MediaDownloader(_db(), save_dir=str(save_dir)).download_media(chat, int(local_id), save_dir=str(save_dir))
+                    if not path:
+                        self._send(404, {"ok": False, "error": "media_not_ready", "detail": "媒体未下载完成，请先在微信中打开一次"})
+                        return
+                    self._send(200, {"ok": True, "path": str(path), "name": Path(path).name})
+                except Exception as exc:
+                    self._send(500, {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:300]})
+                return
+            if parsed.path == "/media-file":
+                name = str(qs.get("name", [""])[0]).strip()
+                root = (Path(os.environ.get("WECHAT_MEDIA_DIR") or (Path.cwd() / "media"))).resolve()
+                path = (root / name).resolve()
+                if not name or root not in path.parents or not path.is_file():
+                    self._send(404, {"ok": False, "error": "media_file_not_found"})
+                    return
+                data = path.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Content-Disposition", 'attachment; filename="%s"' % path.name)
+                self.end_headers()
+                self.wfile.write(data)
+                return
             if parsed.path == "/messages":
                 chat = (qs.get("chat") or [""])[0].strip()
                 if not chat:
