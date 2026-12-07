@@ -101,6 +101,7 @@ class WeChatWatcher:
                         m for m in items
                         if not bool(m.get("is_self"))
                         and int(m.get("create_time") or 0) > cursor
+                        and str(m.get("type") or "文本") == "文本"
                         and str(m.get("content") or "").strip()
                     ]
                     if not fresh:
