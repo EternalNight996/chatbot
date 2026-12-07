@@ -605,12 +605,20 @@ async def fleet_bot_chats(request: Request, bot_id: str) -> dict:
     bot = await ctx.bots.get(bot_id)
     if bot is None:
         raise HTTPException(status_code=404, detail="bot_not_found")
-    rows = await ctx.db.query(
-        "SELECT session_id, COUNT(*) AS n, MAX(ts) AS last_ts"
-        " FROM events WHERE bot_id = ? AND session_id IS NOT NULL"
-        " GROUP BY session_id ORDER BY last_ts DESC LIMIT 100",
-        [bot_id],
-    )
+    if str(bot.get("transport") or "") == "wechat":
+        rows = await ctx.db.query(
+            "SELECT session_id, COUNT(*) AS n, MAX(ts) AS last_ts"
+            " FROM messages WHERE bot_id = ? AND session_id LIKE 'wechat:%'"
+            " GROUP BY session_id ORDER BY last_ts DESC LIMIT 100",
+            [bot_id],
+        )
+    else:
+        rows = await ctx.db.query(
+            "SELECT session_id, COUNT(*) AS n, MAX(ts) AS last_ts"
+            " FROM events WHERE bot_id = ? AND session_id IS NOT NULL"
+            " GROUP BY session_id ORDER BY last_ts DESC LIMIT 100",
+            [bot_id],
+        )
     cfg_row = await ctx.db.query_one("SELECT config FROM bots WHERE id = ?", [bot_id])
     try:
         cfg = _json.loads((cfg_row or {}).get("config") or "{}")
