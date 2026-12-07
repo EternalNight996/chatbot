@@ -17,9 +17,10 @@ logger = logging.getLogger("ccp.wechat_watcher")
 
 
 class WeChatWatcher:
-    def __init__(self, bots: Any, auto_reply: Any, interval: float = 5.0) -> None:
+    def __init__(self, bots: Any, auto_reply: Any, ingest: Any = None, interval: float = 5.0) -> None:
         self._bots = bots
         self._auto_reply = auto_reply
+        self._ingest = ingest
         self._interval = max(2.0, float(interval or 5.0))
         self._task: asyncio.Task | None = None
         self._cursor: dict[str, int] = {}
@@ -128,23 +129,34 @@ class WeChatWatcher:
         at_me = bool(is_group and bot_name and ("@" + bot_name) in text)
         chat_type = "group" if is_group else "private"
         session_id = f"wechat:{chat_type}:{username}"
+        payload = {
+            "post_type": "message",
+            "message_type": chat_type,
+            "self_id": str(cfg.get("wxid") or ""),
+            "user": {"id": sender or username, "name": sender or nickname, "nickname": sender or nickname},
+            "chat": {"id": username, "type": chat_type, "name": nickname},
+            "text": text,
+            "raw_message": text,
+            "at_me": at_me,
+            "mentions": [str(cfg.get("wxid") or "")] if at_me else [],
+            "platform_msg_id": str(msg.get("local_id") or msg.get("server_id") or ""),
+            "message_id": str(msg.get("local_id") or msg.get("server_id") or ""),
+            "time": int(msg.get("create_time") or 0),
+        }
         event = {
+            "ts": int(msg.get("create_time") or 0) * 1000 or int(__import__("time").time() * 1000),
             "bot_id": str(bot.get("id") or ""),
+            "platform": "wechat",
+            "kind": "message.received",
             "session_id": session_id,
-            "payload": {
-                "post_type": "message",
-                "message_type": chat_type,
-                "self_id": str(cfg.get("wxid") or ""),
-                "user": {"id": sender or username, "nickname": sender or nickname},
-                "chat": {"id": username, "type": chat_type, "name": nickname},
-                "text": text,
-                "raw_message": text,
-                "at_me": at_me,
-                "message_id": str(msg.get("local_id") or msg.get("server_id") or ""),
-                "time": int(msg.get("create_time") or 0),
-            },
+            "level": "info",
+            "payload": payload,
         }
         try:
-            await self._auto_reply.handle(event)
+            if self._ingest is not None:
+                # 走 Ingest 才能落库并触发 on_message(=AutoReply.handle)，不要重复直接调用 handle。
+                await self._ingest.emit([event])
+            else:
+                await self._auto_reply.handle(event)
         except Exception:
             logger.debug("wechat autoreply failed", exc_info=True)
