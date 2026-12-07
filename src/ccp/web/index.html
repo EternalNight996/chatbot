@@ -4655,14 +4655,15 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<div class="cfg-note">协议启停、微信登录都在绑定这里管理；渠道接入只负责选协议和复制实例、创建机器人。</div>' +
       '<div class="cfg-note" style="margin-top:6px"><b>发送模式</b>：' + (wSendMode === 'send' ? '<span class="badge warn">可发送</span>' : '<span class="badge">只读</span>') + '<button class="btn sm" data-act="wechat-send-mode" data-id="' + esc(wInstId) + '" data-mode="' + (wSendMode === 'send' ? 'readonly' : 'send') + '" style="margin-left:8px">' + (wSendMode === 'send' ? '切回只读' : '启用发送') + '</button></div>' +
       (wSendMode === 'send' ? '<div class="cfg-note" style="margin-top:6px"><b>测试发送</b><div class="row" style="margin-top:4px"><input class="input mono" id="wxSendChat" placeholder="wxid 或群号" style="flex:1"><input class="input" id="wxSendText" placeholder="消息内容" style="flex:2"><button class="btn sm primary" data-act="wechat-send-test" data-id="' + esc(bot.id) + '">发送</button></div><div class="faint" style="font-size:10px;margin-top:4px">会真实驱动微信窗口发送，仅测试用。</div></div>' : '') +
+      '<div class="cfg-note" style="margin-top:6px"><b>私聊规则</b>：默认全部授权，仅黑名单不回复。<div class="row" style="margin-top:4px"><input class="input" id="wxBlacklist" value="' + esc(String((bot.config && bot.config.private_blacklist || []).join(','))) + '" placeholder="wxid1,wxid2，留空表示无黑名单" style="flex:1"><button class="btn sm" data-act="wechat-save-blacklist" data-id="' + esc(bot.id) + '">保存黑名单</button></div></div>' +
       (function () {
         var wa = (state.channels.wechatAccounts || {}).data || {};
         var items = wa.items || [];
         if (!wInstId || !items.length) return '';
         var sel = String(wInst.account || (bot.config && bot.config.wxid) || '');
-        var opts = items.map(function (a) {
+        var opts = '<option value=""' + (!sel ? ' selected' : '') + '>自动（当前登录）</option>' + items.map(function (a) {
           var v = String(a.account || '');
-          return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(String(a.wxid || v)) + (v === sel ? ' · 当前' : '') + '</option>';
+          return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(String(a.wxid || v)) + (v === sel ? ' · 已绑定' : '') + '</option>';
         }).join('');
         return '<div class="cfg-note" style="margin-top:8px"><b>绑定微信账号</b><br><span class="faint" style="font-size:10px">多账号必须显式指定，避免自动选错。</span><div class="row" style="margin-top:6px"><select class="input" id="wxAccountSelect" style="flex:1">' + opts + '</select><button class="btn sm" data-act="wechat-bind-account" data-id="' + esc(wInstId) + '">保存并重启</button></div></div>';
       })() +
@@ -6819,6 +6820,16 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'wechat-download') {
       window.open('https://weixin.qq.com/', '_blank', 'noopener');
       showToast('已打开微信官方下载页；安装后回到这里点“检测运行环境”');
+      return;
+    }
+    if (act === 'wechat-save-blacklist') {
+      var bbid = el.dataset.id || '';
+      var raw = (($('#wxBlacklist') || {}).value || '');
+      var list = raw.split(/[,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean);
+      apiCall('/api/fleet/bots/' + encodeURIComponent(bbid)).then(function (full) {
+        var cfg = Object.assign({}, (full && full.config) || {}, { private_blacklist: list, private_mode: 'all' });
+        return apiCall('/api/bots/' + encodeURIComponent(bbid), 'PATCH', { config: cfg });
+      }).then(function () { showToast('黑名单已保存'); liveRefresh({ heavy: true, toast: false }); }).catch(function (e) { showToast('保存失败：' + String((e && e.message) || e), true); });
       return;
     }
     if (act === 'wechat-send-mode') {

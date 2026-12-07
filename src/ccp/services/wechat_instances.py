@@ -201,6 +201,8 @@ class WeChatInstanceRegistry:
         return item
 
     async def stop(self, instance_id: str) -> dict:
+        items_before = self._load()
+        item_before = next((x for x in items_before if x.get("id") == instance_id), None)
         proc = self._proc.pop(instance_id, None)
         if proc is not None and proc.poll() is None:
             proc.terminate()
@@ -208,6 +210,20 @@ class WeChatInstanceRegistry:
                 proc.wait(timeout=8)
             except subprocess.TimeoutExpired:
                 proc.kill()
+        # ccp 重启后 _proc 会丢失；按实例端口回收残留进程，避免健康检查仍命中旧号。
+        if item_before:
+            try:
+                port = int(item_before.get("port") or 0)
+                out = subprocess.run(
+                    ["powershell", "-NoProfile", "-Command",
+                     f"(Get-NetTCPConnection -LocalPort {port} -State Listen -ErrorAction SilentlyContinue).OwningProcess"],
+                    capture_output=True, text=True, timeout=8,
+                ).stdout
+                for raw in out.split():
+                    if raw.strip().isdigit():
+                        subprocess.run(["taskkill", "/PID", raw.strip(), "/F"], capture_output=True, timeout=5)
+            except Exception:
+                pass
         items = self._load()
         for item in items:
             if item.get("id") == instance_id:

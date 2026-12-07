@@ -1644,9 +1644,39 @@ async def wechat_sync_account(request: Request, bot_id: str) -> dict:
     iid = str((bot.get("config") or {}).get("instance_id") or "")
     if not iid:
         raise HTTPException(status_code=400, detail={"code": "instance_not_linked"})
+    registry = get_wechat_instances()
+    # 换号后实例可能还绑着旧账号：以桥返回的最近活跃账号为准，自动改绑再读取。
+    try:
+        import httpx
+
+        url, token = await _wechat_bridge_target(ctx, bot_id)
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            resp = await client.get(url + "/accounts", headers={"X-Bridge-Token": token})
+            accounts = list((resp.json() if resp.status_code == 200 else {}).get("items") or [])
+        latest = max(accounts, key=lambda a: float(a.get("last_activity") or 0), default=None)
+        current = next((x for x in await registry.list() if x.get("id") == iid), None)
+        old_account = str((current or {}).get("account") or "")
+        new_account = str((latest or {}).get("account") or "")
+        if new_account and new_account != old_account:
+            # 换号场景先回到 auto：显式 account 在部分微信构建会触发 _try_other_accounts 回退到旧号。
+            await registry.stop(iid)
+            await registry.bind_account(iid, "")
+            await registry.start(iid)
+    except Exception:
+        pass
     items = await get_wechat_instances().list()
     inst = next((x for x in items if x.get("id") == iid), None)
     health = (inst or {}).get("health") or {}
+    claimed = str((inst or {}).get("account") or "")
+    live_wxid = str((health.get("account") or {}).get("username") or "")
+    if claimed and live_wxid and live_wxid != claimed.rsplit("_", 1)[0]:
+        # 显式账号被 wechatauto 自动回退到别的号：改回 auto 再读一次。
+        await registry.stop(iid)
+        await registry.bind_account(iid, "")
+        await registry.start(iid)
+        items = await get_wechat_instances().list()
+        inst = next((x for x in items if x.get("id") == iid), None)
+        health = (inst or {}).get("health") or {}
     account = health.get("account") or {}
     nick = str(account.get("nick_name") or account.get("nickname") or "")
     wxid = str(account.get("username") or account.get("wxid") or "")
@@ -1700,8 +1730,7 @@ async def wechat_bind_account(request: Request, instance_id: str, body: dict | N
     payload = body or {}
     account = str(payload.get("account") or "").strip()
     hwnd = str(payload.get("hwnd") or "").strip()
-    if not account:
-        raise HTTPException(status_code=400, detail={"error": "account_required"})
+    # 空 account 表示 auto：由 wechatauto 选择当前登录账号。
     registry = get_wechat_instances()
     try:
         await registry.stop(instance_id)

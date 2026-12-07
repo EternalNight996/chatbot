@@ -845,8 +845,11 @@ class AutoReply:
 
         if not is_group:
             cfg_p = bot.get("config") or {}
+            sender = str((payload.get("user") or {}).get("id") or "")
+            blacklist = {str(x) for x in (cfg_p.get("private_blacklist") or []) if str(x).strip()}
+            if sender and sender in blacklist:
+                return
             if str(cfg_p.get("private_mode") or "all") == "whitelist":
-                sender = str((payload.get("user") or {}).get("id") or "")
                 allow = {str(x) for x in (cfg_p.get("private_uins") or []) if str(x).strip()}
                 if sender not in allow:
                     return
