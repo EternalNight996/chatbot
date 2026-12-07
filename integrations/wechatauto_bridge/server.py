@@ -189,7 +189,37 @@ class Handler(BaseHTTPRequestHandler):
             self._send(500, {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:300]})
 
     def do_POST(self):
+        global _WX
         if not self._auth():
+            return
+        if urlparse(self.path).path == "/send-file":
+            if READ_ONLY:
+                self._send(501, {"ok": False, "error": "read_only", "detail": "bridge is read-only; enable send mode first"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(length) or b"{}")
+                chat = str(body.get("chat") or "").strip()
+                path = str(body.get("path") or "").strip()
+                if not chat or not path:
+                    self._send(400, {"ok": False, "error": "chat_and_path_required"})
+                    return
+                if not os.path.isfile(path):
+                    self._send(400, {"ok": False, "error": "file_not_found", "detail": path})
+                    return
+                from wechatauto import WeChat
+
+                if _WX is None:
+                    _WX = WeChat(db=_db())
+                resp = _WX.SendFiles(path, who=chat)
+                ok = bool(getattr(resp, "is_success", False))
+                self._send(200 if ok else 502, {
+                    "ok": ok,
+                    "message": str(resp.get("message") or resp.get("msg") or "") if isinstance(resp, dict) else str(resp),
+                    "data": resp.get("data") if isinstance(resp, dict) else None,
+                })
+            except Exception as exc:
+                self._send(500, {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:300]})
             return
         if urlparse(self.path).path == "/send":
             if READ_ONLY:
@@ -205,7 +235,6 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 from wechatauto import WeChat
 
-                global _WX
                 if _WX is None:
                     _WX = WeChat(db=_db())
                 resp = _WX.SendMsg(text, who=chat)

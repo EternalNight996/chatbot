@@ -58,17 +58,32 @@ class WeChatBridgeAdapter(Adapter):
         return list(resp.json().get("items") or [])
 
     async def invoke(self, action: str, bot: dict, args: dict, *, command_id: str | None = None) -> dict:
-        if action != "message.send":
+        if action not in {"message.send", "image.send", "file.send"}:
             raise RuntimeError(f"unsupported_wechat_action:{action}")
         if str((bot or {}).get("config", {}).get("send_mode") or "readonly") == "readonly":
             raise RuntimeError("wechat_read_only")
-        chat = str((args or {}).get("session_id") or "")
+        data = args or {}
+        chat = str(data.get("session_id") or data.get("chat") or "")
         if ":" in chat:
             chat = chat.rsplit(":", 1)[-1]
-        resp = await self.client.post(
-            self.base_url + "/send",
-            json={"chat": chat, "text": str((args or {}).get("text") or "")},
-            headers=self._headers(),
-        )
-        resp.raise_for_status()
-        return resp.json()
+        endpoint = "/send"
+        body = {"chat": chat, "text": str(data.get("text") or "")}
+        if action in {"image.send", "file.send"}:
+            endpoint = "/send-file"
+            body = {"chat": chat, "path": str(data.get("path") or data.get("file") or "")}
+        last = None
+        for attempt in range(2):
+            try:
+                resp = await self.client.post(self.base_url + endpoint, json=body, headers=self._headers())
+                if resp.status_code < 500:
+                    resp.raise_for_status()
+                    return resp.json()
+                last = resp
+            except Exception as exc:
+                last = exc
+            if attempt == 0:
+                await __import__("asyncio").sleep(0.4)
+        if isinstance(last, Exception):
+            raise last
+        last.raise_for_status()
+        return last.json()

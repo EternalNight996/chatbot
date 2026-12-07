@@ -1859,6 +1859,32 @@ async def wechat_send(request: Request, body: dict | None = None) -> dict:
         raise HTTPException(status_code=503, detail={"error": "wechat_bridge_unavailable", "message": str(exc)[:200]})
 
 
+@router.post("/wechat/send-file")
+async def wechat_send_file(request: Request, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    import httpx
+
+    payload = body or {}
+    bot_id = str(payload.get("bot_id") or "")
+    chat = str(payload.get("chat") or "").strip()
+    path = str(payload.get("path") or "").strip()
+    if not chat or not path:
+        raise HTTPException(status_code=400, detail="chat_and_path_required")
+    ctx = get_ctx(request)
+    url, token = await _wechat_bridge_target(ctx, bot_id)
+    try:
+        async with httpx.AsyncClient(timeout=90.0) as client:
+            resp = await client.post(url + "/send-file", json={"chat": chat, "path": path}, headers={"X-Bridge-Token": token})
+            data = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {"ok": False}
+            if resp.status_code >= 400:
+                raise HTTPException(status_code=resp.status_code, detail=data)
+            return data
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail={"error": "wechat_bridge_unavailable", "message": str(exc)[:200]})
+
+
 @router.get("/wechat/sessions")
 async def wechat_sessions(request: Request, limit: int = 20, bot_id: str = "") -> dict:
     _require_loopback(request)
