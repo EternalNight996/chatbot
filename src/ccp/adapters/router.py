@@ -23,6 +23,15 @@ class TransportRouter:
     async def invoke(
         self, action: str, bot: dict, args: dict, *, command_id: str | None = None
     ) -> dict:
+        if str((bot or {}).get("transport") or "") == "wechat":
+            from .wechat import WeChatBridgeAdapter
+
+            cfg = (bot or {}).get("config") or {}
+            adapter = WeChatBridgeAdapter(
+                str(cfg.get("bridge_url") or f"http://127.0.0.1:{cfg.get('bridge_port') or 19501}"),
+                str(cfg.get("bridge_token") or "local-only"),
+            )
+            return await adapter.invoke(action, bot, args, command_id=command_id)
         if str((bot or {}).get("transport") or "") == "channel":
             registry = self._channels_provider()
             adapter = registry.adapter_for(bot) if registry is not None else None

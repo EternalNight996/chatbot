@@ -28,6 +28,7 @@ from ..services.notifier import Notifier
 from ..services.silence import SilentBotGuard
 from ..services.watchdog import GatewayWatchdog
 from ..services.onebot_sync import sync_account
+from ..services.wechat_watcher import WeChatWatcher
 from ..bus import EventBus
 from ..config import Settings
 from ..db import Database
@@ -442,6 +443,11 @@ async def lifespan(app: FastAPI):
         )
         ingest.on_message = auto_reply.handle
 
+    wechat_watcher: WeChatWatcher | None = None
+    if auto_reply is not None:
+        wechat_watcher = WeChatWatcher(bots, auto_reply)
+        wechat_watcher.start()
+
     adapters: dict[str, object] = {}
     official = OfficialRegistry(
         ingest,
@@ -582,6 +588,8 @@ async def lifespan(app: FastAPI):
     proactive_task: asyncio.Task | None = None
     if auto_reply is not None:
         proactive_task = asyncio.create_task(_proactive_loop(ctx), name="ccp-proactive")
+    if wechat_watcher is not None:
+        app.state.wechat_watcher = wechat_watcher
 
     sync_task: asyncio.Task | None = None
     if settings.onebot_url:
@@ -627,6 +635,9 @@ async def lifespan(app: FastAPI):
         group_auth_task.cancel()
         if mock_adapter:
             await mock_adapter.stop()
+        watcher = getattr(app.state, "wechat_watcher", None)
+        if watcher is not None:
+            await watcher.stop()
         if onebot:
             await onebot.stop()
         await official.stop()
