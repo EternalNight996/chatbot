@@ -771,6 +771,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         @app.get("/", include_in_schema=False)
         async def index() -> HTMLResponse:
             html = (settings.web_dir / "index.html").read_text(encoding="utf-8")
+            live_file = settings.web_dir / "live.js"
+            try:
+                asset_version = "%s-%s" % (__version__, int(live_file.stat().st_mtime))
+            except OSError:
+                asset_version = __version__
+            html = html.replace("__CCP_ASSET_VERSION__", asset_version)
             html = html.replace("__CCP_VERSION__", __version__)
             return HTMLResponse(
                 html,
