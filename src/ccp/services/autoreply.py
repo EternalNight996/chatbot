@@ -894,7 +894,19 @@ class AutoReply:
             self._silence_user(str(bot.get("id") or ""), session_id, user_id)
             return
         group_policy: dict | None = None
-        if is_group:
+        if is_group and session_id.startswith("wechat:group:"):
+            # 微信群的授权由 WeChatWatcher/config.groups 负责；这里不再走 QQ 的 group_auth 表。
+            cfg0 = bot.get("config") or {}
+            allowed = {str(x) for x in (cfg0.get("groups") or []) if str(x)}
+            if allowed and group_id and group_id not in allowed:
+                return
+            group_policy = {
+                "enabled": True,
+                "proactive_enabled": True,
+                "hourly_cap": 20,
+                "daily_cap": 200,
+            }
+        if is_group and group_policy is None:
             group_policy = await self._group_policy_for(bot, session_id, is_group=True)
             if group_policy is None:
                 # 机器人配置里已发现的群，首次收到消息时自动授权，避免群聊被静默丢弃。
@@ -1760,6 +1772,8 @@ class AutoReply:
             return text.rsplit(":", 1)[-1]
         if text.startswith("feishu:chat:"):
             return text.split(":", 2)[2]
+        if text.startswith("wechat:group:"):
+            return text.rsplit(":", 1)[-1]
         return ""
 
     def _spawn_memory_extract(self, **kwargs) -> None:

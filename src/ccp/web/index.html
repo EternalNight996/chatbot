@@ -4658,6 +4658,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<div class="cfg-note" style="margin-top:6px"><b>发送模式</b>：' + (wSendMode === 'send' ? '<span class="badge warn">可发送</span>' : '<span class="badge">只读</span>') + '<button class="btn sm" data-act="wechat-send-mode" data-id="' + esc(wInstId) + '" data-mode="' + (wSendMode === 'send' ? 'readonly' : 'send') + '" style="margin-left:8px">' + (wSendMode === 'send' ? '切回只读' : '启用发送') + '</button></div>' +
       (wSendMode === 'send' ? '<div class="cfg-note" style="margin-top:6px"><b>测试发送</b><div class="row" style="margin-top:4px"><input class="input mono" id="wxSendChat" placeholder="wxid 或群号" style="flex:1"><input class="input" id="wxSendText" placeholder="消息内容" style="flex:2"><button class="btn sm primary" data-act="wechat-send-test" data-id="' + esc(bot.id) + '">发送</button></div><div class="faint" style="font-size:10px;margin-top:4px">会真实驱动微信窗口发送，仅测试用。</div></div>' : '') +
       '<div class="cfg-note" style="margin-top:6px"><b>私聊规则</b>：默认全部授权，仅黑名单不回复。<div class="row" style="margin-top:4px"><input class="input" id="wxBlacklist" value="' + esc(String((bot.config && bot.config.private_blacklist || []).join(','))) + '" placeholder="wxid1,wxid2，留空表示无黑名单" style="flex:1"><button class="btn sm" data-act="wechat-save-blacklist" data-id="' + esc(bot.id) + '">保存黑名单</button></div></div>' +
+      '<div class="cfg-note" style="margin-top:6px"><b>群聊授权</b>：留空=全部群；填写群 chatroom id，逗号分隔。只有被 @ 才回复。<div class="row" style="margin-top:4px"><input class="input" id="wxGroups" value="' + esc(String((bot.config && bot.config.groups || []).join(','))) + '" placeholder="123@chatroom,456@chatroom" style="flex:1"><button class="btn sm" data-act="wechat-save-groups" data-id="' + esc(bot.id) + '">保存群授权</button></div></div>' +
       (function () {
         var wa = (state.channels.wechatAccounts || {}).data || {};
         var items = wa.items || [];
@@ -6837,6 +6838,16 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'wechat-download') {
       window.open('https://weixin.qq.com/', '_blank', 'noopener');
       showToast('已打开微信官方下载页；安装后回到这里点“检测运行环境”');
+      return;
+    }
+    if (act === 'wechat-save-groups') {
+      var gbid = el.dataset.id || '';
+      var graw = (($('#wxGroups') || {}).value || '');
+      var glist = graw.split(/[,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean);
+      apiCall('/api/fleet/bots/' + encodeURIComponent(gbid)).then(function (full) {
+        var cfg = Object.assign({}, (full && full.config) || {}, { groups: glist });
+        return apiCall('/api/bots/' + encodeURIComponent(gbid), 'PATCH', { config: cfg });
+      }).then(function () { showToast('群授权已保存'); liveRefresh({ heavy: true, toast: false }); }).catch(function (e) { showToast('保存失败：' + String((e && e.message) || e), true); });
       return;
     }
     if (act === 'wechat-save-blacklist') {

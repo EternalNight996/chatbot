@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from typing import Any
 
 import httpx
@@ -68,9 +69,13 @@ class WeChatWatcher:
                     sessions = list((resp.json() or {}).get("items") or [])
                 except Exception:
                     continue
+                allowed_groups = {str(x) for x in (cfg.get("groups") or []) if str(x)}
                 for session in sessions:
                     username = str(session.get("username") or "")
-                    if not username or username.endswith("@chatroom"):
+                    if not username:
+                        continue
+                    is_group = username.endswith("@chatroom")
+                    if is_group and allowed_groups and username not in allowed_groups:
                         continue
                     try:
                         mresp = await client.get(
@@ -83,7 +88,7 @@ class WeChatWatcher:
                         continue
                     if not items:
                         continue
-                    key = f"{bot.get('id')}:{username}"
+                    key = f"{bot.get('id')}:{'group' if is_group else 'private'}:{username}"
                     items.sort(key=lambda m: int(m.get("create_time") or 0))
                     newest = max(int(m.get("create_time") or 0) for m in items)
                     if key not in self._initialized:
@@ -101,26 +106,40 @@ class WeChatWatcher:
                         self._cursor[key] = max(cursor, newest)
                         continue
                     for msg in fresh:
-                        await self._dispatch(bot, session, msg)
+                        await self._dispatch(bot, session, msg, is_group=is_group)
                     self._cursor[key] = max(cursor, newest)
 
-    async def _dispatch(self, bot: dict, session: dict, msg: dict) -> None:
+    async def _dispatch(self, bot: dict, session: dict, msg: dict, is_group: bool = False) -> None:
         username = str(session.get("username") or "")
         nickname = str(session.get("nickname") or username)
+        cfg = bot.get("config") or {}
         text = str(msg.get("content") or "").strip()
         if not text:
             return
+        sender = str(msg.get("sender_username") or "")
+        if is_group and sender:
+            # 群消息正文通常带 "发送者wxid:\n" 前缀；去掉后再送给模型。
+            prefix = sender + ":"
+            if text.startswith(prefix):
+                text = text[len(prefix):].lstrip("\r\n ")
+        if not text:
+            return
+        bot_name = str(cfg.get("account") or cfg.get("nickname") or bot.get("name") or "")
+        at_me = bool(is_group and bot_name and ("@" + bot_name) in text)
+        chat_type = "group" if is_group else "private"
+        session_id = f"wechat:{chat_type}:{username}"
         event = {
             "bot_id": str(bot.get("id") or ""),
-            "session_id": f"wechat:private:{username}",
+            "session_id": session_id,
             "payload": {
                 "post_type": "message",
-                "message_type": "private",
-                "self_id": str((bot.get("config") or {}).get("wxid") or ""),
-                "user": {"id": username, "nickname": nickname},
-                "chat": {"id": username, "type": "private", "name": nickname},
+                "message_type": chat_type,
+                "self_id": str(cfg.get("wxid") or ""),
+                "user": {"id": sender or username, "nickname": sender or nickname},
+                "chat": {"id": username, "type": chat_type, "name": nickname},
                 "text": text,
                 "raw_message": text,
+                "at_me": at_me,
                 "message_id": str(msg.get("local_id") or msg.get("server_id") or ""),
                 "time": int(msg.get("create_time") or 0),
             },
