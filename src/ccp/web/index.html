@@ -5276,9 +5276,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
   }
   function showToast(msg, bad) {
     var t = $('#toast'); if (!t) return;
+    msg = String(msg == null ? '' : msg);
+    if (!msg) return;
     t.textContent = msg; t.className = 'toast show' + (bad ? ' bad' : '');
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(function () { t.className = 'toast'; }, 2600);
+    showToast._t = setTimeout(function () { t.className = 'toast'; }, bad ? 4200 : 2600);
   }
   function copyText(text) {
     if (!text) { showToast('没有可复制的内容', true); return; }
@@ -6069,6 +6071,15 @@ var LEGAL_VERSION = '2026-11-24-v1';
       renderApp();
     }
   }, true);
+  window.addEventListener('error', function (ev) {
+    try { showToast('页面错误：' + ((ev && ev.message) || '未知错误'), true); } catch (_) {}
+  });
+  window.addEventListener('unhandledrejection', function (ev) {
+    try {
+      var r = ev && ev.reason;
+      showToast('操作异常：' + ((r && (r.message || r)) || '未知错误'), true);
+    } catch (_) {}
+  });
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
@@ -6085,6 +6096,10 @@ var LEGAL_VERSION = '2026-11-24-v1';
       return;
     }
     var act = el.dataset.act;
+    // 每个动作先给一个可见反馈，后续成功/失败提示会覆盖它。
+    if (act && !['nav', 'toggle-menu', 'palette', 'palette-mask', 'close-drawer', 'close-modal', 'skip', 'theme', 'back'].includes(act)) {
+      showToast('正在处理…');
+    }
     if (act === 'skip') { e.preventDefault(); var sm = $('#main'); if (sm) { sm.focus(); sm.scrollIntoView({ block: 'start' }); setTimeout(function () { sm.focus(); }, 0); } return; }
     if (act === 'nav') { e.preventDefault(); if (el.dataset.cleardemo) state.demo = 'normal'; go(el.dataset.href || '/overview'); return; }
     if (act === 'toggle-menu') { state.menu = state.menu === 'bot' ? null : 'bot'; renderApp(); return; }
@@ -7111,8 +7126,17 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (/^https?:/i.test(path)) return path;
     return (window.__CCP_API_BASE__ || '') + path;
   }
-  function apiCall(path, method, body) {
+  function opNotifyText(path, method) {
+    var p = String(path || '');
+    if (method === 'DELETE') return '已删除';
+    if (method === 'POST' && p.indexOf('/send') >= 0) return '已发送';
+    if (method === 'PUT' || method === 'PATCH') return '已保存';
+    return '操作完成';
+  }
+function apiCall(path, method, body, options) {
     var opts = { method: method || 'GET' };
+    var opt = options || {};
+    var notify = opt.notify !== false;
     if (body !== undefined) {
       opts.headers = { 'content-type': 'application/json' };
       opts.body = JSON.stringify(body);
@@ -7129,6 +7153,12 @@ var LEGAL_VERSION = '2026-11-24-v1';
         }
         return j;
       });
+    }).then(function (j) {
+      if (notify && (method || 'GET') !== 'GET') showToast(opNotifyText(path, method || 'GET'));
+      return j;
+    }, function (err) {
+      if (notify && (method || 'GET') !== 'GET') showToast('操作失败：' + (err && err.message ? err.message : '未知错误'), true);
+      throw err;
     });
   }
   function replaceArray(target, src) {
