@@ -160,11 +160,16 @@
           var last = msgs.length ? msgs[msgs.length - 1] : null;
           messageMap[b.id + ':' + sid] = msgs.map(function (m) {
             var mine = !!m.is_self || String(m.sender_username || '') === String(cfg.wxid || '');
+            var rawText = String(m.content || '');
+            var mtype = String(m.type || '文本');
+            if (mtype !== '文本' || /^<\?xml/i.test(rawText)) {
+              rawText = '[' + mtype + ']';
+            }
             return {
               kind: mine ? 'out' : 'in',
               sender: mine ? (b.name || '我') : (m.sender_nickname || m.sender_name || m.sender_username || '对方'),
               time: hhmm((Number(m.create_time) || 0) * 1000),
-              text: String(m.content || ''),
+              text: rawText,
               ai: false
             };
           });
@@ -181,7 +186,7 @@
             events: msgs.length,
             unread: Number(s.unread) || 0,
             time: hhmm((Number(s.last_time) || 0) * 1000),
-            preview: last ? (cut((last.is_self || String(last.sender_username || '') === String(cfg.wxid || '')) ? (b.name || '我') : (last.sender_nickname || last.sender_name || last.sender_username || ''), 12) + '：' + cut(last.content, 36)) : '暂无消息'
+            preview: last ? (cut((last.is_self || String(last.sender_username || '') === String(cfg.wxid || '')) ? (b.name || '我') : (last.sender_nickname || last.sender_name || last.sender_username || ''), 12) + '：' + cut(String(last.type || '文本') !== '文本' ? ('[' + last.type + ']') : last.content, 36)) : '暂无消息'
           };
         });
       } else {
