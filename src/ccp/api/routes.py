@@ -1885,6 +1885,69 @@ async def wechat_send_file(request: Request, body: dict | None = None) -> dict:
         raise HTTPException(status_code=503, detail={"error": "wechat_bridge_unavailable", "message": str(exc)[:200]})
 
 
+@router.post("/wechat/backfill")
+async def wechat_backfill(request: Request, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    import httpx
+    import json as _json
+    import time as _time
+
+    payload = body or {}
+    bot_id = str(payload.get("bot_id") or "")
+    limit = max(20, min(500, int(payload.get("limit") or 200)))
+    ctx = get_ctx(request)
+    bot = await ctx.bots.get(bot_id)
+    if bot is None:
+        raise HTTPException(status_code=404, detail="bot_not_found")
+    url, token = await _wechat_bridge_target(ctx, bot_id)
+    headers = {"X-Bridge-Token": token}
+    imported = 0
+    try:
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            sresp = await client.get(url + "/sessions", params={"limit": 50}, headers=headers)
+            sresp.raise_for_status()
+            sessions = list(sresp.json().get("items") or [])
+            for session in sessions:
+                chat = str(session.get("username") or "")
+                if not chat:
+                    continue
+                is_group = chat.endswith("@chatroom")
+                session_id = f"wechat:{'group' if is_group else 'private'}:{chat}"
+                mresp = await client.get(url + "/messages", params={"chat": chat, "limit": limit}, headers=headers)
+                if mresp.status_code != 200:
+                    continue
+                for item in list(mresp.json().get("items") or []):
+                    content = str(item.get("content") or "").strip()
+                    if not content:
+                        continue
+                    sender = str(item.get("sender_nickname") or item.get("sender_username") or "")
+                    kind = "assistant" if item.get("is_self") else "user"
+                    ts = int(item.get("create_time") or 0) * 1000 or int(_time.time() * 1000)
+                    await ctx.writer.sql(
+                        """
+                        INSERT OR IGNORE INTO messages
+                          (bot_id, session_id, platform_msg_id, role, sender, content, content_type, ts, meta)
+                        VALUES (?, ?, ?, ?, ?, ?, 'text', ?, ?)
+                        """,
+                        [
+                            bot_id,
+                            session_id,
+                            str(item.get("local_id") or item.get("server_id") or ""),
+                            kind,
+                            sender,
+                            content,
+                            ts,
+                            _json.dumps({"chat": {"id": chat, "type": "group" if is_group else "private"}}, ensure_ascii=False),
+                        ],
+                    )
+                    imported += 1
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail={"error": "wechat_backfill_failed", "message": str(exc)[:200]})
+    return {"ok": True, "sessions": len(sessions), "imported": imported}
+
+
 @router.get("/wechat/sessions")
 async def wechat_sessions(request: Request, limit: int = 20, bot_id: str = "") -> dict:
     _require_loopback(request)

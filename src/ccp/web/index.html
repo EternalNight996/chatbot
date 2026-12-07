@@ -4678,7 +4678,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       (wInstId
         ? '<button class="btn sm ' + (wRunning ? 'danger' : '') + '" data-act="' + (wRunning ? 'wechat-instance-stop' : 'wechat-instance-start') + '" data-id="' + esc(wInstId) + '">' + icon(wRunning ? 'stop' : 'play', 'sm') + (wRunning ? '停止协议' : '启动协议') + '</button>'
         : '<button class="btn sm ' + (wRunning ? 'danger' : '') + '" data-act="' + (wRunning ? 'ch-wechat-stop' : 'ch-wechat-start') + '">' + icon(wRunning ? 'stop' : 'play', 'sm') + (wRunning ? '停止协议' : '启动协议') + '</button>') +
-      '<button class="btn sm" data-act="ch-wechat-refresh">' + icon('refresh', 'sm') + '刷新状态</button><button class="btn sm primary" data-act="wechat-sync-account" data-id="' + esc(bot.id) + '">' + icon('user', 'sm') + '检测并绑定当前微信</button><button class="btn sm" data-act="wechat-load-sessions" data-id="' + esc(bot.id) + '">' + icon('list', 'sm') + '读取微信会话</button></div>' +
+      '<button class="btn sm" data-act="ch-wechat-refresh">' + icon('refresh', 'sm') + '刷新状态</button><button class="btn sm primary" data-act="wechat-sync-account" data-id="' + esc(bot.id) + '">' + icon('user', 'sm') + '检测并绑定当前微信</button><button class="btn sm" data-act="wechat-load-sessions" data-id="' + esc(bot.id) + '">' + icon('list', 'sm') + '读取微信会话</button><button class="btn sm" data-act="wechat-backfill" data-id="' + esc(bot.id) + '">' + icon('download', 'sm') + '同步历史</button></div>' +
       '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="nav" data-href="/channels">渠道设置</button><button class="btn sm" data-act="nav" data-href="/bots">返回机器人矩阵</button></div>' +
       wechatSessionsHTML(bot.id) + '</div></section>';
     }
@@ -6901,6 +6901,15 @@ var LEGAL_VERSION = '2026-11-24-v1';
         chWxInstancesLoad(true);
         liveRefresh({ heavy: true, toast: false });
       }).catch(function (e) { showToast('绑定失败：' + String((e && e.message) || e), true); });
+      return;
+    }
+    if (act === 'wechat-backfill') {
+      var hbid = el.dataset.id || '';
+      showToast('正在同步微信历史…');
+      apiCall('/api/wechat/backfill', 'POST', { bot_id: hbid, limit: 300 }).then(function (r) {
+        showToast('历史同步完成：' + ((r && r.imported) || 0) + ' 条');
+        liveRefresh({ heavy: true, toast: false });
+      }).catch(function (e) { showToast('历史同步失败：' + String((e && e.message) || e), true); });
       return;
     }
     if (act === 'wechat-load-sessions') {

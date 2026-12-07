@@ -118,6 +118,7 @@ class WeChatWatcher:
         if not text:
             return
         sender = str(msg.get("sender_username") or "")
+        sender_name = str(msg.get("sender_nickname") or sender or nickname)
         if is_group and sender:
             # 群消息正文通常带 "发送者wxid:\n" 前缀；去掉后再送给模型。
             prefix = sender + ":"
@@ -133,7 +134,7 @@ class WeChatWatcher:
             "post_type": "message",
             "message_type": chat_type,
             "self_id": str(cfg.get("wxid") or ""),
-            "user": {"id": sender or username, "name": sender or nickname, "nickname": sender or nickname},
+            "user": {"id": sender or username, "name": sender_name, "nickname": sender_name},
             "chat": {"id": username, "type": chat_type, "name": nickname},
             "text": text,
             "raw_message": text,

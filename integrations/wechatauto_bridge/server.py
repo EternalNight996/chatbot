@@ -180,8 +180,16 @@ class Handler(BaseHTTPRequestHandler):
                 limit = int(qs.get("limit", ["20"])[0])
                 db = _db()
                 items = db.get_messages(chat, limit=limit)
+                names = {}
                 for item in items:
-                    item["is_self"] = str(item.get("sender_username") or "") == str(db.wxid or "")
+                    sender = str(item.get("sender_username") or "")
+                    item["is_self"] = sender == str(db.wxid or "")
+                    if sender and sender not in names:
+                        try:
+                            names[sender] = db.get_nickname(sender)
+                        except Exception:
+                            names[sender] = sender
+                    item["sender_nickname"] = names.get(sender) or sender
                 self._send(200, {"ok": True, "items": items})
                 return
             self._send(404, {"ok": False, "error": "not_found"})
