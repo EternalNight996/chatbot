@@ -1660,6 +1660,42 @@ async def wechat_sync_account(request: Request, bot_id: str) -> dict:
     return {"ok": True, "account": account, "bot": updated}
 
 
+@router.get("/wechat/accounts")
+async def wechat_accounts(request: Request, bot_id: str = "") -> dict:
+    _require_loopback(request)
+    import httpx
+
+    ctx = get_ctx(request)
+    url, token = await _wechat_bridge_target(ctx, bot_id)
+    try:
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            resp = await client.get(url + "/accounts", headers={"X-Bridge-Token": token})
+            resp.raise_for_status()
+            return {"ok": True, "items": list(resp.json().get("items") or [])}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail={"error": "wechat_bridge_unavailable", "message": str(exc)[:200]})
+
+
+@router.post("/wechat/instances/{instance_id}/account")
+async def wechat_bind_account(request: Request, instance_id: str, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    from ..services.wechat_instances import get_wechat_instances
+
+    payload = body or {}
+    account = str(payload.get("account") or "").strip()
+    hwnd = str(payload.get("hwnd") or "").strip()
+    if not account:
+        raise HTTPException(status_code=400, detail={"error": "account_required"})
+    registry = get_wechat_instances()
+    try:
+        await registry.stop(instance_id)
+        await registry.bind_account(instance_id, account, hwnd)
+        result = await registry.start(instance_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail={"error": "wechat_instance_not_found"}) from exc
+    return {"ok": True, "instance": result, "account": account}
+
+
 @router.get("/wechat/instances")
 async def wechat_instances(request: Request) -> dict:
     _require_loopback(request)

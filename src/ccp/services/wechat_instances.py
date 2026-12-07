@@ -180,6 +180,16 @@ class WeChatInstanceRegistry:
         self._save([x for x in items if x.get("id") != instance_id])
         return {"ok": True, "removed": instance_id}
 
+    async def bind_account(self, instance_id: str, account: str, hwnd: str = "") -> dict:
+        items = self._load()
+        item = next((x for x in items if x.get("id") == instance_id), None)
+        if item is None:
+            raise KeyError(instance_id)
+        item["account"] = str(account or "").strip()
+        item["hwnd"] = str(hwnd or "").strip()
+        self._save(items)
+        return item
+
     async def stop(self, instance_id: str) -> dict:
         proc = self._proc.pop(instance_id, None)
         if proc is not None and proc.poll() is None:

@@ -154,6 +154,11 @@ class Handler(BaseHTTPRequestHandler):
                 db = _db()
                 self._send(200, {"ok": True, "account": _account_info(db)})
                 return
+            if parsed.path == "/accounts":
+                from wechatauto import list_accounts
+
+                self._send(200, {"ok": True, "items": list_accounts()})
+                return
             if parsed.path == "/sessions":
                 limit = int(qs.get("limit", ["20"])[0])
                 db = _db()

@@ -4603,6 +4603,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     setTimeout(function () { chWxProtocolsLoad(false); }, 0);
     setTimeout(function () { chWxInstancesLoad(false); }, 0);
     setTimeout(function () { chWxRuntimeLoad(false); }, 0);
+    setTimeout(function () { chWxAccountsLoad(false); }, 0);
   }
   var clientScoped = location.port === '18787' || location.protocol === 'tauri:' || !location.port;
   setTimeout(function () { loadInstanceToken(bot.instanceId || 'snowcat-a'); }, 0);
@@ -4651,6 +4652,17 @@ var LEGAL_VERSION = '2026-11-24-v1';
     current = '<section class="card" style="max-width:820px"><div class="card-head"><h3>微信个人号</h3><span class="right"><span class="badge ' + (wok ? 'ok' : 'warn') + '">' + (wok ? (wHasAccount ? '已登录' : '已连接') : '未登录') + '</span></span></div><div class="card-body">' +
       '<div class="kv"><dt>协议</dt><dd>' + esc(wpLabel) + '</dd><dt>协议实体</dt><dd>' + (wrt.protocol_ready ? '<span class="badge ok">已下载</span>' : '<span class="badge bad">缺失</span>') + '</dd><dt>微信运行时</dt><dd>' + (wrt.runtime_ready ? (wrt.tested ? '<span class="badge ok">已验证 ' + esc(String(wrt.version || '')) + '</span>' : '<span class="badge warn">未验证 ' + esc(String(wrt.version || '')) + '</span>') : '<span class="badge warn">缺失/版本不符</span>') + '</dd><dt>支持微信</dt><dd>' + esc(wpSupport) + '</dd><dt>实例</dt><dd class="mono">' + esc(wInstId || '未分配') + '</dd><dt>账号</dt><dd class="mono">' + esc(String(wNick || wWxid || bot.account || '未登录')) + '</dd><dt>状态</dt><dd>' + (wok ? '<span class="badge ok">已连接</span>' : (wData && wData.pid ? '<span class="badge warn">协议已启动 · 待微信登录</span>' : '<span class="badge warn">未启动</span>')) + '</dd><dt>协议地址</dt><dd class="mono">127.0.0.1:' + esc(String((wData && wData.port) || 19501)) + '</dd>' + (wData && wData.pid ? '<dt>PID</dt><dd class="mono">' + esc(String(wData.pid)) + '</dd>' : '') + '</div>' +
       '<div class="cfg-note">协议启停、微信登录都在绑定这里管理；渠道接入只负责选协议和复制实例、创建机器人。</div>' +
+      (function () {
+        var wa = (state.channels.wechatAccounts || {}).data || {};
+        var items = wa.items || [];
+        if (!wInstId || !items.length) return '';
+        var sel = String(wInst.account || (bot.config && bot.config.wxid) || '');
+        var opts = items.map(function (a) {
+          var v = String(a.account || '');
+          return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(String(a.wxid || v)) + (v === sel ? ' · 当前' : '') + '</option>';
+        }).join('');
+        return '<div class="cfg-note" style="margin-top:8px"><b>绑定微信账号</b><br><span class="faint" style="font-size:10px">多账号必须显式指定，避免自动选错。</span><div class="row" style="margin-top:6px"><select class="input" id="wxAccountSelect" style="flex:1">' + opts + '</select><button class="btn sm" data-act="wechat-bind-account" data-id="' + esc(wInstId) + '">保存并重启</button></div></div>';
+      })() +
       (!wrt.runtime_ready ? '<div class="warn-box" style="margin-top:10px">' + icon('alert', 'sm') + '<span>微信运行时缺失或不兼容，协议无法读取数据库。先安装 4.1.12+（推荐 4.2.0.53），再点“检测运行环境”。</span></div><div class="row" style="margin-top:6px"><button class="btn sm" data-act="wechat-runtime-check">' + icon('refresh', 'sm') + '检测运行环境</button><button class="btn sm primary" data-act="wechat-download">' + icon('download', 'sm') + '下载微信运行时</button></div>' : '') +
       (wrt.runtime_ready && !wrt.tested ? '<div class="warn-box" style="margin-top:10px">' + icon('alert', 'sm') + '<span>当前微信 ' + esc(String(wrt.version || '')) + ' 未验证；会话/头像可读，但消息表可能为空。建议换 4.2.0.53。</span></div>' : '') +
       (wh.detail && !wok ? '<div class="warn-box" style="margin-top:10px">' + icon('alert', 'sm') + '<span>' + esc(String(wh.detail)) + '</span></div>' : '') +
@@ -5613,7 +5625,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     wecom: { path: '/api/channels/wecom/callback', label: '回调 URL', tip: '企微自建应用 → 接收消息 → 设置 API 接收；URL 校验会回显 echostr。' },
     wechat_mp: { path: '/api/channels/wechat_mp/callback', label: '服务器地址(URL)', tip: '公众平台 → 基本配置 → 服务器配置；Token 与 EncodingAESKey 要和这里一致。' }
   };
-  state.channels = { loaded: false, loading: false, error: '', items: [], matrix: [], sel: 'telegram', forms: {}, test: null, saving: false, adv: {}, wechatBridge: { loading: false, data: null, error: '' }, wechatProtocols: { loading: false, items: [] }, wechatInstances: { loading: false, items: [] }, wechatRuntime: { data: null, loading: false }, wechatSessions: { loading: false, items: [], error: '', chat: '', messages: [], botId: '' } };
+  state.channels = { loaded: false, loading: false, error: '', items: [], matrix: [], sel: 'telegram', forms: {}, test: null, saving: false, adv: {}, wechatBridge: { loading: false, data: null, error: '' }, wechatProtocols: { loading: false, items: [] }, wechatInstances: { loading: false, items: [] }, wechatRuntime: { data: null, loading: false }, wechatAccounts: { data: null, loading: false }, wechatSessions: { loading: false, items: [], error: '', chat: '', messages: [], botId: '' } };
 
   function chCard(key) { return CH_CARDS.filter(function (c) { return c.key === key; })[0] || null; }
   function chItem(key) { var a = state.channels.items || []; return a.filter(function (x) { return x && x.platform === key; })[0] || null; }
@@ -5904,6 +5916,14 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }).catch(function (e) {
       wb.data = wb.data || {}; wb.error = String((e && e.message) || e); wb.loading = false; renderApp();
     });
+  }
+  function chWxAccountsLoad(force) {
+    var wa = state.channels.wechatAccounts || (state.channels.wechatAccounts = { data: null, loading: false });
+    if (wa.loading || (wa.data && !force)) return;
+    wa.loading = true;
+    var bid = (state.route && state.route.name === 'bindings') ? (currentBot(state.route) || {}).id : '';
+    if (!bid) { wa.data = { items: [] }; wa.loading = false; return; }
+    apiCall('/api/wechat/accounts?bot_id=' + encodeURIComponent(bid)).then(function (d) { wa.data = d || { items: [] }; wa.loading = false; renderApp(); }).catch(function () { wa.loading = false; wa.data = { items: [] }; renderApp(); });
   }
   function chWxRuntimeLoad(force) {
     var wr = state.channels.wechatRuntime || (state.channels.wechatRuntime = { data: null, loading: false });
@@ -6796,6 +6816,18 @@ var LEGAL_VERSION = '2026-11-24-v1';
     if (act === 'wechat-download') {
       window.open('https://weixin.qq.com/', '_blank', 'noopener');
       showToast('已打开微信官方下载页；安装后回到这里点“检测运行环境”');
+      return;
+    }
+    if (act === 'wechat-bind-account') {
+      var iid3 = el.dataset.id || '';
+      var account = (($('#wxAccountSelect') || {}).value) || '';
+      if (!account) { showToast('先选择微信账号', true); return; }
+      apiCall('/api/wechat/instances/' + encodeURIComponent(iid3) + '/account', 'POST', { account: account }).then(function (r) {
+        var inst = (r && r.instance) || {};
+        showToast('已绑定账号并重启：' + account);
+        chWxInstancesLoad(true);
+        liveRefresh({ heavy: true, toast: false });
+      }).catch(function (e) { showToast('绑定失败：' + String((e && e.message) || e), true); });
       return;
     }
     if (act === 'wechat-load-sessions') {
