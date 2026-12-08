@@ -58,6 +58,119 @@ def _error_response(exc: ChannelError) -> JSONResponse:
     )
 
 
+
+
+# ---------------------------------------------------------------- WeCom QR login
+# 只做“扫码授权/账号确认”，消息收发仍走 WeCom 官方回调与应用消息 API。
+_WECOM_QR: dict[str, dict[str, Any]] = {}
+
+
+def _public_base(request: Request) -> str:
+    import os
+
+    base = str(os.getenv("CCP_PUBLIC_URL") or "").strip().rstrip("/")
+    if base:
+        return base
+    return str(request.base_url).rstrip("/")
+
+
+@router.post("/wecom/qr/start")
+async def wecom_qr_start(request: Request, body: dict | None = None) -> dict:
+    _require_loopback(request)
+    import base64
+    import io
+    import secrets
+    from urllib.parse import quote
+
+    import qrcode
+
+    body = body or {}
+    corp_id = str(body.get("corp_id") or "").strip()
+    agent_id = str(body.get("agent_id") or "").strip()
+    secret = str(body.get("secret") or "").strip()
+    if not corp_id or not agent_id:
+        raise HTTPException(status_code=400, detail={"code": "corp_id_agent_id_required"})
+    state = secrets.token_urlsafe(18)
+    redirect_uri = _public_base(request) + "/api/channels/wecom/qr/callback"
+    url = (
+        "https://open.work.weixin.qq.com/wwopen/sso/qrConnect"
+        "?appid=" + quote(corp_id, safe="")
+        + "&agentid=" + quote(agent_id, safe="")
+        + "&redirect_uri=" + quote(redirect_uri, safe="")
+        + "&state=" + quote(state, safe="")
+    )
+    _WECOM_QR[state] = {
+        "status": "pending",
+        "corp_id": corp_id,
+        "agent_id": agent_id,
+        "secret": secret,
+        "redirect_uri": redirect_uri,
+        "userid": "",
+    }
+    img = qrcode.make(url)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    data = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    return {"ok": True, "state": state, "url": url, "qr": data, "redirect_uri": redirect_uri}
+
+
+@router.get("/wecom/qr/status")
+async def wecom_qr_status(request: Request, state: str = "") -> dict:
+    _require_loopback(request)
+    row = _WECOM_QR.get(str(state or ""))
+    if not row:
+        raise HTTPException(status_code=404, detail={"code": "qr_state_not_found"})
+    return {
+        "ok": True,
+        "state": state,
+        "status": row.get("status"),
+        "userid": row.get("userid", ""),
+        "redirect_uri": row.get("redirect_uri", ""),
+    }
+
+
+@router.get("/wecom/qr/callback")
+async def wecom_qr_callback(request: Request, code: str = "", state: str = "") -> Any:
+    import httpx
+    from fastapi.responses import HTMLResponse
+
+    row = _WECOM_QR.get(str(state or ""))
+    if not row:
+        return HTMLResponse("<h3>授权状态已失效，请回到 Chatbot 重新生成二维码。</h3>", status_code=400)
+    if not code:
+        row["status"] = "denied"
+        return HTMLResponse("<h3>已取消或未授权。可关闭此页。</h3>", status_code=400)
+    userid = ""
+    detail = ""
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            tok = await client.get(
+                "https://qyapi.weixin.qq.com/cgi-bin/gettoken",
+                params={"corpid": row["corp_id"], "corpsecret": row["secret"]},
+            )
+            td = tok.json() or {}
+            if td.get("errcode") not in (0, None):
+                detail = str(td.get("errmsg") or "gettoken_failed")
+            else:
+                info = await client.get(
+                    "https://qyapi.weixin.qq.com/cgi-bin/auth/getuserinfo",
+                    params={"access_token": td.get("access_token", ""), "code": code},
+                )
+                data = info.json() or {}
+                userid = str(data.get("userid") or data.get("UserId") or "")
+                if data.get("errcode") not in (0, None):
+                    detail = str(data.get("errmsg") or "getuserinfo_failed")
+    except Exception as exc:
+        detail = str(exc)
+    if userid:
+        row["status"] = "authorized"
+        row["userid"] = userid
+        return HTMLResponse("<h3>企业微信授权成功</h3><p>可关闭此页，回到 Chatbot 保存配置并测试连接。</p>")
+    row["status"] = "scanned"
+    row["userid"] = ""
+    return HTMLResponse("<h3>已扫码，但未取到企业成员身份</h3><p>" + (detail or "请检查 CorpID / AgentID / Secret 与可信域名。") + "</p>", status_code=400)
+
+
 # ---------------------------------------------------------------- capabilities
 
 
