@@ -121,6 +121,174 @@
 
 > 安装包当前可能未签名，Windows SmartScreen 可能提示；请只从本仓库 Releases 下载。
 
+## 服务器 Web 部署
+
+Chatbot 的控制面本身就是 Web 服务，服务器上不需要安装 Tauri 桌面壳，浏览器访问即可。
+
+> 管理 API 默认只接受回环来源（127.0.0.1 / ::1）。直接监听公网会返回 403，必须用 SSH 隧道，或在同一台机器上用带认证的反向代理转发。
+
+### 1. 安装
+
+Linux 服务器以 Debian/Ubuntu 为例：
+
+```bash
+sudo apt update
+sudo apt install -y python3.12 python3.12-venv git
+git clone https://github.com/EternalNight996/chatbot.git /opt/chatbot
+cd /opt/chatbot
+python3.12 -m venv .venv
+. .venv/bin/activate
+pip install -e .
+```
+
+Windows Server 也可以用同样方式，或直接用已发布的 `ccp.exe` sidecar。
+
+### 2. 配置环境
+
+创建 `/etc/chatbot.env`：
+
+```bash
+CCP_HOST=127.0.0.1
+CCP_PORT=18787
+CCP_DATA_DIR=/var/lib/chatbot/control-plane
+CCP_DB=/var/lib/chatbot/control-plane/ccp.db
+CCP_PROVIDER=external
+CCP_MOCK=0
+CCP_AI_ENABLED=1
+CCP_MEMORY_ETERNAL=0
+CCP_DRIVER_AUTO_START=0
+CCP_GATEWAY_FORCE_START=0
+
+# 已有 OneBot 时填写；没有可留空
+CCP_ONEBOT_URL=http://127.0.0.1:3010
+CCP_ONEBOT_TOKEN=change-me
+
+# 使用个人微信时才需要；Linux 机器通常指向 Windows Bridge
+# CCP_WECHAT_BRIDGE_DIR=/opt/wechatauto_bridge
+```
+
+```bash
+sudo mkdir -p /var/lib/chatbot/control-plane
+sudo chown -R "$USER":"$USER" /var/lib/chatbot
+```
+
+### 3. 启动
+
+```bash
+set -a
+. /etc/chatbot.env
+set +a
+ccp --host 127.0.0.1 --port 18787 --db "$CCP_DB"
+```
+
+访问：
+
+```text
+http://127.0.0.1:18787/
+```
+
+### 4. systemd
+
+`/etc/systemd/system/chatbot.service`：
+
+```ini
+[Unit]
+Description=Chatbot Control Plane
+After=network.target
+
+[Service]
+Type=simple
+User=chatbot
+WorkingDirectory=/opt/chatbot
+EnvironmentFile=/etc/chatbot.env
+ExecStart=/opt/chatbot/.venv/bin/ccp --host 127.0.0.1 --port 18787 --db /var/lib/chatbot/control-plane/ccp.db
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now chatbot
+sudo systemctl status chatbot
+```
+
+### 5. 访问方式
+
+**推荐：SSH 隧道**
+
+```bash
+ssh -N -L 18787:127.0.0.1:18787 user@server
+```
+
+本机打开：
+
+```text
+http://127.0.0.1:18787/
+```
+
+**反向代理**
+
+在同一台服务器上用 Caddy/Nginx 监听 443，反代到 `127.0.0.1:18787`，并加 Basic Auth / SSO。
+
+Caddy 示例：
+
+```caddyfile
+chatbot.example.com {
+    encode zstd gzip
+    basic_auth {
+        admin $2a$14$REPLACE_WITH_CADDY_HASH
+    }
+    reverse_proxy 127.0.0.1:18787
+}
+```
+
+不要直接把 18787 暴露到公网；控制面没有内置用户认证，安全边界是回环 + 你的反向代理认证。
+
+### 6. 数据与备份
+
+需要备份：
+
+```text
+control-plane/ccp.db
+control-plane/channel.db
+control-plane/ai.json
+control-plane/credential.key
+control-plane/wechat-instances/
+control-plane/media/
+```
+
+示例：
+
+```bash
+tar czf chatbot-backup-$(date +%F).tgz -C /var/lib/chatbot control-plane
+```
+
+### 7. 协议进程不在 Web 服务里
+
+控制面只负责管理、会话、记忆和调度。
+
+- **个人 QQ**：需要外部 OneBot / SnowCat 实例，填 `CCP_ONEBOT_URL`。
+- **个人微信**：`wechatauto` 依赖 Windows 桌面微信和 UIA，服务器本身通常跑不了；在 Windows 机器运行 Bridge，再通过隧道或内网地址接入。
+- **memory-eternal**：独立进程，按需设置 `CCP_MEMORY_ETERNAL=1` 和对应 URL。
+
+### 8. 常见问题
+
+```text
+403 loopback_only
+```
+
+说明请求没有经过本机回环。使用 SSH 隧道，或让反向代理与 ccp 在同一台机器上并代理到 127.0.0.1。
+
+```text
+页面能开，写操作失败
+```
+
+检查反向代理是否传了正确的请求头、是否启用了 WebSocket Upgrade，以及是否被 Basic Auth 拦截了 /api 请求。
+
+
 ## 架构
 
 ```text
