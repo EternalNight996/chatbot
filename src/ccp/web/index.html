@@ -4138,19 +4138,27 @@ var LEGAL_VERSION = '2026-11-24-v1';
   }
   function loadBotGroups(botId) {
     var box = document.getElementById('botGroupsBox');
-    if (box) box.innerHTML = '<span class="faint">正在查询已收到消息的群…</span>';
+    if (box) box.innerHTML = '<span class="faint">正在查询已发现群…</span>';
     apiCall('/api/bots/' + encodeURIComponent(botId) + '/groups/discovered').then(function (d) {
       var items = (d && d.items) || [];
-      if (!items.length) { if (box) box.innerHTML = '<div class="faint" style="font-size:11px">还没有收到过群消息；先在群里 @ 一次机器人。</div>'; return; }
+      if (!items.length) { if (box) box.innerHTML = '<div class="faint" style="font-size:11px">还没有发现群；先在群里收到一条消息。</div>'; return; }
       if (!box) return;
-      box.innerHTML = '<div style="max-height:320px;overflow:auto;padding-right:4px">' + items.map(function (g) {
-        var badge = '';
-        var gav = '<img src="https://p.qlogo.cn/gh/' + encodeURIComponent(g.group_id) + '/' + encodeURIComponent(g.group_id) + '/100" alt="" style="width:32px;height:32px;border-radius:7px;object-fit:cover;flex:0 0 auto">';
-        var btn = g.authorized && g.enabled
-          ? '<button class="btn sm danger" data-act="revoke-group" data-bot="' + esc(botId) + '" data-group="' + esc(g.group_id) + '">关闭</button>'
-          : '<button class="btn sm primary" data-act="authorize-group" data-bot="' + esc(botId) + '" data-group="' + esc(g.group_id) + '" data-name="' + esc(g.name) + '">授权</button>';
-        return '<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line);gap:8px">' + gav + '<span style="flex:1"><b>' + esc(g.name) + '</b> <span class="mono faint">' + esc(g.group_id) + '</span></span>' + badge + btn + '</div>';
+      var src = document.getElementById('bcfgGroups');
+      var selected = String((src && src.value) || '').split(/[,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean);
+      box.innerHTML = '<div style="max-height:280px;overflow:auto;padding-right:4px">' + items.map(function (g) {
+        var checked = selected.indexOf(String(g.group_id)) >= 0 || !!g.authorized;
+        return '<label class="checkline" style="padding:7px 0;border-bottom:1px solid var(--line);margin:0;align-items:center"><input type="checkbox" class="cfg-group-pick" data-group="' + esc(g.group_id) + '"' + (checked ? ' checked' : '') + '><span style="flex:1"><b>' + esc(g.name) + '</b> <span class="mono faint" style="font-size:10px">' + esc(g.group_id) + '</span></span><span class="badge ' + (checked ? 'ok' : '') + '">' + (checked ? '已选' : '未选') + '</span></label>';
       }).join('') + '</div>';
+      Array.prototype.forEach.call(box.querySelectorAll('.cfg-group-pick'), function (cb) {
+        cb.addEventListener('change', function () {
+          var input = document.getElementById('bcfgGroups');
+          if (!input) return;
+          var set = new Set(String(input.value || '').split(/[,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean));
+          var gid = String(cb.getAttribute('data-group') || '');
+          if (cb.checked) set.add(gid); else set.delete(gid);
+          input.value = Array.from(set).join(',');
+        });
+      });
     }).catch(function (e) { if (box) box.innerHTML = '<span class="faint">查询失败：' + esc(e.message) + '</span>'; });
   }
   function modelSupportsWeb(model) {
@@ -4184,7 +4192,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<label class="cfg-field"><span>私聊权限</span><select class="input" id="bcfgPrivateMode"><option value="all"' + (bcfg.private_mode === 'whitelist' ? '' : ' selected') + '>所有人</option><option value="whitelist"' + (bcfg.private_mode === 'whitelist' ? ' selected' : '') + '>仅名单</option></select></label>' +
       '<label class="cfg-field"><span>名单 ' + (isWechat ? 'wxid' : 'QQ') + '（逗号分隔）</span><input class="input mono" id="bcfgPrivateUins" value="' + esc((Array.isArray(bcfg.private_uins) ? bcfg.private_uins.join(',') : String(bcfg.private_uins || ''))) + '"></label>' +
       '<div class="row" style="justify-content:flex-end"><span class="faint" style="font-size:10px">并入顶部统一保存</span></div></div></section>' +
-      (isWechat ? CT.card('群授权', '微信：全部群 / 仅白名单', '<label class="cfg-field"><span>群模式</span><select class="input" id="bcfgWxGroupMode"><option value="all"' + (String(bcfg.groups_mode || 'all') === 'all' ? ' selected' : '') + '>全部群</option><option value="whitelist"' + (String(bcfg.groups_mode || 'all') === 'whitelist' ? ' selected' : '') + '>仅白名单</option></select></label><label class="cfg-field"><span>群 chatroom id（逗号分隔）</span><input class="input mono" id="bcfgWxGroups" value="' + esc(String((bcfg.groups || []).join(','))) + '" placeholder="123@chatroom,456@chatroom"></label>' + CT.note('只有被 @ 才回复；详细账号/实例/撤回提示在“绑定”页。'), {style:'margin-top:12px'}) : CT.card('群授权', '只列出实际收到过消息的群', '<div id="botGroupsBox" class="faint">读取中…</div>', {style:'margin-top:12px', right:'<button class="btn sm primary" data-act="refresh-bot-groups" data-id="' + bot.id + '">刷新群授权</button>'})) +
+      CT.card('群授权', '全部群放行 / 白名单 / 黑名单', '<div class="cfg-grid"><label class="cfg-field"><span>群模式</span><select class="input" id="bcfgGroupMode"><option value="all"' + (String(bcfg.groups_mode || (isWechat ? 'all' : 'whitelist')) === 'all' ? ' selected' : '') + '>全部群放行</option><option value="whitelist"' + (String(bcfg.groups_mode || (isWechat ? 'all' : 'whitelist')) === 'whitelist' ? ' selected' : '') + '>仅白名单</option></select></label><label class="cfg-field"><span>黑名单（永不回复）</span><input class="input mono" id="bcfgGroupBlacklist" value="' + esc(String((bcfg.group_blacklist || []).join(','))) + '" placeholder="群 id，逗号分隔"></label></div>' + '<label class="cfg-field"><span>白名单群 id（逗号或换行）</span><textarea class="input mono" id="bcfgGroups" rows="3" style="width:100%" placeholder="123@chatroom,456@chatroom 或 QQ 群号">' + esc(String((bcfg.groups || []).join(','))) + '</textarea></label>' + '<div class="faint" style="font-size:10px;margin-bottom:6px">可从下方已发现群勾选；黑名单优先级最高。只有被 @ 才回复。</div>' + '<div id="botGroupsBox" class="faint">读取群列表…</div>', {style:'margin-top:12px', right:'<button class="btn sm primary" data-act="refresh-bot-groups" data-id="' + bot.id + '">刷新群列表</button>'}) +
       '<section class="card"><div class="card-head"><h3>能力开关</h3><span class="sub">单机器人</span></div><div class="card-body">' +
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgWebSearch"' + (bcfg.web_search !== false ? ' checked' : '') + (modelSupportsWeb(bot.model) ? '' : ' disabled') + '> 联网搜索 <span class="badge ' + (modelSupportsWeb(bot.model) ? 'ok' : 'warn') + '">' + (modelSupportsWeb(bot.model) ? '该模型支持' : '该模型不支持联网') + '</span></label>' +
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgProactive"' + (bcfg.proactive_enabled !== false ? ' checked' : '') + '> 主动回复 <span class="badge ' + (isWechat ? 'warn' : 'ok') + '">' + (isWechat ? '待验证' : '可用') + '</span></label>' +
@@ -4254,11 +4262,10 @@ var LEGAL_VERSION = '2026-11-24-v1';
     put('recall_delay_seconds', Math.max(5, Math.min(300, Number((($('#bcfgRecallSec') || {}).value) || 30) || 30)));
     put('private_mode', (privateMode === 'whitelist' ? 'whitelist' : 'all'));
     put('private_uins', privateUins);
-    if (isWechat) {
-      put('vision_enabled', !!($('#bcfgVision') && $('#bcfgVision').checked));
-      put('groups_mode', ($('#bcfgWxGroupMode') || {}).value || 'all');
-      put('groups', String((($('#bcfgWxGroups') || {}).value) || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean));
-    }
+    if (isWechat) put('vision_enabled', !!($('#bcfgVision') && $('#bcfgVision').checked));
+    put('groups_mode', ($('#bcfgGroupMode') || {}).value || (isWechat ? 'all' : 'whitelist'));
+    put('groups', String((($('#bcfgGroups') || {}).value) || '').split(/[,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean));
+    put('group_blacklist', String((($('#bcfgGroupBlacklist') || {}).value) || '').split(/[,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean));
     if (ep) put('onebot_url', ep);
     if (tk) put('onebot_token', tk);
     var stateEl = $('#bcfgSaveState');
@@ -7551,7 +7558,7 @@ var legalGateEl = null, legalBound = false, legalBooted = false;
   });
   document.addEventListener('input', function (ev) {
     var el = ev.target;
-    if (!el || el.id !== 'bcfgRecallSec' && el.id !== 'bcfgMaxChars' && el.id !== 'bcfgHistory' && el.id !== 'bcfgPrivateUins') return;
+    if (!el || ['bcfgRecallSec','bcfgMaxChars','bcfgHistory','bcfgPrivateUins','bcfgGroups','bcfgGroupBlacklist'].indexOf(el.id) < 0) return;
     if (!state.autoSaveBotId) return;
     clearTimeout(_autoSaveTimer);
     var bid = state.autoSaveBotId;

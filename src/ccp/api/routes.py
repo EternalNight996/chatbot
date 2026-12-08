@@ -3971,14 +3971,39 @@ async def bot_discovered_groups(request: Request, bot_id: str) -> dict:
     """只返回该机器人实际收到过消息的群。"""
     _require_loopback(request)
     ctx = get_ctx(request)
+    bot = await ctx.bots.get(bot_id)
+    bot_cfg = (bot or {}).get("config") or {}
+    if str((bot or {}).get("transport") or "") == "wechat":
+        import httpx as _httpx
+
+        url, token = await _wechat_bridge_target(ctx, bot_id)
+        try:
+            async with _httpx.AsyncClient(timeout=25.0) as client:
+                resp = await client.get(url + "/sessions", params={"limit": 80}, headers={"X-Bridge-Token": token})
+                sessions = list((resp.json() or {}).get("items") or []) if resp.status_code == 200 else []
+        except Exception:
+            sessions = []
+        groups = {str(x) for x in (bot_cfg.get("groups") or []) if str(x)}
+        mode = str(bot_cfg.get("groups_mode") or "all")
+        items = []
+        for session in sessions:
+            gid = str(session.get("username") or "")
+            if not gid.endswith("@chatroom"):
+                continue
+            items.append({
+                "group_id": gid,
+                "name": str(session.get("nickname") or gid),
+                "authorized": mode == "all" or gid in groups,
+                "enabled": mode == "all" or gid in groups,
+                "last_ts": int(session.get("last_time") or 0) * 1000,
+            })
+        return {"items": items}
     rows = await ctx.db.query(
         "SELECT session_id, meta, MAX(ts) AS last_ts FROM messages "
         "WHERE bot_id = ? AND session_id LIKE 'qq:group:%' GROUP BY session_id ORDER BY last_ts DESC",
         [bot_id],
     )
     existing = {r["group_id"]: r for r in await ctx.groups.list(bot_id=bot_id)} if ctx.groups is not None else {}
-    bot = await ctx.bots.get(bot_id)
-    bot_cfg = (bot or {}).get("config") or {}
     allowed = {str(x) for x in (bot_cfg.get("discovered_groups") or []) if str(x)}
     items = []
     for row in rows:
