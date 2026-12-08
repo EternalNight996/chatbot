@@ -7,8 +7,10 @@ by WeChatBridgeAdapter through the bridge /send endpoint.
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 import re
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -101,13 +103,25 @@ class WeChatWatcher:
                         m for m in items
                         if not bool(m.get("is_self"))
                         and int(m.get("create_time") or 0) > cursor
-                        and str(m.get("type") or "文本") == "文本"
+                        and str(m.get("type") or "文本") in {"文本", "图片"}
                         and str(m.get("content") or "").strip()
                     ]
                     if not fresh:
                         self._cursor[key] = max(cursor, newest)
                         continue
                     for msg in fresh:
+                        if bool(cfg.get("vision_enabled")) and str(msg.get("type") or "") == "图片":
+                            try:
+                                local_id = int(msg.get("local_id") or 0)
+                                if local_id:
+                                    mr = await client.get(base + "/media", params={"chat": username, "local_id": local_id}, headers=headers)
+                                    if mr.status_code == 200:
+                                        path = Path(str(mr.json().get("path") or ""))
+                                        if path.is_file() and path.stat().st_size <= 8 * 1024 * 1024:
+                                            mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+                                            msg["image_urls"] = ["data:%s;base64,%s" % (mime, base64.b64encode(path.read_bytes()).decode("ascii"))]
+                            except Exception:
+                                logger.debug("wechat image fetch failed", exc_info=True)
                         await self._dispatch(bot, session, msg, is_group=is_group)
                     self._cursor[key] = max(cursor, newest)
 
@@ -118,6 +132,8 @@ class WeChatWatcher:
         text = str(msg.get("content") or "").strip()
         if not text:
             return
+        if str(msg.get("type") or "") == "图片":
+            text = "[图片]"
         sender = str(msg.get("sender_username") or "")
         sender_name = str(msg.get("sender_nickname") or sender or nickname)
         if is_group and sender:
@@ -143,6 +159,7 @@ class WeChatWatcher:
             "mentions": [str(cfg.get("wxid") or "")] if at_me else [],
             "platform_msg_id": str(msg.get("local_id") or msg.get("server_id") or ""),
             "message_id": str(msg.get("local_id") or msg.get("server_id") or ""),
+            "image_urls": list(msg.get("image_urls") or []),
             "time": int(msg.get("create_time") or 0),
         }
         event = {

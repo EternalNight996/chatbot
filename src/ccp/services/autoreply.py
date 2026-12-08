@@ -1283,7 +1283,7 @@ class AutoReply:
         web_expected = self._web_expected(bot, text)
         passive = (not is_group) or bool(payload.get("at_me")) or is_question(text)
         token = _CURRENT_SESSION.set(session_id)
-        chat_task = asyncio.create_task(self._chat(bot_for_chat, history, text, chat_prompt))
+        chat_task = asyncio.create_task(self._chat(bot_for_chat, history, text, chat_prompt, images=payload.get("image_urls") or payload.get("images") or []))
         logger.debug("chat task created session=%s history=%d", session_id, len(history))
         notice_sent = False
         try:
@@ -2248,6 +2248,7 @@ class AutoReply:
         *,
         force_web: bool = False,
         proactive: bool = False,
+        images: list[str] | None = None,
     ) -> tuple[str, int, int]:
         base, model, key = self._llm_cfg_for(bot)
         await self._emit_cost_events()
@@ -2468,7 +2469,15 @@ class AutoReply:
             content = str(row.get("content") or "").strip()
             if content:
                 messages.append({"role": role, "content": content})
-        messages.append({"role": "user", "content": text})
+        if images:
+            content = [{"type": "text", "text": text}]
+            for url in images[:4]:
+                url = str(url or "")
+                if url:
+                    content.append({"type": "image_url", "image_url": {"url": url}})
+            messages.append({"role": "user", "content": content})
+        else:
+            messages.append({"role": "user", "content": text})
         try:
             messages = await self._prepare_context_messages(messages, bot)
         except CostControlError:
