@@ -4145,6 +4145,46 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var el = document.getElementById('groupPickCount');
     if (el) el.textContent = '已选 ' + n + ' / ' + picks.length;
   }
+  function updatePrivatePickCount() {
+    var picks = document.querySelectorAll('.cfg-private-pick');
+    var n = 0;
+    Array.prototype.forEach.call(picks, function (cb) { if (cb.checked) n++; });
+    var el = document.getElementById('privatePickCount');
+    if (el) el.textContent = '已选 ' + n + ' / ' + picks.length;
+  }
+  function loadPrivateChats(botId) {
+    var box = document.getElementById('privateChatsBox');
+    if (box) box.innerHTML = '<span class="faint">正在查询私聊…</span>';
+    apiCall('/api/fleet/bots/' + encodeURIComponent(botId) + '/chats').then(function (d) {
+      var items = (d && d.items) || [];
+      items = items.filter(function (s) {
+        var sid = String(s.session_id || '');
+        return s.kind === 'dm' || s.kind === 'private' || sid.indexOf(':private:') >= 0;
+      });
+      if (!box) return;
+      if (!items.length) { box.innerHTML = '<div class="faint" style="font-size:11px">还没有私聊记录；先收到一条私聊。</div>'; return; }
+      var src = document.getElementById('bcfgPrivateUins');
+      var selected = String((src && src.value) || '').split(/[,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean);
+      box.innerHTML = '<div style="max-height:260px;overflow:auto;padding-right:4px">' + items.map(function (s) {
+        var sid = String(s.session_id || '');
+        var uid = String(s.account || sid.split(':').pop() || '');
+        var checked = selected.indexOf(uid) >= 0;
+        return '<label class="checkline cfg-private-row" style="padding:7px 0;border-bottom:1px solid var(--line);margin:0;align-items:center"><input type="checkbox" class="cfg-private-pick" data-uid="' + esc(uid) + '"' + (checked ? ' checked' : '') + '><span style="flex:1"><b>' + esc(s.name || uid) + '</b> <span class="mono faint" style="font-size:10px">' + esc(uid) + '</span></span><span class="badge ' + (checked ? 'ok' : '') + '">' + (checked ? '已选' : '未选') + '</span></label>';
+      }).join('') + '</div>';
+      Array.prototype.forEach.call(box.querySelectorAll('.cfg-private-pick'), function (cb) {
+        cb.addEventListener('change', function () {
+          var input = document.getElementById('bcfgPrivateUins');
+          if (!input) return;
+          var set = new Set(String(input.value || '').split(/[,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean));
+          var uid = String(cb.getAttribute('data-uid') || '');
+          if (cb.checked) set.add(uid); else set.delete(uid);
+          input.value = Array.from(set).join(',');
+          updatePrivatePickCount();
+        });
+      });
+      updatePrivatePickCount();
+    }).catch(function (e) { if (box) box.innerHTML = '<span class="faint">查询失败：' + esc(e.message) + '</span>'; });
+  }
   function loadBotGroups(botId) {
     var box = document.getElementById('botGroupsBox');
     if (box) box.innerHTML = '<span class="faint">正在查询已发现群…</span>';
@@ -4204,10 +4244,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgPretty"' + (bcfg.pretty_reply === false ? '' : ' checked') + '> 精美排版（长回复保留换行/分段，少量表情）</label>' +
       '<label class="cfg-field"><span>上下文条数（最近消息）</span><input class="input" id="bcfgHistory" type="number" min="2" max="100" value="' + esc(String(bcfg.history_limit || 8)) + '"></label>' +
       '<div class="cfg-note">这里是机器人实际使用的人设，保存后下一轮回复立即生效。</div></div></section>' +
-      '<section class="card" style="margin-top:12px"><div class="card-head"><h3>私聊授权</h3><span class="sub">控制谁能私聊机器人</span></div><div class="card-body">' +
-      '<label class="cfg-field"><span>私聊权限</span><select class="input" id="bcfgPrivateMode"><option value="all"' + (bcfg.private_mode === 'whitelist' ? '' : ' selected') + '>所有人</option><option value="whitelist"' + (bcfg.private_mode === 'whitelist' ? ' selected' : '') + '>仅名单</option></select></label>' +
-      '<label class="cfg-field"><span>名单 ' + (isWechat ? 'wxid' : 'QQ') + '（逗号分隔）</span><input class="input mono" id="bcfgPrivateUins" value="' + esc((Array.isArray(bcfg.private_uins) ? bcfg.private_uins.join(',') : String(bcfg.private_uins || ''))) + '"></label>' +
-      '<div class="row" style="justify-content:flex-end"><span class="faint" style="font-size:10px">并入顶部统一保存</span></div></div></section>' +
+      CT.card('私聊授权', '控制谁能私聊机器人', '<div class="cfg-grid"><label class="cfg-field"><span>私聊权限</span><select class="input" id="bcfgPrivateMode"><option value="all"' + (bcfg.private_mode === 'whitelist' ? '' : ' selected') + '>所有人</option><option value="whitelist"' + (bcfg.private_mode === 'whitelist' ? ' selected' : '') + '>仅名单</option></select></label><label class="cfg-field"><span>黑名单（永不回复）</span><input class="input mono" id="bcfgPrivateBlacklist" value="' + esc(String((bcfg.private_blacklist || []).join(','))) + '" placeholder="QQ/wxid，逗号分隔"></label></div>' + '<label class="cfg-field"><span>名单 ' + (isWechat ? 'wxid' : 'QQ') + '（逗号或换行）</span><textarea class="input mono" id="bcfgPrivateUins" rows="3" style="width:100%">' + esc(Array.isArray(bcfg.private_uins) ? bcfg.private_uins.join(',') : String(bcfg.private_uins || '')) + '</textarea></label>' + '<div class="group-tools"><button class="btn sm" data-act="private-select-all">全选</button><button class="btn sm" data-act="private-select-none">取消</button><button class="btn sm primary" data-act="private-apply" data-id="' + bot.id + '">添加名单</button><span class="faint" id="privatePickCount">已选 0</span></div><div id="privateChatsBox" class="faint">点右上角「刷新私聊列表」加载</div>', {style:'margin-top:12px', right:'<button class="btn sm primary" data-act="refresh-bot-private" data-id="' + bot.id + '">刷新私聊列表</button>'}) +
       CT.card('群授权', '默认空白，手动选择群', '<div class="cfg-grid"><label class="cfg-field"><span>群模式</span><select class="input" id="bcfgGroupMode"><option value="whitelist"' + (String(bcfg.groups_mode || 'whitelist') === 'whitelist' ? ' selected' : '') + '>白名单（默认）</option><option value="all"' + (String(bcfg.groups_mode || 'whitelist') === 'all' ? ' selected' : '') + '>全部群放行（显式开启）</option></select></label><label class="cfg-field"><span>黑名单（永不回复）</span><input class="input mono" id="bcfgGroupBlacklist" value="' + esc(String((bcfg.group_blacklist || []).join(','))) + '" placeholder="群 id，逗号分隔"></label></div>' + '<label class="cfg-field"><span>白名单群 id（逗号或换行）</span><textarea class="input mono" id="bcfgGroups" rows="3" style="width:100%" placeholder="留空=不回任何群；可从下方勾选后添加">' + esc(String((bcfg.groups || []).join(','))) + '</textarea></label>' + '<div class="faint" style="font-size:10px;margin-bottom:6px">默认空名单，需要手动刷新群列表并添加；黑名单优先级最高，只有被 @ 才回复。</div>' + '<div class="group-tools"><button class="btn sm" data-act="group-select-all">全选</button><button class="btn sm" data-act="group-select-none">取消</button><button class="btn sm primary" data-act="group-apply" data-id="' + bot.id + '">添加名单</button><span class="faint" id="groupPickCount">已选 0</span></div>' + '<div id="botGroupsBox" class="faint">点右上角「刷新群列表」加载</div>', {style:'margin-top:12px', right:'<button class="btn sm primary" data-act="refresh-bot-groups" data-id="' + bot.id + '">刷新群列表</button>'}) +
       '<section class="card"><div class="card-head"><h3>能力开关</h3><span class="sub">单机器人</span></div><div class="card-body">' +
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgWebSearch"' + (bcfg.web_search !== false ? ' checked' : '') + (modelSupportsWeb(bot.model) ? '' : ' disabled') + '> 联网搜索 <span class="badge ' + (modelSupportsWeb(bot.model) ? 'ok' : 'warn') + '">' + (modelSupportsWeb(bot.model) ? '该模型支持' : '该模型不支持联网') + '</span></label>' +
@@ -4241,7 +4278,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var days = Number((($('#bcfgMemoryDays') || {}).value) || 7) || 7;
     var privateMode = ($('#bcfgPrivateMode') || {}).value || 'all';
     var privateRaw = String((($('#bcfgPrivateUins') || {}).value) || '');
-    var privateUins = privateRaw.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    var privateUins = privateRaw.split(/[,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean);
     var flags = {
       proactive_enabled: !!($('#bcfgProactive') && $('#bcfgProactive').checked),
       mention_reply_enabled: !!($('#bcfgMentionReply') && $('#bcfgMentionReply').checked),
@@ -4278,6 +4315,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     put('recall_delay_seconds', Math.max(5, Math.min(300, Number((($('#bcfgRecallSec') || {}).value) || 30) || 30)));
     put('private_mode', (privateMode === 'whitelist' ? 'whitelist' : 'all'));
     put('private_uins', privateUins);
+    put('private_blacklist', String((($('#bcfgPrivateBlacklist') || {}).value) || '').split(/[,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean));
     if (isWechat) put('vision_enabled', !!($('#bcfgVision') && $('#bcfgVision').checked));
     put('groups_mode', ($('#bcfgGroupMode') || {}).value || 'whitelist');
     put('groups', String((($('#bcfgGroups') || {}).value) || '').split(/[,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean));
@@ -6345,6 +6383,30 @@ var LEGAL_VERSION = '2026-11-24-v1';
         return apiCall('/api/bots/' + encodeURIComponent(tbid), 'PATCH', { config: cfg });
       }).then(function () { el.disabled = false; el.textContent = '保存触发策略'; showToast('主动触发策略已保存'); })
         .catch(function (e) { el.disabled = false; el.textContent = '保存触发策略'; showToast('保存失败：' + e.message, true); });
+      return;
+    }
+    if (act === 'refresh-bot-private') {
+      loadPrivateChats(el.getAttribute('data-id') || '');
+      return;
+    }
+    if (act === 'private-select-all' || act === 'private-select-none') {
+      var pon = act === 'private-select-all';
+      Array.prototype.forEach.call(document.querySelectorAll('.cfg-private-pick'), function (cb) { cb.checked = pon; });
+      updatePrivatePickCount();
+      return;
+    }
+    if (act === 'private-apply') {
+      var pbid = el.getAttribute('data-id') || '';
+      var pinput = document.getElementById('bcfgPrivateUins');
+      if (!pinput) return;
+      var pset = new Set(String(pinput.value || '').split(/[,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean));
+      Array.prototype.forEach.call(document.querySelectorAll('.cfg-private-pick'), function (cb) {
+        if (cb.checked) pset.add(String(cb.getAttribute('data-uid') || ''));
+      });
+      pinput.value = Array.from(pset).join(',');
+      updatePrivatePickCount();
+      saveBotConfig(pbid, false);
+      showToast('已添加到私聊名单');
       return;
     }
     if (act === 'group-select-all' || act === 'group-select-none') {
