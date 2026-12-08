@@ -4185,7 +4185,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var wxAccounts = ((state.channels.wechatAccounts || {}).data || {}).items || [];
     var wxSendMode = String((wxInst && wxInst.send_mode) || bcfg.send_mode || 'readonly');
     var wxRunning = !!(wxInst && (wxInst.pid || (wxInst.health && wxInst.health.ok)));
-    if (isWechat) setTimeout(function () { chWxAccountsLoad(true); }, 0);
+    if (isWechat) setTimeout(function () { chWxAccountsLoad(false); }, 0);
     setTimeout(function () { loadPersonaPresets(); }, 0);
     var M = liveMeta() || {};
     var cfg = (liveMeta() || {}).config || {};
