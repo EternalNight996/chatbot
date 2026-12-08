@@ -19,10 +19,12 @@ logger = logging.getLogger("ccp.wechat_watcher")
 
 
 class WeChatWatcher:
-    def __init__(self, bots: Any, auto_reply: Any, ingest: Any = None, interval: float = 5.0) -> None:
+    def __init__(self, bots: Any, auto_reply: Any, ingest: Any = None, interval: float = 5.0, db: Any = None, antirevoke: Any = None) -> None:
         self._bots = bots
         self._auto_reply = auto_reply
         self._ingest = ingest
+        self._db = db
+        self._antirevoke = antirevoke
         self._interval = max(2.0, float(interval or 5.0))
         self._task: asyncio.Task | None = None
         self._cursor: dict[str, int] = {}
@@ -94,11 +96,17 @@ class WeChatWatcher:
                     key = f"{bot.get('id')}:{'group' if is_group else 'private'}:{username}"
                     items.sort(key=lambda m: int(m.get("create_time") or 0))
                     newest = max(int(m.get("create_time") or 0) for m in items)
+                    cursor = int(self._cursor.get(key) or 0)
+                    if key in self._initialized:
+                        for recall in items:
+                            if int(recall.get("create_time") or 0) <= cursor:
+                                continue
+                            if "revokemsg" in str(recall.get("content") or ""):
+                                await self._archive_recall(bot, session, recall)
                     if key not in self._initialized:
                         self._initialized.add(key)
                         self._cursor[key] = newest
                         continue
-                    cursor = int(self._cursor.get(key) or 0)
                     fresh = [
                         m for m in items
                         if not bool(m.get("is_self"))
@@ -124,6 +132,36 @@ class WeChatWatcher:
                                 logger.debug("wechat image fetch failed", exc_info=True)
                         await self._dispatch(bot, session, msg, is_group=is_group)
                     self._cursor[key] = max(cursor, newest)
+
+    async def _archive_recall(self, bot: dict, session: dict, recall: dict) -> None:
+        if self._antirevoke is None or self._db is None:
+            return
+        content = str(recall.get("content") or "")
+        match = re.search(r'"([^"]+)"\s*撤回', content)
+        sender_name = match.group(1) if match else ""
+        session_id = f"wechat:{'group' if str(session.get('username','')).endswith('@chatroom') else 'private'}:{session.get('username','')}"
+        row = None
+        if sender_name:
+            row = await self._db.query_one(
+                "SELECT platform_msg_id FROM messages WHERE bot_id=? AND session_id=? AND sender=? AND ts<?"
+                " ORDER BY ts DESC LIMIT 1",
+                [bot.get("id"), session_id, sender_name, int(recall.get("create_time") or 0) * 1000],
+            )
+        if row is None:
+            row = await self._db.query_one(
+                "SELECT platform_msg_id FROM messages WHERE bot_id=? AND session_id=? AND role='user' AND ts<?"
+                " ORDER BY ts DESC LIMIT 1",
+                [bot.get("id"), session_id, int(recall.get("create_time") or 0) * 1000],
+            )
+        if row and row.get("platform_msg_id"):
+            await self._antirevoke.handle_recall(
+                {
+                    "bot_id": bot.get("id"),
+                    "platform": "wechat",
+                    "session_id": session_id,
+                    "payload": {"platform_msg_id": str(row["platform_msg_id"])},
+                }
+            )
 
     async def _dispatch(self, bot: dict, session: dict, msg: dict, is_group: bool = False) -> None:
         username = str(session.get("username") or "")

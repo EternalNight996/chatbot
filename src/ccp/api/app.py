@@ -446,7 +446,7 @@ async def lifespan(app: FastAPI):
 
     wechat_watcher: WeChatWatcher | None = None
     if auto_reply is not None:
-        wechat_watcher = WeChatWatcher(bots, auto_reply, ingest)
+        wechat_watcher = WeChatWatcher(bots, auto_reply, ingest, db=db, antirevoke=antirevoke)
         wechat_watcher.start()
 
     adapters: dict[str, object] = {}
