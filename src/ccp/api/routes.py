@@ -1868,6 +1868,10 @@ async def wechat_send(request: Request, body: dict | None = None) -> dict:
     if not chat or not text:
         raise HTTPException(status_code=400, detail="chat_and_text_required")
     ctx = get_ctx(request)
+    queue = getattr(ctx, "wechat_queue", None)
+    if queue is not None:
+        item = await queue.enqueue(bot_id, chat, "text", {"text": text}, dedupe_key=str(payload.get("dedupe_key") or ""))
+        return {"ok": True, "queued": True, "queue": item}
     url, token = await _wechat_bridge_target(ctx, bot_id)
     try:
         async with httpx.AsyncClient(timeout=60.0) as client:
@@ -1894,6 +1898,10 @@ async def wechat_send_file(request: Request, body: dict | None = None) -> dict:
     if not chat or not path:
         raise HTTPException(status_code=400, detail="chat_and_path_required")
     ctx = get_ctx(request)
+    queue = getattr(ctx, "wechat_queue", None)
+    if queue is not None:
+        item = await queue.enqueue(bot_id, chat, "file", {"path": path}, dedupe_key=str(payload.get("dedupe_key") or ""))
+        return {"ok": True, "queued": True, "queue": item}
     url, token = await _wechat_bridge_target(ctx, bot_id)
     try:
         async with httpx.AsyncClient(timeout=90.0) as client:
@@ -1906,6 +1914,16 @@ async def wechat_send_file(request: Request, body: dict | None = None) -> dict:
         raise
     except Exception as exc:
         raise HTTPException(status_code=503, detail={"error": "wechat_bridge_unavailable", "message": str(exc)[:200]})
+
+
+@router.get("/wechat/queue")
+async def wechat_queue(request: Request, limit: int = 50) -> dict:
+    _require_loopback(request)
+    ctx = get_ctx(request)
+    queue = getattr(ctx, "wechat_queue", None)
+    if queue is None:
+        return {"ok": True, "items": []}
+    return {"ok": True, "items": await queue.list(limit)}
 
 
 @router.get("/wechat/media")

@@ -29,6 +29,7 @@ from ..services.silence import SilentBotGuard
 from ..services.watchdog import GatewayWatchdog
 from ..services.onebot_sync import sync_account
 from ..services.wechat_watcher import WeChatWatcher
+from ..services.wechat_send_queue import WeChatSendQueue
 from ..bus import EventBus
 from ..config import Settings
 from ..db import Database
@@ -542,6 +543,10 @@ async def lifespan(app: FastAPI):
         channels=channels,
     )
     app.state.ctx = ctx
+    wechat_queue = WeChatSendQueue(db, writer, bots)
+    await wechat_queue.start()
+    ctx.wechat_queue = wechat_queue
+    app.state.wechat_queue = wechat_queue
 
     async def _send_alert_to_boss(text: str) -> bool:
         if onebot is None:
@@ -638,6 +643,9 @@ async def lifespan(app: FastAPI):
         watcher = getattr(app.state, "wechat_watcher", None)
         if watcher is not None:
             await watcher.stop()
+        queue = getattr(app.state, "wechat_queue", None)
+        if queue is not None:
+            await queue.stop()
         if onebot:
             await onebot.stop()
         await official.stop()

@@ -31,6 +31,7 @@ class AppContext:
     commands: CommandService
     antirevoke: AntirevokeService
     onebot: Any = None
+    wechat_queue: Any = None
     gateway: Any = None
     watchdog: Any = None
     official: Any = None
