@@ -5647,7 +5647,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
   var CH_CARDS = [
     { key: 'qq', label: 'QQ 个人号', brand: 'qq', mode: 'qq', sub: 'OneBot v11 · 本机协议端', desc: '沿用现有 NapCat / Lagrange 协议端，在机器人矩阵里创建和管理。' },
     { key: 'qq_official', label: 'QQ 官方号', brand: 'qq', mode: 'qq-official', sub: '官方 API v2 · 手机 QQ 扫码', desc: '官方机器人推荐扫码接入，扫码后自动获取 AppID/Secret。' },
-    { key: 'wechat_personal', label: '微信个人号', brand: 'wechat', mode: 'wechat', sub: 'wechatauto · 桌面微信 · 4.2.1.11', desc: '本地数据库读取 + UIA 发送；支持群聊/私聊、图片、语音、文件、发送队列与群/私聊授权。' },
+    { key: 'wechat_personal', label: '微信个人号', brand: 'wechat', mode: 'wechat', sub: '异常待开 · 已暂停', desc: '个人微信已暂停：发送依赖 UIA 窗口，易超时；先不投入，标记为异常待开。' },
     { key: 'wecom_aibot', label: '企业微信智能机器人', brand: 'wecom', mode: 'live', sub: '官方长连接 · 扫码授权 · 无需公网回调', desc: '企业微信智能机器人 API 模式长连接：扫码或填 BotID / Secret，WebSocket 直接收发，不需要公网 URL。' },
     { key: 'wecom', label: '企业微信', brand: 'wecom', mode: 'live', sub: '自建应用 · 回调验签', desc: '企业微信后台建自建应用，填 CorpID / Secret / AgentID；需要公网回调地址。' }
     /* 旧渠道保留，后续验证后再放回：
@@ -5725,8 +5725,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var wb = state.channels.wechatBridge || {};
       var ok = wb.data && wb.data.health && wb.data.health.ok;
       if (ok) return { key: 'connected', label: '已接', tone: 'ok', cls: 'is-connected' };
-      if (wb.data && wb.data.health && wb.data.health.status) return { key: 'pending', label: '待登录', tone: 'warn', cls: 'is-pending' };
-      return { key: 'idle', label: '未启动', tone: '', cls: 'is-idle' };
+      return { key: 'pending', label: '异常待开', tone: 'warn', cls: 'is-pending' };
     }
     if (card.mode === 'qq') return chQQBot('onebot') ? { key: 'connected', label: '已接', tone: 'ok', cls: 'is-connected' } : { key: 'idle', label: '未接', tone: '', cls: 'is-idle' };
     if (card.mode === 'qq-official') return chQQBot('official') ? { key: 'connected', label: '已接', tone: 'ok', cls: 'is-connected' } : { key: 'idle', label: '未接', tone: '', cls: 'is-idle' };
@@ -5759,7 +5758,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var wh = wdata.health || {};
       var waccount = (wh.account && (wh.account.nickname || wh.account.wxid)) || '';
       meta = wb.loading ? '<span class="badge">读取中</span>' : (wdata.pid ? '<span class="badge mono">PID ' + esc(String(wdata.pid)) + '</span>' : '') +
-        '<span>' + (wh.ok ? ('已连接 ' + esc(String(waccount || '微信'))) : (wdata.pid ? '协议已启动，等待微信登录/密钥' : '协议未启动')) + '</span>';
+        '<span>' + (wh.ok ? ('已连接 ' + esc(String(waccount || '微信'))) : '异常待开：个人微信已暂停，暂不接收/发送') + '</span>';
       foot = '<button class="btn sm" data-act="ch-select" data-v="' + card.key + '">' + (wh.ok ? '管理机器人' : '创建 / 管理') + '</button>';
     } else if (card.mode === 'approval') {
       meta = '<span class="badge warn">live=false</span><span>资质通过后再开真实请求</span>';
