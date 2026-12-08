@@ -25,10 +25,14 @@ class WeChatWatcher:
         self._ingest = ingest
         self._db = db
         self._antirevoke = antirevoke
+        self._queue = None
         self._interval = max(2.0, float(interval or 5.0))
         self._task: asyncio.Task | None = None
         self._cursor: dict[str, int] = {}
         self._initialized: set[str] = set()
+
+    def set_queue(self, queue: Any) -> None:
+        self._queue = queue
 
     def start(self) -> None:
         if self._task is None or self._task.done():
@@ -143,13 +147,13 @@ class WeChatWatcher:
         row = None
         if sender_name:
             row = await self._db.query_one(
-                "SELECT platform_msg_id FROM messages WHERE bot_id=? AND session_id=? AND sender=? AND ts<?"
+                "SELECT platform_msg_id, content, sender FROM messages WHERE bot_id=? AND session_id=? AND sender=? AND ts<?"
                 " ORDER BY ts DESC LIMIT 1",
                 [bot.get("id"), session_id, sender_name, int(recall.get("create_time") or 0) * 1000],
             )
         if row is None:
             row = await self._db.query_one(
-                "SELECT platform_msg_id FROM messages WHERE bot_id=? AND session_id=? AND role='user' AND ts<?"
+                "SELECT platform_msg_id, content, sender FROM messages WHERE bot_id=? AND session_id=? AND role='user' AND ts<?"
                 " ORDER BY ts DESC LIMIT 1",
                 [bot.get("id"), session_id, int(recall.get("create_time") or 0) * 1000],
             )
@@ -162,6 +166,22 @@ class WeChatWatcher:
                     "payload": {"platform_msg_id": str(row["platform_msg_id"])},
                 }
             )
+            cfg = bot.get("config") or {}
+            alert_chat = str(cfg.get("recall_alert_chat") or "").strip()
+            if alert_chat and self._queue is not None:
+                text = "【撤回提示】%s 撤回了：%s" % (
+                    sender_name or row.get("sender") or "对方",
+                    str(row.get("content") or "")[:300] or "（原文未归档）",
+                )
+                try:
+                    await self._queue.enqueue(
+                        str(bot.get("id") or ""),
+                        alert_chat,
+                        "text",
+                        {"text": text},
+                    )
+                except Exception:
+                    logger.debug("recall alert enqueue failed", exc_info=True)
 
     async def _dispatch(self, bot: dict, session: dict, msg: dict, is_group: bool = False) -> None:
         username = str(session.get("username") or "")

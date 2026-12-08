@@ -556,6 +556,8 @@ async def lifespan(app: FastAPI):
     await wechat_queue.start()
     ctx.wechat_queue = wechat_queue
     app.state.wechat_queue = wechat_queue
+    if wechat_watcher is not None:
+        wechat_watcher.set_queue(wechat_queue)
 
     async def _send_alert_to_boss(text: str) -> bool:
         if onebot is None:
