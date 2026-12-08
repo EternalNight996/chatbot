@@ -4659,7 +4659,9 @@ var LEGAL_VERSION = '2026-11-24-v1';
       (wSendMode === 'send' ? '<div class="cfg-note" style="margin-top:6px"><b>测试发送</b><div class="row" style="margin-top:4px"><input class="input mono" id="wxSendChat" placeholder="wxid 或群号" style="flex:1"><input class="input" id="wxSendText" placeholder="消息内容" style="flex:2"><button class="btn sm primary" data-act="wechat-send-test" data-id="' + esc(bot.id) + '">发送</button></div><div class="faint" style="font-size:10px;margin-top:4px">会真实驱动微信窗口发送，仅测试用。</div></div>' : '') +
       (wSendMode === 'send' ? '<div class="cfg-note" style="margin-top:6px"><b>发送文件</b><div class="row" style="margin-top:4px"><input class="input mono" id="wxSendFile" placeholder="本地文件绝对路径，例如 E:\\tmp\\a.png" style="flex:2"><button class="btn sm" data-act="wechat-send-file-test" data-id="' + esc(bot.id) + '">发送文件</button></div></div>' : '') +
       '<div class="cfg-note" style="margin-top:6px"><b>私聊规则</b>：默认全部授权，仅黑名单不回复。<div class="row" style="margin-top:4px"><input class="input" id="wxBlacklist" value="' + esc(String((bot.config && bot.config.private_blacklist || []).join(','))) + '" placeholder="wxid1,wxid2，留空表示无黑名单" style="flex:1"><button class="btn sm" data-act="wechat-save-blacklist" data-id="' + esc(bot.id) + '">保存黑名单</button></div></div>' +
-      '<div class="cfg-note" style="margin-top:6px"><b>群聊授权</b>：留空=全部群；填写群 chatroom id，逗号分隔。只有被 @ 才回复。<div class="row" style="margin-top:4px"><input class="input" id="wxGroups" value="' + esc(String((bot.config && bot.config.groups || []).join(','))) + '" placeholder="123@chatroom,456@chatroom" style="flex:1"><button class="btn sm" data-act="wechat-save-groups" data-id="' + esc(bot.id) + '">保存群授权</button></div></div>' +
+      '<div class="cfg-note" style="margin-top:6px"><b>群聊授权</b><div class="row" style="margin-top:4px"><select class="input" id="wxGroupMode" style="flex:1"><option value="all"' + (String(bot.config && bot.config.groups_mode || 'all') === 'all' ? ' selected' : '') + '>全部群</option><option value="whitelist"' + (String(bot.config && bot.config.groups_mode || 'all') === 'whitelist' ? ' selected' : '') + '>仅白名单</option></select></div><div class="row" style="margin-top:4px"><input class="input" id="wxGroups" value="' + esc(String((bot.config && bot.config.groups || []).join(','))) + '" placeholder="123@chatroom,456@chatroom" style="flex:1"><button class="btn sm" data-act="wechat-save-groups" data-id="' + esc(bot.id) + '">保存群授权</button></div><div class="faint" style="font-size:10px">全部群：所有群可读；仅白名单：必须填 chatroom id。只有被 @ 才回复。</div></div>' +
+      '<div class="cfg-note" style="margin-top:6px"><b>主动回复</b><div class="row" style="margin-top:4px"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="wxProactiveEnabled"> 启用</label><input class="input" id="wxProactiveInterval" placeholder="间隔分钟，如 120" style="width:130px"><button class="btn sm" data-act="wechat-proactive-load">读取</button></div><div class="row" style="margin-top:4px"><input class="input mono" id="wxProactiveSessions" placeholder="wechat:private:wxid_x,wechat:group:123@chatroom" style="flex:1"><button class="btn sm" data-act="wechat-proactive-save">保存主动配置</button></div><div class="faint" style="font-size:10px">只对填写的微信会话生效；会走发送队列。</div></div>' +
+      '<div class="cfg-note" style="margin-top:6px"><b>图片视觉</b>：下载图片并交给支持视觉的模型。<div class="row" style="margin-top:4px"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="wxVision"' + (bot.config && bot.config.vision_enabled ? ' checked' : '') + '> 启用</label><button class="btn sm" data-act="wechat-save-vision" data-id="' + esc(bot.id) + '">保存视觉开关</button></div><div class="faint" style="font-size:10px">当前模型不支持图片时不要开启。</div></div>' +
       '<div class="cfg-note" style="margin-top:6px"><b>撤回提示目标</b>：填接收撤回提示的 wxid/群 id；留空不提示。<div class="row" style="margin-top:4px"><input class="input mono" id="wxRecallChat" value="' + esc(String((bot.config && bot.config.recall_alert_chat) || '')) + '" placeholder="wxid_xxx 或 123@chatroom" style="flex:1"><button class="btn sm" data-act="wechat-save-recall" data-id="' + esc(bot.id) + '">保存撤回提示</button></div></div>' +
       (function () {
         var wa = (state.channels.wechatAccounts || {}).data || {};
@@ -6842,6 +6844,36 @@ var LEGAL_VERSION = '2026-11-24-v1';
       showToast('已打开微信官方下载页；安装后回到这里点“检测运行环境”');
       return;
     }
+    if (act === 'wechat-proactive-load') {
+      apiCall('/api/ai/config').then(function (d) {
+        var p = (d && d.proactive) || {};
+        if ($('#wxProactiveEnabled')) $('#wxProactiveEnabled').checked = !!p.enabled;
+        if ($('#wxProactiveInterval')) $('#wxProactiveInterval').value = String(p.interval || '');
+        if ($('#wxProactiveSessions')) $('#wxProactiveSessions').value = String(p.sessions || '');
+        showToast('已读取主动配置');
+      }).catch(function (e) { showToast('读取失败：' + String((e && e.message) || e), true); });
+      return;
+    }
+    if (act === 'wechat-proactive-save') {
+      var pen = !!($('#wxProactiveEnabled') && $('#wxProactiveEnabled').checked);
+      var pint = parseInt((($('#wxProactiveInterval') || {}).value) || '60', 10) || 60;
+      var psess = (($('#wxProactiveSessions') || {}).value || '').trim();
+      apiCall('/api/ai/config', 'PUT', {
+        ai_proactive_enabled: pen,
+        ai_proactive_interval: pint,
+        ai_proactive_sessions: psess
+      }).then(function () { showToast('主动配置已保存'); }).catch(function (e) { showToast('保存失败：' + String((e && e.message) || e), true); });
+      return;
+    }
+    if (act === 'wechat-save-vision') {
+      var vbid = el.dataset.id || '';
+      var on = !!($('#wxVision') && $('#wxVision').checked);
+      apiCall('/api/fleet/bots/' + encodeURIComponent(vbid)).then(function (full) {
+        var cfg = Object.assign({}, (full && full.config) || {}, { vision_enabled: on });
+        return apiCall('/api/bots/' + encodeURIComponent(vbid), 'PATCH', { config: cfg });
+      }).then(function () { showToast(on ? '图片视觉已开启' : '图片视觉已关闭'); liveRefresh({ heavy: true, toast: false }); }).catch(function (e) { showToast('保存失败：' + String((e && e.message) || e), true); });
+      return;
+    }
     if (act === 'wechat-save-recall') {
       var rbid = el.dataset.id || '';
       var rchat = (($('#wxRecallChat') || {}).value || '').trim();
@@ -6855,8 +6887,9 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var gbid = el.dataset.id || '';
       var graw = (($('#wxGroups') || {}).value || '');
       var glist = graw.split(/[,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean);
+      var gmode = (($('#wxGroupMode') || {}).value) || 'all';
       apiCall('/api/fleet/bots/' + encodeURIComponent(gbid)).then(function (full) {
-        var cfg = Object.assign({}, (full && full.config) || {}, { groups: glist });
+        var cfg = Object.assign({}, (full && full.config) || {}, { groups: glist, groups_mode: gmode });
         return apiCall('/api/bots/' + encodeURIComponent(gbid), 'PATCH', { config: cfg });
       }).then(function () { showToast('群授权已保存'); liveRefresh({ heavy: true, toast: false }); }).catch(function (e) { showToast('保存失败：' + String((e && e.message) || e), true); });
       return;

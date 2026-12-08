@@ -79,12 +79,13 @@ class WeChatWatcher:
                 except Exception:
                     continue
                 allowed_groups = {str(x) for x in (cfg.get("groups") or []) if str(x)}
+                group_mode = str(cfg.get("groups_mode") or "all")
                 for session in sessions:
                     username = str(session.get("username") or "")
                     if not username:
                         continue
                     is_group = username.endswith("@chatroom")
-                    if is_group and allowed_groups and username not in allowed_groups:
+                    if is_group and group_mode == "whitelist" and username not in allowed_groups:
                         continue
                     try:
                         mresp = await client.get(

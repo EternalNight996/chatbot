@@ -898,7 +898,7 @@ class AutoReply:
             # 微信群的授权由 WeChatWatcher/config.groups 负责；这里不再走 QQ 的 group_auth 表。
             cfg0 = bot.get("config") or {}
             allowed = {str(x) for x in (cfg0.get("groups") or []) if str(x)}
-            if allowed and group_id and group_id not in allowed:
+            if str(cfg0.get("groups_mode") or "all") == "whitelist" and group_id not in allowed:
                 return
             group_policy = {
                 "enabled": True,
