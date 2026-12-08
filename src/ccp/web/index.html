@@ -1293,6 +1293,7 @@ kbd{font:10px var(--font-mono);border:1px solid var(--line-2);border-bottom-widt
   </div>
 </div>
 
+<script src="/static/config-template.js?v=__CCP_ASSET_VERSION__"></script>
 <script src="/static/live.js?v=__CCP_ASSET_VERSION__"></script>
 <noscript><div style="padding:40px;font-family:sans-serif;color:#e9eff7">此原型需要启用 JavaScript 才能演示多层导航与深链。</div></noscript>
 <script>
@@ -4151,7 +4152,9 @@ var LEGAL_VERSION = '2026-11-24-v1';
   }
   function botConfigHTML(bot) {
     var bcfg = bot.config || {};
-    setTimeout(function () { loadBotGroups(bot.id); }, 0);
+    var isWechat = String(bot.transport || '') === 'wechat' || String(bot.platform || '') === 'wechat';
+    var CT = window.CCPConfigTemplate || null;
+    if (!isWechat) setTimeout(function () { loadBotGroups(bot.id); }, 0);
     setTimeout(function () { loadPersonaPresets(); }, 0);
     var M = liveMeta() || {};
     var cfg = (liveMeta() || {}).config || {};
@@ -4173,17 +4176,17 @@ var LEGAL_VERSION = '2026-11-24-v1';
       '<div class="cfg-note">这里是机器人实际使用的人设，保存后下一轮回复立即生效。</div></div></section>' +
       '<section class="card" style="margin-top:12px"><div class="card-head"><h3>私聊授权</h3><span class="sub">控制谁能私聊机器人</span></div><div class="card-body">' +
       '<label class="cfg-field"><span>私聊权限</span><select class="input" id="bcfgPrivateMode"><option value="all"' + (bcfg.private_mode === 'whitelist' ? '' : ' selected') + '>所有人</option><option value="whitelist"' + (bcfg.private_mode === 'whitelist' ? ' selected' : '') + '>仅名单</option></select></label>' +
-      '<label class="cfg-field"><span>名单 QQ（逗号分隔）</span><input class="input mono" id="bcfgPrivateUins" value="' + esc((Array.isArray(bcfg.private_uins) ? bcfg.private_uins.join(',') : String(bcfg.private_uins || ''))) + '"></label>' +
+      '<label class="cfg-field"><span>名单 ' + (isWechat ? 'wxid' : 'QQ') + '（逗号分隔）</span><input class="input mono" id="bcfgPrivateUins" value="' + esc((Array.isArray(bcfg.private_uins) ? bcfg.private_uins.join(',') : String(bcfg.private_uins || ''))) + '"></label>' +
       '<div class="row" style="justify-content:flex-end"><span class="faint" style="font-size:10px">并入顶部统一保存</span></div></div></section>' +
-      '<section class="card" style="margin-top:12px"><div class="card-head"><h3>群授权</h3><span class="sub">只列出实际收到过消息的群</span><span class="right"><button class="btn sm primary" data-act="refresh-bot-groups" data-id="' + bot.id + '">刷新群授权</button></span></div><div class="card-body"><div id="botGroupsBox" class="faint">读取中…</div></div></section>' +
+      (isWechat ? CT.card('群授权', '微信：全部群 / 仅白名单', '<label class="cfg-field"><span>群模式</span><select class="input" id="bcfgWxGroupMode"><option value="all"' + (String(bcfg.groups_mode || 'all') === 'all' ? ' selected' : '') + '>全部群</option><option value="whitelist"' + (String(bcfg.groups_mode || 'all') === 'whitelist' ? ' selected' : '') + '>仅白名单</option></select></label><label class="cfg-field"><span>群 chatroom id（逗号分隔）</span><input class="input mono" id="bcfgWxGroups" value="' + esc(String((bcfg.groups || []).join(','))) + '" placeholder="123@chatroom,456@chatroom"></label>' + CT.note('只有被 @ 才回复；详细账号/实例/撤回提示在“绑定”页。'), {style:'margin-top:12px'}) : CT.card('群授权', '只列出实际收到过消息的群', '<div id="botGroupsBox" class="faint">读取中…</div>', {style:'margin-top:12px', right:'<button class="btn sm primary" data-act="refresh-bot-groups" data-id="' + bot.id + '">刷新群授权</button>'})) +
       '<section class="card"><div class="card-head"><h3>能力开关</h3><span class="sub">单机器人</span></div><div class="card-body">' +
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgWebSearch"' + (bcfg.web_search !== false ? ' checked' : '') + (modelSupportsWeb(bot.model) ? '' : ' disabled') + '> 联网搜索 <span class="badge ' + (modelSupportsWeb(bot.model) ? 'ok' : 'warn') + '">' + (modelSupportsWeb(bot.model) ? '该模型支持' : '该模型不支持联网') + '</span></label>' +
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgProactive"' + (bcfg.proactive_enabled !== false ? ' checked' : '') + '> 主动回复 <span class="badge ok">可用</span></label>' +
       '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgMentionReply"' + (bcfg.mention_reply_enabled !== false ? ' checked' : '') + '> @ 回复 <span class="badge ok">可用</span></label>' +
-      '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgEmoji"' + (bcfg.emoji_enabled ? ' checked' : '') + '> QQ 原生表情 <span class="badge warn">默认关</span></label>' +
-      '<div class="row" style="gap:8px"><button class="btn sm" data-act="native-face-refresh" data-id="' + esc(bot.id) + '">刷新收藏表情</button><button class="btn sm" data-act="native-sticker-library" data-id="' + esc(bot.id) + '">表情库 / GIF</button><span class="faint" style="font-size:10px">收藏、经典、捕获的 GIF</span></div>' +
-      '<div id="bcfgStickerList" style="margin-top:8px"></div>' +
-      '<label class="checkline" style="margin-top:8px"><input type="checkbox" id="bcfgVoice"' + (bcfg.voice_enabled ? ' checked' : '') + '> 语音回复（文字转 QQ 语音）</label>' +
+      (isWechat
+        ? '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgVision"' + (bcfg.vision_enabled ? ' checked' : '') + '> 图片视觉 <span class="badge warn">需视觉模型</span></label>' + '<div class="cfg-note">开启后微信图片会下载并作为图片输入发给模型。</div>'
+        : '<label class="checkline" style="margin-bottom:7px"><input type="checkbox" id="bcfgEmoji"' + (bcfg.emoji_enabled ? ' checked' : '') + '> QQ 原生表情 <span class="badge warn">默认关</span></label>' + '<div class="row" style="gap:8px"><button class="btn sm" data-act="native-face-refresh" data-id="' + esc(bot.id) + '">刷新收藏表情</button><button class="btn sm" data-act="native-sticker-library" data-id="' + esc(bot.id) + '">表情库 / GIF</button><span class="faint" style="font-size:10px">收藏、经典、捕获的 GIF</span></div>' + '<div id="bcfgStickerList" style="margin-top:8px"></div>') +
+      '<label class="checkline" style="margin-top:8px"><input type="checkbox" id="bcfgVoice"' + (bcfg.voice_enabled ? ' checked' : '') + '> 语音回复（' + (isWechat ? 'TTS 音频文件' : '文字转 QQ 语音') + '）</label>' +
       '<div class="cfg-note">当前语音模型：' + esc(String(((cfg.tts || {}).vendor || 'edge'))) + ' · ' + esc(String(((cfg.tts || {}).model || (cfg.tts || {}).voice || 'zh-CN-XiaoxiaoNeural'))) + '（全局配置）</div>' +
       '</div></section>' +
       '<section class="card"><div class="card-head"><h3>聊天策略</h3><span class="sub">群聊 / 私聊</span></div><div class="card-body">' +
@@ -4219,6 +4222,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var historyLimit = Number((($('#bcfgHistory') || {}).value) || 8) || 8;
     var current = BOTS.filter(function (b) { return b.id === id; })[0];
     var baseCfg = (current && current.config) || {};
+    var isWechat = current && (String(current.transport || '') === 'wechat' || String(current.platform || '') === 'wechat');
     var patch = {};
     function put(k, v) {
       if (JSON.stringify(baseCfg[k]) !== JSON.stringify(v)) patch[k] = v;
@@ -4242,6 +4246,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
     put('recall_delay_seconds', Math.max(5, Math.min(300, Number((($('#bcfgRecallSec') || {}).value) || 30) || 30)));
     put('private_mode', (privateMode === 'whitelist' ? 'whitelist' : 'all'));
     put('private_uins', privateUins);
+    if (isWechat) {
+      put('vision_enabled', !!($('#bcfgVision') && $('#bcfgVision').checked));
+      put('groups_mode', ($('#bcfgWxGroupMode') || {}).value || 'all');
+      put('groups', String((($('#bcfgWxGroups') || {}).value) || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean));
+    }
     if (ep) put('onebot_url', ep);
     if (tk) put('onebot_token', tk);
     var stateEl = $('#bcfgSaveState');
