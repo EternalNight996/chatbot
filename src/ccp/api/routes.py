@@ -3984,7 +3984,7 @@ async def bot_discovered_groups(request: Request, bot_id: str) -> dict:
         except Exception:
             sessions = []
         groups = {str(x) for x in (bot_cfg.get("groups") or []) if str(x)}
-        mode = str(bot_cfg.get("groups_mode") or "all")
+        mode = str(bot_cfg.get("groups_mode") or "whitelist")
         items = []
         for session in sessions:
             gid = str(session.get("username") or "")

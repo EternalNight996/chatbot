@@ -899,7 +899,7 @@ class AutoReply:
             blacklist = {str(x) for x in (cfg0.get("group_blacklist") or []) if str(x)}
             if group_id and group_id in blacklist:
                 return
-            mode = str(cfg0.get("groups_mode") or ("all" if session_id.startswith("wechat:group:") else "whitelist"))
+            mode = str(cfg0.get("groups_mode") or "whitelist")
             allowed = {str(x) for x in (cfg0.get("groups") or []) if str(x)}
             if mode == "whitelist":
                 if session_id.startswith("wechat:group:") and (not allowed or group_id not in allowed):

@@ -83,7 +83,7 @@ class WeChatWatcher:
                     continue
                 allowed_groups = {str(x) for x in (cfg.get("groups") or []) if str(x)}
                 blocked_groups = {str(x) for x in (cfg.get("group_blacklist") or []) if str(x)}
-                group_mode = str(cfg.get("groups_mode") or "all")
+                group_mode = str(cfg.get("groups_mode") or "whitelist")
                 for session in sessions:
                     username = str(session.get("username") or "")
                     if not username:
