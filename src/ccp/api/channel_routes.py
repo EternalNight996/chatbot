@@ -104,8 +104,11 @@ async def wecom_qr_start(request: Request, body: dict | None = None) -> dict:
         "corp_id": corp_id,
         "agent_id": agent_id,
         "secret": secret,
+        "config": {k: v for k, v in body.items() if v not in (None, "")},
         "redirect_uri": redirect_uri,
         "userid": "",
+        "bot_id": "",
+        "error": "",
     }
     img = qrcode.make(url)
     buf = io.BytesIO()
@@ -125,6 +128,8 @@ async def wecom_qr_status(request: Request, state: str = "") -> dict:
         "state": state,
         "status": row.get("status"),
         "userid": row.get("userid", ""),
+        "bot_id": row.get("bot_id", ""),
+        "error": row.get("error", ""),
         "redirect_uri": row.get("redirect_uri", ""),
     }
 
@@ -163,9 +168,25 @@ async def wecom_qr_callback(request: Request, code: str = "", state: str = "") -
     except Exception as exc:
         detail = str(exc)
     if userid:
-        row["status"] = "authorized"
         row["userid"] = userid
-        return HTMLResponse("<h3>企业微信授权成功</h3><p>可关闭此页，回到 Chatbot 保存配置并测试连接。</p>")
+        try:
+            ctx = getattr(request.app.state, "ctx", None)
+            registry = getattr(ctx, "channels", None) if ctx is not None else None
+            if registry is not None:
+                result = await registry.configure(
+                    "wecom", dict(row.get("config") or {}), name="企业微信"
+                )
+                items = list((result or {}).get("items") or [])
+                if items:
+                    row["bot_id"] = str(items[0].get("bot_id") or "")
+                row["status"] = "authorized"
+            else:
+                row["status"] = "scanned"
+                row["error"] = "channel_registry_unavailable"
+        except Exception as exc:
+            row["status"] = "scanned"
+            row["error"] = str(exc)
+        return HTMLResponse("<h3>企业微信授权成功</h3><p>配置已尝试自动保存，可关闭此页回 Chatbot 查看。</p>")
     row["status"] = "scanned"
     row["userid"] = ""
     return HTMLResponse("<h3>已扫码，但未取到企业成员身份</h3><p>" + (detail or "请检查 CorpID / AgentID / Secret 与可信域名。") + "</p>", status_code=400)

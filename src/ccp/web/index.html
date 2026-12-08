@@ -7191,7 +7191,14 @@ var LEGAL_VERSION = '2026-11-24-v1';
             apiCall('/api/channels/wecom/qr/status?state=' + encodeURIComponent(d.state || '')).then(function (s) {
               state.channels.wecomQr.status = s.status || 'pending';
               state.channels.wecomQr.userid = s.userid || '';
+              state.channels.wecomQr.bot_id = s.bot_id || '';
+              state.channels.wecomQr.error = s.error || '';
               renderApp();
+              if (s.status === 'authorized') {
+                showToast('企业微信已授权，配置已自动保存');
+                chLoad(true);
+                liveRefresh({ heavy: true, toast: false });
+              }
               if (s.status !== 'authorized' && s.status !== 'denied') poll(n + 1);
             }).catch(function () { poll(n + 1); });
           }, 2000);
