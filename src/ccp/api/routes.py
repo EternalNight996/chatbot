@@ -1926,6 +1926,30 @@ async def wechat_queue(request: Request, limit: int = 50) -> dict:
     return {"ok": True, "items": await queue.list(limit)}
 
 
+@router.get("/wechat/voice")
+async def wechat_voice(request: Request, bot_id: str = "", chat: str = "", local_id: str = "") -> dict:
+    _require_loopback(request)
+    import httpx
+
+    if not chat or not local_id:
+        raise HTTPException(status_code=400, detail="chat_and_local_id_required")
+    ctx = get_ctx(request)
+    url, token = await _wechat_bridge_target(ctx, bot_id)
+    try:
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            resp = await client.get(
+                url + "/voice", params={"chat": chat, "local_id": local_id}, headers={"X-Bridge-Token": token}
+            )
+            data = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {"ok": False}
+            if resp.status_code >= 400:
+                raise HTTPException(status_code=resp.status_code, detail=data)
+            return data
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail={"error": "wechat_bridge_unavailable", "message": str(exc)[:200]})
+
+
 @router.get("/wechat/media")
 async def wechat_media(request: Request, bot_id: str = "", chat: str = "", local_id: str = "") -> dict:
     _require_loopback(request)

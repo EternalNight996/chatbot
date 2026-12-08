@@ -172,6 +172,27 @@ class Handler(BaseHTTPRequestHandler):
                         item["nickname"] = username
                 self._send(200, {"ok": True, "items": items})
                 return
+            if parsed.path == "/voice":
+                chat = str(qs.get("chat", [""])[0]).strip()
+                local_id = str(qs.get("local_id", [""])[0]).strip()
+                if not chat or not local_id.isdigit():
+                    self._send(400, {"ok": False, "error": "chat_and_local_id_required"})
+                    return
+                try:
+                    from wechatauto.media import MediaDownloader
+
+                    save_dir = Path(os.environ.get("WECHAT_MEDIA_DIR") or (Path.cwd() / "media"))
+                    save_dir.mkdir(parents=True, exist_ok=True)
+                    path = MediaDownloader(_db(), save_dir=str(save_dir)).download_voice(
+                        chat, int(local_id), save_dir=str(save_dir), to_wav=True
+                    )
+                    if not path:
+                        self._send(404, {"ok": False, "error": "voice_not_ready", "detail": "语音未在微信中播放/接收过，或没有 server_id"})
+                        return
+                    self._send(200, {"ok": True, "path": str(path), "name": Path(path).name})
+                except Exception as exc:
+                    self._send(500, {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:300]})
+                return
             if parsed.path == "/media":
                 chat = str(qs.get("chat", [""])[0]).strip()
                 local_id = str(qs.get("local_id", [""])[0]).strip()
