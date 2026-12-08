@@ -66,6 +66,31 @@ class WeChatBridgeAdapter(Adapter):
         chat = str(data.get("session_id") or data.get("chat") or "")
         if ":" in chat:
             chat = chat.rsplit(":", 1)[-1]
+        # AutoReply 的语音/媒体分段：微信没有协议级语音气泡，先把音频作为文件发出。
+        for segment in data.get("segments") or []:
+            if not isinstance(segment, dict) or segment.get("type") != "record":
+                continue
+            raw = (segment.get("data") or {}).get("file") or ""
+            path = str(raw)
+            if path.startswith("base64://"):
+                import base64
+                import tempfile
+                from pathlib import Path
+
+                suffix = ".silk"
+                payload = base64.b64decode(path[len("base64://"):])
+                out = Path(tempfile.gettempdir()) / ("ccp-wechat-voice-" + str(abs(hash(payload))) + suffix)
+                out.write_bytes(payload)
+                path = str(out)
+            if not path:
+                raise RuntimeError("wechat_voice_file_missing")
+            resp = await self.client.post(
+                self.base_url + "/send-file",
+                json={"chat": chat, "path": path},
+                headers=self._headers(),
+            )
+            resp.raise_for_status()
+            return resp.json()
         endpoint = "/send"
         body = {"chat": chat, "text": str(data.get("text") or "")}
         if action in {"image.send", "file.send"}:
