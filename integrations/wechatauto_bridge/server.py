@@ -304,7 +304,11 @@ class Handler(BaseHTTPRequestHandler):
                 if _WX is None:
                     _WX = WeChat(db=_db())
                 _focus_wechat()
-                resp = _WX.SendFiles(path, who=chat)
+                try:
+                    resp = _WX.SendFiles(path, who=chat)
+                except Exception:
+                    _WX = None
+                    raise
                 ok = bool(getattr(resp, "is_success", False))
                 self._send(200 if ok else 502, {
                     "ok": ok,
@@ -331,7 +335,12 @@ class Handler(BaseHTTPRequestHandler):
                 if _WX is None:
                     _WX = WeChat(db=_db())
                 _focus_wechat()
-                resp = _WX.SendMsg(text, who=chat)
+                try:
+                    resp = _WX.SendMsg(text, who=chat)
+                except Exception:
+                    # 窗口可能刚被关闭/重开，丢掉缓存对象，下一次请求重新定位主窗口。
+                    _WX = None
+                    raise
                 ok = bool(getattr(resp, "is_success", False))
                 self._send(200 if ok else 502, {
                     "ok": ok,

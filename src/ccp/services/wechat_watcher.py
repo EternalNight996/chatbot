@@ -147,6 +147,21 @@ class WeChatWatcher:
                                 continue
                             if "revokemsg" in str(recall.get("content") or ""):
                                 await self._archive_recall(bot, session, recall)
+                    # 私聊补偿：微信本地 local_id 和读游标都可能超前，不能只依赖 create_time > cursor。
+                    # 每次轮询检查最近 10 分钟最后一条未产生事件的私聊，事件落库后自然不再重复。
+                    if not is_group:
+                        recent_cutoff = int(__import__("time").time()) - 600
+                        recent_in = [
+                            m for m in items
+                            if not bool(m.get("is_self"))
+                            and str(m.get("type") or "文本") == "文本"
+                            and int(m.get("create_time") or 0) >= recent_cutoff
+                        ]
+                        if recent_in:
+                            msg = recent_in[-1]
+                            sid = f"wechat:private:{username}"
+                            if not await self._already_ingested(bot, msg, sid):
+                                await self._dispatch(bot, session, msg, is_group=False)
                     if key not in self._initialized:
                         self._initialized.add(key)
                         self._cursor[key] = newest

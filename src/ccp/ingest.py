@@ -80,9 +80,10 @@ class Ingest:
             if not pmid or not bot_id:
                 out.append(event)
                 continue
+            # WeChat local_id 按会话独立编号，跨会话会重复；必须带 session_id。
             row = await db.query_one(
-                "SELECT 1 FROM messages WHERE bot_id = ? AND platform_msg_id = ?",
-                [bot_id, str(pmid)],
+                "SELECT 1 FROM messages WHERE bot_id = ? AND session_id = ? AND platform_msg_id = ?",
+                [bot_id, str(event.get("session_id") or ""), str(pmid)],
             )
             if row:
                 continue
