@@ -65,6 +65,26 @@ def _error_response(exc: ChannelError) -> JSONResponse:
 _WECOM_QR: dict[str, dict[str, Any]] = {}
 
 
+async def _wecom_saved_config(request: Request) -> dict[str, Any]:
+    ctx = getattr(request.app.state, "ctx", None)
+    registry = getattr(ctx, "channels", None) if ctx is not None else None
+    bots = getattr(ctx, "bots", None) if ctx is not None else None
+    if registry is None or bots is None:
+        return {}
+    rows = await bots.list()
+    for bot in rows:
+        cfg = dict(bot.get("config") or {})
+        if str(cfg.get("channel_platform") or "") != "wecom":
+            continue
+        out = {k: v for k, v in cfg.items() if k not in {"credentials", "channel", "channel_platform"}}
+        try:
+            out.update(registry._vault.decrypt_fields(cfg.get("credentials") or {}))
+        except Exception:
+            pass
+        return out
+    return {}
+
+
 def _public_base(request: Request) -> str:
     import os
 
@@ -84,7 +104,11 @@ async def wecom_qr_start(request: Request, body: dict | None = None) -> dict:
 
     import qrcode
 
-    body = body or {}
+    body = dict(body or {})
+    saved = await _wecom_saved_config(request)
+    for field in ("corp_id", "agent_id", "secret", "token", "encoding_aes_key", "api_base", "webhook_url"):
+        if not str(body.get(field) or "").strip() and str(saved.get(field) or "").strip():
+            body[field] = saved.get(field)
     corp_id = str(body.get("corp_id") or "").strip()
     agent_id = str(body.get("agent_id") or "").strip()
     secret = str(body.get("secret") or "").strip()
