@@ -220,14 +220,18 @@ async def _proactive_loop(ctx: AppContext) -> None:
                 continue
             sessions = [x.strip() for x in s.ai_proactive_sessions.split(",") if x.strip()]
             bots = await ctx.bots.list()
-            pool = [b for b in bots if b.get("transport") == "onebot"]
+            pool = [b for b in bots if b.get("transport") in {"onebot", "wechat"}]
             if not pool:
                 continue
             bot = pool[0]
             text = await ctx.ai.generate_proactive(bot)
             if not text:
                 continue
-            for sid in sessions[:5]:
+            target_sessions = [
+                sid for sid in sessions
+                if (str(sid).startswith("wechat:") if str(bot.get("transport") or "") == "wechat" else not str(sid).startswith("wechat:"))
+            ]
+            for sid in target_sessions[:5]:
                 try:
                     await send_text(ctx, bot, sid, text)
                 except Exception:
