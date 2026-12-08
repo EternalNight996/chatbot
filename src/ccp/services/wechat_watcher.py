@@ -136,7 +136,8 @@ class WeChatWatcher:
                         continue
                     if not items:
                         continue
-                    key = f"{bot.get('id')}:{'group' if is_group else 'private'}:{username}"
+                    session_key = f"{'group' if is_group else 'private'}:{username}"
+                    key = f"{bot.get('id')}:{session_key}"
                     items.sort(key=lambda m: int(m.get("create_time") or 0))
                     newest = max(int(m.get("create_time") or 0) for m in items)
                     cursor = int(self._cursor.get(key) or 0)
@@ -157,7 +158,7 @@ class WeChatWatcher:
                                     not bool(msg.get("is_self"))
                                     and str(msg.get("type") or "文本") == "文本"
                                     and int(msg.get("create_time") or 0) >= cutoff
-                                    and not await self._already_ingested(bot, msg)
+                                    and not await self._already_ingested(bot, msg, f"wechat:{session_key}")
                                 ):
                                     await self._dispatch(bot, session, msg, is_group=False)
                         await self._save_cursor(bot.get("id"), key.split(":", 1)[-1], self._cursor[key])
@@ -173,7 +174,7 @@ class WeChatWatcher:
                         self._cursor[key] = max(cursor, newest)
                         await self._save_cursor(bot.get("id"), key.split(":", 1)[-1], self._cursor[key])
                         continue
-                    fresh = [m for m in fresh if not await self._already_ingested(bot, m)]
+                    fresh = [m for m in fresh if not await self._already_ingested(bot, m, f"wechat:{session_key}")]
                     for msg in fresh:
                         if str(msg.get("type") or "") == "语音" and bool(cfg.get("voice_enabled")):
                             try:
@@ -202,16 +203,17 @@ class WeChatWatcher:
                     self._cursor[key] = max(cursor, newest)
                     await self._save_cursor(bot.get("id"), key.split(":", 1)[-1], self._cursor[key])
 
-    async def _already_ingested(self, bot: dict, msg: dict) -> bool:
+    async def _already_ingested(self, bot: dict, msg: dict, session_id: str = "") -> bool:
         if self._db is None:
             return False
         mid = str(msg.get("local_id") or msg.get("server_id") or "")
         if not mid:
             return False
-        # 不能用 messages 判断：历史回填也会写 messages，但没经过 AutoReply。
+        # WeChat local_id 在不同会话里会重复，必须连同 session_id 一起判断。
         row = await self._db.query_one(
-            "SELECT 1 FROM events WHERE bot_id=? AND kind='message.received' AND payload LIKE ? LIMIT 1",
-            [str(bot.get("id") or ""), '%"platform_msg_id":"' + mid + '"%'],
+            "SELECT 1 FROM events WHERE bot_id=? AND session_id=? AND kind='message.received'"
+            " AND payload LIKE ? LIMIT 1",
+            [str(bot.get("id") or ""), str(session_id or ""), '%"platform_msg_id":"' + mid + '"%'],
         )
         return row is not None
 
