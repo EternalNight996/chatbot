@@ -1916,6 +1916,20 @@ async def wechat_send_file(request: Request, body: dict | None = None) -> dict:
         raise HTTPException(status_code=503, detail={"error": "wechat_bridge_unavailable", "message": str(exc)[:200]})
 
 
+@router.get("/wechat/watcher")
+async def wechat_watcher_status(request: Request) -> dict:
+    _require_loopback(request)
+    w = getattr(request.app.state, "wechat_watcher", None)
+    if w is None:
+        return {"ok": True, "started": False}
+    return {
+        "ok": True,
+        "started": bool(getattr(w, "_task", None) and not w._task.done()),
+        "initialized": len(getattr(w, "_initialized", set())),
+        "cursors": dict(getattr(w, "_cursor", {})),
+    }
+
+
 @router.get("/wechat/queue")
 async def wechat_queue(request: Request, limit: int = 50) -> dict:
     _require_loopback(request)

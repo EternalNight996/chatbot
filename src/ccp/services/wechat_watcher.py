@@ -51,7 +51,39 @@ class WeChatWatcher:
             except BaseException:
                 pass
 
+    async def _load_state(self) -> None:
+        writer = getattr(self._ingest, "_writer", None)
+        if writer is None:
+            return
+        try:
+            await writer.sql(
+                "CREATE TABLE IF NOT EXISTS wechat_watch_cursor"
+                " (bot_id TEXT NOT NULL, chat_key TEXT NOT NULL, ts INTEGER NOT NULL,"
+                " PRIMARY KEY(bot_id, chat_key))"
+            )
+            rows = await self._db.query("SELECT bot_id, chat_key, ts FROM wechat_watch_cursor")
+            for row in rows:
+                key = f"{row['bot_id']}:{row['chat_key']}"
+                self._cursor[key] = int(row["ts"] or 0)
+                self._initialized.add(key)
+        except Exception:
+            logger.debug("wechat cursor load failed", exc_info=True)
+
+    async def _save_cursor(self, bot_id: str, chat_key: str, ts: int) -> None:
+        writer = getattr(self._ingest, "_writer", None)
+        if writer is None:
+            return
+        try:
+            await writer.sql(
+                "INSERT INTO wechat_watch_cursor(bot_id, chat_key, ts) VALUES (?,?,?)"
+                " ON CONFLICT(bot_id, chat_key) DO UPDATE SET ts=excluded.ts",
+                [str(bot_id), str(chat_key), int(ts)],
+            )
+        except Exception:
+            logger.debug("wechat cursor save failed", exc_info=True)
+
     async def _loop(self) -> None:
+        await self._load_state()
         await asyncio.sleep(6)
         while True:
             try:
@@ -117,6 +149,18 @@ class WeChatWatcher:
                     if key not in self._initialized:
                         self._initialized.add(key)
                         self._cursor[key] = newest
+                        # 首次启动时补处理最近 30 分钟、尚未落库的私聊；是否已处理由 messages 表判断。
+                        if not is_group:
+                            cutoff = int(__import__("time").time()) - 1800
+                            for msg in items[-10:]:
+                                if (
+                                    not bool(msg.get("is_self"))
+                                    and str(msg.get("type") or "文本") == "文本"
+                                    and int(msg.get("create_time") or 0) >= cutoff
+                                    and not await self._already_ingested(bot, msg)
+                                ):
+                                    await self._dispatch(bot, session, msg, is_group=False)
+                        await self._save_cursor(bot.get("id"), key.split(":", 1)[-1], self._cursor[key])
                         continue
                     fresh = [
                         m for m in items
@@ -127,7 +171,9 @@ class WeChatWatcher:
                     ]
                     if not fresh:
                         self._cursor[key] = max(cursor, newest)
+                        await self._save_cursor(bot.get("id"), key.split(":", 1)[-1], self._cursor[key])
                         continue
+                    fresh = [m for m in fresh if not await self._already_ingested(bot, m)]
                     for msg in fresh:
                         if str(msg.get("type") or "") == "语音" and bool(cfg.get("voice_enabled")):
                             try:
@@ -154,6 +200,20 @@ class WeChatWatcher:
                                 logger.debug("wechat image fetch failed", exc_info=True)
                         await self._dispatch(bot, session, msg, is_group=is_group)
                     self._cursor[key] = max(cursor, newest)
+                    await self._save_cursor(bot.get("id"), key.split(":", 1)[-1], self._cursor[key])
+
+    async def _already_ingested(self, bot: dict, msg: dict) -> bool:
+        if self._db is None:
+            return False
+        mid = str(msg.get("local_id") or msg.get("server_id") or "")
+        if not mid:
+            return False
+        # 不能用 messages 判断：历史回填也会写 messages，但没经过 AutoReply。
+        row = await self._db.query_one(
+            "SELECT 1 FROM events WHERE bot_id=? AND kind='message.received' AND payload LIKE ? LIMIT 1",
+            [str(bot.get("id") or ""), '%"platform_msg_id":"' + mid + '"%'],
+        )
+        return row is not None
 
     async def _archive_recall(self, bot: dict, session: dict, recall: dict) -> None:
         if self._antirevoke is None or self._db is None:
