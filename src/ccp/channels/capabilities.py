@@ -68,6 +68,16 @@ CAPABILITIES: dict[str, ChannelCapability] = {
         can_receive=True,
         notes="应用消息 + 回调验签/AES；群机器人 webhook 复用同一适配器的 webhook_url 模式。",
     ),
+    "wecom_aibot": ChannelCapability(
+        platform="wecom_aibot",
+        label="企业微信智能机器人",
+        official_api=True,
+        requires_approval=False,
+        can_send_text=True,
+        can_send_image=False,
+        can_receive=True,
+        notes="官方 WebSocket 长连接；BotID/Secret，无需公网回调；支持扫码授权。",
+    ),
     "wecom_bot": ChannelCapability(
         platform="wecom_bot",
         label="企业微信群机器人",

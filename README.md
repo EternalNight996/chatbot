@@ -171,34 +171,55 @@ Bridge 单独运行时可配置：
 CCP_WECHAT_BRIDGE_DIR=E:\path\to\wechatauto_bridge
 ```
 
-## 企业微信接入（开发中）
+## 企业微信接入
 
-企业微信走官方 API，不依赖桌面客户端：
+推荐使用「企业微信智能机器人 + WebSocket 长连接」：
 
 ```text
-企业微信自建应用 / 群机器人
-        ↓ 回调 msg_signature + AES
-channels/wecom.py
+企业微信智能机器人
+        ↓ 官方 WebSocket 长连接
+channels/wecom_aibot.py
         ↓
 Chatbot 控制面 ccp
 ```
 
-计划中的扫码工作流与个人微信保持一致：
+特点：
 
 ```text
-渠道卡片 → 扫码授权 → 绑定企业/应用 → 配置回调 → 收发验证
+不需要公网回调地址
+不需要反向代理/隧道
+扫码授权自动获取 BotID / Secret
+BotID + Secret 直接建立长连接
+支持单聊、群聊 @、文本和文件接收
 ```
 
-当前需要：
+扫码工作流：
 
 ```text
-企业 CorpID
-自建应用 AgentId / Secret
+渠道页 → 企业微信智能机器人 → 生成二维码
+→ 企业微信扫码确认
+→ 自动保存 BotID / Secret
+→ 自动建机器人
+→ 直接收发
+```
+
+也可以在企业微信客户端手动创建：
+
+```text
+工作台 → 智能机器人 → 创建
+→ API 模式 → 使用长连接
+→ 复制 BotID / Secret
+```
+
+备用方案仍保留「企业微信自建应用 + 回调」：
+
+```text
+CorpID / AgentID / Secret
 回调 Token / EncodingAESKey
-可信回调地址（公网 HTTPS 或隧道）
+公网 HTTPS 回调地址
 ```
 
-扫码只用于企业/应用授权和账号确认；消息收发仍由企业微信官方回调与应用消息 API 完成。
+自建应用适合需要应用消息、通讯录、审批等完整能力的场景；只做机器人聊天优先用长连接。
 
 ## 服务器 Web 部署
 

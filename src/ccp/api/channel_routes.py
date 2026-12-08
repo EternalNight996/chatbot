@@ -60,6 +60,104 @@ def _error_response(exc: ChannelError) -> JSONResponse:
 
 
 
+
+
+# ------------------------------------------------------ WeCom AI Bot QR login
+_WECOM_AIBOT_QR: dict[str, dict[str, Any]] = {}
+
+
+def _find_cred(data: Any) -> tuple[str, str]:
+    """从企微授权结果里找 bot_id / secret（字段名可能嵌套）。"""
+    found: dict[str, str] = {}
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                low = str(key).lower()
+                if low in {"bot_id", "botid", "bot-id"} and isinstance(value, str):
+                    found.setdefault("bot_id", value)
+                elif low in {"secret", "bot_secret", "botsecret"} and isinstance(value, str):
+                    found.setdefault("secret", value)
+                else:
+                    walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(data)
+    return found.get("bot_id", ""), found.get("secret", "")
+
+
+@router.post("/wecom_aibot/qr/start")
+async def wecom_aibot_qr_start(request: Request) -> dict:
+    _require_loopback(request)
+    import base64
+    import io
+    import secrets
+    from urllib.parse import quote
+
+    import httpx
+    import qrcode
+
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        resp = await client.get(
+            "https://work.weixin.qq.com/ai/qc/generate",
+            params={"source": "chatbot", "plat": "3"},
+        )
+    data = resp.json() if resp.status_code == 200 else {}
+    payload = data.get("data") if isinstance(data, dict) and isinstance(data.get("data"), dict) else data
+    scode = str(payload.get("scode") or payload.get("code") or "")
+    auth_url = str(payload.get("auth_url") or payload.get("url") or "")
+    if not scode or not auth_url:
+        raise HTTPException(status_code=502, detail={"code": "wecom_aibot_qr_generate_failed", "detail": data})
+    state = secrets.token_urlsafe(18)
+    _WECOM_AIBOT_QR[state] = {"scode": scode, "status": "pending", "bot_id": "", "secret": "", "error": ""}
+    img = qrcode.make(auth_url)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    qr = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    return {"ok": True, "state": state, "scode": scode, "url": auth_url, "qr": qr}
+
+
+@router.get("/wecom_aibot/qr/status")
+async def wecom_aibot_qr_status(request: Request, state: str = "") -> dict:
+    _require_loopback(request)
+    row = _WECOM_AIBOT_QR.get(str(state or ""))
+    if not row:
+        raise HTTPException(status_code=404, detail={"code": "qr_state_not_found"})
+    if row.get("status") == "authorized":
+        return {"ok": True, "state": state, "status": "authorized", "bot_id": row.get("bot_id", ""), "error": ""}
+    import httpx
+
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.get(
+                "https://work.weixin.qq.com/ai/qc/query_result",
+                params={"scode": row.get("scode", "")},
+            )
+        data = resp.json() if resp.status_code == 200 else {}
+        payload = data.get("data") if isinstance(data, dict) and isinstance(data.get("data"), dict) else data
+        bot_id, secret = _find_cred(payload)
+        if bot_id and secret:
+            row["bot_id"], row["secret"] = bot_id, secret
+            registry = getattr(getattr(request.app.state, "ctx", None), "channels", None)
+            if registry is not None:
+                result = await registry.configure(
+                    "wecom_aibot", {"bot_id": bot_id, "secret": secret}, name="企业微信智能机器人"
+                )
+                items = list((result or {}).get("items") or [])
+                row["bot_id"] = str(items[0].get("bot_id") or bot_id) if items else bot_id
+            row["status"] = "authorized"
+        else:
+            status = str(data.get("status") or data.get("state") or "").lower()
+            if any(x in status for x in ("expire", "cancel", "fail", "error")):
+                row["status"] = "denied"
+                row["error"] = str(data.get("errmsg") or data.get("message") or status)
+    except Exception as exc:
+        row["error"] = str(exc)[:200]
+    return {"ok": True, "state": state, "status": row.get("status", "pending"), "bot_id": row.get("bot_id", ""), "error": row.get("error", "")}
+
+
 # ---------------------------------------------------------------- WeCom QR login
 # 只做“扫码授权/账号确认”，消息收发仍走 WeCom 官方回调与应用消息 API。
 _WECOM_QR: dict[str, dict[str, Any]] = {}

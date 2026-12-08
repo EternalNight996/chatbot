@@ -5648,7 +5648,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
     { key: 'qq', label: 'QQ 个人号', brand: 'qq', mode: 'qq', sub: 'OneBot v11 · 本机协议端', desc: '沿用现有 NapCat / Lagrange 协议端，在机器人矩阵里创建和管理。' },
     { key: 'qq_official', label: 'QQ 官方号', brand: 'qq', mode: 'qq-official', sub: '官方 API v2 · 手机 QQ 扫码', desc: '官方机器人推荐扫码接入，扫码后自动获取 AppID/Secret。' },
     { key: 'wechat_personal', label: '微信个人号', brand: 'wechat', mode: 'wechat', sub: 'wechatauto · 桌面微信 · 4.2.1.11', desc: '本地数据库读取 + UIA 发送；支持群聊/私聊、图片、语音、文件、发送队列与群/私聊授权。' },
-    { key: 'wecom', label: '企业微信', brand: 'wecom', mode: 'live', sub: '自建应用 · 扫码授权 · 回调验签', desc: '企业微信后台建自建应用，填 CorpID / Secret / AgentID；可扫码授权成员身份，再配回调地址。' }
+    { key: 'wecom_aibot', label: '企业微信智能机器人', brand: 'wecom', mode: 'live', sub: '官方长连接 · 扫码授权 · 无需公网回调', desc: '企业微信智能机器人 API 模式长连接：扫码或填 BotID / Secret，WebSocket 直接收发，不需要公网 URL。' },
+    { key: 'wecom', label: '企业微信', brand: 'wecom', mode: 'live', sub: '自建应用 · 回调验签', desc: '企业微信后台建自建应用，填 CorpID / Secret / AgentID；需要公网回调地址。' }
     /* 旧渠道保留，后续验证后再放回：
     ,{ key: 'telegram', label: 'Telegram', brand: 'telegram', mode: 'live', sub: 'Bot API · 长轮询 / Webhook', desc: '找 @BotFather 发 /newbot 拿 Bot Token；群聊要关 Privacy Mode 或给机器人管理员。' }
     ,{ key: 'discord', label: 'Discord', brand: 'discord', mode: 'live', sub: 'Gateway WebSocket · Bot', desc: 'Developer Portal 建应用，开 Message Content intent 再邀请进服务器。' }
@@ -5679,6 +5680,10 @@ var LEGAL_VERSION = '2026-11-24-v1';
       { k: 'encrypt_key', label: 'Encrypt Key', secret: true, ph: '可选；开启加密推送再填', adv: true },
       { k: 'feishu_impl', label: '连接实现', type: 'select', options: [['', '默认 SDK（lark-channel-sdk）'], ['sdk', 'SDK 显式'], ['raw', 'raw 回退（手写 HTTP/WS）']], hint: 'SDK 未安装或需要回退时选 raw；默认 sdk。', adv: true },
       { k: 'api_base', label: 'API Base', ph: '留空用 https://open.feishu.cn', adv: true }
+    ],
+    wecom_aibot: [
+      { k: 'bot_id', label: 'Bot ID', req: true, ph: 'aib...', hint: '智能机器人 → API 模式 → 长连接 → BotID。' },
+      { k: 'secret', label: 'Secret', req: true, secret: true, ph: '长连接专用 Secret', hint: '只在保存时写入，不回显。' }
     ],
     wecom: [
       { k: 'corp_id', label: 'CorpID', cond: '自建应用必填', ph: 'ww...', hint: '企微后台 → 我的企业 → 企业 ID；自建应用必填，群机器人可跳过。' },
@@ -6043,11 +6048,13 @@ var LEGAL_VERSION = '2026-11-24-v1';
     return '支持微信：' + p.supported_wechat + ' · 方式：' + p.method + ' · 风险：' + p.risk;
   }
   function wecomQrHTML(card) {
-    if (card.key !== 'wecom') return '';
+    var isAibot = card.key === 'wecom_aibot';
+    if (!isAibot && card.key !== 'wecom') return '';
     var q = state.channels.wecomQr || {};
-    return '<div class="ch-note"><b>扫码授权（可选）</b><br>先填 CorpID / AgentID / Secret，再用企业微信扫码确认成员身份。消息收发仍走官方回调。' +
-      '<div class="row" style="margin-top:8px"><button class="btn primary" data-act="wecom-qr-start" data-v="wecom">' + icon('qrcode', 'sm') + '生成扫码二维码</button><span class="faint" id="wecomQrState">' + esc(q.status === 'authorized' ? ('已授权：' + String(q.userid || '')) : (q.status === 'pending' ? '等待扫码…' : (q.error || ''))) + '</span></div>' +
+    return '<div class="ch-note"><b>扫码授权</b><br>' + (isAibot ? '用企业微信扫码，自动获取 BotID / Secret 并建立长连接；不需要公网回调。' : '先填 CorpID / AgentID / Secret，再用企业微信扫码确认成员身份。') +
+      '<div class="row" style="margin-top:8px"><button class="btn primary" data-act="' + (isAibot ? 'wecom-aibot-qr-start' : 'wecom-qr-start') + '" data-v="' + card.key + '">' + icon('panel', 'sm') + '生成扫码二维码</button><span class="faint" id="wecomQrState">' + esc(q.status === 'authorized' ? ('已授权：' + String(q.bot_id || q.userid || '')) : (q.status === 'pending' ? '等待扫码…' : (q.error || ''))) + '</span></div>' +
       (q.qr ? '<div class="qr-box" style="margin-top:8px"><img class="qr-hero" src="' + esc(q.qr) + '" alt="企业微信扫码授权" style="max-width:220px;display:block"></div>' : '') +
+      (q.url ? '<div class="faint" style="font-size:10px;margin-top:6px;word-break:break-all">授权链接：' + esc(q.url) + '</div>' : '') +
       (q.redirect_uri ? '<div class="faint mono" style="font-size:10px;margin-top:6px">回调：' + esc(q.redirect_uri) + (q.redirect_uri.indexOf('127.0.0.1') >= 0 ? '（手机无法访问，请设置 CCP_PUBLIC_URL）' : '') + '</div>' : '') +
       '</div>';
   }
@@ -7181,6 +7188,32 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     if (act === 'ch-select') { chSelect(el.dataset.v); return; }
     if (act === 'ch-test') { chRunTest(el.dataset.v); return; }
+    if (act === 'wecom-aibot-qr-start') {
+      state.channels.wecomQr = { status: 'pending', error: '' };
+      renderApp();
+      apiCall('/api/channels/wecom_aibot/qr/start', 'POST', {}).then(function (d) {
+        state.channels.wecomQr = { status: 'pending', qr: d.qr || '', state: d.state || '', url: d.url || '' };
+        renderApp();
+        (function poll(n) {
+          if (n > 120) return;
+          setTimeout(function () {
+            apiCall('/api/channels/wecom_aibot/qr/status?state=' + encodeURIComponent(d.state || '')).then(function (s) {
+              state.channels.wecomQr.status = s.status || 'pending';
+              state.channels.wecomQr.bot_id = s.bot_id || '';
+              state.channels.wecomQr.error = s.error || '';
+              renderApp();
+              if (s.status === 'authorized') {
+                showToast('企业微信智能机器人已授权');
+                chLoad(true);
+                liveRefresh({ heavy: true, toast: false });
+              }
+              if (s.status !== 'authorized' && s.status !== 'denied') poll(n + 1);
+            }).catch(function () { poll(n + 1); });
+          }, 2000);
+        })(0);
+      }).catch(function (e) { state.channels.wecomQr = { status: 'error', error: e.message || '生成失败' }; renderApp(); });
+      return;
+    }
     if (act === 'wecom-qr-start') {
       var wq = chCollect('wecom');
       if (!wq.corp_id || !wq.agent_id) { showToast('先填 CorpID 和 AgentID', true); return; }

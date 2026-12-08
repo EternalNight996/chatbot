@@ -14,6 +14,7 @@ dependencies = [
   "edge-tts>=7.4",
   "pilk>=0.2.4",
   "imageio-ffmpeg>=0.6",
+  "wecom-aibot-python-sdk>=1.0.2",
 ]
 
 [project.optional-dependencies]

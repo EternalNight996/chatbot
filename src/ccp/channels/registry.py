@@ -36,6 +36,7 @@ from .security import (
 from .telegram import TelegramAdapter
 from .wechat_mp import WechatMpAdapter
 from .wecom import WecomAdapter
+from .wecom_aibot import WecomAibotAdapter
 from .xiaohongshu import XiaohongshuAdapter
 
 PLATFORM_ADAPTERS: dict[str, type[ChannelAdapter]] = {
@@ -43,6 +44,7 @@ PLATFORM_ADAPTERS: dict[str, type[ChannelAdapter]] = {
     "discord": DiscordAdapter,
     "feishu": FeishuAdapter,
     "wecom": WecomAdapter,
+    "wecom_aibot": WecomAibotAdapter,
     "wecom_bot": WecomAdapter,
     "wechat_mp": WechatMpAdapter,
     "douyin": DouyinAdapter,
@@ -55,6 +57,7 @@ SECRET_FIELDS: dict[str, tuple[str, ...]] = {
     "discord": ("bot_token",),
     "feishu": ("app_secret", "encrypt_key", "verification_token"),
     "wecom": ("secret", "token", "encoding_aes_key", "webhook_url"),
+    "wecom_aibot": ("secret",),
     "wecom_bot": ("webhook_url",),
     "wechat_mp": ("app_secret", "token", "encoding_aes_key"),
     "douyin": ("access_token", "client_secret"),
@@ -79,6 +82,7 @@ PUBLIC_FIELDS = {
     "user_id",
     "bot_open_id",
     "bot_username",
+    "bot_id",
     "intents",
     "rate_per_sec",
     "approved",
@@ -90,6 +94,7 @@ REQUIRED_CREDENTIALS: dict[str, tuple[str, ...]] = {
     "telegram": ("bot_token",),
     "discord": ("bot_token",),
     "feishu": ("app_id", "app_secret"),
+    "wecom_aibot": ("bot_id", "secret"),
     "wechat_mp": ("app_id", "app_secret", "token"),
 }
 
@@ -98,6 +103,7 @@ DEFAULT_NAMES = {
     "discord": "Discord 机器人",
     "feishu": "飞书机器人",
     "wecom": "企业微信机器人",
+    "wecom_aibot": "企业微信智能机器人",
     "wecom_bot": "企业微信群机器人",
     "wechat_mp": "微信公众号",
     "douyin": "抖音企业号",
