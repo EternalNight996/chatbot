@@ -16,6 +16,7 @@ PLATFORM_META = {
     "wechat_mp": {"name": "微信公众号", "color": "#07C160"},
     "wechat_personal": {"name": "微信个人号", "color": "#07C160"},
     "wecom": {"name": "企业微信", "color": "#2F7DFF"},
+    "wecom_aibot": {"name": "企业微信智能机器人", "color": "#2F7DFF"},
     "wecom_bot": {"name": "企业微信群机器人", "color": "#2F7DFF"},
     "feishu": {"name": "飞书", "color": "#3370FF"},
     "telegram": {"name": "Telegram", "color": "#229ED9"},
