@@ -46,6 +46,12 @@ class WeChatSendQueue:
             )
             """
         )
+        # 上次进程崩溃/退出时可能留下 sending 状态，启动后回收。
+        await self._writer.sql(
+            "UPDATE wechat_send_queue SET status='retry', next_try_at=?, updated_at=?"
+            " WHERE status='sending' AND updated_at < ?",
+            [int(time.time() * 1000), int(time.time() * 1000), int(time.time() * 1000) - 120000],
+        )
         if self._task is None or self._task.done():
             self._task = asyncio.create_task(self._loop(), name="ccp-wechat-send-queue")
 
@@ -137,6 +143,12 @@ class WeChatSendQueue:
 
     async def _tick(self) -> None:
         now = int(time.time() * 1000)
+        # UIA 卡死时 httpx 可能长时间不返回；超过 2 分钟的 sending 强制回收。
+        await self._writer.sql(
+            "UPDATE wechat_send_queue SET status='retry', next_try_at=?, updated_at=?"
+            " WHERE status='sending' AND updated_at < ?",
+            [now, now, now - 120000],
+        )
         rows = await self._db.query(
             "SELECT * FROM wechat_send_queue"
             " WHERE status IN ('pending','retry') AND next_try_at <= ?"

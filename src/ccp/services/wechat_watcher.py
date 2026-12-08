@@ -13,6 +13,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .asr import ASRClient
+
 import httpx
 
 logger = logging.getLogger("ccp.wechat_watcher")
@@ -26,6 +28,7 @@ class WeChatWatcher:
         self._db = db
         self._antirevoke = antirevoke
         self._queue = None
+        self._asr = ASRClient()
         self._interval = max(2.0, float(interval or 5.0))
         self._task: asyncio.Task | None = None
         self._cursor: dict[str, int] = {}
@@ -116,13 +119,24 @@ class WeChatWatcher:
                         m for m in items
                         if not bool(m.get("is_self"))
                         and int(m.get("create_time") or 0) > cursor
-                        and str(m.get("type") or "文本") in {"文本", "图片"}
+                        and str(m.get("type") or "文本") in {"文本", "图片", "语音"}
                         and str(m.get("content") or "").strip()
                     ]
                     if not fresh:
                         self._cursor[key] = max(cursor, newest)
                         continue
                     for msg in fresh:
+                        if str(msg.get("type") or "") == "语音" and bool(cfg.get("voice_enabled")):
+                            try:
+                                local_id = int(msg.get("local_id") or 0)
+                                if local_id and self._asr.available:
+                                    vr = await client.get(base + "/voice", params={"chat": username, "local_id": local_id}, headers=headers)
+                                    if vr.status_code == 200:
+                                        text = await self._asr.transcribe(str(vr.json().get("path") or ""))
+                                        if text:
+                                            msg["voice_text"] = text
+                            except Exception:
+                                logger.debug("wechat voice asr failed", exc_info=True)
                         if bool(cfg.get("vision_enabled")) and str(msg.get("type") or "") == "图片":
                             try:
                                 local_id = int(msg.get("local_id") or 0)
@@ -193,6 +207,8 @@ class WeChatWatcher:
             return
         if str(msg.get("type") or "") == "图片":
             text = "[图片]"
+        elif str(msg.get("type") or "") == "语音":
+            text = "[语音] " + str(msg.get("voice_text") or "").strip()
         sender = str(msg.get("sender_username") or "")
         sender_name = str(msg.get("sender_nickname") or sender or nickname)
         if is_group and sender:
@@ -203,7 +219,14 @@ class WeChatWatcher:
         if not text:
             return
         bot_name = str(cfg.get("account") or cfg.get("nickname") or bot.get("name") or "")
-        at_me = bool(is_group and bot_name and ("@" + bot_name) in text)
+        at_me = bool(
+            is_group
+            and (
+                (bot_name and ("@" + bot_name) in text)
+                or "@所有人" in text
+                or "@all" in text.lower()
+            )
+        )
         chat_type = "group" if is_group else "private"
         session_id = f"wechat:{chat_type}:{username}"
         payload = {
