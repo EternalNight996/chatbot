@@ -154,7 +154,7 @@ class WeChatWatcher:
                         recent_in = [
                             m for m in items
                             if not bool(m.get("is_self"))
-                            and str(m.get("type") or "文本") == "文本"
+                            and str(m.get("type") or "文本") in {"文本", "音视频通话"}
                             and int(m.get("create_time") or 0) >= recent_cutoff
                         ]
                         if recent_in:
@@ -171,7 +171,7 @@ class WeChatWatcher:
                             for msg in items[-10:]:
                                 if (
                                     not bool(msg.get("is_self"))
-                                    and str(msg.get("type") or "文本") == "文本"
+                                    and str(msg.get("type") or "文本") in {"文本", "音视频通话"}
                                     and int(msg.get("create_time") or 0) >= cutoff
                                     and not await self._already_ingested(bot, msg, f"wechat:{session_key}")
                                 ):
@@ -182,7 +182,7 @@ class WeChatWatcher:
                         m for m in items
                         if not bool(m.get("is_self"))
                         and int(m.get("create_time") or 0) > cursor
-                        and str(m.get("type") or "文本") in {"文本", "图片", "语音"}
+                        and str(m.get("type") or "文本") in {"文本", "图片", "语音", "音视频通话"}
                         and str(m.get("content") or "").strip()
                     ]
                     if not fresh:
@@ -289,6 +289,17 @@ class WeChatWatcher:
             text = "[图片]"
         elif str(msg.get("type") or "") == "语音":
             text = "[语音] " + str(msg.get("voice_text") or "").strip()
+        elif str(msg.get("type") or "") == "音视频通话":
+            import re
+
+            raw = str(msg.get("content") or "")
+            hit = re.search(r"<!\[CDATA\[(.*?)\]\]>", raw, re.S)
+            state = (hit.group(1) if hit else "").strip()
+            if not state or not any(k in state for k in ("取消", "未接", "无应答", "超时", "拒绝")):
+                return
+            room = re.search(r"<room_type>(\d+)</room_type>", raw)
+            kind = "视频" if (room and room.group(1) == "1") else "语音"
+            text = "[未接" + kind + "通话] " + state
         sender = str(msg.get("sender_username") or "")
         sender_name = str(msg.get("sender_nickname") or sender or nickname)
         if is_group and sender:
