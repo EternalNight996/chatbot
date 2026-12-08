@@ -35,6 +35,24 @@ def _wechat_running() -> bool:
         return True
 
 
+def _focus_wechat() -> bool:
+    """尽量把微信主窗口带到前台；UIA 在后台窗口上容易卡住。"""
+    try:
+        import ctypes
+        import time
+
+        user32 = ctypes.windll.user32
+        hwnd = user32.FindWindowW("WeChatMainWndForPC", None) or user32.FindWindowW(None, "微信")
+        if not hwnd:
+            return False
+        user32.ShowWindow(hwnd, 9)
+        user32.SetForegroundWindow(hwnd)
+        time.sleep(0.25)
+        return True
+    except Exception:
+        return False
+
+
 def _db():
     from wechatauto import WeChatDB
 
@@ -158,7 +176,18 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.path == "/accounts":
                 from wechatauto import list_accounts
 
-                self._send(200, {"ok": True, "items": list_accounts()})
+                items = list_accounts()
+                for item in items:
+                    wxid = str(item.get("wxid") or "")
+                    item["nickname"] = wxid
+                    try:
+                        from wechatauto import WeChatDB
+
+                        info = WeChatDB(account=str(item.get("account") or "")).get_self_info() or {}
+                        item["nickname"] = str(info.get("nick_name") or info.get("nickname") or wxid)
+                    except Exception:
+                        pass
+                self._send(200, {"ok": True, "items": items})
                 return
             if parsed.path == "/sessions":
                 limit = int(qs.get("limit", ["20"])[0])
@@ -274,6 +303,7 @@ class Handler(BaseHTTPRequestHandler):
 
                 if _WX is None:
                     _WX = WeChat(db=_db())
+                _focus_wechat()
                 resp = _WX.SendFiles(path, who=chat)
                 ok = bool(getattr(resp, "is_success", False))
                 self._send(200 if ok else 502, {
@@ -300,6 +330,7 @@ class Handler(BaseHTTPRequestHandler):
 
                 if _WX is None:
                     _WX = WeChat(db=_db())
+                _focus_wechat()
                 resp = _WX.SendMsg(text, who=chat)
                 ok = bool(getattr(resp, "is_success", False))
                 self._send(200 if ok else 502, {
