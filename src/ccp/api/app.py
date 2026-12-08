@@ -223,20 +223,25 @@ async def _proactive_loop(ctx: AppContext) -> None:
             pool = [b for b in bots if b.get("transport") in {"onebot", "wechat"}]
             if not pool:
                 continue
-            bot = pool[0]
-            text = await ctx.ai.generate_proactive(bot)
-            if not text:
-                continue
-            target_sessions = [
-                sid for sid in sessions
-                if (str(sid).startswith("wechat:") if str(bot.get("transport") or "") == "wechat" else not str(sid).startswith("wechat:"))
-            ]
-            for sid in target_sessions[:5]:
-                try:
-                    await send_text(ctx, bot, sid, text)
-                except Exception:
-                    logger.exception("proactive send failed: %s", sid)
-            last = _time.time()
+            sent = False
+            for bot in pool:
+                target_sessions = [
+                    sid for sid in sessions
+                    if (str(sid).startswith("wechat:") if str(bot.get("transport") or "") == "wechat" else not str(sid).startswith("wechat:"))
+                ]
+                if not target_sessions:
+                    continue
+                text = await ctx.ai.generate_proactive(bot)
+                if not text:
+                    continue
+                for sid in target_sessions[:5]:
+                    try:
+                        await send_text(ctx, bot, sid, text)
+                        sent = True
+                    except Exception:
+                        logger.exception("proactive send failed: %s", sid)
+            if sent:
+                last = _time.time()
         except asyncio.CancelledError:
             raise
         except Exception:
