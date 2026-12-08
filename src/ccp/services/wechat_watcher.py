@@ -300,6 +300,7 @@ class WeChatWatcher:
             room = re.search(r"<room_type>(\d+)</room_type>", raw)
             kind = "视频" if (room and room.group(1) == "1") else "语音"
             text = "[未接" + kind + "通话] " + state
+            msg["missed_call"] = {"kind": "video" if kind == "视频" else "voice", "state": state}
         sender = str(msg.get("sender_username") or "")
         sender_name = str(msg.get("sender_nickname") or sender or nickname)
         if is_group and sender:
@@ -335,6 +336,8 @@ class WeChatWatcher:
             "image_urls": list(msg.get("image_urls") or []),
             "time": int(msg.get("create_time") or 0),
         }
+        if msg.get("missed_call"):
+            payload["missed_call"] = dict(msg.get("missed_call") or {})
         event = {
             "ts": int(msg.get("create_time") or 0) * 1000 or int(__import__("time").time() * 1000),
             "bot_id": str(bot.get("id") or ""),

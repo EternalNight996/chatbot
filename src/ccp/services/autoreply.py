@@ -959,6 +959,23 @@ class AutoReply:
             "config": cfg,
             "persona": str(cfg.get("persona") or bot.get("persona") or ""),
         }
+        missed = payload.get("missed_call") if isinstance(payload.get("missed_call"), dict) else None
+        if missed and not is_group and bool(cfg.get("missed_call_enabled", True)):
+            reply = str(cfg.get("missed_call_reply") or "刚才没接到，稍后回你。").strip()
+            if reply:
+                adapter = self._adapter_getter()
+                if adapter is not None:
+                    try:
+                        await adapter.invoke(
+                            "message.send",
+                            bot,
+                            {"text": reply, "session_id": session_id,
+                             "segments": [{"type": "text", "data": {"text": reply}}]},
+                            command_id=None,
+                        )
+                    except Exception:
+                        logger.info("missed call reply failed", exc_info=True)
+                return
 
         settings_row = await self._db.query_one(
             "SELECT ai_enabled, prompt FROM chat_settings WHERE session_id = ?", [session_id]
