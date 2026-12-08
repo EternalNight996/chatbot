@@ -16,9 +16,10 @@ from typing import Any, Callable
 
 
 class TransportRouter:
-    def __init__(self, onebot: Any, channels_provider: Callable[[], Any]) -> None:
+    def __init__(self, onebot: Any, channels_provider: Callable[[], Any], wechat_queue: Any = None) -> None:
         self._onebot = onebot
         self._channels_provider = channels_provider
+        self.wechat_queue = wechat_queue
 
     async def invoke(
         self, action: str, bot: dict, args: dict, *, command_id: str | None = None
@@ -27,6 +28,17 @@ class TransportRouter:
             from .wechat import WeChatBridgeAdapter
 
             cfg = (bot or {}).get("config") or {}
+            if self.wechat_queue is not None and action == "message.send":
+                chat = str((args or {}).get("session_id") or "")
+                if ":" in chat:
+                    chat = chat.rsplit(":", 1)[-1]
+                item = await self.wechat_queue.enqueue(
+                    str((bot or {}).get("id") or ""),
+                    chat,
+                    "text",
+                    {"text": str((args or {}).get("text") or "")},
+                )
+                return {"sent": True, "queued": True, "queue_id": item.get("id")}
             adapter = WeChatBridgeAdapter(
                 str(cfg.get("bridge_url") or f"http://127.0.0.1:{cfg.get('bridge_port') or 19501}"),
                 str(cfg.get("bridge_token") or "local-only"),

@@ -556,6 +556,7 @@ async def lifespan(app: FastAPI):
     await wechat_queue.start()
     ctx.wechat_queue = wechat_queue
     app.state.wechat_queue = wechat_queue
+    send_router.wechat_queue = wechat_queue
     if wechat_watcher is not None:
         wechat_watcher.set_queue(wechat_queue)
 
