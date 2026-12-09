@@ -5646,11 +5646,9 @@ var LEGAL_VERSION = '2026-11-24-v1';
      7b. 渠道接入（v1.7.0）：10 平台四态 / 动态表单 / 连接测试 / 回调地址
      ===================================================================== */
   var CH_CARDS = [
-    { key: 'qq', label: 'QQ 个人号', brand: 'qq', mode: 'qq', sub: 'OneBot v11 · 本机协议端', desc: '沿用现有 NapCat / Lagrange 协议端，在机器人矩阵里创建和管理。' },
-    { key: 'qq_official', label: 'QQ 官方号', brand: 'qq', mode: 'qq-official', sub: '官方 API v2 · 手机 QQ 扫码', desc: '官方机器人推荐扫码接入，扫码后自动获取 AppID/Secret。' },
-    { key: 'wechat_personal', label: '微信个人号', brand: 'wechat', mode: 'wechat', sub: '异常待开 · 已暂停', desc: '个人微信已暂停：发送依赖 UIA 窗口，易超时；先不投入，标记为异常待开。' },
-    { key: 'wecom_aibot', label: '企业微信智能机器人', brand: 'wecom', mode: 'live', sub: '官方长连接 · 扫码授权 · 无需公网回调', desc: '企业微信智能机器人 API 模式长连接：扫码或填 BotID / Secret，WebSocket 直接收发，不需要公网 URL。' },
-    { key: 'wecom', label: '企业微信', brand: 'wecom', mode: 'live', sub: '自建应用 · 回调验签', desc: '企业微信后台建自建应用，填 CorpID / Secret / AgentID；需要公网回调地址。' }
+    { key: 'qq', label: 'QQ 个人号', brand: 'qq', mode: 'qq', sub: 'OneBot 协议端 · 统一接入', desc: '在绑定页管理协议端和账号；机器人矩阵统一创建。' },
+    { key: 'wechat_personal', label: '微信个人号', brand: 'wechat', mode: 'wechat', sub: '异常待开 · 已暂停', desc: '发送依赖 UIA 窗口，当前暂停；数据保留但不继续投入。' },
+    { key: 'wecom_aibot', label: '企业微信智能机器人', brand: 'wecom', mode: 'live', sub: '官方长连接 · 扫码授权', desc: '扫码或填 BotID / Secret，WebSocket 直接收发；不需要公网回调。' }
     /* 旧渠道保留，后续验证后再放回：
     ,{ key: 'telegram', label: 'Telegram', brand: 'telegram', mode: 'live', sub: 'Bot API · 长轮询 / Webhook', desc: '找 @BotFather 发 /newbot 拿 Bot Token；群聊要关 Privacy Mode 或给机器人管理员。' }
     ,{ key: 'discord', label: 'Discord', brand: 'discord', mode: 'live', sub: 'Gateway WebSocket · Bot', desc: 'Developer Portal 建应用，开 Message Content intent 再邀请进服务器。' }
@@ -5752,7 +5750,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var qKind = card.mode === 'qq' ? 'onebot' : 'official';
       var qb = chQQBot(qKind);
       meta = qb ? ('<span class="badge mono">' + esc(qb.name || qb.id) + '</span><span>' + esc(qb.account || '') + '</span>') : '<span>还没建 ' + (qKind === 'official' ? 'QQ 官方机器人' : 'QQ 个人号机器人') + '</span>';
-      foot = qb ? '<button class="btn sm" data-act="nav" data-href="/bots">机器人矩阵</button>' : '<button class="btn sm" data-act="nav" data-href="/bots">去机器人矩阵新建</button>';
+      foot = '<button class="btn sm primary" data-act="ch-select" data-v="' + card.key + '">' + (qb ? '管理接入' : '开始接入') + '</button>';
     } else if (card.mode === 'wechat') {
       var wb = state.channels.wechatBridge || {};
       var wdata = wb.data || {};
@@ -5760,7 +5758,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var waccount = (wh.account && (wh.account.nickname || wh.account.wxid)) || '';
       meta = wb.loading ? '<span class="badge">读取中</span>' : (wdata.pid ? '<span class="badge mono">PID ' + esc(String(wdata.pid)) + '</span>' : '') +
         '<span>' + (wh.ok ? ('已连接 ' + esc(String(waccount || '微信'))) : '异常待开：个人微信已暂停，暂不接收/发送') + '</span>';
-      foot = '<button class="btn sm" data-act="ch-select" data-v="' + card.key + '">' + (wh.ok ? '管理机器人' : '创建 / 管理') + '</button>';
+      foot = '<button class="btn sm primary" data-act="ch-select" data-v="' + card.key + '">' + (wh.ok ? '管理接入' : '开始接入') + '</button>';
     } else if (card.mode === 'approval') {
       meta = '<span class="badge warn">live=false</span><span>资质通过后再开真实请求</span>';
       foot = '<button class="btn sm" data-act="ch-select" data-v="' + card.key + '">查看审核要求</button>';
@@ -5771,14 +5769,14 @@ var LEGAL_VERSION = '2026-11-24-v1';
       meta = it && it.configured
         ? ('<span class="badge mono">' + esc(it.name || card.label) + '</span><span>' + esc(chCredLine(it)) + '</span>' + (it.connected ? '<span class="badge ok">运行中</span>' : ''))
         : '<span>未配置凭证 · 支持真实探活</span>';
-      foot = '<button class="btn sm" data-act="ch-select" data-v="' + card.key + '">' + (it && it.configured ? '编辑配置' : '接入') + '</button>' +
+      foot = '<button class="btn sm primary" data-act="ch-select" data-v="' + card.key + '">' + (it && it.configured ? '管理接入' : '开始接入') + '</button>' +
         (it && it.configured ? '<button class="btn sm" data-act="ch-test" data-v="' + card.key + '">测试连接</button>' : '');
     }
     return '<article class="ch-card ' + st.cls + (state.channels.sel === card.key ? ' sel' : '') + '" data-act="ch-select" data-v="' + card.key + '" aria-label="' + esc(card.label + ' · ' + st.label) + '">' +
       '<div class="ch-top"><span class="plat-ico ' + card.brand + '">' + brandSVG(card.brand) + '</span><span class="ch-name"><b>' + esc(card.label) + '<span class="badge ' + (st.tone || '') + '">' + st.label + '</span></b><small>' + esc(card.sub) + '</small></span></div>' +
       '<div class="ch-desc">' + esc(card.desc) + '</div>' +
       '<div class="ch-meta">' + meta + '</div>' +
-      '<div class="ch-foot">' + foot + '<span class="spacer"></span><span class="faint" style="font-size:9.5px">' + (card.mode === 'live' ? '真适配器' : card.mode === 'approval' ? '半适配器' : (card.mode === 'qq' || card.mode === 'qq-official') ? '沿用现有' : '不做') + '</span></div>' +
+      '<div class="ch-foot">' + foot + '<span class="spacer"></span><span class="faint" style="font-size:9.5px">统一接入</span></div>' +
       '</article>';
   }
   function chFieldHTML(card, f, it) {
@@ -6066,14 +6064,13 @@ var LEGAL_VERSION = '2026-11-24-v1';
       var wh = wd.health || {};
       var err = wh.detail || wb.error || '';
       var ok = !!wh.ok;
-      body = '<div class="ch-note ok"><b>微信个人号协议（wechatauto）</b><br>零 Hook：当前 P0 只读本地数据库；UIA 发送尚未实现（POST /send → 501）。当前机器微信 4.2.0.53。</div>' +
+      body = '<div class="ch-note warn"><b>微信个人号：异常待开</b><br>UIA 发送依赖桌面窗口，当前暂停接入；数据与协议实例保留。</div>' +
         '<div class="ch-note ' + (ok ? 'ok' : 'warn') + '"><b>协议状态：' + (ok ? '已连接' : (wd.pid ? '进程已启动 · 等待微信登录' : '未启动')) + '</b><br>' +
         '<span class="mono">127.0.0.1:' + esc(String(wd.port || 19501)) + '</span>' +
         (wd.pid ? ' · PID <span class="mono">' + esc(String(wd.pid)) + '</span>' : '') +
         (ok && wh.account ? '<br>账号：' + esc(String(wh.account.nickname || wh.account.wxid || '')) : '') +
         (!ok && err ? '<br><span class="faint">' + esc(String(err)) + '</span>' : '') + '</div>' +
-        '<div class="ch-note"><b>基础能力按 QQ 路线</b><br>P0 只读：账号 / 会话 / 消息；P1 文本发送；P2 图片/文件/语音；P3 记忆与朋友圈读取。朋友圈转发/发布不做自动化。</div>' +
-        '<div class="ch-note warn"><b>使用前</b>：微信需已登录并保持窗口可用；Bridge 依赖 <span class="mono">integrations/wechatauto_bridge/.venv</span>。</div>' +
+        '<div class="ch-note"><b>使用前</b>：微信需已登录并保持窗口可用；Bridge 依赖 <span class="mono">integrations/wechatauto_bridge/.venv</span>。</div>' +
         '<div class="ch-actions">' + (function () {
           var wb2 = (BOTS || []).filter(function (b) { return b && b.transport === 'wechat'; })[0];
           return wb2 ? '<button class="btn primary" data-act="nav" data-href="/bot/' + encodeURIComponent(wb2.id) + '/bindings">去绑定里登录 / 启动协议</button>'
