@@ -28,13 +28,13 @@
 
 | 平台 | 接入方式 | 状态 | 说明 |
 |---|---|---|---|
-| QQ 个人号 | OneBot / SnowCat 协议端 | ✅ | 私聊、群聊、@、图片、语音、表情、防撤回、多实例 |
-| 微信个人号 | 桌面微信 + 本地 Bridge | 🚧 异常待开 | 依赖 UIA 窗口，发送不稳定，当前暂停 |
-| 企业微信智能机器人 | 官方 WebSocket 长连接 | ✅ | 扫码授权、私聊、群聊 @、文本、图片/文件/语音接收、手动发送 |
+| <img src="docs/assets/platforms/qq.png" width="20" height="20" alt="QQ" /> QQ 个人号 | OneBot / SnowCat 协议端 | ✅ | 私聊、群聊、@、图片、语音、表情、防撤回、多实例 |
+| <img src="docs/assets/platforms/wechat.svg" width="20" height="20" alt="WeChat" /> 微信个人号 | 桌面微信 + 本地 Bridge | 🚧 异常待开 | 依赖 UIA 窗口，发送不稳定，当前暂停 |
+| <img src="docs/assets/platforms/wecom.svg" width="20" height="20" alt="WeCom" /> 企业微信智能机器人 | 官方 WebSocket 长连接 | ✅ | 扫码授权、私聊、群聊 @、文本、图片/文件/语音接收、手动发送 |
 
 ### 功能矩阵
 
-| 能力 | QQ 个人号 | 微信个人号 | 企业微信智能机器人 |
+| 能力 | <img src="docs/assets/platforms/qq.png" width="18" height="18" alt="QQ" /> QQ 个人号 | <img src="docs/assets/platforms/wechat.svg" width="18" height="18" alt="WeChat" /> 微信个人号 | <img src="docs/assets/platforms/wecom.svg" width="18" height="18" alt="WeCom" /> 企业微信智能机器人 |
 |---|---|---|---|
 | 扫码 / 授权接入 | 协议端扫码 | 本地登录 | ✅ 官方扫码 |
 | 无需公网回调 | — | — | ✅ |
