@@ -108,6 +108,23 @@
 
 > 路线图是方向，不是承诺；平台开放能力、审核政策与账号权限会直接影响上线时间。
 
+## 后续平台计划
+
+以平台支持为主，后续按“可官方接入、可稳定收发、可审计”的顺序扩充：
+
+| 平台 | 计划 | 说明 |
+|---|---|---|
+| 抖音 | 🧩 计划中 | 开放平台发布、评论、私信；需要企业资质与接口权限 |
+| 快手 | 🧩 计划中 | 发布、评论回读；需要开放平台审核 |
+| 小红书 | 🧩 计划中 | 当前无公开开放平台，优先做回放夹具与人工工作流 |
+| 视频号 / 公众号 | 🧩 计划中 | 公众号客服消息、视频号内容分发 |
+| 飞书 | 🚧 适配器已有 | 内测接入，补统一渠道抽屉与扫码体验 |
+| 钉钉 | 🧩 计划中 | 企业内部机器人、群消息 |
+| Telegram / Discord | 🧩 计划中 | 官方 Bot API，适合作为海外平台首批 |
+| WhatsApp / LINE | 🧩 计划中 | 视开放平台资质与地区可用性推进 |
+
+> 平台开通顺序会受开放平台审核、企业资质、接口权限和账号风控影响；路线图不是承诺，能稳定跑通一个再放一个。
+
 ## 与同类框架的区别
 
 > 下表是定位差异，不是优劣排名。
@@ -471,3 +488,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1
 - 本项目不是腾讯/抖音官方产品；QQ、抖音等平台的使用需遵守对应平台规则。
 - 机器人登录、消息发送、渠道发布与评论均可能触发平台风控；请只操作自己有权管理的账号。
 - 当前稳定版为 **v1.9.0**；正式版发布需业主批准，测试版见 Releases 的 pre-release。
+
+## 💬 memory-eternal 交流群与赞助
+
+**遇到问题、想提需求、或者想聊聊多平台机器人与 memory-eternal —— 欢迎进群：**
+
+| QQ 交流群 | 微信交流群 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/EternalNight996/memory-eternal/main/assets/support/group-qr.jpg" width="240" alt="QQ 群二维码" /> | <img src="https://raw.githubusercontent.com/EternalNight996/memory-eternal/main/assets/support/group-wechat.jpg" width="240" alt="微信群二维码" /> |
+
+**如果这个项目帮你省了时间，可以请作者喝杯咖啡（微信 / 支付宝任选其一）：**
+
+| 微信收款码 | 微信赞赏码 | 支付宝 |
+|:---:|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/EternalNight996/memory-eternal/main/assets/support/wechat-pay.jpg" width="200" alt="微信收款码" /> | <img src="https://raw.githubusercontent.com/EternalNight996/memory-eternal/main/assets/support/wechat-reward.jpg" width="200" alt="微信赞赏码" /> | <img src="https://raw.githubusercontent.com/EternalNight996/memory-eternal/main/assets/support/alipay.jpg" width="200" alt="支付宝收款码" /> |
+
+> 打赏完全自愿，不影响任何功能；本项目始终开源免费（MIT）。更多说明见 [memory-eternal SPONSOR.md](https://github.com/EternalNight996/memory-eternal/blob/main/SPONSOR.md)。
+
