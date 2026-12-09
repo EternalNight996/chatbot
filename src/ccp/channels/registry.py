@@ -245,6 +245,12 @@ class ChannelRegistry:
             cfg[SCREDENTIALS] = stored
         cfg["channel"] = True
         cfg["channel_platform"] = key
+        # 渠道机器人默认按私聊必回、群聊 @ 回复；否则空配置会在 strategy 层被判为 quiet。
+        cfg.setdefault("auto", True)
+        cfg.setdefault("ai_enabled", True)
+        cfg.setdefault("strategy_passive", "mention")
+        cfg.setdefault("strategy_proactive", "mention")
+        cfg.setdefault("history_limit", 8)
 
         missing = await self._missing_credentials(key, cfg)
         cfg["channel_configured"] = not missing
