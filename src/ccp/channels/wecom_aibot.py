@@ -9,7 +9,9 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import time
+from pathlib import Path
 from typing import Any
 
 from .base import (
@@ -103,6 +105,8 @@ class WecomAibotAdapter(ChannelAdapter):
                 return
             text = ""
             msgtype = str(body.get("msgtype") or "text")
+            image_urls: list[str] = []
+            media_path = ""
             if msgtype == "text":
                 text = str((body.get("text") or {}).get("content") or "").strip()
             elif msgtype == "mixed":
@@ -113,10 +117,39 @@ class WecomAibotAdapter(ChannelAdapter):
                 text = "\n".join(parts).strip()
             elif msgtype == "image":
                 text = "[图片]"
+                info = body.get("image") or {}
+                try:
+                    raw, name = await self._client.download_file(
+                        str(info.get("url") or ""), str(info.get("aeskey") or "") or None
+                    )
+                    if raw and len(raw) <= 12 * 1024 * 1024:
+                        mime = "image/png" if str(name or "").lower().endswith(".png") else "image/jpeg"
+                        image_urls = ["data:" + mime + ";base64," + base64.b64encode(raw).decode("ascii")]
+                except Exception as exc:
+                    self._last_error = "image_download_failed: " + str(exc)[:120]
             elif msgtype == "voice":
                 text = "[语音]"
+                info = body.get("voice") or {}
+                try:
+                    raw, name = await self._client.download_file(
+                        str(info.get("url") or ""), str(info.get("aeskey") or "") or None
+                    )
+                    if raw:
+                        media_path = self._save_media(raw, name or "voice.amr")
+                except Exception as exc:
+                    self._last_error = "voice_download_failed: " + str(exc)[:120]
             elif msgtype == "file":
-                text = "[文件]"
+                info = body.get("file") or {}
+                name = str(info.get("filename") or info.get("name") or "file")
+                text = "[文件] " + name
+                try:
+                    raw, saved_name = await self._client.download_file(
+                        str(info.get("url") or ""), str(info.get("aeskey") or "") or None
+                    )
+                    if raw:
+                        media_path = self._save_media(raw, saved_name or name)
+                except Exception as exc:
+                    self._last_error = "file_download_failed: " + str(exc)[:120]
             if not text:
                 return
             session_id = f"wecom_aibot:{'group' if is_group else 'private'}:{chatid}"
@@ -131,11 +164,20 @@ class WecomAibotAdapter(ChannelAdapter):
                 chat_name=chatid,
                 at_me=is_group,
                 mentions=[],
-                raw=body,
+                image_urls=image_urls,
+                raw={**body, "media_path": media_path} if media_path else body,
             )
             await self.emit([message])
         except Exception as exc:
             self._last_error = str(exc)[:200]
+
+    def _save_media(self, raw: bytes, name: str) -> str:
+        root = Path.home() / ".dsh" / "chatbot" / "wecom_aibot_media"
+        root.mkdir(parents=True, exist_ok=True)
+        safe = "".join(ch for ch in str(name) if ch.isalnum() or ch in "._-")[:120] or "file"
+        path = root / (str(int(time.time() * 1000)) + "_" + safe)
+        path.write_bytes(raw)
+        return str(path)
 
     async def send_text(self, session_id: str, text: str, **kwargs: Any) -> SendResult:
         started = time.monotonic()

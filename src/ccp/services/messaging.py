@@ -7,16 +7,26 @@ from ..ids import new_id, now_ms
 
 
 async def send_text(ctx, bot: dict, session_id: str, text: str) -> dict:
-    if ctx.onebot is None and str(bot.get("transport") or "") != "wechat":
+    transport = str(bot.get("transport") or "")
+    if ctx.onebot is None and transport not in {"wechat", "channel"}:
         raise ValueError("onebot_not_configured")
-    # 群白名单是硬控制：公告/主动/手动发送都不得绕过 group_channels。
-    if ":group:" in str(session_id):
+    # QQ/微信的群白名单是硬控制；渠道机器人（企业微信智能机器人）由平台可见范围控制。
+    if transport != "channel" and ":group:" in str(session_id):
         from .groups import effective_policy
 
         group_id = str(session_id).rsplit(":", 1)[-1]
         if await effective_policy(getattr(ctx, "groups", None), bot, group_id) is None:
             raise ValueError("group_not_allowed")
-    if str(bot.get("transport") or "") == "wechat":
+    if transport == "channel":
+        registry = getattr(ctx, "channels", None)
+        adapter = registry.adapter_for(bot) if registry is not None else None
+        if adapter is None:
+            raise ValueError("channel_adapter_unavailable")
+        result = await adapter.send_text(session_id, text)
+        if not getattr(result, "ok", False):
+            raise ValueError(getattr(result, "error_code", None) or "channel_send_failed")
+        ack = result.as_dict() if hasattr(result, "as_dict") else {"ok": True}
+    elif transport == "wechat":
         queue = getattr(ctx, "wechat_queue", None)
         if queue is not None:
             item = await queue.enqueue(str(bot.get("id") or ""), str(session_id).rsplit(":", 1)[-1], "text", {"text": text})
