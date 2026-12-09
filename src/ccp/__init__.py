@@ -1,4 +1,4 @@
 """Chatbot Control Plane (P0 vertical slice)."""
 
-__version__ = "1.9.1-beta.1"
+__version__ = "1.9.1-beta.2"
 
