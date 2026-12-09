@@ -76,10 +76,69 @@
 
 ## 快速开始
 
+### Windows exe
+
 1. 从 [Releases](https://github.com/EternalNight996/chatbot/releases/latest) 下载 Windows 安装包。
 2. 安装并启动 Chatbot；首次运行按提示准备 WebView2。
-3. 打开「机器人矩阵 → 渠道接入」右侧抽屉，选择平台接入。
-4. 在「设置 → AI 模型」填模型 API；在「记忆库」安装/启动 memory-eternal。
-5. 需要渠道任务时，在「渠道」里配置账号和审批人，再启用任务。
+3. 客户端打开后，Web 控制面默认在 http://127.0.0.1:18787 。
+4. 打开「机器人矩阵 → 渠道接入」右侧抽屉，选择平台接入。
+5. 在「设置 → AI 模型」填模型 API；在「记忆库」安装/启动 memory-eternal。
 
 > 安装包当前可能未签名，Windows SmartScreen 可能提示；请只从本仓库 Releases 下载。
+
+### Web / 服务器
+
+控制面本身就是 Web 服务，服务器上不需要安装 Tauri 桌面壳：
+
+    git clone https://github.com/EternalNight996/chatbot.git
+    cd chatbot
+    python -m venv .venv
+    .venv/bin/python -m pip install -e .
+
+Linux 首次启动：
+
+    export CCP_HOST=127.0.0.1
+    export CCP_PORT=18787
+    export CCP_DATA_DIR=/var/lib/chatbot/control-plane
+    export CCP_DB=/var/lib/chatbot/control-plane/ccp.db
+    export CCP_PROVIDER=external
+    export CCP_MOCK=0
+    export CCP_AI_ENABLED=1
+    export CCP_MEMORY_ETERNAL=0
+    export CCP_DRIVER_AUTO_START=0
+    export CCP_GATEWAY_FORCE_START=0
+
+    mkdir -p "$CCP_DATA_DIR"
+    .venv/bin/python -m ccp --host "$CCP_HOST" --port "$CCP_PORT" --db "$CCP_DB"
+
+浏览器打开：
+
+    http://127.0.0.1:18787
+
+远程服务器不要直接把端口暴露公网。用 SSH 隧道：
+
+    ssh -L 18787:127.0.0.1:18787 user@your-server
+
+然后本机打开 http://127.0.0.1:18787 。
+
+Windows 服务器可直接运行 ccp.exe：
+
+    .\ccp.exe --host 127.0.0.1 --port 18787 --db C:\chatbot\data\ccp.db
+
+> 管理 API 默认只接受回环来源；监听公网会返回 403。需要远程访问时用 SSH 隧道或带认证的反向代理。
+
+## 💬 memory-eternal 交流群与赞助
+
+**遇到问题、想提需求、或者想聊聊多平台机器人与 memory-eternal —— 欢迎进群：**
+
+| QQ 交流群 | 微信交流群 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/EternalNight996/memory-eternal/main/assets/support/group-qr.jpg" width="240" alt="QQ 群二维码" /> | <img src="https://raw.githubusercontent.com/EternalNight996/memory-eternal/main/assets/support/group-wechat.jpg" width="240" alt="微信群二维码" /> |
+
+**如果这个项目帮你省了时间，可以请作者喝杯咖啡（微信 / 支付宝任选其一）：**
+
+| 微信收款码 | 微信赞赏码 | 支付宝 |
+|:---:|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/EternalNight996/memory-eternal/main/assets/support/wechat-pay.jpg" width="200" alt="微信收款码" /> | <img src="https://raw.githubusercontent.com/EternalNight996/memory-eternal/main/assets/support/wechat-reward.jpg" width="200" alt="微信赞赏码" /> | <img src="https://raw.githubusercontent.com/EternalNight996/memory-eternal/main/assets/support/alipay.jpg" width="200" alt="支付宝收款码" /> |
+
+> 打赏完全自愿，不影响任何功能；项目保持 MIT 开源。更多说明见 [memory-eternal SPONSOR.md](https://github.com/EternalNight996/memory-eternal/blob/main/SPONSOR.md)。
