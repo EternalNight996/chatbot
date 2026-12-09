@@ -5977,6 +5977,9 @@ var LEGAL_VERSION = '2026-11-24-v1';
     var card = chCard(key), it = chItem(key);
     if (!card) return;
     var values = chCollect(key);
+    if (key === 'wecom_aibot' && !(it && it.configured) && !(values.bot_id && values.secret)) {
+      showToast('请先扫码，或同时填写 BotID 和 Secret', true); return;
+    }
     if (!Object.keys(values).length) { showToast('没有填写要保存的字段', true); return; }
     state.channels.saving = true;
     renderApp();
@@ -6121,7 +6124,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
         (list.length ? list.map(function (b) { return '<div class="ch-note"><b>' + esc(b.name) + '</b> · ' + esc(b.platform || 'QQ') + ' · ' + esc(b.account || '') + '<br><span class="faint">' + esc(b.duty || '') + ' ' + esc(b.window || '') + '</span></div>'; }).join('') : '<div class="ch-note warn">还没有 ' + (qKind === 'official' ? 'QQ 官方机器人' : 'QQ 个人号机器人') + '。</div>') +
         '<div class="ch-actions"><button class="btn primary" data-act="nav" data-href="/bots">去机器人矩阵新建</button><button class="btn" data-act="nav" data-href="/system">查看网关状态</button></div>';
     } else {
-      body = chFormHTML(card) + chWebhookHTML(card) + wecomQrHTML(card) + chTestBoxHTML(card) +
+      body = (card.key === 'wecom_aibot' ? wecomQrHTML(card) + '<div class=\"faint\" style=\"font-size:10px;margin:10px 0 6px\">或手动填写 BotID / Secret</div>' + chFormHTML(card) : chFormHTML(card) + chWebhookHTML(card) + wecomQrHTML(card)) + chTestBoxHTML(card) +
         '<div class="ch-actions"><button class="btn primary" data-act="ch-save" data-v="' + card.key + '"' + (state.channels.saving ? ' disabled' : '') + '>' + icon('check', 'sm') + (state.channels.saving ? '保存中…' : '保存配置') + '</button>' +
         '<button class="btn" data-act="ch-test" data-v="' + card.key + '">' + icon('zap', 'sm') + '测试连接</button><span class="spacer"></span><span class="faint" style="font-size:10px">保存后热加载适配器</span></div>';
     }
@@ -6352,6 +6355,9 @@ var LEGAL_VERSION = '2026-11-24-v1';
       $$('[data-ch-platform="' + cp + '"]').forEach(function (x) {
         if (x.getAttribute('data-ch-field')) vals[x.getAttribute('data-ch-field')] = x.value;
       });
+      if (cp === 'wecom_aibot' && !(vals.bot_id && vals.secret)) {
+        showToast('请先扫码，或同时填写 BotID 和 Secret', true); return;
+      }
       var cname = chCard(cp) ? chCard(cp).label : cp;
       apiCall('/api/channels/' + encodeURIComponent(cp) + '/config', 'PUT', { name: cname, config: vals })
         .then(function () {
