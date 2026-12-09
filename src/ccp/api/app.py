@@ -220,7 +220,7 @@ async def _proactive_loop(ctx: AppContext) -> None:
                 continue
             sessions = [x.strip() for x in s.ai_proactive_sessions.split(",") if x.strip()]
             bots = await ctx.bots.list()
-            pool = [b for b in bots if b.get("transport") in {"onebot", "wechat"}]
+            pool = [b for b in bots if b.get("transport") in {"onebot", "wechat", "channel"}]
             if not pool:
                 continue
             sent = False
