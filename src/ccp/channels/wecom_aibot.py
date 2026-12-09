@@ -45,11 +45,13 @@ class WecomAibotAdapter(ChannelAdapter):
         self._last_error: str | None = None
         self._started_at = 0.0
         if WSClient is None:
-            raise ChannelError("credential_missing", "wecom-aibot-python-sdk is not installed")
-        if not self._bot_id or not self._secret:
-            raise ChannelError("credential_missing", "bot_id/secret required")
+            self._last_error = "wecom-aibot-python-sdk is not installed"
+        elif not self._bot_id or not self._secret:
+            self._last_error = "bot_id/secret required"
 
     async def start(self) -> None:
+        if self._last_error or WSClient is None:
+            return
         options = WSClientOptions(
             bot_id=self._bot_id,
             secret=self._secret,

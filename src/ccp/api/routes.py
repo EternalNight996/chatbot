@@ -274,6 +274,8 @@ def _bot_is_bound(bot: dict) -> bool:
         return bool(_bot_self_id(bot))
     if transport == "wechat":
         return bool(str(cfg.get("account") or cfg.get("wxid") or "").strip())
+    if transport == "channel":
+        return bool(cfg.get("channel") and cfg.get("channel_configured", True))
     return bool(bot.get("bound"))
 
 

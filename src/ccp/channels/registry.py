@@ -311,12 +311,14 @@ class ChannelRegistry:
             return None
         client = self._client_factory() if self._client_factory else None
         try:
-            adapter = cls(config, bot_id=str(bot.get("id") or ""), client=client)
-        except TypeError:
-            adapter = cls(config, bot_id=str(bot.get("id") or ""))
+            try:
+                adapter = cls(config, bot_id=str(bot.get("id") or ""), client=client)
+            except TypeError:
+                adapter = cls(config, bot_id=str(bot.get("id") or ""))
         except ChannelError as exc:
             if exc.code == "credential_missing":
                 return None
+            raise
             raise
         return adapter
 
