@@ -6124,7 +6124,10 @@ var LEGAL_VERSION = '2026-11-24-v1';
         (list.length ? list.map(function (b) { return '<div class="ch-note"><b>' + esc(b.name) + '</b> · ' + esc(b.platform || 'QQ') + ' · ' + esc(b.account || '') + '<br><span class="faint">' + esc(b.duty || '') + ' ' + esc(b.window || '') + '</span></div>'; }).join('') : '<div class="ch-note warn">还没有 ' + (qKind === 'official' ? 'QQ 官方机器人' : 'QQ 个人号机器人') + '。</div>') +
         '<div class="ch-actions"><button class="btn primary" data-act="nav" data-href="/bots">去机器人矩阵新建</button><button class="btn" data-act="nav" data-href="/system">查看网关状态</button></div>';
     } else {
-      body = (card.key === 'wecom_aibot' ? wecomQrHTML(card) + '<div class=\"faint\" style=\"font-size:10px;margin:10px 0 6px\">或手动填写 BotID / Secret</div>' + chFormHTML(card) : chFormHTML(card) + chWebhookHTML(card) + wecomQrHTML(card)) + chTestBoxHTML(card) +
+        var aibotMode = state.channels.aibotMode || 'qr';
+        body = (card.key === 'wecom_aibot'
+          ? '<div class="row" style="margin-bottom:10px;gap:6px"><button class="btn sm ' + (aibotMode === 'qr' ? 'primary' : '') + '" data-act="aibot-mode" data-v="qr">扫码接入</button><button class="btn sm ' + (aibotMode === 'manual' ? 'primary' : '') + '" data-act="aibot-mode" data-v="manual">手动填写</button></div>' + (aibotMode === 'qr' ? wecomQrHTML(card) : chFormHTML(card))
+          : chFormHTML(card) + chWebhookHTML(card) + wecomQrHTML(card)) + chTestBoxHTML(card) +
         '<div class="ch-actions"><button class="btn primary" data-act="ch-save" data-v="' + card.key + '"' + (state.channels.saving ? ' disabled' : '') + '>' + icon('check', 'sm') + (state.channels.saving ? '保存中…' : '保存配置') + '</button>' +
         '<button class="btn" data-act="ch-test" data-v="' + card.key + '">' + icon('zap', 'sm') + '测试连接</button><span class="spacer"></span><span class="faint" style="font-size:10px">保存后热加载适配器</span></div>';
     }
@@ -6244,6 +6247,11 @@ var LEGAL_VERSION = '2026-11-24-v1';
     }
     if (act === 'channel-back') {
       state.channels.drawerCard = '';
+      renderApp();
+      return;
+    }
+    if (act === 'aibot-mode') {
+      state.channels.aibotMode = el.getAttribute('data-v') === 'manual' ? 'manual' : 'qr';
       renderApp();
       return;
     }
