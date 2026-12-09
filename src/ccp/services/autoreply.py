@@ -906,7 +906,7 @@ class AutoReply:
                     return
                 if allowed and group_id not in allowed:
                     return
-            if mode == "all" or session_id.startswith("wechat:group:"):
+            if mode == "all" or session_id.startswith("wechat:group:") or session_id.startswith("wecom_aibot:group:"):
                 group_policy = {
                     "enabled": True,
                     "proactive_enabled": True,
@@ -1796,7 +1796,7 @@ class AutoReply:
             return text.rsplit(":", 1)[-1]
         if text.startswith("feishu:chat:"):
             return text.split(":", 2)[2]
-        if text.startswith("wechat:group:"):
+        if text.startswith("wechat:group:") or text.startswith("wecom_aibot:group:"):
             return text.rsplit(":", 1)[-1]
         return ""
 

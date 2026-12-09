@@ -144,7 +144,8 @@ class WecomAibotAdapter(ChannelAdapter):
         if self._client is None or not self._connected:
             raise ChannelError("wecom_aibot_not_connected", "long connection is not ready", retryable=True)
         chatid = chat_id_of(session_id)
-        body = {"msgtype": "markdown", "markdown": {"content": text}}
+        chat_type = 1 if ":private:" in session_id else 2
+        body = {"chatid": chatid, "chat_type": chat_type, "msgtype": "markdown", "markdown": {"content": text}}
         try:
             data = await self._client.send_message(chatid, body)
             errcode = int((data or {}).get("errcode") or 0)
