@@ -4933,8 +4933,8 @@ var LEGAL_VERSION = '2026-11-24-v1';
         } else if (kind === 'channel-create') {
       var ckey = state.route.q.get('did') || 'telegram';
       var ccard = chCard(ckey) || CH_CARDS[0];
-      title = ccard.label; sub = '填写接入信息，创建后直接上线；不需要再新建机器人。'; iconName = 'link';
-      body = '<div class="drawer-sec">' + chFormHTML(ccard) + '</div>';
+      title = ccard.label; sub = ccard.key === 'wecom_aibot' ? '优先扫码授权，自动获取 BotID / Secret；也可手动填写。' : '填写接入信息，创建后直接上线；不需要再新建机器人。'; iconName = 'link';
+      body = '<div class="drawer-sec">' + (ccard.key === 'wecom_aibot' ? wecomQrHTML(ccard) + '<div class="faint" style="font-size:10px;margin:10px 0 6px">或手动填写</div>' : '') + chFormHTML(ccard) + '</div>';
       foot = '<button class="btn" data-act="close-modal">取消</button><button class="btn primary" data-act="channel-submit" data-v="' + esc(ccard.key) + '">' + icon('plus', 'sm') + '创建并接入</button>';
     } else if (kind === 'wechat-login') {
       title = '微信个人号'; sub = '选择协议 · 创建机器人'; iconName = 'wechat';
