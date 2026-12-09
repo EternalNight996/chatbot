@@ -6126,7 +6126,7 @@ var LEGAL_VERSION = '2026-11-24-v1';
     } else {
         var aibotMode = state.channels.aibotMode || 'qr';
         body = (card.key === 'wecom_aibot'
-          ? '<div class="row" style="margin-bottom:10px;gap:6px"><button class="btn sm ' + (aibotMode === 'qr' ? 'primary' : '') + '" data-act="aibot-mode" data-v="qr">扫码接入</button><button class="btn sm ' + (aibotMode === 'manual' ? 'primary' : '') + '" data-act="aibot-mode" data-v="manual">手动填写</button></div>' + (aibotMode === 'qr' ? wecomQrHTML(card) : chFormHTML(card))
+          ? '<div class="row" style="margin-bottom:10px;gap:6px;justify-content:flex-end"><button class="btn sm ' + (aibotMode === 'qr' ? 'primary' : '') + '" data-act="aibot-mode" data-v="qr">扫码接入</button><button class="btn sm ' + (aibotMode === 'manual' ? 'primary' : '') + '" data-act="aibot-mode" data-v="manual">手动填写</button></div>' + (aibotMode === 'qr' ? wecomQrHTML(card) : chFormHTML(card))
           : chFormHTML(card) + chWebhookHTML(card) + wecomQrHTML(card)) + chTestBoxHTML(card) +
         '<div class="ch-actions"><button class="btn primary" data-act="ch-save" data-v="' + card.key + '"' + (state.channels.saving ? ' disabled' : '') + '>' + icon('check', 'sm') + (state.channels.saving ? '保存中…' : '保存配置') + '</button>' +
         '<button class="btn" data-act="ch-test" data-v="' + card.key + '">' + icon('zap', 'sm') + '测试连接</button><span class="spacer"></span><span class="faint" style="font-size:10px">保存后热加载适配器</span></div>';
