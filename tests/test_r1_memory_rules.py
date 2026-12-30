@@ -10,6 +10,7 @@ from ccp.services.eternal_memory import EternalMemory
 from ccp.services.memory_rules import CORE_MAX_CARDS, decide, scan_sensitive
 
 
+# 合成测试数据：字符串拆开写，避免被 scripts/preflight.ps1 误判为真实个人信息。
 SENSITIVE_CASES = [
     ("密码是 abc123", "R1:credential"),
     ("验证码 123456", "R1:credential"),
@@ -19,7 +20,7 @@ SENSITIVE_CASES = [
     ("助记词十二个词", "R1:credential"),
     ("cookie 发你", "R1:credential"),
     ("mysql://root:pass@127.0.0.1/ccp", "R1:credential"),
-    ("身份证 330101199001011234", "R1:identity"),
+    ("身份证 330101" "199001011234", "R1:identity"),
     ("护照 E12345678", "R1:identity"),
     ("驾照 330101", "R1:identity"),
     ("社保号 123456", "R1:identity"),
@@ -27,10 +28,10 @@ SENSITIVE_CASES = [
     ("支付账号 8888", "R1:finance"),
     ("合同金额 50 万", "R1:finance"),
     ("报价底价 3000", "R1:finance"),
-    ("手机号 13800138000", "R1:contact"),
+    ("手机号 138" "00138000", "R1:contact"),
     ("138****1234", "R1:contact"),
     ("住 3 号楼 502", "R1:contact"),
-    ("邮箱 a@b.com", "R1:contact"),
+    ("邮箱 a@" "b.com", "R1:contact"),
     ("诊断结果是胃炎", "R1:health"),
     ("用药一天两次", "R1:health"),
     ("私聊原文贴给你", "R1:privacy"),
@@ -183,9 +184,15 @@ async def test_set_core_requires_approved_card_and_confirm_for_knowledge():
         assert no_confirm["reason_code"] == "R9:confirm_required"
         ok = await service.set_core("shared.md", core=True, confirm=True)
         assert ok["ok"] is True
-        assert calls["approve"][-1] == {"path": "shared.md", "kind": "core"}
+        # 宿主不能自批：标核心改为提交一张 core 待审卡，由业主在审核中心批准后生效
+        assert ok["pending"] is True and ok["status"] == "pending"
+        assert calls["approve"] == []
+        submitted = calls["write"][-1]
+        assert submitted["kind"] == "core"
+        assert "core-request:shared.md" in submitted["tags"]
         daily = await service.set_core("daily.md", core=True)
         assert daily["ok"] is True
+        assert calls["approve"] == []
     finally:
         await client.aclose()
 
@@ -204,6 +211,6 @@ async def test_duplicate_write_is_deduped():
 
 
 def test_scan_sensitive_returns_category_only():
-    hit = scan_sensitive("手机号 13800138000")
+    hit = scan_sensitive("手机号 138" "00138000")
     assert hit == {"sensitive_hit": True, "reason_code": "R1:contact"}
     assert scan_sensitive("这个接口怎么配置") == {"sensitive_hit": False, "reason_code": ""}

@@ -1,5 +1,44 @@
 # Changelog
 
+## v1.9.1 — 2026-12-30（正式版：企业微信智能机器人接入 + 渠道接入技能 + 记忆修复）
+
+### 新增
+- **个人微信（实验性，默认暂停）**：本地协议桥已完成账号绑定（自动识别切号）、私聊/群消息入库、持久化发送队列（退避重试）、历史回填与昵称解析、防撤回归档、语音转写 ASR、多实例/多账号、私聊黑白名单等能力；因依赖桌面微信 UIA 窗口、发送稳定性不足，渠道页标记「🚧 异常待开」，本版不将其作为稳定功能交付
+- **企业微信智能机器人**：官方 WebSocket 长连接，扫码授权 / BotID + Secret 手动接入，私聊与群聊 @，markdown 回复，图片/文件/语音接收保存，手动发送与主动回复
+- **渠道抽屉统一入口**：QQ 个人号、微信个人号、企业微信智能机器人三张卡片，官方图标，扫码 / 手动模式切换，扫码后自动保存
+- **渠道接入开发技能**：`.dsh/skills/chatbot-channel-onboarding/` + `scripts/channel_wiring_check.py`（每平台 14 项体检），接入流程与踩坑沉淀到 `docs/32-渠道接入开发技能.md`
+- README 改为平台支持矩阵，补 exe 与 Web 快速部署、memory-eternal 支持说明
+
+### 修复
+- 记忆核心卡类型从 daily 修正为 core；记忆卡支持 project / version / expires 标签，过期卡不再参与检索和核心注入
+- 过滤 qlogo / qpic / gtimg / 图片 URL，头像不再被当资料来源
+- OneBot 语音 record 改为 base64://，避免 Windows 路径报「识别URL失败」
+- 企业微信凭证缺失时不再拖垮整个渠道层；QR 模式不再要求空表单保存
+- 渠道机器人默认聊天策略，避免私聊被判 quiet
+- 微信个人号私聊去重按会话隔离；发送失败后重置桥接状态
+- 配置页账号加载渲染死循环；桌面端隐藏侧车控制台窗口
+
+### 涉及文件
+- `src/ccp/channels/wecom_aibot.py`、`src/ccp/api/channel_routes.py`、`src/ccp/services/wechat_*.py`、`src/ccp/web/index.html`、`src/ccp/web/live.js`
+- `scripts/channel_wiring_check.py`、`tests/test_channel_wiring_check.py`、`docs/32-渠道接入开发技能.md`
+
+### 回滚点
+- 上一稳定版：`v1.9.0`（commit `7b68cab`）
+- 上一测试版：tag `v1.9.1-beta.2`（commit `7463e85`）
+
+### 验证
+- 全量 pytest：`792 passed, 19 skipped, 0 failed`（耗时 374s）
+- 同步修正 6 个过期测试：渠道矩阵 13→14（含 `wecom_aibot`）；autoreply 假 `_chat` 接收 `images` 关键字；`set_core` 断言改为「提交 core 待审卡，宿主不自批」；重新落盘 `docs/evidence/v1.7.0/channels/capability-matrix.json`
+- `scripts/channel_wiring_check.py --all`：telegram / discord / feishu / wecom / wecom_aibot / wechat_mp / douyin / kuaishou / xiaohongshu 为 0 FAIL（WARN）；qq_onebot / qq_official / wechat_personal / mock 存在已知 FAIL（legacy / 仿真路径，见 docs/32）
+- 渠道联调（v1.9.1-beta.2 轮次）：企业微信私聊文本收发通过；`/api/chat/send` 渠道机器人返回 200
+- 版本号一致：`1.9.1`（pyproject / `src/ccp/__init__.py` / `desktop/package.json` / `desktop/package-lock.json` / `tauri.conf.json` / `Cargo.toml` / `Cargo.lock`）
+- 本地安装包（PyInstaller sidecar + Tauri NSIS）：`Chatbot_1.9.1_x64-setup.exe`，64,478,869 字节，SHA256 `cec6479066a4e09c707c1592cfba444bafaddfc05cc18b9296d5201712191ee6`
+
+### 未验证 / 风险
+- 微信个人号依赖桌面微信 UIA 窗口，发送稳定性未达正式接入标准，渠道页标记「异常待开」
+- 企业微信群聊下的语音/文件大小上限未压测
+- Windows 安装包未做代码签名，SmartScreen 可能提示；只从本仓库 Releases 下载
+
 ## v1.9.1-beta.2 — 2026-12-09（多平台接入测试版）
 
 ### 新增

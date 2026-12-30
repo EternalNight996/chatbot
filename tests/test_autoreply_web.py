@@ -839,7 +839,7 @@ async def test_handle_waits_then_sends_final_reply_without_placeholder(tmp_path,
     monkeypatch.setattr(autoreply, "WEB_DEADLINE_SECONDS", 1.5)
     monkeypatch.setattr(autoreply, "decide", lambda **kwargs: (True, "at_reply"))
 
-    async def slow_chat(bot, history, text, extra_prompt=""):
+    async def slow_chat(bot, history, text, extra_prompt="", **kwargs):
         await asyncio.sleep(0.3)
         return "最终答案", 1, 1
 
@@ -858,7 +858,7 @@ async def test_handle_15s_deadline_cancels_and_sends_fallback(tmp_path, monkeypa
     monkeypatch.setattr(autoreply, "WEB_DEADLINE_SECONDS", 0.25)
     monkeypatch.setattr(autoreply, "decide", lambda **kwargs: (True, "at_reply"))
 
-    async def never_chat(bot, history, text, extra_prompt=""):
+    async def never_chat(bot, history, text, extra_prompt="", **kwargs):
         await asyncio.sleep(3)
         return "不该出现", 0, 0
 
@@ -878,7 +878,7 @@ async def test_companion_gets_no_3s_notice(tmp_path, monkeypatch):
     monkeypatch.setattr(autoreply, "WEB_DEADLINE_SECONDS", 1.0)
     monkeypatch.setattr(autoreply, "decide", lambda **kwargs: (True, "companion"))
 
-    async def slow_chat(bot, history, text, extra_prompt=""):
+    async def slow_chat(bot, history, text, extra_prompt="", **kwargs):
         await asyncio.sleep(0.15)
         return "陪聊答案", 0, 0
 

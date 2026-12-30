@@ -161,8 +161,8 @@ WECHAT_HWND
 ## 6. 验证命令
 
 ```powershell
-..venvScriptspython.exe scriptschannel_wiring_check.py -p wechat_personal
-..venvScriptspython.exe -m pytest testschannels -q
+.\.venv\Scripts\python.exe scripts\channel_wiring_check.py -p wechat_personal
+.\.venv\Scripts\python.exe -m pytest tests\channels -q
 ```
 
 预期：

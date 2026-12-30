@@ -1,6 +1,6 @@
 {
   "version": "1.7.0",
-  "count": 13,
+  "count": 14,
   "items": [
     {
       "platform": "qq_onebot",
@@ -71,6 +71,18 @@
       "can_send_image": true,
       "can_receive": true,
       "notes": "应用消息 + 回调验签/AES；群机器人 webhook 复用同一适配器的 webhook_url 模式。",
+      "status": "ready",
+      "live": true
+    },
+    {
+      "platform": "wecom_aibot",
+      "label": "企业微信智能机器人",
+      "official_api": true,
+      "requires_approval": false,
+      "can_send_text": true,
+      "can_send_image": false,
+      "can_receive": true,
+      "notes": "官方 WebSocket 长连接；BotID/Secret，无需公网回调；支持扫码授权。",
       "status": "ready",
       "live": true
     },

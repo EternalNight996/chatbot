@@ -337,7 +337,7 @@ async def test_autoreply_skips_paused_and_replies_after_resume(tmp_path, monkeyp
         adapter_getter=lambda: adapter,
     )
 
-    async def fake_chat(bot, history, text, extra_prompt=""):
+    async def fake_chat(bot, history, text, extra_prompt="", **kwargs):
         return "在的", 0, 0
 
     monkeypatch.setattr(reply, "_chat", fake_chat)

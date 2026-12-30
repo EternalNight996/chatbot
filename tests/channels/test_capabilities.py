@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import json
 from pathlib import Path
@@ -15,11 +15,11 @@ REQUIRED = {
 }
 
 
-def test_matrix_has_13_unique_platforms():
+def test_matrix_has_14_unique_platforms():
     body = matrix_json()
-    assert body["count"] == 13
+    assert body["count"] == 14
     keys = [item["platform"] for item in body["items"]]
-    assert len(keys) == len(set(keys)) == 13
+    assert len(keys) == len(set(keys)) == 14
 
 
 def test_every_row_has_required_capability_fields():
@@ -66,5 +66,5 @@ def test_capability_matrix_json_on_disk_matches_code():
     path = Path(__file__).resolve().parents[2] / "docs" / "evidence" / "v1.7.0" / "channels" / "capability-matrix.json"
     assert path.exists(), "先运行 scripts/gen_channel_capabilities.py 落盘矩阵"
     on_disk = json.loads(path.read_text(encoding="utf-8"))
-    assert on_disk["count"] == 13
+    assert on_disk["count"] == 14
     assert [item["platform"] for item in on_disk["items"]] == [item["platform"] for item in matrix_json()["items"]]

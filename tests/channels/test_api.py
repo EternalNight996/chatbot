@@ -40,17 +40,17 @@ def configure(client: TestClient, platform: str, config: dict) -> dict:
     return response.json()
 
 
-def test_matrix_endpoint_has_13_platforms(tmp_path, monkeypatch):
+def test_matrix_endpoint_has_14_platforms(tmp_path, monkeypatch):
     with channel_client(tmp_path, monkeypatch) as (client, _app):
         body = client.get("/api/channels/matrix").json()
-    assert body["count"] == 13
-    assert len(body["items"]) == 13
+    assert body["count"] == 14
+    assert len(body["items"]) == 14
     keys = {item["platform"] for item in body["items"]}
     assert {"telegram", "discord", "feishu", "wecom", "wechat_mp", "douyin", "kuaishou", "xiaohongshu"} <= keys
     fields = {"official_api", "requires_approval", "can_send_text", "can_send_image", "can_receive", "notes"}
     assert all(fields <= set(item) for item in body["items"])
     assert body["implemented"] == sorted(
-        ["telegram", "discord", "feishu", "wecom", "wecom_bot", "wechat_mp", "douyin", "kuaishou", "xiaohongshu"]
+        ["telegram", "discord", "feishu", "wecom", "wecom_aibot", "wecom_bot", "wechat_mp", "douyin", "kuaishou", "xiaohongshu"]
     )
 
 

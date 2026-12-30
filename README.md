@@ -18,7 +18,7 @@
 
 **Chatbot** 把 QQ 个人号、微信个人号、企业微信智能机器人统一放进一个 Windows 桌面控制台：AI 对话、长期记忆、人设、语音和渠道任务都留在本机。
 
-当前稳定版：**[v1.9.0](https://github.com/EternalNight996/chatbot/releases/tag/v1.9.0)** · 历史测试版见 Releases。
+当前稳定版：**[v1.9.1](https://github.com/EternalNight996/chatbot/releases/tag/v1.9.1)** · 历史测试版见 Releases。
 
 ## 支持平台与功能
 
